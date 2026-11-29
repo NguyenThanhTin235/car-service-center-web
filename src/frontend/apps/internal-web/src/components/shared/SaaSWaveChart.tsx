@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 
 export interface WaveSeriesItem {
   label: string;
   value: string | number;
   color: string;
-  peakRatio?: number; // 0 to 1.0 (computed from numeric value if omitted)
+  peakRatio?: number;
 }
 
 export interface SaaSWaveChartProps {
@@ -40,14 +40,9 @@ const SaaSWaveChart = React.memo(function SaaSWaveChart({
   defaultPeriod,
   onPeriodChange,
 }: SaaSWaveChartProps) {
-  const uid = useId().replace(/:/g, '');
-  const glowFilterId = `blueWaveGlow-${uid}`;
-  const areaGradId = `primaryBlueArea-${uid}`;
-
   const [activePeriod, setActivePeriod] = useState(defaultPeriod || periodOptions[0] || '');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  // Extract real numeric values from series to drive accurate proportional heights & Y-axis
   const numericValues = series.map((s) => {
     if (typeof s.value === 'number') return Math.max(0, s.value);
     const parsed = Number(String(s.value).replace(/[^0-9.-]/g, ''));
@@ -67,13 +62,6 @@ const SaaSWaveChart = React.memo(function SaaSWaveChart({
           '0',
         ];
 
-  const resolvedXLabels =
-    xLabels && xLabels.length > 0
-      ? xLabels
-      : series.length > 0
-      ? series.map((s) => s.label)
-      : ['—'];
-
   const getSeriesRatio = (item: WaveSeriesItem, idx: number): number => {
     const num = numericValues[idx] ?? 0;
     if (maxVal > 0) {
@@ -85,76 +73,59 @@ const SaaSWaveChart = React.memo(function SaaSWaveChart({
     return 0;
   };
 
-  // Generate smooth bell/wave SVG path above baseline (y=130) strictly proportional to data
-  const buildUpperWavePath = (ratio: number, index: number) => {
-    const clamped = Math.max(0, Math.min(1, ratio));
-    const peakY = 130 - clamped * 102;
-    const shiftX = (index % 2 === 0 ? 1 : -1) * (index * 4);
-    const peakX = 250 + shiftX;
-    return `M 48 130 C 125 130, ${peakX - 75} ${peakY}, ${peakX} ${peakY} C ${peakX + 75} ${peakY}, 375 130, 460 130`;
-  };
-
-  // Generate subtle mirrored reflection wave below baseline (y=142) proportional to data
-  const buildMirrorWavePath = (ratio: number, index: number) => {
-    const clamped = Math.max(0, Math.min(0.95, ratio));
-    const troughY = 142 + clamped * 58;
-    const shiftX = 28 + index * 8;
-    const troughX = 270 + shiftX;
-    return `M 140 142 C 200 142, ${troughX - 60} ${troughY}, ${troughX} ${troughY} C ${troughX + 60} ${troughY}, 410 142, 468 142`;
-  };
+  const barCount = Math.max(1, series.length);
+  const plotLeft = 54;
+  const plotRight = 462;
+  const plotBottom = 148;
+  const plotTop = 26;
+  const plotHeight = plotBottom - plotTop;
+  const slotWidth = (plotRight - plotLeft) / barCount;
+  const barWidth = Math.min(44, Math.max(20, slotWidth * 0.46));
 
   return (
     <div
       data-testid={testId}
-      className={`rounded-2xl p-5 sm:p-6 border transition-all flex flex-col justify-between overflow-hidden relative ${
+      className={`rounded-2xl p-5 sm:p-6 border flex flex-col justify-between overflow-hidden relative transition-colors duration-150 ${
         darkTheme
-          ? 'bg-[#091526] border-blue-900/50 text-white shadow-sm'
-          : 'bg-white border-slate-200/80 text-slate-900 shadow-xs'
+          ? 'bg-[#091D3E] border-slate-800 text-white'
+          : 'bg-white border-slate-200/85 text-slate-900'
       }`}
     >
-      {/* Top subtle blue radial glow */}
-      <div
-        className={`pointer-events-none absolute -top-20 right-10 w-64 h-64 rounded-full blur-3xl ${
-          darkTheme ? 'bg-[#0866ff]/15' : 'bg-[#0866ff]/6'
-        }`}
-      />
-
       {/* Header Row: Metric + Period Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 relative z-10">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
           <span
-            className={`text-xs font-semibold tracking-wide ${
+            className={`text-[13px] font-medium ${
               darkTheme ? 'text-slate-300' : 'text-slate-600'
             }`}
           >
             {title}
           </span>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
-            <span className="font-mono tabular-nums text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold tracking-tight">
               {primaryMetric}
             </span>
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs font-mono tabular-nums">
             <span
-              className={`inline-flex items-center gap-0.5 font-bold px-2 py-0.5 rounded-md ${
+              className={`inline-flex items-center gap-0.5 font-semibold px-2 py-0.5 rounded-md ${
                 deltaPositive
                   ? darkTheme
                     ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-emerald-50 text-emerald-800'
+                    : 'bg-emerald-50 text-emerald-700'
                   : darkTheme
                   ? 'bg-amber-500/20 text-amber-300'
                   : 'bg-amber-50 text-amber-800'
               }`}
             >
-              {deltaText} {deltaPositive ? '↑' : '↓'}
+              {deltaText}
             </span>
-            <span className={darkTheme ? 'text-slate-300' : 'text-slate-600'}>
+            <span className={darkTheme ? 'text-slate-300' : 'text-slate-500'}>
               {comparisonText}
             </span>
           </div>
         </div>
 
-        {/* Unboxed Period Tabs (Only rendered when periodOptions are explicitly provided) */}
         {periodOptions.length > 0 && (
           <div
             className={`inline-flex items-center gap-4 border-b self-start ${
@@ -171,11 +142,11 @@ const SaaSWaveChart = React.memo(function SaaSWaveChart({
                     setActivePeriod(opt);
                     onPeriodChange?.(opt);
                   }}
-                  className={`pb-2 text-xs font-semibold transition-all cursor-pointer border-b-2 -mb-px ${
+                  className={`pb-2 text-xs font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
                     active
                       ? darkTheme
-                        ? 'border-[#38bdf8] text-blue-400 font-bold'
-                        : 'border-[#0866ff] text-[#0050cd] font-bold'
+                        ? 'border-blue-400 text-white font-semibold'
+                        : 'border-[#0050CD] text-[#0050CD] font-semibold'
                       : darkTheme
                       ? 'border-transparent text-slate-300 hover:text-white'
                       : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -189,139 +160,102 @@ const SaaSWaveChart = React.memo(function SaaSWaveChart({
         )}
       </div>
 
-      {/* Multi-Curve Bezier Wave SVG (Ember SaaS Style with Mirror Reflection) */}
-      <div className="mt-4 relative z-10">
+      {/* Honest Proportional Column Chart (replaces synthetic mirrored sine waves) */}
+      <div className="mt-4">
         <svg
-          viewBox="0 0 485 215"
+          viewBox="0 0 485 180"
           className="w-full h-44 sm:h-48 overflow-visible select-none"
           role="img"
           aria-label={title}
         >
-          <defs>
-            <filter id={glowFilterId} x="-10%" y="-20%" width="120%" height="140%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-            <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0866ff" stopOpacity={darkTheme ? '0.26' : '0.16'} />
-              <stop offset="100%" stopColor="#0866ff" stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-
-          {/* Upper Horizontal Grid Lines & Y-Axis Labels */}
-          {[28, 54, 80, 106, 130].map((yPos, idx) => (
-            <g key={`upper-grid-${yPos}`}>
-              <line
-                x1="44"
-                y1={yPos}
-                x2="468"
-                y2={yPos}
-                stroke={darkTheme ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)'}
-                strokeDasharray={idx === 4 ? undefined : '3 3'}
-                strokeWidth="1"
-              />
-              <text
-                x="34"
-                y={yPos + 3}
-                textAnchor="end"
-                className="font-mono text-[10px]"
-                fill={darkTheme ? '#64748b' : '#94a3b8'}
-              >
-                {resolvedYLabels[idx] ?? ''}
-              </text>
-            </g>
-          ))}
-
-          {/* Lower Mirrored Y-Axis Grid Labels (Ember signature reflection axis) */}
-          {[142, 164, 186, 206].map((yPos, idx) => (
-            <g key={`lower-grid-${yPos}`}>
-              <line
-                x1="44"
-                y1={yPos}
-                x2="468"
-                y2={yPos}
-                stroke={darkTheme ? 'rgba(148,163,184,0.06)' : 'rgba(148,163,184,0.12)'}
-                strokeDasharray="2 4"
-                strokeWidth="1"
-              />
-              <text
-                x="34"
-                y={yPos + 3}
-                textAnchor="end"
-                className="font-mono text-[9px]"
-                fill={darkTheme ? '#475569' : '#cbd5e1'}
-              >
-                {idx === 0 ? '0' : resolvedYLabels[3 - idx] ?? ''}
-              </text>
-            </g>
-          ))}
-
-          {/* X-Axis Labels */}
-          {resolvedXLabels.map((lbl, idx) => {
-            const step = 400 / Math.max(1, resolvedXLabels.length - 1);
-            const xPos = resolvedXLabels.length === 1 ? 258 : 58 + idx * step;
+          {/* Horizontal Reference Grid & Y-Axis */}
+          {[0, 1, 2, 3, 4].map((idx) => {
+            const yPos = plotTop + (plotHeight / 4) * idx;
             return (
-              <text
-                key={`${lbl}-${idx}`}
-                x={xPos}
-                y={139}
-                textAnchor="middle"
-                className="font-mono text-[10px] font-medium"
-                fill={darkTheme ? '#94a3b8' : '#64748b'}
-              >
-                {lbl}
-              </text>
+              <g key={`grid-${idx}`}>
+                <line
+                  x1="44"
+                  y1={yPos}
+                  x2="468"
+                  y2={yPos}
+                  stroke={darkTheme ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.22)'}
+                  strokeDasharray={idx === 4 ? undefined : '3 3'}
+                  strokeWidth="1"
+                />
+                <text
+                  x="36"
+                  y={yPos + 3.5}
+                  textAnchor="end"
+                  className="font-mono text-[11px]"
+                  fill={darkTheme ? '#94a3b8' : '#64748b'}
+                >
+                  {resolvedYLabels[idx] ?? ''}
+                </text>
+              </g>
             );
           })}
 
-          {/* Subtle Area Fill under Primary Wave */}
-          {series.length > 0 && (
-            <path
-              d={`${buildUpperWavePath(getSeriesRatio(series[0], 0), 0)} L 460 130 L 48 130 Z`}
-              fill={`url(#${areaGradId})`}
-            />
-          )}
-
-          {/* Lower Mirrored Reflection Curves */}
+          {/* Discrete Proportional Bars */}
           {series.map((item, idx) => {
             const ratio = getSeriesRatio(item, idx);
-            return (
-              <path
-                key={`mirror-${item.label}`}
-                d={buildMirrorWavePath(ratio, idx)}
-                fill="none"
-                stroke={darkTheme ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.22)'}
-                strokeWidth={hoveredIdx === idx ? '2' : '1.25'}
-                strokeLinecap="round"
-              />
-            );
-          })}
+            const barH = ratio > 0 ? Math.max(8, ratio * plotHeight) : 3;
+            const cx = plotLeft + slotWidth * idx + slotWidth / 2;
+            const bx = cx - barWidth / 2;
+            const by = plotBottom - barH;
+            const isActive = hoveredIdx === idx;
+            const isDimmed = hoveredIdx !== null && hoveredIdx !== idx;
+            const fill =
+              idx === 0
+                ? '#0050CD'
+                : darkTheme
+                ? '#475569'
+                : '#334155';
+            const xAxisLabel = xLabels?.[idx] ?? item.label;
 
-          {/* Upper Multi-Colored Glowing Bezier Waves */}
-          {series.map((item, idx) => {
-            const ratio = getSeriesRatio(item, idx);
-            const isHighlighted = hoveredIdx === null || hoveredIdx === idx;
             return (
-              <path
-                key={`wave-${item.label}`}
-                d={buildUpperWavePath(ratio, idx)}
-                fill="none"
-                stroke={item.color}
-                strokeWidth={hoveredIdx === idx ? '3' : '2.25'}
-                strokeOpacity={isHighlighted ? 1 : 0.35}
-                strokeLinecap="round"
-                filter={idx === 0 ? `url(#${glowFilterId})` : undefined}
-                className="transition-all duration-200"
-              />
+              <g
+                key={item.label}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                className="cursor-pointer"
+              >
+                <rect
+                  x={bx}
+                  y={by}
+                  width={barWidth}
+                  height={barH}
+                  rx="5"
+                  fill={isActive ? '#0050CD' : fill}
+                  opacity={isDimmed ? 0.45 : 1}
+                />
+                <text
+                  x={cx}
+                  y={by - 7}
+                  textAnchor="middle"
+                  className="font-mono text-[11px] font-semibold"
+                  fill={darkTheme ? '#f8fafc' : '#0f172a'}
+                >
+                  {item.value}
+                </text>
+                <text
+                  x={cx}
+                  y={plotBottom + 18}
+                  textAnchor="middle"
+                  className="text-[11px] font-medium"
+                  fill={darkTheme ? '#cbd5e1' : '#475569'}
+                >
+                  {xAxisLabel}
+                </text>
+              </g>
             );
           })}
         </svg>
       </div>
 
-      {/* Bottom Interactive Legend Pills with Colored Dots & Tabular Counts */}
+      {/* Bottom Interactive Legend */}
       <div
-        className={`mt-3 pt-3 border-t flex flex-wrap items-center justify-between gap-2 ${
-          darkTheme ? 'border-slate-800/80' : 'border-slate-100'
+        className={`mt-2 pt-3 border-t flex flex-wrap items-center justify-between gap-2 ${
+          darkTheme ? 'border-slate-800' : 'border-slate-100'
         }`}
       >
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -331,25 +265,23 @@ const SaaSWaveChart = React.memo(function SaaSWaveChart({
               type="button"
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
-              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
                 hoveredIdx === idx
                   ? darkTheme
                     ? 'bg-slate-800 text-white'
-                    : 'bg-blue-50/80 text-slate-900'
+                    : 'bg-slate-100 text-slate-900'
                   : darkTheme
                   ? 'text-slate-300 hover:bg-slate-800/50'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: item.color,
-                }}
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: idx === 0 ? '#0050CD' : item.color }}
               />
               <span className="font-medium">{item.label}</span>
               <span
-                className={`font-mono tabular-nums font-bold ${
+                className={`font-mono tabular-nums font-semibold ${
                   darkTheme ? 'text-white' : 'text-slate-900'
                 }`}
               >
@@ -364,4 +296,3 @@ const SaaSWaveChart = React.memo(function SaaSWaveChart({
 });
 
 export default SaaSWaveChart;
-

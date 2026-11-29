@@ -59,24 +59,28 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
     selectedStage && totalCount > 0 ? ((selectedStage.count / totalCount) * 100).toFixed(1) : '0.0';
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 shadow-xs border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between h-full">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between h-full">
       {/* Header & Legend */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <h2 className="text-base font-extrabold text-zinc-900 dark:text-white tracking-tight">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
             {title}
           </h2>
           {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
               {subtitle}
             </p>
           )}
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0c2340] dark:bg-slate-300 inline-block shrink-0" />
+        <div className="flex items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <span className="flex items-center gap-1.5 font-mono tabular-nums">
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-800 dark:bg-slate-300 inline-block shrink-0" />
             Thực tế ({totalCount})
+          </span>
+          <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shrink-0" />
+            Chờ duyệt / thu ngân
           </span>
           <span className="flex items-center gap-1.5 text-[#0050cd] dark:text-blue-400">
             <span className="w-2.5 h-2.5 rounded-full bg-[#0050cd] inline-block shrink-0" />
@@ -92,6 +96,12 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
       >
         {stages.map((bar, idx) => {
           const isSelected = activeKey === bar.key;
+          const isBottleneck =
+            bar.count > 0 &&
+            (Boolean(bar.highlight) ||
+              bar.key === 'PENDING_APPROVAL' ||
+              bar.key === 'BILLING_REQUESTED' ||
+              bar.key === 'QUOTED');
           const heightPct =
             bar.count === 0 ? 10 : Math.max(24, Math.round((bar.count / maxCount) * 82));
           const pct = totalCount > 0 ? ((bar.count / totalCount) * 100).toFixed(1) : '0.0';
@@ -114,27 +124,24 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
               <div className="flex-1 w-full flex flex-col items-center justify-end relative">
                 {/* Hover-only dark navy card */}
                 <div
-                  className={`origin-bottom absolute -top-12 ${tooltipAlignClass} z-20 bg-[#0c2340] text-white rounded-2xl px-3.5 py-2 text-[11px] shadow-lg pointer-events-none whitespace-nowrap opacity-0 translate-y-1 scale-95 group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 transition-[opacity,transform] duration-150 ease-out`}
+                  className={`origin-bottom absolute -top-12 ${tooltipAlignClass} z-20 bg-[#091D3E] text-white rounded-xl px-3 py-2 text-xs shadow-lg pointer-events-none whitespace-nowrap opacity-0 translate-y-1 scale-95 group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 transition-[opacity,transform] duration-150 ease-out`}
                 >
-                  <div className="font-bold text-white text-center">{bar.label}</div>
+                  <div className="font-semibold text-white text-center">{bar.label}</div>
                   <div className="flex items-center gap-1.5 mt-0.5 justify-center text-slate-200 font-mono tabular-nums">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
-                    <span>Thực tế: {bar.count} hồ sơ</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 justify-center text-blue-300 font-mono tabular-nums">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#60a5fa] shrink-0" />
-                    <span>Tỷ trọng: {pct}%</span>
+                    <span>Thực tế: {bar.count} hồ sơ ({pct}%)</span>
                   </div>
                 </div>
 
                 {/* Count directly above bar */}
                 <span
-                  className={`font-mono text-xs sm:text-sm font-bold mb-1 tabular-nums transition-transform group-hover:scale-110 ${
+                  className={`font-mono text-xs sm:text-sm font-bold mb-1 tabular-nums transition-colors ${
                     isSelected
                       ? 'text-[#0050cd] dark:text-blue-400'
+                      : isBottleneck
+                      ? 'text-amber-700 dark:text-amber-400'
                       : bar.count > 0
-                      ? 'text-slate-800 dark:text-slate-200 group-hover:text-[#0050cd]'
-                      : 'text-slate-400 dark:text-slate-500'
+                      ? 'text-slate-900 dark:text-slate-200 group-hover:text-[#0050cd]'
+                      : 'text-slate-500 dark:text-slate-500'
                   }`}
                 >
                   {bar.count}
@@ -143,11 +150,13 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
                 {/* Bar column */}
                 <div
                   style={{ height: `${heightPct}%` }}
-                  className={`w-6 sm:w-8 rounded-t-lg transition-all duration-300 ${
+                  className={`w-6 sm:w-8 rounded-t-md transition-colors duration-200 ${
                     isSelected
-                      ? 'bg-[#0050cd] shadow-sm shadow-[#0050cd]/30 ring-2 ring-[#0050cd]/25'
+                      ? 'bg-[#0050cd] ring-2 ring-[#0050cd]/25'
+                      : isBottleneck
+                      ? 'bg-amber-500 group-hover:bg-amber-600'
                       : bar.count > 0
-                      ? 'bg-[#0c2340] dark:bg-slate-300 group-hover:bg-[#0050cd]'
+                      ? 'bg-slate-800 dark:bg-slate-300 group-hover:bg-[#0050cd]'
                       : 'bg-slate-200 dark:bg-slate-700 group-hover:bg-slate-300'
                   }`}
                 />
@@ -155,9 +164,9 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
 
               {/* Stage label */}
               <span
-                className={`text-[10px] sm:text-[11px] font-semibold mt-2 truncate max-w-full text-center transition-colors ${
+                className={`text-[11px] sm:text-xs font-medium mt-2 truncate max-w-full text-center transition-colors ${
                   isSelected
-                    ? 'text-[#0050cd] dark:text-blue-400 font-bold'
+                    ? 'text-[#0050cd] dark:text-blue-400 font-semibold'
                     : 'text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white'
                 }`}
               >
@@ -170,9 +179,9 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
 
       {/* Click-to-Reveal Detail Panel or Subtle Hint */}
       {selectedStage ? (
-        <div className="sa-enter mt-4 rounded-2xl bg-[#0c2340] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div className="sa-enter mt-4 rounded-xl bg-[#091D3E] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-            <span className="font-bold text-sm text-white">{selectedStage.label}</span>
+            <span className="font-semibold text-sm text-white">{selectedStage.label}</span>
             <span className="inline-flex items-center gap-1.5 text-slate-200 font-mono tabular-nums">
               <span className="w-1.5 h-1.5 rounded-full bg-[#60a5fa]" />
               Thực tế: <strong className="text-white">{selectedStage.count}</strong> hồ sơ
@@ -185,15 +194,15 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
           <button
             type="button"
             onClick={() => handleBarClick(selectedStage.key)}
-            className="sa-press text-xs font-semibold text-blue-300 hover:text-white transition-colors cursor-pointer"
+            className="sa-press text-xs font-medium text-blue-200 hover:text-white transition-colors cursor-pointer"
           >
-            ✕ Đóng
+            Đóng chọn
           </button>
         </div>
       ) : (
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 pt-3 mt-1">
-          <span className="material-symbols-outlined text-[15px] text-slate-400">touch_app</span>
-          <span>Nhấp vào từng cột giai đoạn để xem chi tiết và lọc danh sách</span>
+        <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 pt-3 mt-1">
+          <span className="material-symbols-outlined text-[15px] text-slate-500" aria-hidden="true">touch_app</span>
+          <span>Nhấp vào từng cột giai đoạn để lọc danh sách</span>
         </div>
       )}
     </div>

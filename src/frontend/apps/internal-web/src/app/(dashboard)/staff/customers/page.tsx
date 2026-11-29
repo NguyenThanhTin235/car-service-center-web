@@ -337,41 +337,37 @@ export default function CustomersPage() {
             </div>
           </div>
 
-          {/* Tile 2: Phương tiện hiển thị (4 cols) */}
-          <div className="md:col-span-4 saas-card p-5 flex flex-col justify-between">
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs font-semibold text-slate-500">Phương tiện liên kết</span>
-                <div className="text-2xl sm:text-3xl font-mono font-extrabold tabular-nums text-slate-900 mt-1">
+          {/* Tile 2: Phương tiện hiển thị (3 cols) */}
+          <div className="md:col-span-3 saas-card p-5 flex flex-col justify-between min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-xs font-medium text-slate-600">Phương tiện liên kết</span>
+                <div className="text-2xl font-mono font-bold tabular-nums text-slate-900 mt-1">
                   {pageVehicleCount}
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200/60 text-[#0866ff] flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">directions_car</span>
-              </div>
+              <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0" aria-hidden="true">directions_car</span>
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>Trên trang hiện tại</span>
-              <span className="text-[#0866ff] font-semibold">Đã định danh biển số</span>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
+              <span className="truncate">Trên trang hiện tại</span>
+              <span className="text-[#0050CD] font-semibold shrink-0">Đã định danh</span>
             </div>
           </div>
 
-          {/* Tile 3: Tổng chi tiêu trang hiện tại (3 cols) */}
-          <div className="md:col-span-3 saas-card p-5 flex flex-col justify-between">
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs font-semibold text-slate-500">Chi tiêu tích lũy (Trang này)</span>
-                <div className="text-xl sm:text-2xl font-mono font-extrabold tabular-nums text-emerald-600 mt-1 truncate">
+          {/* Tile 3: Tổng chi tiêu trang hiện tại (4 cols — prevents VND figure & icon overflow) */}
+          <div className="md:col-span-4 saas-card p-5 flex flex-col justify-between min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-xs font-medium text-slate-600">Chi tiêu tích lũy (trang này)</span>
+                <div className="text-xl sm:text-2xl font-mono font-bold tabular-nums text-slate-900 mt-1 truncate">
                   {formatVND(pageTotalSpent)}
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/60 text-emerald-600 flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">payments</span>
-              </div>
+              <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0" aria-hidden="true">payments</span>
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>Trên trang hiện tại</span>
-              <span className="text-emerald-700 font-semibold">Khách hàng hiển thị</span>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
+              <span className="truncate">Trên trang hiện tại</span>
+              <span className="text-emerald-700 font-semibold shrink-0">Đã quyết toán</span>
             </div>
           </div>
         </div>

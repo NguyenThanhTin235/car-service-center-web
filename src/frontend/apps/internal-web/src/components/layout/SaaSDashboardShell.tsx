@@ -382,9 +382,9 @@ export default function SaaSDashboardShell({
                         key={item.label}
                         href={firstHref}
                         title={item.label}
-                        className={`w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-all ${
+                        className={`w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-colors ${
                           hasActiveChild
-                            ? 'bg-gradient-to-r from-[#0866ff] to-[#0050cd] text-white shadow-xs'
+                            ? 'bg-[#0050cd] text-white'
                             : isLight
                             ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                             : 'text-slate-200 hover:bg-white/10 hover:text-white'
@@ -484,17 +484,17 @@ export default function SaaSDashboardShell({
                       title={item.label}
                       aria-label={item.label}
                       aria-current={active ? 'page' : undefined}
-                      className={`relative w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-all ${
+                      className={`relative w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-colors ${
                         active
-                          ? 'bg-gradient-to-r from-[#0866ff] to-[#0050cd] text-white shadow-xs'
+                          ? 'bg-[#0050cd] text-white'
                           : isLight
                           ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                           : 'text-slate-200 hover:bg-white/10 hover:text-white'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{item.icon}</span>
                       {item.badge !== undefined && (
-                        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#0866ff] text-white font-mono text-xs font-bold flex items-center justify-center">
+                        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#0050cd] text-white font-mono text-xs font-bold flex items-center justify-center">
                           {item.badge}
                         </span>
                       )}
@@ -507,9 +507,9 @@ export default function SaaSDashboardShell({
                     key={item.href || item.label}
                     href={item.href || '#'}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-colors ${
                       active
-                        ? 'bg-gradient-to-r from-[#0866ff] to-[#0050cd] text-white font-semibold shadow-xs border border-blue-400/30'
+                        ? 'bg-[#0050cd] text-white font-semibold'
                         : isLight
                         ? 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900 font-medium'
                         : 'text-slate-200 hover:bg-white/10 hover:text-white font-medium'
@@ -705,7 +705,7 @@ export default function SaaSDashboardShell({
       <aside
         data-testid="saas-sidebar"
         aria-label={`Thanh điều hướng ${roleTitle}`}
-        className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 border-r flex-col transition-all duration-200 ${sidebarSurfaceClass} ${
+        className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 border-r flex-col ${sidebarSurfaceClass} ${
           collapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
@@ -738,7 +738,7 @@ export default function SaaSDashboardShell({
 
       {/* MAIN WORKSPACE WRAPPER */}
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${
+        className={`flex-1 flex flex-col min-w-0 ${
           collapsed ? 'lg:ml-[76px]' : 'lg:ml-64'
         }`}
       >

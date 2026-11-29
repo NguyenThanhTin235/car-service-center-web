@@ -71,7 +71,10 @@ export default function IntakePage() {
   const [viewingROId, setViewingROId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('search')?.trim() || '';
+  });
   const [serviceTemplates, setServiceTemplates] = useState<Array<{id: number, name: string}>>([]);
   const [customers, setCustomers] = useState<any[]>([]);
   const customerSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

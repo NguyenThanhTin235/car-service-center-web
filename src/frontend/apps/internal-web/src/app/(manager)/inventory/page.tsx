@@ -666,9 +666,12 @@ export default function InventoryPage() {
                           </td>
                           <td className="py-3.5 px-5">
                             <div className="font-semibold text-slate-900">
-                              {item.partCategory?.name ?? item.name}
+                              {item.name}
                             </div>
                             <div className="text-xs text-slate-600 font-medium mt-0.5">
+                              {item.partCategory?.name && (
+                                <span>{item.partCategory.name} · </span>
+                              )}
                               <span className="font-mono text-slate-700">
                                 {item.partCategory?.code}
                               </span>{' '}

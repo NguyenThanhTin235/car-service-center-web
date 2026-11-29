@@ -173,7 +173,7 @@ export default function StaffDashboardPage() {
   }, [billingRecords, deferredSearch]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* 1. EMBER SAAS DUAL-TONE HEADER & QUICK ACTIONS */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-baseline gap-2">
@@ -185,7 +185,7 @@ export default function StaffDashboardPage() {
           <button
             type="button"
             onClick={loadAllOverviewData}
-            className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+            className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">sync</span>
             <span>Làm mới dữ liệu</span>
@@ -193,7 +193,7 @@ export default function StaffDashboardPage() {
 
           <Link
             href="/staff/appointments"
-            className="h-10 px-4 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/80 text-[#0050cd] text-xs font-bold flex items-center gap-1.5 transition-all"
+            className="h-10 px-4 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/80 text-[#0050cd] text-xs font-bold flex items-center gap-1.5 transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]">calendar_add_on</span>
             <span>Quản lý lịch hẹn</span>
@@ -201,7 +201,7 @@ export default function StaffDashboardPage() {
 
           <Link
             href="/staff/intake"
-            className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all"
+            className="h-10 px-4 rounded-xl bg-[#0050cd] hover:bg-[#0044b0] text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]">add_circle</span>
             <span>Tiếp nhận xe mới</span>
@@ -215,7 +215,7 @@ export default function StaffDashboardPage() {
         className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
       >
         {/* LEFT COLUMN (5/12): Hero Payment Card + Intake Queue Velocity Card */}
-        <div className="lg:col-span-5 flex flex-col gap-5 justify-between">
+        <div className="lg:col-span-5 min-w-0 flex flex-col gap-5 justify-between">
           {/* HERO CARD 1: Deep Sapphire Card with Pure SVG Payment Card Graphic */}
           <button
             type="button"
@@ -322,7 +322,7 @@ export default function StaffDashboardPage() {
         </div>
 
         {/* RIGHT COLUMN (7/12): Ember Multi-Curve Bezier Wave Chart */}
-        <div className="lg:col-span-7 flex flex-col">
+        <div className="lg:col-span-7 min-w-0 flex flex-col">
           <SaaSWaveChart
             testId="staff-wave-chart"
             title="Lưu lượng Tiếp nhận, Lịch hẹn & Quyết toán tại Quầy"
