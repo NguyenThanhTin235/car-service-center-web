@@ -41,10 +41,12 @@ export default function CompleteJobPartsModal({
     const partsList = modalState.job.parts || [];
     const invalid = entries.some((entry) => {
       const p: any = partsList.find((item: any) => item.id === entry.jobPartId);
-      const issued =
+      const alreadyReturned = p?.status === 'USED' ? Number(p?.returned_quantity) || 0 : 0;
+      const baseIssued =
         Number(p?.issued_quantity) > 0
           ? Number(p?.issued_quantity)
           : Number(p?.planned_quantity) || 0;
+      const issued = Math.max(0, Number((baseIssued - alreadyReturned).toFixed(2)));
       return !Number.isFinite(entry.usedQuantity) || entry.usedQuantity < 0 || entry.usedQuantity > issued;
     });
     if (invalid) {
@@ -87,10 +89,13 @@ export default function CompleteJobPartsModal({
             </p>
 
             {activeParts.map((part: any) => {
-              const issued =
+              const alreadyReturned =
+                part.status === 'USED' ? Number(part.returned_quantity) || 0 : 0;
+              const baseIssued =
                 Number(part.issued_quantity) > 0
                   ? Number(part.issued_quantity)
                   : Number(part.planned_quantity) || 0;
+              const issued = Math.max(0, Number((baseIssued - alreadyReturned).toFixed(2)));
               const used = modalState.usageMap[part.id] ?? issued;
               const returned = Math.max(0, Number((issued - used).toFixed(2)));
               const partName =

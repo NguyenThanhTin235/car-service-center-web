@@ -2641,22 +2641,32 @@ export class WorkOrderService {
       if (jobStatus === 'COMPLETED' || jobStatus === 'PASSED') {
         if (part.status === 'RETURNED') continue;
 
-        const issuedQty =
+        const alreadyReturned =
+          part.status === 'USED' ? Number(part.returned_quantity) || 0 : 0;
+        const baseIssued =
           Number(part.issued_quantity) > 0
             ? Number(part.issued_quantity)
             : Number(part.planned_quantity) || 0;
+        const availableQty = Math.max(
+          0,
+          Number((baseIssued - alreadyReturned).toFixed(2))
+        );
         const usageOverride = meta?.partsUsage?.find((u) => u.jobPartId === part.id);
         const usedQty =
-          usageOverride !== undefined ? Number(usageOverride.usedQuantity) : issuedQty;
+          usageOverride !== undefined ? Number(usageOverride.usedQuantity) : availableQty;
 
-        if (!Number.isFinite(usedQty) || usedQty < 0 || usedQty > issuedQty) {
+        if (!Number.isFinite(usedQty) || usedQty < 0 || usedQty > availableQty) {
           throw new Error(
-            `Số lượng thực dùng không hợp lệ (phải từ 0 đến ${issuedQty}).`
+            `Số lượng thực dùng không hợp lệ (phải từ 0 đến ${availableQty}).`
           );
         }
 
-        const returnedQty = Math.max(0, Number((issuedQty - usedQty).toFixed(2)));
-        const wasIssued = part.status === 'ISSUED' || Number(part.issued_quantity) > 0;
+        const returnedQty = Math.max(0, Number((availableQty - usedQty).toFixed(2)));
+        const totalReturned = Number((alreadyReturned + returnedQty).toFixed(2));
+        const wasIssued =
+          part.status === 'ISSUED' ||
+          part.status === 'USED' ||
+          Number(part.issued_quantity) > 0;
 
         if (usedQty === 0) {
           await tx.jobPart.update({
@@ -2664,39 +2674,18 @@ export class WorkOrderService {
             data: {
               status: 'RETURNED',
               issued_quantity: 0,
-              returned_quantity: returnedQty,
-            },
-          });
-        } else if (returnedQty === 0) {
-          await tx.jobPart.update({
-            where: { id: part.id },
-            data: {
-              status: 'USED',
-              issued_quantity: usedQty,
-              returned_quantity: 0,
+              returned_quantity: totalReturned,
             },
           });
         } else {
-          // Một phần đã sử dụng, phần dư thừa tách thành dòng RETURNED
+          // Giữ nguyên planned_quantity và bản ghi JobPart gốc để QuotationLine/Invoice đối soát chuẩn:
+          // số lượng thực dùng = issued_quantity - returned_quantity
           await tx.jobPart.update({
             where: { id: part.id },
             data: {
               status: 'USED',
-              planned_quantity: usedQty,
-              issued_quantity: usedQty,
-              returned_quantity: 0,
-            },
-          });
-          await tx.jobPart.create({
-            data: {
-              job_id: part.job_id,
-              item_id: part.item_id,
-              status: 'RETURNED',
-              is_warranty: part.is_warranty,
-              planned_quantity: returnedQty,
-              issued_quantity: 0,
-              returned_quantity: returnedQty,
-              unit_price: part.unit_price,
+              issued_quantity: baseIssued,
+              returned_quantity: totalReturned,
             },
           });
         }
@@ -2773,10 +2762,11 @@ export class WorkOrderService {
       await tx.notification.create({
         data: {
           user_id: meta.customerId,
-          type: 'INFO',
+          notification_type: 'GENERAL',
           title: 'Hoàn trả phụ tùng thừa về kho',
           message: `Công việc "${meta.jobName || `Job #${jobId}`}" (${meta.woNumber || ''}) đã hoàn tất và hoàn kho: ${partNames}.${reductionText}`,
-          link: meta.woId ? `/customer/tracking?woId=${meta.woId}` : '/customer/tracking',
+          entity_type: meta.woId ? 'WORK_ORDER' : null,
+          entity_id: meta.woId ?? null,
         },
       });
     }

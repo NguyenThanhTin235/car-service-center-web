@@ -37,9 +37,13 @@ const getEffectivePartStatus = (part: WoJobPart) => {
     };
   }
   if (part.status === 'USED') {
+    const issuedQty = Number(part.issued_quantity) || Number(part.planned_quantity) || 0;
+    const returnedQty = Number(part.returned_quantity) || 0;
     return {
       status: 'USED',
-      issued: Number(part.issued_quantity) || Number(part.planned_quantity) || 0,
+      issued: issuedQty,
+      returned: returnedQty,
+      used: Math.max(0, Number((issuedQty - returnedQty).toFixed(2))),
       ...PART_STATUS_MAP.USED,
     };
   }
@@ -48,6 +52,8 @@ const getEffectivePartStatus = (part: WoJobPart) => {
     return {
       status: 'USED',
       issued: Number(part.planned_quantity),
+      returned: 0,
+      used: Number(part.planned_quantity),
       ...PART_STATUS_MAP.USED,
     };
   }
@@ -55,12 +61,16 @@ const getEffectivePartStatus = (part: WoJobPart) => {
     return {
       status: 'ISSUED',
       issued: Number(part.planned_quantity),
+      returned: 0,
+      used: Number(part.planned_quantity),
       ...PART_STATUS_MAP.ISSUED,
     };
   }
   return {
     status: part.status,
     issued: Number(part.issued_quantity) || 0,
+    returned: Number(part.returned_quantity) || 0,
+    used: Number(part.planned_quantity) || 0,
     ...(PART_STATUS_MAP[part.status] || PART_STATUS_MAP.PLANNED),
   };
 };
@@ -398,8 +408,15 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                   const planned = Number(part.planned_quantity) || 0;
                   const effective = getEffectivePartStatus(part);
                   const issued = effective.issued;
+                  const returnedQty = Number((effective as any).returned) || 0;
+                  const billedQty =
+                    effective.status === 'RETURNED'
+                      ? 0
+                      : returnedQty > 0
+                        ? Number((effective as any).used) || 0
+                        : planned;
                   const unitPrice = Number(part.unit_price) || 0;
-                  const total = planned * unitPrice;
+                  const total = billedQty * unitPrice;
                   const isShortage = onHand < planned;
                   const statusInfo = effective;
 
@@ -466,7 +483,12 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
 
                       {/* Issued Qty (lg+) */}
                       <td className="py-3 px-4 text-center font-medium text-on-surface-variant hidden lg:table-cell tabular-nums">
-                        {issued}
+                        <div>{issued}</div>
+                        {returnedQty > 0 && (
+                          <div className="text-[11px] font-semibold text-amber-700 mt-0.5">
+                            Hoàn: {returnedQty} • Dùng: {billedQty}
+                          </div>
+                        )}
                       </td>
 
                       {/* Unit Price (lg+) */}
@@ -478,7 +500,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                       <td className="py-3 px-2.5 lg:px-4 text-right font-bold text-primary whitespace-nowrap tabular-nums">
                         <div>{total.toLocaleString('vi-VN')} đ</div>
                         <div className="lg:hidden text-[11px] font-normal text-on-surface-variant mt-0.5">
-                          {planned} × {unitPrice.toLocaleString('vi-VN')} đ
+                          {billedQty} × {unitPrice.toLocaleString('vi-VN')} đ
                         </div>
                       </td>
 
