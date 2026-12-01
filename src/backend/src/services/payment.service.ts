@@ -126,10 +126,16 @@ export class PaymentService {
         .sendInApp({
           userId: updatedInvoice.work_order.advisor_id,
           type: 'VEHICLE_READY',
+          eventKey: 'VEHICLE_READY_HANDOVER',
           title: `Xe ${updatedInvoice.work_order.vehicle.license_plate} đã quyết toán tài chính 100%`,
           message: `Hóa đơn ${updatedInvoice.invoice_number} đã được thanh toán thành công. Xe sẵn sàng để thực hiện bàn giao cho khách hàng.`,
           entityType: 'WORK_ORDER',
           entityId: updatedInvoice.work_order_id,
+          variables: {
+            customerName: updatedInvoice.work_order.customer?.full_name || '',
+            licensePlate: updatedInvoice.work_order.vehicle.license_plate,
+            workOrderCode: updatedInvoice.work_order.wo_number || updatedInvoice.invoice_number,
+          },
         })
         .catch((err: any) => console.warn('[Payment Advisor InApp Error]', err?.message));
     }
@@ -157,6 +163,7 @@ export class PaymentService {
       .notifyAndEmail({
         userId: updatedInvoice.work_order.customer_id,
         type: 'PAYMENT_SUCCESS',
+        eventKey: 'PAYMENT_SUCCESS',
         title: `Thanh toán thành công hóa đơn ${updatedInvoice.invoice_number}`,
         message: `Quý khách đã thanh toán ${Number(params.amount).toLocaleString('vi-VN')} đ. Xe của Quý khách đã sẵn sàng để nhận lại!`,
         entityType: 'INVOICE',
@@ -164,6 +171,12 @@ export class PaymentService {
         email: updatedInvoice.work_order.customer?.email || undefined,
         subject: emailData?.subject,
         html: emailData?.html,
+        variables: {
+          customerName: updatedInvoice.work_order.customer?.full_name || '',
+          licensePlate: updatedInvoice.work_order.vehicle.license_plate,
+          workOrderCode: updatedInvoice.work_order.wo_number || updatedInvoice.invoice_number,
+          totalAmount: `${Number(params.amount).toLocaleString('vi-VN')} đ`,
+        },
       })
       .catch((err: any) => console.warn('[Payment Customer Notification Error]', err?.message));
 

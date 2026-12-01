@@ -3162,6 +3162,7 @@ export class WorkOrderService {
           .notifyAndEmail({
             userId: wo.customer_id,
             type: 'VEHICLE_HANDOVER',
+            eventKey: 'VEHICLE_READY_HANDOVER',
             title: `Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             message: `Phương tiện ${wo.vehicle.license_plate} theo phiếu ${wo.wo_number} đã hoàn tất thủ tục bàn giao và xuất trả xe.`,
             entityType: 'WORK_ORDER',
@@ -3169,6 +3170,11 @@ export class WorkOrderService {
             email: wo.customer.email,
             subject: `[Car Service Center] Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             html: emailHtml,
+            variables: {
+              customerName: wo.customer?.full_name || '',
+              licensePlate: wo.vehicle.license_plate,
+              workOrderCode: wo.wo_number,
+            },
           })
           .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
       } else {
@@ -3176,10 +3182,16 @@ export class WorkOrderService {
           .notifyAndEmail({
             userId: wo.customer_id,
             type: 'VEHICLE_HANDOVER',
+            eventKey: 'VEHICLE_READY_HANDOVER',
             title: `Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             message: `Phương tiện ${wo.vehicle.license_plate} theo phiếu ${wo.wo_number} đã hoàn tất thủ tục bàn giao và xuất trả xe.`,
             entityType: 'WORK_ORDER',
             entityId: wo.id,
+            variables: {
+              customerName: wo.customer?.full_name || '',
+              licensePlate: wo.vehicle.license_plate,
+              workOrderCode: wo.wo_number,
+            },
           })
           .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
       }
@@ -3337,6 +3349,7 @@ export class WorkOrderService {
         .notifyAndEmail({
           userId: wo.customer_id,
           type: 'VEHICLE_HANDOVER',
+          eventKey: 'VEHICLE_READY_HANDOVER',
           title: `Bàn giao xe ${wo.vehicle.license_plate} thành công`,
           message: `Phương tiện ${wo.vehicle.license_plate} (${wo.vehicle.make} ${wo.vehicle.model}) đã hoàn tất bàn giao xuất xưởng. Chân thành cảm ơn Quý khách!`,
           entityType: 'WORK_ORDER',
@@ -3344,6 +3357,11 @@ export class WorkOrderService {
           email: wo.customer?.email || undefined,
           subject: `[Car Service Center] Biên bản bàn giao xuất xưởng xe ${wo.vehicle.license_plate}`,
           html: emailHtml,
+          variables: {
+            customerName: wo.customer?.full_name || '',
+            licensePlate: wo.vehicle.license_plate,
+            workOrderCode: wo.wo_number,
+          },
         })
         .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
 

@@ -418,25 +418,32 @@ export class QcService {
       ? `Dịch vụ [${serviceLabel}] của phiếu ${woNumber} đã đạt kiểm định chất lượng KCS.`
       : `Dịch vụ [${serviceLabel}] của phiếu ${woNumber} không đạt KCS và cần thực hiện sửa lại (Rework).`;
 
+    const eventKey = isPass ? 'REPAIR_COMPLETED' : 'QC_FAILED';
+    const qcVars = { workOrderCode: woNumber };
+
     if (advisorId) {
       notificationService
         .sendInApp({
           userId: advisorId,
           type,
+          eventKey,
           title,
           message,
           entityType: 'WORK_ORDER',
           entityId: workOrderId,
+          variables: qcVars,
         })
         .catch((err) => console.error('Failed to notify advisor on QC outcome:', err));
     } else {
       notificationService
         .sendInAppToRoles(['SA'], {
           type,
+          eventKey,
           title,
           message,
           entityType: 'WORK_ORDER',
           entityId: workOrderId,
+          variables: qcVars,
         })
         .catch((err) => console.error('Failed to notify SA on QC outcome:', err));
     }
@@ -447,10 +454,12 @@ export class QcService {
           .sendInApp({
             userId: techUserId,
             type: 'QC_FAILED',
+            eventKey: 'QC_FAILED',
             title,
             message,
             entityType: 'WORK_ORDER',
             entityId: workOrderId,
+            variables: qcVars,
           })
           .catch((err) => console.error('Failed to notify technician on QC failure:', err));
       }

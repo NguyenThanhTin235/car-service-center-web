@@ -31,6 +31,8 @@ import quotationRoutes from './routes/quotation.routes';
 import warrantyRoutes from './routes/warranty.routes';
 import notificationRoutes from './routes/notification.routes';
 import aiChatRoutes from './routes/ai-chat.routes';
+import systemConfigRoutes from './routes/system-config.routes';
+import { maintenanceGuard } from './middlewares/maintenance.middleware';
 
 const app = express();
 const trustProxyHops =
@@ -71,6 +73,7 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+app.use(maintenanceGuard);
 
 // Routes
 app.get('/', (req: Request, res: Response) => {
@@ -119,6 +122,7 @@ app.use('/api/service-categories', serviceCategoryRoutes);
 app.use('/api/job-types', jobTypeRoutes);
 app.use('/api/system-catalogs', catalogRoutes);
 app.use('/api/catalogs', catalogRoutes);
+app.use('/api/system-config', systemConfigRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api', inventoryRoutes);
 app.use('/api/invoices', invoiceRoutes);

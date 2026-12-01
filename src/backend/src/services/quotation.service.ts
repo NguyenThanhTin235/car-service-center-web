@@ -691,6 +691,7 @@ export class QuotationService {
         .notifyAndEmail({
           userId: quotation.work_order.customer_id,
           type: 'QUOTATION_SENT',
+          eventKey: 'QUOTE_PENDING_APPROVAL',
           title: `Báo giá dịch vụ xe ${quotation.work_order.vehicle.license_plate}`,
           message: `Báo giá ${updated.quotation_number} với tổng số tiền ${grandTotalFormatted} đ đã sẵn sàng để Quý khách xem và phê duyệt.`,
           entityType: 'QUOTATION',
@@ -698,6 +699,12 @@ export class QuotationService {
           email: customerEmail || undefined,
           subject: `[Car Service Center] Báo giá dịch vụ cho xe ${quotation.work_order.vehicle.license_plate}`,
           html: emailHtml,
+          variables: {
+            customerName: quotation.work_order.customer?.full_name || 'Quý khách',
+            licensePlate: quotation.work_order.vehicle.license_plate,
+            workOrderCode: quotation.work_order.wo_number || updated.quotation_number,
+            totalAmount: `${grandTotalFormatted} đ`,
+          },
         })
         .catch((err: any) => console.warn('[Quotation Notification Error]', err?.message));
 

@@ -651,11 +651,15 @@ export class AuthService {
       .sendInApp({
         userId,
         type: 'SYSTEM_ALERT',
+        eventKey: 'AUTH_SECURITY_ALERT',
         title: 'Thông tin cá nhân đã được cập nhật',
         message:
           'Hồ sơ tài khoản của bạn vừa được cập nhật thành công. Nếu bạn không thực hiện thay đổi này, vui lòng đổi mật khẩu ngay.',
         entityType: 'USER',
         entityId: userId,
+        variables: {
+          customerName: updated.full_name,
+        },
       })
       .catch((err) => console.error('Failed to notify user on profile updated:', err));
 

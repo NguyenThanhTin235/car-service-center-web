@@ -7,6 +7,7 @@ import { useSelector } from 'react-redux';
 import api from '@/lib/axios';
 import { RootState } from '@/store';
 import Toast from '@/components/shared/Toast';
+import { usePublicSystemStatus } from '@/components/system/SystemStatusProvider';
 import {
   EmptyState,
   ErrorState,
@@ -494,6 +495,7 @@ export default function HomeClient({
   serverLoaded = false,
 }: HomeClientProps = {}) {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+  const { workshop } = usePublicSystemStatus();
   const [mounted, setMounted] = useState(false);
 
   const [categories, setCategories] = useState<ServiceCategory[]>(initialCategories ?? []);
@@ -582,9 +584,43 @@ export default function HomeClient({
     );
   };
 
+  const workshopAddress = useMemo(() => {
+    const parts = [workshop.streetAddress, workshop.ward, workshop.district, workshop.province]
+      .map((p) => (p || '').trim())
+      .filter(Boolean);
+    return parts.join(', ') || 'Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh';
+  }, [workshop.streetAddress, workshop.ward, workshop.district, workshop.province]);
+
+  const workshopWeekdaysLabel = useMemo(() => {
+    const days = [...(workshop.allowedWeekdays || [])].sort((a, b) => a - b);
+    if (days.length === 7) return 'Thứ 2 – Chủ nhật';
+    if (days.length === 6 && days.join(',') === '1,2,3,4,5,6') return 'Thứ 2 – Thứ 7';
+    if (days.length === 5 && days.join(',') === '1,2,3,4,5') return 'Thứ 2 – Thứ 6';
+    const labels: Record<number, string> = {
+      1: 'T2',
+      2: 'T3',
+      3: 'T4',
+      4: 'T5',
+      5: 'T6',
+      6: 'T7',
+      0: 'CN',
+    };
+    const ordered = [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d)).map((d) => labels[d]);
+    return ordered.join(', ') || 'Thứ 2 – Thứ 7';
+  }, [workshop.allowedWeekdays]);
+
+  const workshopHotline = workshop.hotline || '1900 6868';
+  const mapTarget =
+    typeof workshop.latitude === 'number' &&
+    Number.isFinite(workshop.latitude) &&
+    typeof workshop.longitude === 'number' &&
+    Number.isFinite(workshop.longitude)
+      ? `${workshop.latitude},${workshop.longitude}`
+      : workshopAddress;
+
   const mapEmbedUrl = directionsOrigin
-    ? `https://maps.google.com/maps?saddr=${encodeURIComponent(directionsOrigin)}&daddr=Khu%20Cong%20Nghe%20Cao,%20Thu%20Duc,%20Ho%20Chi%20Minh&hl=vi&output=embed`
-    : 'https://maps.google.com/maps?q=Khu%20Cong%20Nghe%20Cao,%20Thu%20Duc,%20Ho%20Chi%20Minh&t=&z=15&ie=UTF8&iwloc=&output=embed';
+    ? `https://maps.google.com/maps?saddr=${encodeURIComponent(directionsOrigin)}&daddr=${encodeURIComponent(mapTarget)}&hl=vi&output=embed`
+    : `https://maps.google.com/maps?q=${encodeURIComponent(mapTarget)}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
 
   return (
     <>
@@ -766,12 +802,6 @@ export default function HomeClient({
                               aria-hidden="true"
                             />
 
-                            {/* Top Royal Sapphire Accent Strip */}
-                            <div
-                              className="h-1 w-full bg-gradient-to-r from-[#0050CD] via-[#2563EB] to-[#60A5FA] group-hover:from-[#003EA3] group-hover:via-[#0050CD] group-hover:to-[#3B82F6] transition-colors duration-200 ease-out"
-                              aria-hidden="true"
-                            />
-
                             <div className="relative z-10 p-5 sm:p-6 flex-1 flex flex-col justify-between">
                               <div>
                                 <div className="flex items-start justify-between gap-3">
@@ -890,7 +920,7 @@ export default function HomeClient({
                   <div>
                     <p className="text-xs font-semibold text-ink-muted">Địa chỉ xưởng dịch vụ</p>
                     <p className="text-sm sm:text-base font-semibold text-ink-primary mt-0.5">
-                      Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh
+                      {workshopAddress}
                     </p>
                   </div>
                 </div>
@@ -904,10 +934,10 @@ export default function HomeClient({
                   <div>
                     <p className="text-xs font-semibold text-ink-muted">Tổng đài cố vấn</p>
                     <a
-                      href="tel:19006868"
+                      href={`tel:${workshopHotline.replace(/\s+/g, '')}`}
                       className="inline-block font-mono tabular-nums text-base sm:text-lg font-bold text-accent hover:underline mt-0.5"
                     >
-                      1900 6868
+                      {workshopHotline}
                     </a>
                   </div>
                 </div>
@@ -921,9 +951,19 @@ export default function HomeClient({
                   <div>
                     <p className="text-xs font-semibold text-ink-muted">Giờ tiếp nhận xe</p>
                     <p className="text-sm sm:text-base text-ink-primary mt-0.5">
-                      Thứ 2 – Thứ 7:{' '}
-                      <span className="font-mono tabular-nums font-semibold">08:00 – 18:00</span>
+                      {workshopWeekdaysLabel}:{' '}
+                      <span className="font-mono tabular-nums font-semibold">
+                        {workshop.openTime} – {workshop.closeTime}
+                      </span>
                     </p>
+                    {workshop.hasBreakTime && (
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        Nghỉ giữa ca:{' '}
+                        <span className="font-mono tabular-nums">
+                          {workshop.breakStart} – {workshop.breakEnd}
+                        </span>
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

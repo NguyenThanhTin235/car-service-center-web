@@ -21,6 +21,8 @@ export interface BookingScheduleConfig {
   maxBookingsPerSlot: number;
   /** Danh sách ngày nghỉ lễ / đóng cửa xưởng định dạng YYYY-MM-DD */
   closedDates: string[];
+  /** Các khoảng thời gian nghỉ giữa ca trong ngày (VD: [{ start: '12:00', end: '13:30' }]) */
+  breakIntervals?: Array<{ start: string; end: string }>;
 }
 
 export const BOOKING_CONFIG_CATALOG_NAME = '__BOOKING_CONFIG__';
@@ -48,6 +50,7 @@ export const DEFAULT_BOOKING_CONFIG: BookingScheduleConfig = {
   maxAdvanceDays: 0,
   maxBookingsPerSlot: 0,
   closedDates: [],
+  breakIntervals: [],
 };
 
 const TIME_HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -160,6 +163,46 @@ export class BookingConfigService {
         ).sort()
       : [];
 
+    const breakIntervals: Array<{ start: string; end: string }> = [];
+    if (Array.isArray(raw.breakIntervals)) {
+      for (const item of raw.breakIntervals) {
+        const start = normalizeTimeStr(item?.start || '');
+        const end = normalizeTimeStr(item?.end || '');
+        if (!TIME_HHMM_REGEX.test(start) || !TIME_HHMM_REGEX.test(end)) {
+          if (strict) throw new Error('Thời gian nghỉ giữa ca phải đúng định dạng HH:mm.');
+          continue;
+        }
+        if (toMinutes(start) >= toMinutes(end)) {
+          if (strict) throw new Error(`Giờ bắt đầu nghỉ (${start}) phải nhỏ hơn giờ kết thúc (${end}).`);
+          continue;
+        }
+        if (toMinutes(start) < toMinutes(finalOpen) || toMinutes(end) > toMinutes(finalClose)) {
+          if (strict) {
+            throw new Error(
+              `Thời gian nghỉ giữa ca (${start} - ${end}) phải nằm trong giờ hoạt động (${finalOpen} - ${finalClose}).`
+            );
+          }
+          continue;
+        }
+        breakIntervals.push({ start, end });
+      }
+      breakIntervals.sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+    }
+
+    if (strict && breakIntervals.length > 0) {
+      for (const slot of timeSlots) {
+        const slotMins = toMinutes(slot);
+        const hit = breakIntervals.find(
+          (b) => slotMins >= toMinutes(b.start) && slotMins < toMinutes(b.end)
+        );
+        if (hit) {
+          throw new Error(
+            `Khung giờ ${slot} nằm trong thời gian nghỉ giữa ca (${hit.start} - ${hit.end}).`
+          );
+        }
+      }
+    }
+
     return {
       allowedWeekdays,
       allowStaffOnClosedDays: Boolean(raw.allowStaffOnClosedDays ?? DEFAULT_BOOKING_CONFIG.allowStaffOnClosedDays),
@@ -171,6 +214,7 @@ export class BookingConfigService {
       maxAdvanceDays: Math.max(0, Math.round(Number.isNaN(maxAdvanceDays) ? 0 : maxAdvanceDays)),
       maxBookingsPerSlot: Math.max(0, Math.round(Number.isNaN(maxBookingsPerSlot) ? 0 : maxBookingsPerSlot)),
       closedDates,
+      breakIntervals,
     };
   }
 
@@ -316,6 +360,17 @@ export class BookingConfigService {
       throw new Error(
         `Chỉ có thể đặt lịch trong giờ hành chính (${formatHourDisplay(config.openTime)} - ${formatHourDisplay(config.closeTime)})`
       );
+    }
+
+    if (Array.isArray(config.breakIntervals) && config.breakIntervals.length > 0) {
+      const hit = config.breakIntervals.find(
+        (b) => mins >= toMinutes(b.start) && mins < toMinutes(b.end)
+      );
+      if (hit) {
+        throw new Error(
+          `Khung giờ ${normalized} nằm trong thời gian nghỉ giữa ca (${hit.start} - ${hit.end}).`
+        );
+      }
     }
 
     if (config.enforceSlotWhitelist && config.timeSlots.length > 0 && !config.timeSlots.includes(normalized)) {

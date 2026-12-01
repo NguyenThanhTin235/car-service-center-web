@@ -1,5 +1,9 @@
 import nodemailer from 'nodemailer';
 import { sendSesEmail } from '../services/aws-ses.service';
+import {
+  renderNotificationTemplate,
+  systemConfigService,
+} from '../services/system-config.service';
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -11,10 +15,48 @@ const transporter = nodemailer.createTransport({
 
 export const sendOtpEmail = async (to: string, otp: string, purpose: 'register' | 'reset'): Promise<void> => {
   const isRegister = purpose === 'register';
+  const eventKey = isRegister ? 'AUTH_OTP_REGISTER' : 'AUTH_OTP_RESET_PASSWORD';
 
-  const subject = isRegister
-    ? '[AutoCare Pro] Xác thực tài khoản của bạn'
-    : '[AutoCare Pro] Mã đặt lại mật khẩu';
+  let customSubject: string | null = null;
+  let customHeading: string | null = null;
+  let customIntroHtml: string | null = null;
+
+  try {
+    const cfg = await systemConfigService.getNotificationConfig();
+    const matched = cfg.events.find((ev) => ev.eventKey === eventKey);
+    if (matched && (!cfg.channels.emailEnabled || !matched.enabled || !matched.email)) {
+      return;
+    }
+    if (matched?.customOverride) {
+      const workshop = await systemConfigService.getWorkshopConfig().catch(() => null);
+      const vars = {
+        customerName: to,
+        otpCode: otp,
+        workshopHotline: workshop?.hotline || '1900 6868',
+      };
+      customSubject = renderNotificationTemplate(matched.emailTemplate.subject, vars, false);
+      customHeading = renderNotificationTemplate(matched.inAppTemplate.title, vars, true);
+      customIntroHtml = renderNotificationTemplate(matched.emailTemplate.body, vars, true)
+        .split(/\n{2,}/)
+        .map((p) => `<p style="color: #4b5563; font-size: 15px; line-height: 1.6; margin: 0 0 16px;">${p.replace(/\n/g, '<br/>')}</p>`)
+        .join('');
+    }
+  } catch {
+    // Fallback to default OTP email template when config store is unavailable
+  }
+
+  const subject =
+    customSubject ||
+    (isRegister ? '[AutoCare Pro] Xác thực tài khoản của bạn' : '[AutoCare Pro] Mã đặt lại mật khẩu');
+
+  const heading = customHeading || (isRegister ? 'Xác thực tài khoản của bạn' : 'Đặt lại mật khẩu');
+  const introHtml =
+    customIntroHtml ||
+    `<p style="color: #4b5563; font-size: 15px; line-height: 1.6; margin: 0 0 32px;">
+      ${isRegister
+        ? 'Chào mừng bạn đến với <strong>AutoCare Pro</strong>! Cảm ơn bạn đã đăng ký. Vui lòng sử dụng mã xác thực (OTP) bên dưới để hoàn tất quá trình đăng ký tài khoản của bạn.'
+        : 'Chúng tôi vừa nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Vui lòng sử dụng mã xác thực (OTP) bên dưới để tiếp tục thiết lập mật khẩu mới.'}
+    </p>`;
 
   const html = `
     <!DOCTYPE html>
@@ -38,13 +80,9 @@ export const sendOtpEmail = async (to: string, otp: string, purpose: 'register' 
         <tr>
           <td style="padding: 40px 32px;">
             <h2 style="font-size: 20px; color: #111827; font-weight: 700; margin: 0 0 16px;">
-              ${isRegister ? 'Xác thực tài khoản của bạn' : 'Đặt lại mật khẩu'}
+              ${heading}
             </h2>
-            <p style="color: #4b5563; font-size: 15px; line-height: 1.6; margin: 0 0 32px;">
-              ${isRegister
-                ? 'Chào mừng bạn đến với <strong>AutoCare Pro</strong>! Cảm ơn bạn đã đăng ký. Vui lòng sử dụng mã xác thực (OTP) bên dưới để hoàn tất quá trình đăng ký tài khoản của bạn.'
-                : 'Chúng tôi vừa nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Vui lòng sử dụng mã xác thực (OTP) bên dưới để tiếp tục thiết lập mật khẩu mới.'}
-            </p>
+            ${introHtml}
             
             <!-- OTP Box -->
             <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 32px;">

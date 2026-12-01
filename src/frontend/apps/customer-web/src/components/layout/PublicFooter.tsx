@@ -3,9 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { usePublicSystemStatus } from '@/components/system/SystemStatusProvider';
 
 export default function PublicFooter() {
   const pathname = usePathname();
+  const { workshop, appearance } = usePublicSystemStatus();
+  const brandName = appearance.brandDisplayName || 'AutoCare Pro';
+  const addressText = [workshop.streetAddress, workshop.ward, workshop.district, workshop.province]
+    .filter(Boolean)
+    .join(', ');
 
   const handlePortalTabClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -26,13 +32,22 @@ export default function PublicFooter() {
           {/* Brand Column (full width on mobile/tablet, 4 cols on desktop) */}
           <div className="col-span-2 lg:col-span-4 space-y-3 sm:space-y-4">
             <Link href="/home" className="inline-flex items-center gap-2.5 min-h-[44px]">
-              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-xl" aria-hidden="true">
-                  directions_car
-                </span>
-              </div>
+              {appearance.logoUrl || workshop.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={appearance.logoUrl || workshop.logoUrl || ''}
+                  alt={brandName}
+                  className="h-9 w-auto max-w-[140px] object-contain rounded-lg bg-white/95 p-1"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                    directions_car
+                  </span>
+                </div>
+              )}
               <span className="font-bold text-base tracking-[-0.02em] text-white">
-                AutoCare Pro
+                {brandName}
               </span>
             </Link>
             <p className="text-sm text-white/75 leading-relaxed max-w-sm">
@@ -47,7 +62,7 @@ export default function PublicFooter() {
                 location_on
               </span>
               <span className="leading-relaxed">
-                Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh
+                {addressText || 'Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh'}
               </span>
             </div>
           </div>
@@ -164,18 +179,18 @@ export default function PublicFooter() {
                 <p className="text-xs text-white/75">
                   Thứ 2 – Thứ 7:{' '}
                   <span className="font-mono tabular-nums font-semibold text-white">
-                    08:00 – 18:00
+                    {workshop.openTime} – {workshop.closeTime}
                   </span>
                 </p>
               </div>
               <a
-                href="tel:19006868"
+                href={`tel:${(workshop.hotline || '19006868').replace(/\s+/g, '')}`}
                 className="inline-flex items-center gap-2 min-h-[44px] font-mono tabular-nums text-2xl font-bold text-white hover:text-accent-soft transition-colors"
               >
                 <span className="material-symbols-outlined text-2xl" aria-hidden="true">
                   call
                 </span>
-                <span>1900 6868</span>
+                <span>{workshop.hotline || '1900 6868'}</span>
               </a>
               <div className="pt-2 border-t border-white/15">
                 <Link

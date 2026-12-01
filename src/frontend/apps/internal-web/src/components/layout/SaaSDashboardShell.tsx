@@ -8,6 +8,8 @@ import { useAppSelector } from '@/store';
 import LogoutButton from '@/components/shared/LogoutButton';
 import UserAvatarMenu from '@/components/layout/UserAvatarMenu';
 import { resolveProfileHref } from '@/components/profile/profileUtils';
+import InternalMaintenanceBanner from '@/components/admin/system-config/InternalMaintenanceBanner';
+import { useSystemMaintenanceWatch } from '@/hooks/useSystemMaintenanceWatch';
 
 const NotificationBell = dynamic(
   () => import('@/components/notifications/NotificationBell'),
@@ -74,6 +76,7 @@ export default function SaaSDashboardShell({
 }: SaaSDashboardShellProps) {
   const pathname = usePathname();
   const { user } = useAppSelector((state) => state.auth);
+  const { brandLogoUrl, brandName } = useSystemMaintenanceWatch();
 
   const [mounted, setMounted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
@@ -98,7 +101,8 @@ export default function SaaSDashboardShell({
     const initialGroups: Record<string, boolean> = {};
     navItems.forEach((item) => {
       if (item.children) {
-        initialGroups[item.label] = true;
+        const hasActiveChild = item.children.some((c) => isHrefActive(c.href));
+        initialGroups[item.label] = hasActiveChild;
       }
     });
     setOpenGroups(initialGroups);
@@ -247,16 +251,25 @@ export default function SaaSDashboardShell({
               href={navItems[0]?.href || navItems[0]?.children?.[0]?.href || '/'}
               className="flex items-center gap-2.5 min-w-0 group"
             >
-              <div className="w-9 h-9 rounded-xl bg-[#0050CD] text-white flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]">
-                <span className="material-symbols-outlined text-xl" aria-hidden="true">directions_car</span>
-              </div>
+              {brandLogoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  className="w-9 h-9 rounded-xl object-contain bg-white p-0.5 shrink-0"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-[#0050CD] text-white flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]">
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">directions_car</span>
+                </div>
+              )}
               {!isMini && (
                 <span
                   className={`font-bold text-base tracking-[-0.02em] whitespace-nowrap truncate ${
                     isLight ? 'text-slate-900' : 'text-white'
                   }`}
                 >
-                  AutoCare Pro
+                  {brandName}
                 </span>
               )}
             </Link>
@@ -373,7 +386,7 @@ export default function SaaSDashboardShell({
               {filteredNavItems.map((item) => {
                 if (item.children && item.children.length > 0) {
                   const hasActiveChild = item.children.some((c) => isHrefActive(c.href));
-                  const isOpen = openGroups[item.label] ?? true;
+                  const isOpen = openGroups[item.label] ?? hasActiveChild;
 
                   if (isMini) {
                     const firstHref = item.children[0].href;
@@ -435,7 +448,7 @@ export default function SaaSDashboardShell({
                       </button>
 
                       {isOpen && (
-                        <div className="pl-9 pr-1 space-y-0.5">
+                        <div className="pl-7 pr-1 space-y-0.5">
                           {item.children.map((child) => {
                             const childActive = isHrefActive(child.href);
                             return (
@@ -443,9 +456,9 @@ export default function SaaSDashboardShell({
                                 key={child.href}
                                 href={child.href}
                                 aria-current={childActive ? 'page' : undefined}
-                                className={`flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                                   childActive
-                                    ? 'bg-[#0866ff] text-white font-semibold shadow-xs'
+                                    ? 'bg-[#0050cd] text-white font-semibold shadow-xs'
                                     : isLight
                                     ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                                     : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -454,7 +467,7 @@ export default function SaaSDashboardShell({
                                 <span className="truncate">{child.label}</span>
                                 {child.badge !== undefined && (
                                   <span
-                                    className={`font-mono tabular-nums text-xs px-1.5 py-0.5 rounded ${
+                                    className={`shrink-0 whitespace-nowrap tabular-nums text-[10px] leading-none font-semibold px-1.5 py-1 rounded-md ${
                                       childActive
                                         ? 'bg-white/20 text-white'
                                         : isLight
@@ -832,6 +845,7 @@ export default function SaaSDashboardShell({
 
         {/* PAGE CONTENT */}
         <main id="main-content" className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto min-w-0">
+          <InternalMaintenanceBanner isAdmin={Boolean(user?.roles?.includes('ADMIN'))} />
           {children}
         </main>
       </div>

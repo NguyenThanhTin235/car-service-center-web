@@ -946,7 +946,7 @@ export class AiCustomerValidatorService {
         };
       }
       return {
-        reply: `Xưởng **${catalog.garageInfo.name}** tiếp nhận xe từ **${catalog.garageInfo.workingDays}** (**08:00 - 18:00**). Các khung giờ đặt lịch hẹn trực tuyến gồm:\n- **Ca sáng:** ${catalog.garageInfo.bookingSlots.morning.join(', ')}\n- **Ca chiều:** ${catalog.garageInfo.bookingSlots.afternoon.join(', ')}\n\nMọi dịch vụ đều áp dụng **${catalog.garageInfo.vatPolicy}**. Anh/Chị có thể bấm nút bên dưới để chọn khung giờ phù hợp ạ.`,
+        reply: `Xưởng **${catalog.garageInfo.name}** tiếp nhận xe theo lịch **${catalog.garageInfo.workingHours}**. Các khung giờ đặt lịch hẹn trực tuyến gồm:\n- **Ca sáng:** ${catalog.garageInfo.bookingSlots.morning.join(', ') || 'Chưa mở ca sáng'}\n- **Ca chiều:** ${catalog.garageInfo.bookingSlots.afternoon.join(', ') || 'Chưa mở ca chiều'}\n\nMọi dịch vụ đều áp dụng **${catalog.garageInfo.vatPolicy}**. Anh/Chị có thể bấm nút bên dưới để chọn khung giờ phù hợp ạ.`,
         intent: 'BOOKING_REQUEST',
         suggested_questions: ['Bảng giá bảo dưỡng định kỳ', 'Quy trình tiếp nhận & bàn giao 8 bước'],
         actions: [
@@ -971,8 +971,9 @@ export class AiCustomerValidatorService {
       norm.includes('may gio');
 
     if (asksContactOrHours) {
+      const telHref = `tel:${(catalog.garageInfo.hotline || '19006868').replace(/\s+/g, '')}`;
       return {
-        reply: `Dạ, thông tin liên hệ & giờ tiếp nhận chính thức tại **${catalog.garageInfo.name}**:\n- **Địa chỉ xưởng dịch vụ:** ${catalog.garageInfo.address}\n- **Tổng đài cố vấn:** **${catalog.garageInfo.hotline}** (**Thứ 2 - Thứ 7: 08:00 – 18:00**, **Nghỉ Chủ nhật**)\n- **Giờ tiếp nhận xe:** **Thứ 2 - Thứ 7: 08:00 – 18:00** (**Nghỉ Chủ nhật**)\n- **Chính sách giá:** **${catalog.garageInfo.vatPolicy}** minh bạch, rõ ràng.`,
+        reply: `Dạ, thông tin liên hệ & giờ tiếp nhận chính thức tại **${catalog.garageInfo.name}**:\n- **Địa chỉ xưởng dịch vụ:** ${catalog.garageInfo.address}\n- **Tổng đài cố vấn:** **${catalog.garageInfo.hotline}** (**${catalog.garageInfo.workingHours}**)\n- **Giờ tiếp nhận xe:** **${catalog.garageInfo.workingHours}**\n- **Chính sách giá:** **${catalog.garageInfo.vatPolicy}** minh bạch, rõ ràng.`,
         intent: 'GENERAL_SUPPORT',
         suggested_questions: ['Đặt lịch dịch vụ ngay', 'Quy trình tiếp nhận & bàn giao 8 bước'],
         actions: [
@@ -984,9 +985,9 @@ export class AiCustomerValidatorService {
           },
           {
             type: 'CALL_HOTLINE',
-            label: 'Gọi Hotline 1900 6868',
+            label: `Gọi Hotline ${catalog.garageInfo.hotline}`,
             icon: 'call',
-            target: 'tel:19006868',
+            target: telHref,
           },
         ],
       };

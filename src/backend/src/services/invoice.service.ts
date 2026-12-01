@@ -743,10 +743,16 @@ export class InvoiceService {
           .sendInApp({
             userId: invoice.work_order.advisor_id,
             type: 'VEHICLE_READY',
+            eventKey: 'VEHICLE_READY_HANDOVER',
             title: `Xe ${invoice.work_order.vehicle.license_plate} đã quyết toán tài chính`,
             message: `Hóa đơn bảo hành 0 đồng (${invoice.invoice_number}) đã được quyết toán. Phương tiện đã đủ điều kiện làm thủ tục bàn giao xuất xưởng.`,
             entityType: 'WORK_ORDER',
             entityId: invoice.work_order_id,
+            variables: {
+              customerName: invoice.work_order.customer?.full_name || '',
+              licensePlate: invoice.work_order.vehicle.license_plate,
+              workOrderCode: invoice.work_order.wo_number || invoice.invoice_number,
+            },
           })
           .catch((err: any) => console.warn('[ZeroInvoice Advisor Notification Error]', err?.message));
       }
@@ -780,6 +786,7 @@ export class InvoiceService {
         .notifyAndEmail({
           userId: invoice.work_order.customer_id,
           type: isZeroTotal ? 'PAYMENT_SUCCESS' : 'INVOICE_ISSUED',
+          eventKey: isZeroTotal ? 'PAYMENT_SUCCESS' : undefined,
           title: isZeroTotal
             ? `Hóa đơn bảo hành 0đ xe ${invoice.work_order.vehicle.license_plate} đã hoàn tất quyết toán`
             : `Hóa đơn xe ${invoice.work_order.vehicle.license_plate} đã được phát hành`,
@@ -793,6 +800,12 @@ export class InvoiceService {
             ? `[Car Service Center] Hóa đơn bảo hành 0đ số ${invoice.invoice_number}`
             : emailData?.subject,
           html: emailData?.html,
+          variables: {
+            customerName: invoice.work_order.customer?.full_name || '',
+            licensePlate: invoice.work_order.vehicle.license_plate,
+            workOrderCode: invoice.work_order.wo_number || invoice.invoice_number,
+            totalAmount: `${Number(invoice.total_amount).toLocaleString('vi-VN')} đ`,
+          },
         })
         .catch((err: any) => console.warn('[InvoiceIssued Notification Error]', err?.message));
 
