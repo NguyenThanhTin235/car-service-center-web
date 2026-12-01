@@ -1,9 +1,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
+import * as budgets from 'aws-cdk-lib/aws-budgets';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cloudwatch_actions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as rds from 'aws-cdk-lib/aws-rds';
 import * as sns from 'aws-cdk-lib/aws-sns';
@@ -46,6 +48,59 @@ export class ObservabilityStack extends cdk.Stack {
       this.alertTopic.addSubscription(
         new subscriptions.EmailSubscription(props.alertEmail),
       );
+    }
+
+    this.alertTopic.grantPublish(new iam.ServicePrincipal('budgets.amazonaws.com'));
+
+    const budgetSubscribers: budgets.CfnBudget.SubscriberProperty[] = [
+      {
+        subscriptionType: 'SNS',
+        address: this.alertTopic.topicArn,
+      },
+      ...(props.alertEmail
+        ? [
+            {
+              subscriptionType: 'EMAIL',
+              address: props.alertEmail,
+            },
+          ]
+        : []),
+    ];
+
+    const monthlyCostBudget = new budgets.CfnBudget(this, 'MonthlyCostBudget', {
+      budget: {
+        budgetType: 'COST',
+        timeUnit: 'MONTHLY',
+        budgetLimit: {
+          amount: 45,
+          unit: 'USD',
+        },
+      },
+      notificationsWithSubscribers: [
+        {
+          notification: {
+            notificationType: 'ACTUAL',
+            comparisonOperator: 'GREATER_THAN',
+            threshold: 80,
+            thresholdType: 'PERCENTAGE',
+          },
+          subscribers: budgetSubscribers,
+        },
+        {
+          notification: {
+            notificationType: 'FORECASTED',
+            comparisonOperator: 'GREATER_THAN',
+            threshold: 100,
+            thresholdType: 'PERCENTAGE',
+          },
+          subscribers: budgetSubscribers,
+        },
+      ],
+    });
+
+    const alertTopicPolicy = this.alertTopic.node.tryFindChild('Policy');
+    if (alertTopicPolicy) {
+      monthlyCostBudget.node.addDependency(alertTopicPolicy);
     }
 
     const snsAction = new cloudwatch_actions.SnsAction(this.alertTopic);

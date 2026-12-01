@@ -89,10 +89,25 @@ export function useNotificationSocket(): void {
         dispatch(receiveNewNotification(payload));
         // Tránh chồng toast khi Admin tự thao tác khóa/mở khóa tài khoản trên trang Quản lý tài khoản
         if (payload.entityType?.toUpperCase() !== 'USER') {
-          toast(payload.title || 'Bạn có thông báo mới', {
-            icon: '🔔',
-            duration: 4000,
-          });
+          const msg = payload.title || 'Bạn có thông báo mới';
+          const nType = payload.type?.toUpperCase() || '';
+          if (
+            nType === 'PAYMENT_SUCCESS' ||
+            nType === 'QUOTATION_APPROVED' ||
+            nType === 'VEHICLE_RELEASED' ||
+            nType === 'APPOINTMENT_CONFIRMED' ||
+            nType === 'QC_PASSED'
+          ) {
+            toast.success(msg, { duration: 4000 });
+          } else if (
+            nType === 'QUOTATION_REJECTED' ||
+            nType === 'QC_FAILED' ||
+            nType === 'APPOINTMENT_CANCELLED'
+          ) {
+            toast.error(msg, { duration: 4000 });
+          } else {
+            toast(msg, { duration: 4000 });
+          }
         }
       });
 

@@ -72,7 +72,8 @@ export const createAppointment = async (req: Request, res: Response): Promise<vo
     }
 
     // If caller has CUSTOMER role, restrict customer_id to their own ID
-    const isCustomer = req.user?.roles?.some((r: string) => r.toUpperCase() === 'CUSTOMER');
+    const userRoles = (req.user?.roles || []).map((r: string) => r.toUpperCase());
+    const isCustomer = userRoles.includes('CUSTOMER');
     if (isCustomer && req.user?.id) {
       value.customer_id = req.user.id;
     }
@@ -82,9 +83,17 @@ export const createAppointment = async (req: Request, res: Response): Promise<vo
       return;
     }
 
+    const referer = req.headers.referer || '';
+    const origin = req.headers.origin || '';
+    const isInternalPortal = referer.includes(':3001') || referer.includes('/staff') || origin.includes(':3001');
+    const hasStaffRole = userRoles.some((r: string) =>
+      ['ADMIN', 'MANAGER', 'DESK STAFF', 'DESK_STAFF', 'SA', 'STAFF', 'SERVICE_ADVISOR', 'TECHNICIAN'].includes(r)
+    );
+    const isStaff = (hasStaffRole || isInternalPortal) && !isCustomer;
+
     const createdById = req.user?.id || 1;
 
-    const newAppointment = await appointmentService.createAppointment(value, createdById);
+    const newAppointment = await appointmentService.createAppointment(value, createdById, isStaff);
     
     res.status(201).json({
       status: 'success',

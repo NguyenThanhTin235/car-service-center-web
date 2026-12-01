@@ -38,6 +38,11 @@ const ADMIN_NAV_ITEMS: SaaSNavItem[] = [
     icon: 'work',
   },
   {
+    label: 'Cấu hình lịch hẹn',
+    href: '/booking-settings',
+    icon: 'event_available',
+  },
+  {
     label: 'Danh mục chung',
     href: '/catalogs',
     icon: 'category',

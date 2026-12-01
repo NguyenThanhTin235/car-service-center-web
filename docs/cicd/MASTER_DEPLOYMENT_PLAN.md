@@ -89,11 +89,11 @@ Qua kiểm tra trực tiếp mã nguồn trên nhánh `feat/deploy-aws` (mốc R
   1. [x] Khởi tạo AWS CDK TypeScript trong `infra/` (`aws-cdk-lib`, `constructs`, `vitest`).
   2. [x] Thiết kế & triển khai 6 CDK Stacks:
      - `NetworkStack`: VPC `10.0.0.0/16` (0 NAT Gateway, EC2 SG chỉ mở 80/443 — không SSH 22, RDS SG chỉ nhận 3306 từ EC2 SG).
-     - `DataStack`: RDS MySQL 8.0 (`db.t4g.micro`, private isolated, 20–40GB GP3, backup 7d), S3 `AssetsBucket` (block public, SSE-S3, lifecycle 30d).
+     - `DataStack`: RDS MySQL 8.4 LTS (`db.t4g.micro`, private isolated, 20–40GB GP3, backup 7d, tắt Extended Support), S3 `AssetsBucket` (block public, SSE-S3, lifecycle 30d).
      - `RegistryAuthStack`: 3 ECR Repos (lifecycle giữ 10 images), GitHub OIDC Role (`NguyenThanhTin235/car-service-center-web`), EC2 IAM Role (SSM + CW + ECR + S3 + SES).
      - `ComputeStack`: EC2 `t3.small` (AL2023, Elastic IP `56.10.202.232`, `i-05bd24fa2d142dd06`, 30GB GP3, `ec2-userdata.sh` cài Docker, Compose, 2GB swap, CloudWatch Agent).
      - `DnsStack` (Route 53 `carservice.id.vn`): đã tạo 6 bản ghi `A` trỏ về `56.10.202.232`.
-     - `ObservabilityStack`: 3 CloudWatch LogGroups (retention 14d), SNS Topic `car-service-alerts` + Email `tinthanhn81@gmail.com`, 4 CloudWatch Alarms (EC2 & RDS).
+     - `ObservabilityStack`: 3 CloudWatch LogGroups (retention 14d), SNS Topic `car-service-alerts` + Email `tinthanhn81@gmail.com`, 7 CloudWatch Alarms (EC2 & RDS) + AWS Budget \$45/tháng.
   3. [x] Viết CDK Assertions Test `infra/test/infra.test.ts` (6/6 tests pass), `npx cdk bootstrap` & `npx cdk deploy --all` thành công lên `ap-southeast-1`.
   4. [ ] **Lưu ý:** Bấm **Confirm subscription** trong email `tinthanhn81@gmail.com` để kích hoạt SNS Alert.
 

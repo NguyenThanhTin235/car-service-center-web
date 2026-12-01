@@ -1,8 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAppDispatch } from '@/store';
 import { createAppointment } from '@/store/slices/appointmentSlice';
 import api from '@/lib/axios';
 import { warrantyApi, WarrantyItem, getWarrantyCompositeKey } from '@/lib/api/warranty.api';
+import QuickAddVehicleModal from '@/components/intake/QuickAddVehicleModal';
+import {
+  BookingScheduleConfig,
+  DEFAULT_BOOKING_CONFIG,
+  fetchPublicBookingConfig,
+  findNextOpenBookingDate,
+  isDateClosedForBooking,
+} from '@/lib/api/booking-config.api';
 import toast from 'react-hot-toast';
 
 interface CreateAppointmentModalProps {
@@ -12,14 +20,10 @@ interface CreateAppointmentModalProps {
   selectedTime?: string;
 }
 
-const MORNING_SLOTS = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30'];
-const AFTERNOON_SLOTS = ['13:30', '14:00', '14:30', '15:00', '16:00'];
-const ALL_SLOTS = [...MORNING_SLOTS, ...AFTERNOON_SLOTS];
-
-const isBookingSlotInPast = (date: Date, slot: string): boolean => {
+const isBookingSlotDisabledByTime = (date: Date, slot: string, minLeadMinutes = 0): boolean => {
   const [hh, mm] = slot.split(':').map(Number);
   const slotDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh || 0, mm || 0, 0, 0);
-  return slotDate.getTime() < Date.now();
+  return slotDate.getTime() < Date.now() + minLeadMinutes * 60_000;
 };
 
 const CheckIcon = () => (
@@ -69,11 +73,18 @@ export default function CreateAppointmentModal({
   const [services, setServices] = useState<any[]>([]);
   const [fetchingData, setFetchingData] = useState(false);
 
+  // Dynamic booking schedule config & customer appointments
+  const [bookingConfig, setBookingConfig] = useState<BookingScheduleConfig>(DEFAULT_BOOKING_CONFIG);
+  const [slotCounts, setSlotCounts] = useState<Record<string, number>>({});
+  const [customerAppointments, setCustomerAppointments] = useState<any[]>([]);
+
   // Form state
   const [customerId, setCustomerId] = useState<string>('');
   const [customerSearch, setCustomerSearch] = useState<string>('');
   const [vehicleId, setVehicleId] = useState<string>('');
-  const [bookingDate, setBookingDate] = useState<Date>(() => (selectedDate ? new Date(selectedDate) : new Date()));
+  const [bookingDate, setBookingDate] = useState<Date>(() =>
+    findNextOpenBookingDate(selectedDate ? new Date(selectedDate) : new Date(), DEFAULT_BOOKING_CONFIG, true)
+  );
   const [bookingTime, setBookingTime] = useState<string>(selectedTime || '08:00');
   const [notes, setNotes] = useState<string>('');
   const [selectedServiceIds, setSelectedServiceIds] = useState<number[]>([]);
@@ -88,15 +99,6 @@ export default function CreateAppointmentModal({
 
   // Quick-add vehicle modal state
   const [quickVehicleOpen, setQuickVehicleOpen] = useState(false);
-  const [savingQuickVehicle, setSavingQuickVehicle] = useState(false);
-  const [quickVehiclePlateError, setQuickVehiclePlateError] = useState<string | null>(null);
-  const [quickVehicleForm, setQuickVehicleForm] = useState({
-    licensePlate: '',
-    make: '',
-    model: '',
-    color: '',
-    vehicleSize: 'MEDIUM' as 'SMALL' | 'MEDIUM' | 'LARGE',
-  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -170,8 +172,128 @@ export default function CreateAppointmentModal({
   }, [customerSearch]);
 
   const selectedCustomer = customers.find((c) => c.id.toString() === customerId);
-  const availableVehicles = selectedCustomer?.vehicles || [];
-  const selectedVehicle = availableVehicles.find((v: any) => v.id.toString() === vehicleId);
+  const activeCustomerVehicles = useMemo(
+    () =>
+      (selectedCustomer?.vehicles || []).filter(
+        (v: any) => v.status !== 'INACTIVE' && v.isActive !== false
+      ),
+    [selectedCustomer]
+  );
+
+  const bookingDateStr = toDateStr(bookingDate);
+
+  // Load dynamic booking config & slot occupancy when bookingDate changes
+  useEffect(() => {
+    let active = true;
+    fetchPublicBookingConfig(bookingDateStr)
+      .then((res) => {
+        if (!active) return;
+        setBookingConfig(res.config);
+        setSlotCounts(res.slotCounts);
+        if (isDateClosedForBooking(bookingDate, res.config, true).closed) {
+          setBookingDate(findNextOpenBookingDate(bookingDate, res.config, true));
+        }
+        if (res.config.timeSlots.length > 0 && !res.config.timeSlots.includes(bookingTime)) {
+          setBookingTime(res.config.timeSlots[0]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [bookingDateStr]);
+
+  // Fetch customer's existing appointments to hide vehicles already booked on bookingDate
+  useEffect(() => {
+    if (!customerId) {
+      setCustomerAppointments([]);
+      return;
+    }
+    let active = true;
+    api
+      .get('/api/appointments', { params: { customer_id: Number(customerId), limit: 100 } })
+      .then((res) => {
+        if (!active) return;
+        setCustomerAppointments(res.data?.data || []);
+      })
+      .catch(() => {
+        if (active) setCustomerAppointments([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [customerId]);
+
+  const hasVehicleAppointmentOnDate = React.useCallback(
+    (vId: number | string | null | undefined, dateStr: string) => {
+      if (!vId) return false;
+      const targetVid = Number(vId);
+      return customerAppointments.some((apt: any) => {
+        if (!['REQUESTED', 'CONFIRMED', 'RESCHEDULED', 'ARRIVED'].includes(apt.status)) return false;
+        const aptVid = Number(apt.vehicle_id || apt.vehicle?.id);
+        if (aptVid !== targetVid) return false;
+        const aptDateStr =
+          typeof apt.scheduled_date === 'string'
+            ? apt.scheduled_date.substring(0, 10)
+            : new Date(apt.scheduled_date).toISOString().substring(0, 10);
+        return aptDateStr === dateStr;
+      });
+    },
+    [customerAppointments]
+  );
+
+  // Form 1: Ẩn luôn xe đã có lịch hẹn trong ngày đang chọn
+  const availableVehicles = useMemo(
+    () =>
+      activeCustomerVehicles.filter(
+        (v: any) => !hasVehicleAppointmentOnDate(v.id, bookingDateStr)
+      ),
+    [activeCustomerVehicles, hasVehicleAppointmentOnDate, bookingDateStr]
+  );
+  const hiddenBookedVehicleCount = activeCustomerVehicles.length - availableVehicles.length;
+
+  useEffect(() => {
+    if (!customerId) return;
+    if (availableVehicles.length === 0) {
+      if (vehicleId !== '') setVehicleId('');
+    } else if (!availableVehicles.some((v: any) => v.id.toString() === vehicleId)) {
+      setVehicleId(String(availableVehicles[0].id));
+    }
+  }, [customerId, availableVehicles, vehicleId]);
+
+  const selectedVehicle = activeCustomerVehicles.find((v: any) => v.id.toString() === vehicleId);
+
+  const morningSlots = useMemo(
+    () =>
+      bookingConfig.timeSlots.filter((s) => {
+        const [h] = s.split(':').map(Number);
+        return (h || 0) < 12;
+      }),
+    [bookingConfig.timeSlots]
+  );
+  const afternoonSlots = useMemo(
+    () =>
+      bookingConfig.timeSlots.filter((s) => {
+        const [h] = s.split(':').map(Number);
+        return (h || 0) >= 12;
+      }),
+    [bookingConfig.timeSlots]
+  );
+
+  const isSlotUnavailable = React.useCallback(
+    (date: Date, slot: string) => {
+      if (isBookingSlotDisabledByTime(date, slot, bookingConfig.minLeadMinutes)) return true;
+      if (
+        bookingConfig.maxBookingsPerSlot > 0 &&
+        toDateStr(date) === bookingDateStr &&
+        (slotCounts[slot] || 0) >= bookingConfig.maxBookingsPerSlot
+      ) {
+        return true;
+      }
+      return false;
+    },
+    [bookingConfig.minLeadMinutes, bookingConfig.maxBookingsPerSlot, bookingDateStr, slotCounts]
+  );
 
   const handleToggleService = (serviceId: number) => {
     setSelectedServiceIds((prev) =>
@@ -194,8 +316,15 @@ export default function CreateAppointmentModal({
         setError('Vui lòng chọn khách hàng.');
         return;
       }
+      if (activeCustomerVehicles.length === 0) {
+        const msg = 'Khách hàng chưa có phương tiện. Vui lòng thêm xe trước khi đặt lịch!';
+        setError(msg);
+        toast.error(msg);
+        setQuickVehicleOpen(true);
+        return;
+      }
       if (!vehicleId) {
-        setError('Vui lòng chọn một phương tiện để tiếp tục.');
+        setError('Vui lòng chọn một phương tiện khả dụng hoặc đổi sang ngày khác để tiếp tục.');
         return;
       }
     }
@@ -229,11 +358,25 @@ export default function CreateAppointmentModal({
       setError('Vui lòng chọn ngày và khung giờ tiếp nhận.');
       return;
     }
+    const closedCheck = isDateClosedForBooking(bookingDate, bookingConfig, true);
+    if (closedCheck.closed) {
+      setError(closedCheck.reason || 'Xưởng không nhận đặt lịch vào ngày này.');
+      return;
+    }
 
     const dateStr = toDateStr(bookingDate);
+    if (hasVehicleAppointmentOnDate(vehicleId, dateStr)) {
+      setError('Xe này đã có lịch hẹn trong ngày được chọn. Vui lòng chọn ngày khác.');
+      return;
+    }
+
     const selectedDateTime = new Date(`${dateStr}T${bookingTime}`);
     if (selectedDateTime < new Date()) {
       setError('Không thể đặt lịch hẹn trong quá khứ.');
+      return;
+    }
+    if (isSlotUnavailable(bookingDate, bookingTime)) {
+      setError('Khung giờ đã chọn không còn khả dụng hoặc đã đủ số lượng xe tiếp nhận.');
       return;
     }
 
@@ -272,49 +415,6 @@ export default function CreateAppointmentModal({
       toast.error(msg);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleQuickAddVehicle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customerId) return;
-    if (!quickVehicleForm.licensePlate.trim() || !quickVehicleForm.make.trim() || !quickVehicleForm.model.trim()) {
-      toast.error('Vui lòng nhập đầy đủ biển số, hãng xe và dòng xe.');
-      return;
-    }
-
-    setSavingQuickVehicle(true);
-    setQuickVehiclePlateError(null);
-    try {
-      const res = await api.post(`/api/customers/${customerId}/vehicles`, {
-        licensePlate: quickVehicleForm.licensePlate.trim().toUpperCase(),
-        make: quickVehicleForm.make.trim(),
-        model: quickVehicleForm.model.trim(),
-        color: quickVehicleForm.color.trim() || undefined,
-        vehicleSize: quickVehicleForm.vehicleSize,
-      });
-      const created = res.data?.data;
-      if (created) {
-        setCustomers((prev) =>
-          prev.map((c) =>
-            c.id.toString() === customerId
-              ? { ...c, vehicles: [...(c.vehicles || []), created] }
-              : c
-          )
-        );
-        setVehicleId(String(created.id));
-        setError(null);
-      }
-      toast.success('Thêm phương tiện mới thành công!');
-      setQuickVehicleForm({ licensePlate: '', make: '', model: '', color: '', vehicleSize: 'MEDIUM' });
-      setQuickVehiclePlateError(null);
-      setQuickVehicleOpen(false);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể thêm phương tiện';
-      setQuickVehiclePlateError(msg);
-      toast.error(msg);
-    } finally {
-      setSavingQuickVehicle(false);
     }
   };
 
@@ -462,36 +562,88 @@ export default function CreateAppointmentModal({
                   Chọn khách hàng và phương tiện từ hồ sơ đã đăng ký tại xưởng
                 </p>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-700">
-                    Khách hàng <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    list="customers-list"
-                    value={customerSearch}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setCustomerSearch(val);
-                      setError(null);
-                      const match = customers.find((c) => `${c.fullName} - ${c.phone}` === val);
-                      if (match) {
-                        setCustomerId(match.id.toString());
-                        setVehicleId('');
-                      } else {
-                        setCustomerId('');
-                        setVehicleId('');
-                      }
-                    }}
-                    disabled={fetchingData}
-                    placeholder="-- Nhập tên hoặc SĐT để tìm khách hàng --"
-                    className="h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
-                  />
-                  <datalist id="customers-list">
-                    {customers.map((c) => (
-                      <option key={c.id} value={`${c.fullName} - ${c.phone}`} />
-                    ))}
-                  </datalist>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-8 flex flex-col gap-1.5">
+                    <label className="text-xs font-bold text-slate-700">
+                      Khách hàng <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      list="customers-list"
+                      value={customerSearch}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCustomerSearch(val);
+                        setError(null);
+                        const match = customers.find((c) => `${c.fullName} - ${c.phone}` === val);
+                        if (match) {
+                          setCustomerId(match.id.toString());
+                          setVehicleId('');
+                          const activeCars = (match.vehicles || []).filter(
+                            (v: any) => v.status !== 'INACTIVE' && v.isActive !== false
+                          );
+                          if (activeCars.length === 0) {
+                            toast.error('Vui lòng thêm xe cho khách hàng trước khi đặt lịch!');
+                            setQuickVehicleOpen(true);
+                          }
+                        } else {
+                          setCustomerId('');
+                          setVehicleId('');
+                        }
+                      }}
+                      disabled={fetchingData}
+                      placeholder="-- Nhập tên hoặc SĐT để tìm khách hàng --"
+                      className="h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                    />
+                    <datalist id="customers-list">
+                      {customers.map((c) => (
+                        <option key={c.id} value={`${c.fullName} - ${c.phone}`} />
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <div className="sm:col-span-4 flex flex-col gap-1.5">
+                    <label className="text-xs font-bold text-slate-700">Ngày hẹn dự kiến</label>
+                    <input
+                      type="date"
+                      value={bookingDateStr}
+                      onChange={(e) => {
+                        if (!e.target.value) return;
+                        const nextD = new Date(`${e.target.value}T00:00:00`);
+                        const todayStart = new Date();
+                        todayStart.setHours(0, 0, 0, 0);
+                        if (nextD < todayStart) {
+                          toast.error('Không thể chọn ngày trong quá khứ.');
+                          return;
+                        }
+                        const closedCheck = isDateClosedForBooking(nextD, bookingConfig, true);
+                        if (closedCheck.closed) {
+                          toast.error(closedCheck.reason || 'Xưởng không nhận đặt lịch vào ngày này.');
+                          return;
+                        }
+                        setBookingDate(nextD);
+                      }}
+                      className="h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:border-blue-500 outline-none"
+                    />
+                  </div>
                 </div>
+
+                {customerId && activeCustomerVehicles.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-slate-500">
+                      {hiddenBookedVehicleCount > 0
+                        ? `Đã tự động ẩn ${hiddenBookedVehicleCount} xe đã có lịch hẹn trong ngày ${bookingDate.getDate()}/${month + 1}/${year}.`
+                        : `Danh sách phương tiện khả dụng ngày ${bookingDate.getDate()}/${month + 1}/${year}:`}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setQuickVehicleOpen(true)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">add</span>
+                      <span>Thêm phương tiện mới</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Vehicle Selection Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -503,12 +655,12 @@ export default function CreateAppointmentModal({
                         Vui lòng tìm và chọn khách hàng ở trên để hiển thị danh sách xe.
                       </p>
                     </div>
-                  ) : availableVehicles.length === 0 ? (
-                    <div className="col-span-full p-6 text-center bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
-                      <span className="material-symbols-outlined text-3xl text-slate-400 mb-1">directions_car</span>
-                      <p className="text-sm font-semibold text-slate-700">Chưa có phương tiện trong hồ sơ</p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Khách hàng này chưa đăng ký phương tiện nào trong hệ thống.
+                  ) : activeCustomerVehicles.length === 0 ? (
+                    <div className="col-span-full p-6 text-center bg-amber-50/70 border border-dashed border-amber-300 rounded-2xl">
+                      <span className="material-symbols-outlined text-3xl text-amber-600 mb-1">directions_car</span>
+                      <p className="text-sm font-bold text-amber-950">Vui lòng thêm xe trước khi đặt lịch</p>
+                      <p className="text-xs text-amber-800 mt-1">
+                        Khách hàng này chưa có phương tiện nào đang hoạt động trong hồ sơ.
                       </p>
                       <button
                         type="button"
@@ -517,6 +669,24 @@ export default function CreateAppointmentModal({
                       >
                         <span className="material-symbols-outlined text-[16px]">add</span>
                         + Thêm phương tiện
+                      </button>
+                    </div>
+                  ) : availableVehicles.length === 0 ? (
+                    <div className="col-span-full p-6 text-center bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
+                      <span className="material-symbols-outlined text-3xl text-slate-400 mb-1">event_busy</span>
+                      <p className="text-sm font-semibold text-slate-800">
+                        Tất cả xe của khách đã có lịch hẹn trong ngày {bookingDate.getDate()}/{month + 1}/{year}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Vui lòng chọn ngày hẹn dự kiến khác ở trên hoặc thêm phương tiện mới cho khách hàng.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setQuickVehicleOpen(true)}
+                        className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">add</span>
+                        + Thêm phương tiện mới
                       </button>
                     </div>
                   ) : (
@@ -877,29 +1047,44 @@ export default function CreateAppointmentModal({
                       {Array.from({ length: daysInMonth }, (_, i) => {
                         const dayNum = i + 1;
                         const cellDate = new Date(year, month, dayNum);
+                        const cellDateStr = toDateStr(cellDate);
                         const todayStart = new Date();
                         todayStart.setHours(0, 0, 0, 0);
                         const isPastDay = cellDate < todayStart;
+                        const closedCheck = isDateClosedForBooking(cellDate, bookingConfig, true);
+                        const isVehicleBooked = hasVehicleAppointmentOnDate(vehicleId, cellDateStr);
+                        const isDisabled = isPastDay || closedCheck.closed || isVehicleBooked;
                         const isSelectedDay = bookingDate.getDate() === dayNum;
                         return (
                           <button
                             key={dayNum}
                             type="button"
-                            disabled={isPastDay}
+                            disabled={isDisabled}
+                            title={
+                              isVehicleBooked
+                                ? 'Xe đã chọn đã có lịch hẹn trong ngày này'
+                                : closedCheck.closed
+                                  ? closedCheck.reason
+                                  : undefined
+                            }
                             onClick={() => {
                               const newD = new Date(year, month, dayNum);
                               setBookingDate(newD);
-                              if (isBookingSlotInPast(newD, bookingTime)) {
-                                const nextSlot = ALL_SLOTS.find((s) => !isBookingSlotInPast(newD, s));
+                              if (isSlotUnavailable(newD, bookingTime)) {
+                                const nextSlot = bookingConfig.timeSlots.find(
+                                  (s) => !isSlotUnavailable(newD, s)
+                                );
                                 if (nextSlot) setBookingTime(nextSlot);
                               }
                             }}
                             className={`h-7 rounded-lg font-medium font-mono tabular-nums text-xs flex items-center justify-center transition-all ${
-                              isPastDay
-                                ? 'text-slate-300 cursor-not-allowed line-through'
-                                : isSelectedDay
-                                  ? 'bg-blue-600 text-white font-bold shadow-sm cursor-pointer'
-                                  : 'hover:bg-slate-100 text-slate-700 cursor-pointer'
+                              isVehicleBooked
+                                ? 'bg-amber-50 text-amber-500 border border-amber-200 cursor-not-allowed'
+                                : isDisabled
+                                  ? 'text-slate-300 cursor-not-allowed line-through'
+                                  : isSelectedDay
+                                    ? 'bg-blue-600 text-white font-bold shadow-sm cursor-pointer'
+                                    : 'hover:bg-slate-100 text-slate-700 cursor-pointer'
                             }`}
                           >
                             {dayNum}
@@ -918,7 +1103,9 @@ export default function CreateAppointmentModal({
                           </strong>
                         </span>
                       </span>
-                      <span className="whitespace-nowrap">Xưởng mở cửa (07:30 - 17:30)</span>
+                      <span className="whitespace-nowrap">
+                        Giờ nhận xe ({bookingConfig.openTime} - {bookingConfig.closeTime})
+                      </span>
                     </div>
                   </div>
 
@@ -929,31 +1116,34 @@ export default function CreateAppointmentModal({
                       <div className="flex items-center justify-between text-xs mb-2">
                         <span className="font-bold text-slate-800 flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-amber-500 text-base">wb_sunny</span>
-                          Buổi sáng (07:30 - 11:30)
+                          Buổi sáng
                         </span>
                         <span className="text-[11px] text-slate-500">
-                          {MORNING_SLOTS.filter((s) => !isBookingSlotInPast(bookingDate, s)).length}/{MORNING_SLOTS.length} khung giờ sẵn sàng
+                          {morningSlots.filter((s) => !isSlotUnavailable(bookingDate, s)).length}/{morningSlots.length} khung giờ sẵn sàng
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
-                        {MORNING_SLOTS.map((slot) => {
+                        {morningSlots.map((slot) => {
                           const isSelected = bookingTime === slot;
-                          const isSlotPast = isBookingSlotInPast(bookingDate, slot);
+                          const isSlotFull =
+                            bookingConfig.maxBookingsPerSlot > 0 &&
+                            (slotCounts[slot] || 0) >= bookingConfig.maxBookingsPerSlot;
+                          const isDisabled = isSlotUnavailable(bookingDate, slot);
                           return (
                             <button
                               key={slot}
                               type="button"
-                              disabled={isSlotPast}
+                              disabled={isDisabled}
                               onClick={() => setBookingTime(slot)}
-                              className={`py-2 rounded-xl text-xs font-semibold transition-all border ${
-                                isSlotPast
+                              className={`py-2 rounded-xl text-xs font-semibold font-mono tabular-nums transition-all border ${
+                                isDisabled
                                   ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed line-through'
                                   : isSelected
                                     ? 'bg-blue-600 text-white border-blue-600 shadow-sm cursor-pointer'
                                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 cursor-pointer'
                               }`}
                             >
-                              {slot}
+                              {slot} {isSlotFull ? '(Đầy)' : ''}
                             </button>
                           );
                         })}
@@ -965,31 +1155,34 @@ export default function CreateAppointmentModal({
                       <div className="flex items-center justify-between text-xs mb-2">
                         <span className="font-bold text-slate-800 flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-blue-500 text-base">wb_twilight</span>
-                          Buổi chiều (13:30 - 17:30)
+                          Buổi chiều
                         </span>
                         <span className="text-[11px] text-slate-500">
-                          {AFTERNOON_SLOTS.filter((s) => !isBookingSlotInPast(bookingDate, s)).length}/{AFTERNOON_SLOTS.length} khung giờ sẵn sàng
+                          {afternoonSlots.filter((s) => !isSlotUnavailable(bookingDate, s)).length}/{afternoonSlots.length} khung giờ sẵn sàng
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
-                        {AFTERNOON_SLOTS.map((slot) => {
+                        {afternoonSlots.map((slot) => {
                           const isSelected = bookingTime === slot;
-                          const isSlotPast = isBookingSlotInPast(bookingDate, slot);
+                          const isSlotFull =
+                            bookingConfig.maxBookingsPerSlot > 0 &&
+                            (slotCounts[slot] || 0) >= bookingConfig.maxBookingsPerSlot;
+                          const isDisabled = isSlotUnavailable(bookingDate, slot);
                           return (
                             <button
                               key={slot}
                               type="button"
-                              disabled={isSlotPast}
+                              disabled={isDisabled}
                               onClick={() => setBookingTime(slot)}
-                              className={`py-2 rounded-xl text-xs font-semibold transition-all border ${
-                                isSlotPast
+                              className={`py-2 rounded-xl text-xs font-semibold font-mono tabular-nums transition-all border ${
+                                isDisabled
                                   ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed line-through'
                                   : isSelected
                                     ? 'bg-blue-600 text-white border-blue-600 shadow-sm cursor-pointer'
                                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 cursor-pointer'
                               }`}
                             >
-                              {slot}
+                              {slot} {isSlotFull ? '(Đầy)' : ''}
                             </button>
                           );
                         })}
@@ -1103,130 +1296,25 @@ export default function CreateAppointmentModal({
         </div>
       </div>
 
-      {/* Quick-Add Vehicle Modal */}
-      {quickVehicleOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Thêm phương tiện mới</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Thêm nhanh xe cho khách hàng để tiếp tục đặt lịch</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuickVehicleOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[20px]">close</span>
-              </button>
-            </div>
-
-            <form onSubmit={handleQuickAddVehicle} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Biển số xe <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={quickVehicleForm.licensePlate}
-                  onChange={(e) => {
-                    setQuickVehicleForm((f) => ({ ...f, licensePlate: e.target.value }));
-                    if (quickVehiclePlateError) setQuickVehiclePlateError(null);
-                  }}
-                  placeholder="VD: 51A-123.45"
-                  aria-invalid={!!quickVehiclePlateError}
-                  className={`w-full h-10 px-3 rounded-xl border text-xs font-mono uppercase outline-none ${
-                    quickVehiclePlateError
-                      ? 'border-rose-500 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
-                      : 'border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
-                  }`}
-                />
-                {quickVehiclePlateError && (
-                  <p className="mt-1 text-xs text-rose-600 font-medium" role="alert">
-                    {quickVehiclePlateError}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Hãng xe <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={quickVehicleForm.make}
-                    onChange={(e) => setQuickVehicleForm((f) => ({ ...f, make: e.target.value }))}
-                    placeholder="VD: Toyota"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Dòng xe <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={quickVehicleForm.model}
-                    onChange={(e) => setQuickVehicleForm((f) => ({ ...f, model: e.target.value }))}
-                    placeholder="VD: Camry"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Màu sắc</label>
-                  <input
-                    type="text"
-                    value={quickVehicleForm.color}
-                    onChange={(e) => setQuickVehicleForm((f) => ({ ...f, color: e.target.value }))}
-                    placeholder="VD: Đen"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Phân khúc</label>
-                  <select
-                    value={quickVehicleForm.vehicleSize}
-                    onChange={(e) =>
-                      setQuickVehicleForm((f) => ({
-                        ...f,
-                        vehicleSize: e.target.value as 'SMALL' | 'MEDIUM' | 'LARGE',
-                      }))
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  >
-                    <option value="SMALL">Nhỏ (Hatchback/Sedan nhỏ)</option>
-                    <option value="MEDIUM">Trung bình (Sedan/CUV)</option>
-                    <option value="LARGE">Lớn (SUV/Bán tải)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setQuickVehicleOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingQuickVehicle}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-sm cursor-pointer"
-                >
-                  {savingQuickVehicle ? 'Đang lưu...' : 'Lưu phương tiện'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {/* Reusable Validated Add Vehicle Modal */}
+      {customerId && (
+        <QuickAddVehicleModal
+          isOpen={quickVehicleOpen}
+          customerId={customerId}
+          customerName={selectedCustomer?.fullName}
+          onClose={() => setQuickVehicleOpen(false)}
+          onSuccess={(created) => {
+            setCustomers((prev) =>
+              prev.map((c) =>
+                c.id.toString() === customerId
+                  ? { ...c, vehicles: [...(c.vehicles || []), created] }
+                  : c
+              )
+            );
+            setVehicleId(String(created.id));
+            setError(null);
+          }}
+        />
       )}
     </>
   );

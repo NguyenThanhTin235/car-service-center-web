@@ -44,12 +44,16 @@ export class SystemCatalogService {
       CANCEL_REASON: 0,
       ADJUST_REASON: 0,
       TERMS: 0,
+      BRAND: 0,
     };
     for (const g of groupCounts) {
       typeCounts[g.catalog_type] = g._count.id;
     }
 
-    const data = catalogs.map((c) => ({
+    const visibleCatalogs = catalogs.filter((c) => !c.name.startsWith('__'));
+    const hiddenCountOnPage = catalogs.length - visibleCatalogs.length;
+
+    const data = visibleCatalogs.map((c) => ({
       id: c.id,
       catalogType: c.catalog_type,
       name: c.name,
@@ -58,11 +62,13 @@ export class SystemCatalogService {
       sortOrder: c.sort_order,
     }));
 
+    const adjustedTotal = Math.max(0, totalRecords - hiddenCountOnPage);
+
     return {
       data,
       pagination: {
-        totalRecords,
-        totalPages: Math.ceil(totalRecords / limit),
+        totalRecords: adjustedTotal,
+        totalPages: Math.ceil(adjustedTotal / limit),
         currentPage: page,
         limit,
       },

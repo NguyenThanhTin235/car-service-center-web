@@ -3,7 +3,7 @@
 
 > **Phiên bản tài liệu:** 1.0  
 > **Ngày lập:** 2026-11-10  
-> **Trạng thái:** Đang thực thi
+> **Trạng thái:** Phiên bản kế hoạch tổng quát
 
 ---
 
@@ -31,16 +31,16 @@
 
 ### 1.1 Mục tiêu (Objectives)
 
-Dự án **"Hệ thống Quản lý Trung tâm Dịch vụ Ô tô" (Car Service Center)** xây dựng nền tảng phần mềm tích hợp nhằm số hóa toàn bộ quy trình vận hành của một garage ô tô chuyên nghiệp. Hệ thống bao gồm hai cổng giao diện độc lập:
+Dự án **"Hệ thống Quản lý Trung tâm Dịch vụ Ô tô" (Car Service Center)** xây dựng nền tảng phần mềm nhằm số hóa toàn bộ quy trình vận hành tại một trung tâm bảo dưỡng và sửa chữa ô tô. Hệ thống gồm hai cổng giao diện độc lập:
 
-- **Cổng Khách hàng (Customer Web):** Cho phép khách hàng tự đặt lịch hẹn, theo dõi tiến độ sửa chữa xe và tra cứu lịch sử dịch vụ trực tuyến.
-- **Cổng Nội bộ (Internal Web):** Phục vụ 5 vai trò nhân sự (Nhân viên quầy, Cố vấn dịch vụ, Quản lý dịch vụ, Quản trị viên) quản lý toàn bộ quy trình từ tiếp nhận xe đến bàn giao.
+- **Cổng Khách hàng (Customer Web):** Cho phép khách hàng tra cứu thông tin dịch vụ, quản lý phương tiện, đặt lịch hẹn, phê duyệt báo giá, theo dõi tiến độ sửa chữa, tra cứu hóa đơn và sổ bảo hành trực tuyến.
+- **Cổng Nội bộ (Internal Web):** Phục vụ các vai trò nhân sự nội bộ (Nhân viên quầy, Cố vấn dịch vụ, Quản lý dịch vụ, Quản trị viên) điều hành toàn bộ quy trình từ tiếp nhận xe đến bàn giao, quản lý kho phụ tùng, bảo hành và thống kê báo cáo.
 
-Hệ thống được xây dựng trên nền tảng **Node.js + Express + Prisma + MySQL** (phía máy chủ) và **Next.js** (phía giao diện). Bộ kiểm thử tự động sử dụng Vitest (kiểm thử đơn vị và tích hợp) kết hợp Playwright (kiểm thử E2E) và được tích hợp trong pipeline CI/CD với GitHub Actions.
+Hệ thống sử dụng **Node.js + Express + Prisma + MySQL** ở phía máy chủ và **Next.js** ở phía giao diện. Hệ thống kiểm thử tự động dự kiến được xây dựng bằng Vitest kết hợp Supertest (cho kiểm thử đơn vị và tích hợp backend), Node Test Runner (cho kiểm thử đơn vị frontend) và Playwright (cho kiểm thử E2E trên trình duyệt), đồng thời tích hợp vào quy trình CI/CD với GitHub Actions.
 
-**Đội ngũ kiểm thử chịu trách nhiệm đảm bảo hệ thống đáp ứng toàn bộ 86 Use Case (UC-01 đến UC-86)** trải rộng trên 7 vai trò tác nhân, bao phủ vòng đời dịch vụ hoàn chỉnh từ Đặt lịch → Tiếp nhận → Khám xe → Báo giá → Thi công → Kiểm định chất lượng (QC) → Thanh toán → Bàn giao xe.
+**Đội ngũ kiểm thử chịu trách nhiệm xác minh hệ thống đáp ứng toàn bộ 86 Use Case (UC-01 đến UC-86)** trải rộng trên 7 tác nhân, bao phủ khép kín vòng đời dịch vụ từ Đặt lịch → Tiếp nhận → Khám xe → Báo giá → Thi công → Kiểm định chất lượng (QC) → Thanh toán → Bàn giao xe → Bảo hành sau sửa chữa.
 
-**Mục tiêu quan trọng nhất** là đảm bảo các chức năng nghiệp vụ cốt lõi (must-have) hoạt động chính xác, không có lỗi hồi quy, và đáp ứng đầy đủ 7 tiêu chí nghiệm thu đề tài (AC-01 đến AC-07):
+**Mục tiêu trọng tâm** là đảm bảo các luồng nghiệp vụ cốt lõi hoạt động chính xác, kiểm soát chặt chẽ dữ liệu tài chính và tồn kho, không phát sinh lỗi hồi quy, đồng thời thỏa mãn 7 tiêu chí nghiệm thu đề tài (AC-01 đến AC-07):
 
 | Mã TC | Tiêu chí nghiệm thu |
 | :---: | :--- |
@@ -49,8 +49,8 @@ Hệ thống được xây dựng trên nền tảng **Node.js + Express + Prism
 | **AC-03** | Kiểm soát tồn kho khả dụng: không cho phép xuất kho vượt số lượng hiện có. |
 | **AC-04** | Tính toán chính xác định mức lao động và đóng băng (snapshot) báo giá khi được phê duyệt. |
 | **AC-05** | Nhập kho tính đúng giá vốn bình quân di động (Moving WAC); xuất kho gắn theo từng công việc; tồn kho không âm. |
-| **AC-06** | Cổng bàn giao xe (Release Gate) chỉ cho phép bàn giao khi đủ 3 điều kiện: thi công hoàn thành + QC đạt + hóa đơn đã thanh toán. |
-| **AC-07** | Bộ kiểm thử tự động bao phủ toàn diện, thực thi độc lập, không phụ thuộc dịch vụ bên ngoài và không phát sinh chi phí. |
+| **AC-06** | Cổng bàn giao xe (Release Gate) chỉ cho phép bàn giao khi đủ điều kiện hoàn thành thi công, đạt QC và đã thanh toán (hoặc thuộc diện bảo hành 0 đồng hợp lệ). |
+| **AC-07** | Bộ kiểm thử tự động bao phủ các luồng nghiệp vụ chính, chạy độc lập, không phụ thuộc dịch vụ bên ngoài và không phát sinh chi phí. |
 
 ---
 
@@ -64,65 +64,61 @@ Hệ thống được xây dựng trên nền tảng **Node.js + Express + Prism
 | [Tên thành viên 4] | [MSSV] | Developer / Tester |
 | [Tên thành viên 5] | [MSSV] | Developer / Tester |
 
-> **Ghi chú:** Điền tên và MSSV của từng thành viên trong nhóm vào bảng trên.
+> **Ghi chú:** Điền đầy đủ họ tên và MSSV của từng thành viên trong nhóm vào bảng trên.
 
 ---
 
 ## 2. PHẠM VI KIỂM THỬ (SCOPE)
 
-Phạm vi kiểm thử của đồ án bao gồm toàn bộ các yêu cầu chức năng nghiệp vụ trọng tâm đã được định nghĩa trong tài liệu đặc tả yêu cầu (Requirement v3.md) và tài liệu Use Case (UseCase V2.md). Khi hoàn thành giai đoạn lập trình, quá trình kiểm thử phải đảm bảo **7 tác nhân** thực hiện được các luồng nghiệp vụ cốt lõi sau:
+Phạm vi kiểm thử bao gồm toàn bộ các chức năng nghiệp vụ được đặc tả trong tài liệu yêu cầu (`Requirement v3.md`) và tài liệu Use Case (`UseCase V2.md`), trải rộng trên **7 tác nhân** từ **UC-01 đến UC-86**:
 
 **Khách vãng lai (Guest) – UC-01 đến UC-03:**
-- Xem danh sách dịch vụ và bảng giá công khai.
-- Tìm kiếm thông tin dịch vụ.
-- Đăng ký tài khoản mới.
+- Xem danh sách dịch vụ, bảng giá tham khảo và câu hỏi thường gặp (FAQ).
+- Tìm kiếm thông tin dịch vụ và tương tác trợ lý tư vấn cơ bản.
+- Đăng ký tài khoản mới và xác thực OTP qua email.
 
-**Khách hàng (Customer) – UC-04 đến UC-16:**
-- Đăng nhập, quản lý hồ sơ cá nhân và thay đổi mật khẩu.
-- Quản lý phương tiện cá nhân (thêm, sửa, xóa).
-- Đặt lịch hẹn, dời lịch, hủy lịch hẹn trực tuyến.
+**Khách hàng (Customer) – UC-04 đến UC-16, UC-80 đến UC-82:**
+- Đăng nhập, quản lý hồ sơ cá nhân, đổi mật khẩu và khôi phục mật khẩu qua OTP.
+- Quản lý phương tiện cá nhân (thêm, sửa, vô hiệu hóa/kích hoạt lại, kiểm tra trùng biển số) và xem sổ bảo dưỡng.
+- Đặt lịch hẹn dịch vụ, đặt lịch bảo hành, dời lịch hoặc hủy lịch hẹn trực tuyến.
 - Theo dõi tiến độ sửa chữa xe theo thời gian thực.
-- Xem, xác nhận hoặc từ chối báo giá sửa chữa.
-- Tra cứu lịch sử dịch vụ và hóa đơn.
+- Xem, phê duyệt hoặc từ chối báo giá sửa chữa.
+- Tra cứu lịch sử hóa đơn dịch vụ và theo dõi thời hạn bảo hành của từng hạng mục đã thực hiện.
 
-**Nhân viên quầy / Lễ tân (Front Desk Staff) – UC-17 đến UC-28:**
-- Quản lý lịch hẹn toàn xưởng (xác nhận, từ chối, dời lịch).
-- Tiếp nhận xe tại quầy (khách hẹn trước, khách vãng lai, xe cứu hộ).
-- Tạo hồ sơ khách hàng mới và phương tiện ngay tại quầy.
-- Lập và in hóa đơn thanh toán; xử lý thanh toán tại quầy.
-- Bàn giao xe cho khách hàng.
+**Nhân viên quầy / Lễ tân (Front Desk Staff) – UC-17 đến UC-28, UC-82, UC-83, UC-85:**
+- Quản lý lịch hẹn toàn xưởng (lọc, xác nhận, dời, hủy, tạo lịch hẹn dịch vụ hoặc bảo hành tại quầy).
+- Tiếp nhận xe tại quầy (khách hẹn trước, khách vãng lai, xe cứu hộ) và bàn giao tư trang.
+- Tiếp nhận xe bảo hành: chọn phiếu sửa chữa gốc, kiểm tra thời hạn bảo hành theo tháng và đưa vào hàng đợi tiếp nhận diện bảo hành.
+- Tạo mới hoặc cập nhật hồ sơ khách hàng và phương tiện ngay tại quầy.
+- Lập hóa đơn nháp, áp dụng chiết khấu hợp lệ, phát hành hóa đơn (bao gồm hóa đơn bảo hành 0 đồng) và xử lý thanh toán tiền mặt hoặc chuyển khoản.
 
-**Cố vấn dịch vụ (Service Advisor – SA) – UC-29 đến UC-43:**
-- Tạo phiếu công việc (Work Order) từ phiếu tiếp nhận.
-- Thực hiện khám xe, ghi nhận hạng mục phát hiện trên sơ đồ 2D.
-- Sử dụng AI Job Planner để gợi ý và phân công công việc.
-- Lập báo giá chi tiết và gửi cho khách hàng phê duyệt.
-- Giám sát tiến độ thi công và phân công thợ kỹ thuật.
-- Thực hiện kiểm định chất lượng (QC) sau sửa chữa.
-- Quản lý xuất nhập kho phụ tùng theo từng công việc.
+**Cố vấn dịch vụ (Service Advisor – SA) – UC-29 đến UC-43, UC-84:**
+- Khởi tạo phiếu công việc (Work Order) từ phiếu tiếp nhận, kể cả phiếu bảo hành.
+- Thực hiện khám xe, ghi nhận hạng mục phát hiện hư hỏng trên sơ đồ 2D.
+- Lập kế hoạch công việc (thủ công, từ mẫu dịch vụ hoặc qua AI gợi ý công việc) và phân công kỹ thuật viên.
+- Lập báo giá chi tiết (gồm báo giá bổ sung và báo giá bảo hành 0 đồng), gửi khách hàng phê duyệt.
+- Giám sát tiến độ thi công, yêu cầu xuất kho và trả lại phụ tùng theo từng công việc.
+- Kiểm định chất lượng (QC) sau sửa chữa (Đạt / Không đạt sinh việc làm lại) và thực hiện bàn giao xe xuất xưởng.
 
-**Quản lý dịch vụ (Service Manager) – UC-44 đến UC-53:**
-- Quản lý danh mục và mã phụ tùng (SKU).
-- Thực hiện nhập kho, điều chỉnh tồn kho và cảnh báo thiếu hàng.
-- Xem báo cáo doanh thu, tồn kho và hiệu suất kỹ thuật viên.
-- Quản lý danh mục loại dịch vụ và loại công việc.
+**Quản lý dịch vụ (Service Manager) – UC-44 đến UC-54, UC-86:**
+- Quản lý danh mục phụ tùng và mã SKU thực tế.
+- Thực hiện nhập kho tính giá vốn bình quân di động (Moving WAC), kiểm kê điều chỉnh tồn kho, theo dõi thẻ kho và cảnh báo tồn tối thiểu.
+- Theo dõi bảng điều hành xưởng, cảnh báo trễ tiến độ và xem các báo cáo doanh thu, tồn kho, báo cáo bảo hành nội bộ.
 
 **Quản trị viên (Administrator) – UC-54 đến UC-78:**
-- Quản lý tài khoản nhân viên (tạo, cấp quyền, khóa, mở khóa).
-- Quản lý dữ liệu chủ: hãng xe, dòng xe, loại dịch vụ, loại công việc.
-- Xem báo cáo tổng hợp toàn hệ thống.
+- Quản lý tài khoản và hồ sơ nhân viên (tạo mới, phân quyền vai trò, khóa/mở khóa, cấp lại mật khẩu tạm).
+- Quản lý dữ liệu chủ: danh mục hệ thống, hãng xe, dòng xe, nhóm dịch vụ, dịch vụ (theo 3 chế độ giá) và loại công việc.
+- Xem thống kê tổng hợp toàn hệ thống.
 
 **Hệ thống tự động (System) – UC-79:**
-- Tự động quét và gửi email nhắc lịch hẹn trước 24 giờ.
-
-**Vì đây là đồ án môn học với quy mô và tài nguyên hạn chế**, các loại kiểm thử phi chức năng phức tạp như kiểm thử chịu tải (Load Testing), kiểm thử bảo mật chuyên sâu (Penetration Testing) sẽ **không** nằm trong phạm vi dự án.
+- Tự động quét lịch hẹn hợp lệ và gửi email nhắc lịch trước 24 giờ.
 
 **Ngoài phạm vi kiểm thử:**
+Vì đây là đồ án môn học với giới hạn về thời gian và hạ tầng triển khai, các hạng mục sau không nằm trong phạm vi kiểm thử:
 - Ứng dụng di động (Mobile App).
-- Tích hợp cổng thanh toán thực tế (VNPAY/MoMo production).
-- Phân hệ Bảo hành (Warranty Management – UC-81 đến UC-86): Dự kiến bổ sung trong giai đoạn tiếp theo.
-- Bộ kịch bản kiểm thử hóa đơn/thanh toán nội bộ chi tiết (TC_Billing_Invoice_Process.md): Dự kiến bổ sung trong giai đoạn tiếp theo.
-- Kiểm thử bảo mật URL/API riêng lẻ: Sẽ được thực hiện trong bộ kiểm thử API riêng biệt.
+- Tích hợp cổng thanh toán trực tuyến trên môi trường thực tế (Production Payment Gateway).
+- Kiểm thử hiệu năng chịu tải quy mô lớn (Load/Stress Testing).
+- Kiểm thử bảo mật xâm nhập chuyên sâu (Penetration Testing).
 
 ---
 
@@ -130,214 +126,188 @@ Phạm vi kiểm thử của đồ án bao gồm toàn bộ các yêu cầu ch�
 
 ### 3.1 Giả định (Assumptions)
 
-Phần này liệt kê các giả định được đặt ra cụ thể cho dự án này:
-
-- Toàn bộ mã nguồn backend và frontend có thể triển khai và chạy được trên môi trường cục bộ (localhost) của máy tính thành viên.
-- Cơ sở dữ liệu MySQL (cục bộ hoặc Docker) có thể khởi tạo và nạp dữ liệu mẫu (seed) thành công trước khi thực thi kiểm thử.
-- Toàn bộ 87 Use Case đã được phê duyệt và chốt về phạm vi; không có thay đổi chức năng lớn sau khi bắt đầu giai đoạn kiểm thử.
-- Mọi thành viên trong nhóm đều có quyền truy cập vào cả hai cổng giao diện (Cổng Khách hàng tại cổng 3000 và Cổng Nội bộ tại cổng 3001).
-- Các dịch vụ bên ngoài (Cloudinary để lưu ảnh, Nodemailer để gửi email) được giả lập (mock) trong môi trường kiểm thử tự động, không yêu cầu kết nối mạng thực.
-- Trình duyệt Google Chrome (phiên bản mới nhất) được cài đặt sẵn trên máy dùng để kiểm thử E2E bằng Playwright.
-- Python 3.x và Node.js (phiên bản LTS) đã được cài đặt để vận hành bộ kiểm thử tự động.
+- Toàn bộ mã nguồn backend và frontend có thể cài đặt và chạy ổn định trên môi trường cục bộ (`localhost`) của các thành viên.
+- Cơ sở dữ liệu MySQL (cục bộ hoặc Docker) có thể khởi tạo schema qua Prisma Migrate và nạp dữ liệu mẫu (seed) trước khi thực thi kiểm thử.
+- Phạm vi **86 Use Case (UC-01 đến UC-86)** đã được chốt trước khi bước vào giai đoạn thiết kế test case và kiểm thử chính thức.
+- Các thành viên trong nhóm có quyền truy cập đầy đủ vào cả Cổng Khách hàng (cổng 3000) và Cổng Nội bộ (cổng 3001).
+- Các dịch vụ phụ thuộc bên ngoài (lưu trữ ảnh Cloudinary/S3, gửi email Nodemailer, mô hình AI Gemini, cổng thanh toán SePay) được giả lập (mock) trong bộ kiểm thử tự động để đảm bảo chạy độc lập.
+- Máy tính của thành viên đã cài đặt Node.js LTS, Python 3.x và trình duyệt Chrome/Chromium để vận hành cả kiểm thử thủ công lẫn tự động.
 
 ---
 
 ### 3.2 Rủi ro (Risks)
 
-Các rủi ro sau đây đã được xác định và sẽ có hành động thích hợp để giảm thiểu tác động. Mức độ ảnh hưởng (severity) dựa trên việc dự án sẽ bị ảnh hưởng ra sao nếu rủi ro xảy ra.
-
-| **#** | **Rủi ro (Risk)** | **Mức độ (Impact)** | **Dấu hiệu nhận biết (Trigger)** | **Kế hoạch giảm thiểu (Mitigation Plan)** |
+| **#** | **Rủi ro (Risk)** | **Mức độ** | **Dấu hiệu nhận biết (Trigger)** | **Kế hoạch giảm thiểu (Mitigation Plan)** |
 | :---: | :--- | :---: | :--- | :--- |
-| **1** | **Phạm vi mở rộng (Scope Creep):** Nhóm bổ sung tính năng mới ngoài đặc tả ban đầu trong giai đoạn lập trình. | **Cao** | Chậm trễ tiến độ nộp báo cáo đồ án. | Phạm vi dự án phải được chốt chặt chẽ theo đặc tả. Mọi thay đổi phải thảo luận nhóm và xin ý kiến giảng viên hướng dẫn trước khi thực hiện. |
-| **2** | **Thay đổi chức năng ở phút chót:** Sửa code vào giai đoạn cuối làm vô hiệu hóa các kịch bản kiểm thử đã viết và làm hỏng bộ test tự động. | **Cao** | Các test case cũ không còn phù hợp; bộ kiểm thử tự động báo lỗi (FAIL) đột ngột. | Hạn chế tối đa việc thay đổi đặc tả trong giai đoạn kiểm thử. Nếu bắt buộc có thay đổi, phải cập nhật tài liệu và test case tương ứng ngay lập tức. Duy trì pipeline CI/CD để phát hiện hồi quy sớm. |
-| **3** | **Thiếu dữ liệu kiểm thử:** Dữ liệu mẫu (seed data) trong database không đủ để thực thi tất cả các kịch bản kiểm thử thủ công, đặc biệt là các kịch bản phụ thuộc vào trạng thái trung gian của Work Order. | **Trung bình** | Tester không thể thực thi các test case vì thiếu dữ liệu tiền điều kiện. | Chuẩn bị bộ dữ liệu mẫu (seed data) toàn diện cho từng vai trò. Lập hướng dẫn cài đặt môi trường kiểm thử và chia sẻ cho toàn nhóm. |
-| **4** | **Trễ tiến độ lập trình:** Các module code không hoàn thành đúng mốc thời gian dự kiến, dẫn đến không đủ thời gian kiểm thử trước ngày nộp đồ án. | **Trung bình** | Các chức năng chưa hoàn thiện theo kế hoạch sprint. | Phân bổ thời gian dự phòng (buffer). Thành viên hoàn thành chức năng nào sẽ tiến hành kiểm thử chéo ngay chức năng đó thay vì chờ đến giai đoạn kiểm thử tổng thể. |
-| **5** | **Độ phức tạp của các phân hệ tài chính & bảo hành:** Phân hệ Hóa đơn/Thanh toán (Billing) và Bảo hành (Warranty) có nhiều trạng thái chuyển tiếp nhạy cảm và điều kiện chốt chặn tài chính. | **Trung bình** | Sai lệch số liệu tiền tệ, chiết khấu âm, hoặc xe xuất xưởng khi chưa thanh toán đủ. | Đã hoàn thành 2 bộ kịch bản chuyên biệt: TC_Billing_Invoice_Process.md (30 TCs) và TC_Warranty_Process.md (25 TCs) bao phủ 100% full flow E2E, kết hợp kiểm thử tự động API hóa đơn. |
+| **1** | **Mở rộng phạm vi (Scope Creep):** Phát sinh thêm yêu cầu mới ngoài đặc tả ban đầu trong giai đoạn lập trình. | **Cao** | Chậm tiến độ hoàn thiện chức năng và thiếu hụt thời gian kiểm thử. | Chốt chặt phạm vi theo tài liệu đặc tả; mọi bổ sung cần được thống nhất trong nhóm trước khi thiết kế kịch bản kiểm thử tương ứng. |
+| **2** | **Thay đổi nghiệp vụ vào giai đoạn cuối:** Sửa đổi logic hoặc giao diện khi test case đã viết xong làm sai lệch kịch bản và hỏng bộ test tự động. | **Cao** | Bộ kiểm thử tự động báo lỗi hàng loạt hoặc các bước thao tác trong kịch bản thủ công không còn khớp giao diện. | Hạn chế thay đổi đặc tả ở giai đoạn cuối; cập nhật đồng bộ tài liệu và test case ngay khi có chỉnh sửa, kết hợp chạy kiểm thử hồi quy qua CI/CD. |
+| **3** | **Thiếu dữ liệu kiểm thử tiền điều kiện:** Dữ liệu mẫu trong CSDL không đủ bao phủ các trạng thái trung gian của phiếu công việc, hóa đơn hoặc bảo hành. | **Trung bình** | Tester bị tắc ở bước tiền điều kiện, không thực thi được các kịch bản chuyển trạng thái hoặc quá hạn bảo hành. | Thiết kế bộ dữ liệu mẫu (`seed.ts`, `seed-massive.ts`) đầy đủ tài khoản theo từng vai trò, phương tiện, tồn kho và các phiếu ở nhiều trạng thái khác nhau. |
+| **4** | **Trễ tiến độ lập trình:** Một số module hoàn thành muộn làm dồn khối lượng kiểm thử về cuối kỳ. | **Trung bình** | Các chức năng chưa sẵn sàng theo lịch trình dự kiến. | Phân bổ thời gian dự phòng hợp lý; áp dụng kiểm thử chéo ngay khi từng chức năng hoàn tất thay vì chờ đợi toàn bộ hệ thống. |
+| **5** | **Sai lệch tại các phân hệ tài chính và bảo hành:** Các luồng tính tiền, Moving WAC, cổng bàn giao xe và bảo hành có nhiều điều kiện ràng buộc phức tạp. | **Trung bình** | Sai lệch tổng tiền, âm kho, vượt chốt chặn bàn giao xe hoặc tính sai hạn bảo hành. | Thiết kế bộ test case chuyên biệt cho luồng Hóa đơn/Thanh toán và Bảo hành; kết hợp viết unit test và integration test cho các hàm tính toán, xét thời hạn bảo hành theo tháng và cổng bàn giao xe. |
 
 ---
 
 ## 4. PHƯƠNG PHÁP KIỂM THỬ (TEST APPROACH)
 
-Dự án được thực hiện theo mô hình **Waterfall**, phù hợp với tiến trình thực hiện một đồ án môn học. Quá trình kiểm thử hệ thống tổng thể sẽ diễn ra sau khi phần lớn các chức năng đã được lập trình xong.
+Dự án được triển khai theo quy trình tuần tự có kiểm soát: phân tích yêu cầu, xây dựng chức năng theo từng phân hệ và tiến hành kiểm thử tổng thể trên cả hai cổng giao diện. Các thành viên trong nhóm thực hiện **kiểm thử chéo (Cross-testing)** đối với các module do thành viên khác phát triển để đảm bảo tính khách quan.
 
-Các thành viên trong nhóm sẽ luân phiên đóng vai trò là tester để tiến hành **kiểm thử chéo (Cross-testing)** các chức năng do thành viên khác phát triển, nhằm đảm bảo hệ thống đáp ứng đúng yêu cầu của đồ án.
-
-Chiến lược kiểm thử của dự án kết hợp 3 phương pháp bổ sung lẫn nhau:
+Chiến lược kiểm thử kết hợp 3 phương pháp bổ trợ lẫn nhau:
 
 ---
 
 ### 4.1 Kiểm thử Thủ công (Manual Testing)
 
-Phương pháp kiểm thử hộp đen (Black-box Testing) theo hành vi người dùng thực tế.
+Áp dụng kiểm thử hộp đen (Black-box Testing) mô phỏng thao tác của người dùng cuối trên cả hai cổng giao diện.
 
-**Cách thực hiện:**
+**Quy trình thực hiện dự kiến:**
+1. Thành viên đóng vai trò từng tác nhân thực tế (Khách vãng lai, Khách hàng, Nhân viên quầy, Cố vấn dịch vụ, Quản lý dịch vụ, Quản trị viên) và thao tác trực tiếp trên trình duyệt.
+2. Áp dụng các kỹ thuật thiết kế dữ liệu và kịch bản kiểm thử gồm:
+   - **Phân vùng tương đương (Equivalence Partitioning):** Chia miền giá trị đầu vào thành các lớp hợp lệ và không hợp lệ để giảm trùng lặp.
+   - **Phân tích giá trị biên (Boundary Value Analysis):** Kiểm tra tại các ngưỡng giới hạn (tồn kho = 0, chiết khấu bằng tổng tiền, ngày hết hạn bảo hành theo tháng).
+   - **Chuyển đổi trạng thái (State Transition Testing):** Kiểm tra toàn bộ chuyển tiếp trạng thái của Lịch hẹn, Phiếu tiếp nhận, Phiếu công việc, Báo giá, Hóa đơn và Trạng thái bảo hành (`VALID` / `EXPIRED`).
+   - **Bảng quyết định (Decision Table Testing):** Kiểm tra các tổ hợp điều kiện đồng thời (như điều kiện bàn giao xe tại Release Gate hay quy tắc gắn cờ bảo hành độc lập cho công việc và phụ tùng).
+   - **Kiểm thử theo Use Case (Use Case Testing):** Ánh xạ trực tiếp từ luồng chính và luồng ngoại lệ của tài liệu Use Case sang các bước kiểm thử.
+3. Đối chiếu kết quả thực tế với kết quả mong đợi, ghi nhận trạng thái và lỗi phát sinh vào bảng theo dõi kiểm thử.
 
-1. Các thành viên sẽ đóng vai trò người dùng cuối (Khách hàng, Lễ tân, Cố vấn dịch vụ, Quản lý, Quản trị viên) và thao tác trực tiếp trên giao diện Website.
-2. Dựa vào danh sách kịch bản kiểm thử (Test Cases) đã được biên soạn, tester sẽ thực thi từng bước bằng tay theo đúng quy trình đã mô tả.
-3. Quá trình thiết kế dữ liệu đầu vào áp dụng các kỹ thuật phân tích sau:
-   - **Phân vùng tương đương (Equivalence Partitioning):** Phân nhóm dữ liệu hợp lệ và không hợp lệ để lựa chọn đại diện tối ưu.
-   - **Phân tích giá trị biên (Boundary Value Analysis):** Kiểm tra dữ liệu tại ngưỡng giới hạn (ví dụ: tồn kho = 0, chiết khấu = subtotal).
-   - **Chuyển đổi trạng thái (State Transition Testing):** Kiểm tra các chuyển đổi trạng thái của Work Order (DRAFT → IN_PLANNING → PENDING_APPROVAL → APPROVED → IN_PROGRESS → QC_PENDING → READY_FOR_RELEASE → RELEASED).
-   - **Bảng quyết định (Decision Table Testing):** Kiểm tra tổ hợp điều kiện phức tạp (ví dụ: Cổng bàn giao xe với 3 điều kiện đồng thời).
-   - **Kiểm thử theo Use Case (Use Case Testing):** Mỗi bộ test case ánh xạ trực tiếp đến các Use Case đã định nghĩa.
-4. So sánh kết quả thực tế (Actual Result) với kết quả mong đợi (Expected Result); ghi nhận mọi điểm bất thường (Bug/Defect) vào cột ghi chú tương ứng trong bảng kịch bản.
+**Định hướng phân chia các phân hệ thiết kế kịch bản kiểm thử thủ công:**
 
-**Bộ kịch bản kiểm thử thủ công hoàn chỉnh (407 kịch bản – 9 bộ file):**
+Dựa trên danh mục Use Case và luồng nghiệp vụ chính, bộ test case thủ công được quy hoạch thành **8 phân hệ** (tương ứng 8 sheet chi tiết trong tài liệu quản lý test case):
 
-| **Bộ kịch bản** | **Phân hệ / Phạm vi** | **Số TC** | **Use Case tương ứng** |
-| :--- | :--- | :---: | :--- |
-| [TC_Admin_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Admin_Process.md) | Quản trị tài khoản, Dữ liệu chủ, Dịch vụ, Phụ tùng, Bảng giá, Phân quyền (Admin) | 50 | UC-54 đến UC-78 |
-| [TC_Appointment_Intake_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Appointment_Intake_Process.md) | Đặt lịch hẹn, Tiếp nhận xe (Hẹn, Walk-in, Cứu hộ), Hàng đợi xe, Bàn giao tài sản | 50 | UC-01, UC-11 đến UC-14, UC-17 đến UC-21 |
-| [TC_Auth_Profile_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Auth_Profile_Process.md) | Xác thực OTP, Đăng nhập đa vai trò, Đổi mật khẩu chủ động, Remember Me, Đăng xuất đa tab | 32 | UC-02 đến UC-06 |
-| [TC_Customer_Profile_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Customer_Profile_Process.md) | Hồ sơ khách hàng, Quản lý xe, Phân loại cỡ xe (vehicleSize), Sổ bảo dưỡng trọn đời | 40 | UC-06 đến UC-10, UC-22 đến UC-25, UC-80 |
-| [TC_Manager_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Manager_Process.md) | Kho phụ tùng, Thẻ kho, Cảnh báo biên WAC, Hủy phiếu nháp, Bảng điều hành xưởng | 62 | UC-44 đến UC-53 |
-| [TC_WorkOrder_SA_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_WorkOrder_SA_Process.md) | Lệnh sửa chữa, Check-in, Khám 2D, Báo giá bổ sung (Change Order), Đổi thợ, KCS, Bàn giao | 68 | UC-29 đến UC-43 |
-| [TC_Dashboard_Report_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Dashboard_Report_Process.md) | Dashboard đa vai trò & Báo cáo phân tích doanh thu, sản lượng, tồn kho, bảo hành | 50 | UC-15, UC-16, UC-44, UC-54, UC-78, UC-86 |
-| [TC_Billing_Invoice_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Billing_Invoice_Process.md) | Thu ngân, 4 tab hàng đợi, hóa đơn nháp, chiết khấu quầy, thanh toán đa phương thức, nợ, in PDF | 30 | UC-16, UC-26 đến UC-28, FDS-B05, FDS-B06 |
-| [TC_Warranty_Process.md](file:///d:/hocTap/TLCN/CAR%20SERVICE%20CENTER/CAR%20SERVICE%20CENTER/docs/testing/manual/TC_Warranty_Process.md) | Vòng đời bảo hành E2E: Tra cứu hạn theo tháng, Đặt lịch, Tiếp nhận, Báo giá 0đ, Hóa đơn 0đ | 20 | UC-81 đến UC-86 |
-| **TỔNG CỘNG** | | **402** | **Bao phủ toàn diện UC-01 đến UC-86 (100% Use Cases)** |
+| **STT** | **Phân hệ / Sheet dự kiến** | **Phạm vi nghiệp vụ** | **Dải Use Case** |
+| :---: | :--- | :--- | :--- |
+| 1 | `TC_Auth` | Đăng ký, xác thực OTP, đăng nhập đa vai trò, đăng xuất, quên mật khẩu và kiểm tra phân quyền truy cập | UC-02 đến UC-06 |
+| 2 | `TC_Profile` | Hồ sơ cá nhân, đổi mật khẩu, quản lý phương tiện (biển số, cỡ xe), xem lịch sử bảo dưỡng và hồ sơ khách hàng tại quầy | UC-06 đến UC-10, UC-22 đến UC-25, UC-80 |
+| 3 | `TC_Admin` | Quản lý tài khoản và nhân sự, phân quyền, khóa/mở khóa, quản lý hãng xe, dòng xe, nhóm dịch vụ, dịch vụ và loại công việc | UC-55 đến UC-78 |
+| 4 | `TC_Appointment_Intake` | Xem dịch vụ công khai, đặt/dời/hủy lịch hẹn, xác nhận lịch tại quầy, tiếp nhận xe (hẹn trước, vãng lai, cứu hộ), hàng đợi và tư trang | UC-01, UC-11 đến UC-14, UC-17 đến UC-21 |
+| 5 | `TC_Advisor_WorkOrder` | Khởi tạo phiếu công việc, check-in, khám xe 2D, lập kế hoạch và AI gợi ý công việc, báo giá, duyệt/từ chối báo giá, thi công, KCS và bàn giao xe | UC-29 đến UC-43 |
+| 6 | `TC_Manager_Process` | Danh mục phụ tùng (SKU), nhập kho tính Moving WAC, kiểm kê và thẻ kho, cảnh báo tồn kho, bảng điều hành xưởng và báo cáo | UC-44 đến UC-54 |
+| 7 | `TC_Warranty` | Tra cứu hạn bảo hành theo tháng, đặt lịch và tiếp nhận xe bảo hành theo phiếu gốc, phiếu công việc và hóa đơn bảo hành 0 đồng, báo cáo bảo hành | UC-81 đến UC-86 |
+| 8 | `TC_Billing_Invoice_Process` | Hàng đợi thanh toán 4 tab, lập hóa đơn nháp, chiết khấu quầy, phát hành hóa đơn, thanh toán tiền mặt/chuyển khoản VietQR và lịch sử hóa đơn | UC-16, UC-26 đến UC-28 |
 
 ---
 
 ### 4.2 Kiểm thử Hộp trắng (White-box Testing)
 
-Bên cạnh kiểm thử hộp đen, nhóm sẽ tiến hành **Kiểm thử Hộp trắng** đối với các đơn vị mã nguồn (hàm/phương thức) có logic nghiệp vụ phức tạp trong tầng dịch vụ (Service Layer) của backend.
+Bên cạnh kiểm thử hộp đen, nhóm dự kiến áp dụng **Kiểm thử Hộp trắng** cho các hàm xử lý logic nghiệp vụ phức tạp tại tầng dịch vụ (Service/Utility Layer) của backend. Với quy mô nhóm 5 thành viên, tối thiểu **10 đơn vị mã nguồn** sẽ được lựa chọn phân tích sâu.
 
-Vì nhóm có **5 thành viên**, số lượng đơn vị mã nguồn được chọn để phân tích ít nhất là **10 đơn vị** (2 × số sinh viên). Ưu tiên chọn các hàm/phương thức có nhiều nhánh điều kiện để đảm bảo số đường thi hành tuyến tính độc lập cơ bản đủ độ phức tạp.
+**Các đơn vị nghiệp vụ trọng tâm dự kiến phân tích:**
 
-**Các hàm nghiệp vụ được đề xuất phân tích:**
-
-| **#** | **Hàm / Module** | **Mô tả nghiệp vụ** | **Lý do chọn** |
+| **#** | **Đơn vị / Nhóm xử lý** | **Mô tả nghiệp vụ** | **Lý do lựa chọn** |
 | :---: | :--- | :--- | :--- |
-| 1 | `calculateLaborTotal()` – pricing-calculator | Tính tổng tiền công lao động theo giờ công và đơn giá | Nhiều nhánh: hệ số kích thước xe, giảm giá |
-| 2 | `calculatePartsTotal()` – pricing-calculator | Tính tổng tiền phụ tùng/vật tư theo số lượng và đơn giá | Nhánh kiểm tra tồn kho và đơn giá WAC |
-| 3 | `applyDiscount()` – pricing-calculator | Áp dụng và giới hạn chiết khấu không vượt quá subtotal | Quy tắc nghiệp vụ: discount ≤ subtotal |
-| 4 | `calculateGrandTotal()` – pricing-calculator | Tính tổng thanh toán cuối cùng (GrandTotal ≥ 0) | Đảm bảo tổng không âm |
-| 5 | `validateWorkOrderTransition()` – work-order-guards | Kiểm tra tính hợp lệ của chuyển đổi trạng thái phiếu công việc | Máy trạng thái 8 trạng thái, nhiều điều kiện |
-| 6 | `checkReleaseGate()` – work-order-guards | Kiểm tra 3 điều kiện đồng thời để bàn giao xe | Quyết định đa điều kiện phức tạp |
-| 7 | `recalculateWAC()` – inventory-wac | Tính lại giá vốn bình quân di động khi nhập kho mới | Công thức tài chính phức tạp, nhiều trường hợp đặc biệt |
-| 8 | `checkAvailableStock()` – inventory-wac | Kiểm tra tồn kho khả dụng và chặn xuất kho âm | Điều kiện biên: tồn = 0, dự trữ > tồn |
-| 9 | `validateAiJobSuggestions()` – ai-rag-validator | Lọc, chuẩn hóa và loại trùng danh sách công việc AI gợi ý | Nhiều bước xử lý chuỗi và điều kiện lọc |
-| 10 | `approveQuotation()` – quotation-service | Phê duyệt báo giá và đóng băng snapshot giá tại thời điểm duyệt | Điều kiện tiền quyết phức tạp, side-effect tới Work Order |
+| 1 | Tính tổng tiền công lao động | Tính chi phí nhân công theo đơn giá và định mức giờ công | Nhiều nhánh điều kiện theo chế độ giá và kích cỡ xe |
+| 2 | Tính tổng tiền phụ tùng | Tổng hợp tiền phụ tùng theo số lượng thực dùng và đơn giá | Kiểm tra ràng buộc số lượng, đơn giá không âm |
+| 3 | Tính chiết khấu và tổng thanh toán | Áp dụng chiết khấu, chính sách thuế 0% và tính tổng hóa đơn | Ràng buộc biên: chiết khấu không vượt subtotal, tổng ≥ 0 |
+| 4 | Kiểm tra chuyển trạng thái phiếu công việc | Xác thực điều kiện chuyển đổi giữa các trạng thái Work Order | Máy trạng thái nhiều nhánh hợp lệ và ngoại lệ |
+| 5 | Kiểm tra cổng bàn giao xe (Release Gate) | Xác minh đồng thời điều kiện hoàn thành việc, đạt QC và thanh toán | Tổ hợp nhiều điều kiện quyết định phức tạp |
+| 6 | Tính lại giá vốn bình quân di động (Moving WAC) | Cập nhật giá vốn sau mỗi lần nhập kho mới | Công thức tài chính nhạy cảm với trường hợp tồn bằng 0 hoặc nhập mới |
+| 7 | Kiểm tra tồn kho khả dụng | Xác định khả năng xuất kho và chặn xuất âm kho | Nhiều điều kiện biên giữa tồn thực tế, giữ chỗ và số xuất |
+| 8 | Lọc và chuẩn hóa gợi ý công việc AI | Loại trùng lặp, chuẩn hóa dữ liệu và fallback loại công việc | Nhiều vòng lặp, nhánh xử lý chuỗi và giá trị mặc định |
+| 9 | Phê duyệt báo giá và tạo snapshot | Cập nhật trạng thái báo giá, đóng băng đơn giá và kích hoạt thi công | Điều kiện tiên quyết chặt chẽ và nhiều tác vụ cập nhật liên quan |
+| 10 | Xét điều kiện bảo hành theo tháng | Đánh giá trạng thái bảo hành (`VALID`, `EXPIRED`) theo loại hình định giá và quy tắc bảo hành 1 lần duy nhất | Nhiều nhánh rẽ theo `pricing_type`, ngày hết hạn và lịch sử bảo hành của phiếu gốc |
 
 **Quy trình thực hiện cho mỗi đơn vị mã nguồn:**
-
-a. **Lập đồ thị dòng điều khiển cơ bản (Control Flow Graph – CFG):** Vẽ sơ đồ các nút (node) và cạnh (edge) thể hiện luồng thực thi của hàm.
-
-b. **Tính độ phức tạp Cyclomatic (Cyclomatic Complexity – V(G)):** V(G) = E − N + 2P, xác định số đường thi hành tuyến tính độc lập cần kiểm thử.
-
-c. **Thiết kế test case cho từng đường thi hành:** Mỗi đường thi hành độc lập phải có ít nhất 1 test case tương ứng bao phủ.
-
-d. **Lập đồ thị dòng dữ liệu (Data Flow Graph – DFG):** Theo dõi vòng đời định nghĩa (def) và sử dụng (use) của từng biến trong hàm.
-
-e. **Kiểm thử vòng đời biến:** Xác định các cặp def-use và thiết kế test case kiểm tra tính đúng đắn của từng biến tại các điểm sử dụng.
+1. **Xây dựng đồ thị dòng điều khiển (Control Flow Graph – CFG):** Biểu diễn các nút và nhánh điều khiển trong hàm.
+2. **Tính độ phức tạp Cyclomatic $V(G)$:** Xác định số đường thi hành tuyến tính độc lập cần kiểm thử.
+3. **Thiết kế ca kiểm thử theo đường cơ sở:** Đảm bảo mỗi đường thi hành độc lập được bao phủ bởi ít nhất một ca kiểm thử.
+4. **Xây dựng đồ thị dòng dữ liệu (Data Flow Graph – DFG):** Theo dõi các điểm định nghĩa (`def`) và sử dụng (`use`) của các biến chính.
+5. **Kiểm thử các cặp `def-use`:** Thiết kế dữ liệu kiểm thử nhằm xác minh tính đúng đắn của biến qua các nhánh thực thi.
 
 ---
 
 ### 4.3 Kiểm thử Tự động (Automated Testing)
 
-Dự án áp dụng **mô hình Kim tự tháp Kiểm thử 3 tầng** (Test Pyramid) nhằm tối ưu tốc độ phản hồi và độ tin cậy của bộ kiểm thử:
+Hệ thống kiểm thử tự động được thiết kế theo **mô hình Kim tự tháp Kiểm thử 3 tầng (Test Pyramid)** nhằm cân bằng giữa tốc độ phản hồi nhanh ở tầng dưới và độ bao phủ trải nghiệm người dùng ở tầng trên:
 
 ```mermaid
 flowchart TD
-    subgraph Pyramid ["HỆ THỐNG KIỂM THỬ TỰ ĐỘNG (111 TESTS – 100% PASS RATE)"]
-        E2E["Tầng 3: Kiểm thử E2E – Playwright Chromium\n3 files · 8 tests · ~38.4s\nPhạm vi: Trải nghiệm người dùng xuyên suốt 2 Cổng Portal"]
-        INT["Tầng 2: Kiểm thử Tích hợp – Vitest + Supertest\n6 files · 58 tests · ~4.47s\nPhạm vi: API Endpoints, Phân quyền RBAC, Máy trạng thái, Giao dịch"]
-        UNIT["Tầng 1: Kiểm thử Đơn vị – Vitest\n8 files · 45 tests · ~0.98s\nPhạm vi: Thuật toán tính giá, Moving WAC, AI Guardrail, JWT/OTP"]
+    subgraph Pyramid ["KIẾN TRÚC KIM TỰ THÁP KIỂM THỬ TỰ ĐỘNG"]
+        E2E["Tầng 3: System / E2E Testing – Playwright (Chromium)\nKiểm thử tự động trên trình duyệt cho Customer Web & Internal Web,\nbao gồm luồng nghiệp vụ chính và hiển thị đáp ứng (responsive)"]
+        INT["Tầng 2: Integration Testing – Vitest + Supertest\nKiểm thử các RESTful API endpoints, xác thực JWT, phân quyền RBAC\nvà tính toàn vẹn quy trình nghiệp vụ"]
+        UNIT["Tầng 1: Unit Testing – Vitest & Node Test Runner\nKiểm thử độc lập logic nghiệp vụ tầng Service/Utility\nvà các hàm xử lý dữ liệu phía giao diện"]
     end
     UNIT --> INT --> E2E
 ```
 
-**Bảng tổng quan kết quả kiểm thử tự động:**
+**Danh mục các nhóm nghiệp vụ trọng tâm dự kiến tự động hóa:**
 
-| **Tầng kiểm thử** | **Số files** | **Số tests** | **Thời gian chạy** | **Công cụ chính** | **Kết quả** |
-| :--- | :---: | :---: | :---: | :--- | :---: |
-| Kiểm thử Đơn vị (Unit Testing) | 8 | 45 | ~0.98s | Vitest | ✅ 45/45 PASS |
-| Kiểm thử Tích hợp (Integration Testing) | 6 | 58 | ~4.47s | Vitest + Supertest | ✅ 58/58 PASS |
-| Kiểm thử E2E – Playwright | 3 | 8 | ~38.4s | Playwright Chromium | ✅ 8/8 PASS |
-| **TỔNG CỘNG** | **17** | **111** | **~47.4s** | **Tự động hóa hoàn toàn** | **✅ 111/111 PASS (100%)** |
+| **Nhóm nghiệp vụ** | **Mục tiêu kiểm thử tự động** | **Tầng áp dụng** |
+| :--- | :--- | :--- |
+| Xác thực & Phân quyền | Băm mật khẩu, JWT, OTP, khóa đăng nhập sai, ranh giới RBAC và chặn truy cập chéo cổng | Unit, Integration, E2E |
+| Lịch hẹn & Tiếp nhận xe | Đặt/dời/hủy lịch, chặn đặt trùng hoặc quá khứ, tiếp nhận hẹn trước/vãng lai/cứu hộ và nhắc hẹn tự động | Unit, Integration, E2E |
+| Phiếu công việc, Khám xe & Bàn giao | Máy trạng thái phiếu công việc, kiểm tra check-in 2D, điều kiện bắt đầu thi công, QC Đạt/Không đạt và Release Gate | Unit, Integration, E2E |
+| Báo giá & Động cơ tính giá | Ba chế độ tính giá, chính sách thuế 0%, đóng băng snapshot khi duyệt, tạo phiên bản báo giá bổ sung | Unit, Integration |
+| Kho phụ tùng & Moving WAC | Tính giá vốn bình quân di động, kiểm tra tồn khả dụng, chặn xuất âm kho và truy vết thẻ kho | Unit, E2E |
+| Hóa đơn & Thanh toán | Tạo hóa đơn từ báo giá, giới hạn chiết khấu, thanh toán quầy/SePay, kiểm tra quyền sở hữu hóa đơn | Unit, Integration, E2E |
+| Quản lý Bảo hành | Xét hạn bảo hành theo tháng (`VALID`/`EXPIRED`), đặt lịch và tiếp nhận bảo hành, phiếu/hóa đơn 0đ và báo cáo bảo hành | Unit, E2E |
+| AI Job Planner & Trợ lý AI | Kiểm duyệt kết quả RAG, chống trùng công việc, cơ chế failover/circuit breaker và bảo vệ prompt | Unit, Integration, E2E |
+| Quản trị, Danh mục & Dashboard | Quản lý tài khoản nhân sự, danh mục chủ (hãng/dòng xe, dịch vụ, loại việc), chỉ số Dashboard đa vai trò và giao diện responsive | Unit, Integration, E2E |
 
-**Các nhóm kịch bản kiểm thử tự động theo nghiệp vụ:**
+**Công cụ điều phối thực thi kiểm thử (`scripts/test_runner.py`):**
 
-| **Nhóm** | **File kiểm thử** | **Phạm vi nghiệp vụ** | **Số tests** |
-| :--- | :--- | :--- | :---: |
-| Xác thực & Phân quyền | auth-helpers.spec.ts, auth-rbac.spec.ts, auth-rbac-guard.spec.ts | Băm mật khẩu, JWT, OTP, Ranh giới RBAC, Chặn truy cập chéo cổng | 17 |
-| AI Job Planner | ai-rag-validator.spec.ts, advisor-wo-lifecycle.spec.ts | Lọc trùng lặp, Chuẩn hóa tiếng Việt, Fallback job_type, Áp dụng gợi ý | 10 |
-| Phiếu công việc | work-order-guards.spec.ts, start-work.spec.ts, work-order-api.spec.ts | Máy trạng thái 8 trạng thái, Điều kiện bắt đầu thi công, Cổng bàn giao xe | 23 |
-| Báo giá | quotation.service.spec.ts, quotation-api.spec.ts | Snapshot giá, Zero-Tax, Phiên bản báo giá, Phê duyệt/Từ chối | 13 |
-| Tồn kho & Moving WAC | inventory-wac.spec.ts | Tính giá vốn bình quân, Tồn khả dụng, Chặn tồn âm | 5 |
-| Lịch hẹn & Tiếp nhận | appointment-api.spec.ts, intake-api.spec.ts | Đặt lịch, Dời lịch, Hủy lịch, Chặn trùng, Tiếp nhận xe 3 loại | 23 |
-| Hóa đơn & Thanh toán | invoice-payment-api.spec.ts | Thống kê Bento, Zero-Tax, Bảo mật quyền sở hữu hóa đơn | 8 |
-| Nhắc hẹn tự động | auto-reminder.spec.ts | Quét lịch trước 24h, Gửi email, Bỏ qua thiếu email | 3 |
-| E2E Khách hàng | customer-booking.spec.ts | Đăng nhập, Đặt lịch 3 bước, Quản lý xe | 3 |
-| **TỔNG** | **17 files** | | **111** |
-
-**Lệnh thực thi kiểm thử tự động:**
+Dự án chuẩn bị sẵn kịch bản điều phối cho phép chạy toàn bộ hoặc từng tầng kiểm thử riêng lẻ:
 
 ```powershell
-# Chạy TOÀN BỘ 111 bài test (Unit + Integration + E2E)
+# Chạy toàn bộ bộ kiểm thử tự động
 python scripts/test_runner.py --all
 
-# Chạy riêng Backend (45 Unit + 58 Integration = 103 tests, ~5s)
+# Chạy toàn bộ kiểm thử Backend (Unit + Integration)
 python scripts/test_runner.py --backend
 
-# Chạy riêng tầng Unit Tests (45 tests, ~1s)
+# Chạy riêng Unit Tests của Backend hoặc Frontend
 python scripts/test_runner.py --unit
+python scripts/test_runner.py --frontend-unit
 
-# Chạy riêng tầng Integration Tests (58 tests, ~5s)
+# Chạy riêng Integration Tests của Backend
 python scripts/test_runner.py --integration
 
-# Chạy riêng Playwright E2E Tests (8 tests, ~38s)
+# Chạy kiểm thử E2E bằng Playwright (hoặc mở giao diện Playwright UI)
 python scripts/test_runner.py --e2e
-
-# Mở giao diện tương tác Playwright UI
 python scripts/test_runner.py --ui
 ```
 
-**Tích hợp CI/CD – GitHub Actions:**
+**Chiến lược phân lập môi trường (Hermetic Testing):**
+Các bộ kiểm thử tự động được thiết kế để chạy độc lập mà không phụ thuộc kết nối mạng hoặc tài nguyên bên ngoài:
+- **Mock Prisma Client:** Giả lập truy vấn cơ sở dữ liệu trong các bài test đơn vị và tích hợp.
+- **Mock dịch vụ gửi email & lưu trữ tệp:** Giả lập Nodemailer và Cloudinary/S3 để tránh phát sinh thư hoặc chi phí lưu trữ khi chạy test.
+- **Playwright Route Interception:** Chặn và giả lập phản hồi API trong kiểm thử giao diện E2E để kiểm soát dữ liệu trạng thái của màn hình.
 
-Toàn bộ bộ kiểm thử tự động được tích hợp vào pipeline CI/CD thông qua file cấu hình `.github/workflows/ci.yml`. Hệ thống chạy song song 3 jobs mỗi khi có `push` hoặc `pull_request` vào nhánh `main` và `develop`:
+**Thiết kế tích hợp liên tục (CI Pipeline – `.github/workflows/ci.yml`):**
+Mỗi khi có Pull Request vào nhánh `develop` hoặc `main`, hệ thống tự động thực thi quy trình 4 giai đoạn:
 
 ```mermaid
 flowchart LR
-    A["Git Push / Pull Request"] --> B["Job: backend-ci\n103 Unit & Integration Tests"]
-    A --> C["Job: frontend-ci\nNext.js Build & Typecheck"]
-    A --> D["Job: frontend-e2e\nPlaywright Chromium Headless"]
-    B & C & D --> E["Tất cả Pass → Cho phép Merge PR"]
+    A["Pull Request (develop / main)"] --> B["Stage 1: Build\nBackend & Frontend Monorepo"]
+    B --> C["Stage 2: Lint & Static Analysis\nPrisma Validate, TypeScript, ESLint"]
+    C --> D["Stage 3: Automated Tests\nBackend Vitest & Frontend Unit"]
+    D --> E["Stage 4: Security & Dependency Scan\nnpm audit, Trivy, Gitleaks"]
 ```
-
-**Chiến lược phân lập môi trường (Hermetic Testing):** Toàn bộ 111 bài test chạy độc lập 100%, không phụ thuộc hạ tầng mạng bên ngoài, nhờ sử dụng:
-- **Mock Prisma In-Memory:** Giả lập tầng cơ sở dữ liệu.
-- **Mock Nodemailer:** Giả lập dịch vụ gửi email thông báo.
-- **Playwright Route Interception:** Chặn và giả lập phản hồi API trong kiểm thử E2E.
 
 ---
 
 ## 5. MÔI TRƯỜNG KIỂM THỬ (TEST ENVIRONMENT)
 
-Môi trường kiểm thử của dự án được cài đặt hoàn toàn trên máy tính cục bộ (localhost) của từng thành viên, không yêu cầu máy chủ đám mây hay hạ tầng bên ngoài:
+Môi trường kiểm thử được thiết lập đồng bộ trên máy tính cục bộ (`localhost`) của các thành viên trong nhóm:
 
-| **Thành phần** | **Chi tiết** |
+| **Thành phần** | **Chi tiết cấu hình** |
 | :--- | :--- |
 | **Hệ điều hành** | Windows 10 / Windows 11 (64-bit) |
 | **Trình duyệt kiểm thử thủ công** | Google Chrome (phiên bản mới nhất) |
-| **Trình duyệt kiểm thử E2E** | Chromium Headless (Playwright tự quản lý) |
-| **Node.js** | LTS (v18 trở lên) |
-| **Python** | v3.8 trở lên (để chạy Master Test Runner) |
-| **Cơ sở dữ liệu** | MySQL 8.x (cục bộ hoặc Docker Container) |
-| **Backend Server** | Node.js + Express, cổng **3002** |
-| **Cổng Khách hàng (Customer Web)** | Next.js, cổng **3000** |
-| **Cổng Nội bộ (Internal Web)** | Next.js, cổng **3001** |
-| **Framework kiểm thử tự động** | Vitest (Unit + Integration), Playwright (E2E) |
+| **Trình duyệt kiểm thử E2E** | Chromium (do Playwright quản lý) |
+| **Node.js** | Phiên bản LTS (v20 / v22) |
+| **Python** | v3.8 trở lên (vận hành `scripts/test_runner.py`) |
+| **Cơ sở dữ liệu** | MySQL 8.x (cài đặt cục bộ hoặc Docker Container) |
 | **ORM / Migration** | Prisma + Prisma Migrate |
-| **Lưu trữ ảnh** | Cloudinary (Giả lập trong kiểm thử tự động) |
-| **Email** | Nodemailer (Giả lập trong kiểm thử tự động) |
-| **CI/CD** | GitHub Actions (3 jobs song song) |
+| **Backend Server** | Node.js + Express, cổng **3002** (`src/backend`) |
+| **Cổng Khách hàng (Customer Web)** | Next.js, cổng **3000** (`src/frontend/apps/customer-web`) |
+| **Cổng Nội bộ (Internal Web)** | Next.js, cổng **3001** (`src/frontend/apps/internal-web`) |
+| **Framework kiểm thử tự động** | Vitest + Supertest (Backend), Node Test Runner (Frontend Unit), Playwright (E2E) |
+| **Dịch vụ bên ngoài** | Cloudinary/S3, Nodemailer, Gemini AI, SePay (giả lập trong môi trường kiểm thử tự động) |
+| **CI/CD** | GitHub Actions |
 
-**Hướng dẫn khởi động môi trường kiểm thử cục bộ:**
+**Quy trình khởi tạo môi trường kiểm thử cục bộ:**
 
 ```powershell
-# 1. Khởi tạo và nạp dữ liệu cơ sở dữ liệu
+# 1. Khởi tạo schema và nạp dữ liệu mẫu
 cd src/backend
 npx prisma migrate dev
 npx prisma db seed
@@ -345,15 +315,11 @@ npx prisma db seed
 # 2. Khởi động Backend Server (cổng 3002)
 npm run dev
 
-# 3. Khởi động Cổng Nội bộ (cổng 3001) – terminal mới
-cd src/frontend/internal-web
+# 3. Khởi động đồng thời cả 2 cổng Frontend (Customer: 3000, Internal: 3001) – terminal mới
+cd src/frontend
 npm run dev
 
-# 4. Khởi động Cổng Khách hàng (cổng 3000) – terminal mới
-cd src/frontend/customer-web
-npm run dev
-
-# 5. Chạy toàn bộ kiểm thử tự động
+# 4. Chạy bộ kiểm thử tự động khi cần kiểm tra hồi quy
 python scripts/test_runner.py --all
 ```
 
@@ -366,43 +332,34 @@ python scripts/test_runner.py --all
 | **Tên công việc (Task Name)** | **Bắt đầu (Start)** | **Kết thúc (Finish)** | **Nỗ lực (Effort)** | **Ghi chú** |
 | :--- | :---: | :---: | :---: | :--- |
 | **Lập kế hoạch kiểm thử (Test Planning)** | | | | |
-| &nbsp;&nbsp;Xem xét tài liệu yêu cầu và Use Case | | | 2 ngày | Requirement v3.md, UseCase V2.md |
-| &nbsp;&nbsp;Lập kế hoạch kiểm thử (Test Plan) | | | 2 ngày | File TestPlan.md |
-| **Thiết kế kịch bản kiểm thử thủ công** | | | | Các thành viên chia nhau viết TC |
-| &nbsp;&nbsp;Viết bộ kịch bản cho phân hệ Auth & Hồ sơ | | | 2 ngày | TC_Auth_Profile_Process.md – 38 TC |
-| &nbsp;&nbsp;Viết bộ kịch bản cho phân hệ Lịch hẹn & Tiếp nhận | | | 2 ngày | TC_Appointment_Intake_Process.md – 43 TC |
-| &nbsp;&nbsp;Viết bộ kịch bản cho phân hệ Khách hàng Portal | | | 2 ngày | TC_Customer_Profile_Process.md – 37 TC |
-| &nbsp;&nbsp;Viết bộ kịch bản cho phân hệ Work Order – SA | | | 3 ngày | TC_WorkOrder_SA_Process.md – 64 TC |
-| &nbsp;&nbsp;Viết bộ kịch bản cho phân hệ Manager/Kho | | | 2 ngày | TC_Manager_Process.md – 60 TC |
-| &nbsp;&nbsp;Viết bộ kịch bản cho phân hệ Admin | | | 2 ngày | TC_Admin_Process.md – 50 TC |
-| **Thiết lập môi trường kiểm thử** | | | 1 ngày | Cài đặt, seed data, kiểm tra kết nối |
-| **Viết kiểm thử tự động** | | | | |
-| &nbsp;&nbsp;Viết Unit Tests (8 files, 45 tests) | | | 4 ngày | Vitest – Logic nghiệp vụ cốt lõi |
-| &nbsp;&nbsp;Viết Integration Tests (6 files, 58 tests) | | | 5 ngày | Vitest + Supertest – API & RBAC |
-| &nbsp;&nbsp;Viết E2E Tests (3 files, 8 tests) | | | 3 ngày | Playwright Chromium Headless |
-| &nbsp;&nbsp;Tích hợp CI/CD – GitHub Actions | | | 2 ngày | 3 jobs song song: backend-ci, frontend-ci, frontend-e2e |
-| **Thực thi kiểm thử chức năng thủ công** | | | 5 ngày | Kiểm thử chéo theo vai trò tác nhân |
-| **Kiểm thử hệ thống (System Testing)** | | | 3 ngày | Kiểm tra luồng E2E trọn vẹn |
-| **Sửa lỗi (Defect Resolution)** | | | 3 ngày | Phối hợp Dev và Tester |
-| **Kiểm thử hồi quy (Regression Testing)** | | | 2 ngày | Chạy lại bộ test tự động và TC bị ảnh hưởng |
-| **Phân tích hộp trắng (White-box Analysis)** | | | 4 ngày | CFG, V(G), DFG cho 10 hàm nghiệp vụ |
-| **Đóng gói và viết báo cáo đồ án** | | | 2 ngày | Tổng hợp kết quả, chuẩn bị nộp |
-| **Báo cáo đồ án (Project Presentation)** | | | 1 ngày | Trình bày trước hội đồng |
+| &nbsp;&nbsp;Nghiên cứu tài liệu yêu cầu và Use Case | | | 2 ngày | `Requirement v3.md`, `UseCase V2.md` |
+| &nbsp;&nbsp;Xây dựng tài liệu Kế hoạch kiểm thử | | | 2 ngày | Tài liệu `TestPlan.md` |
+| **Thiết kế kịch bản kiểm thử thủ công** | | | | Phân công theo 8 phân hệ |
+| &nbsp;&nbsp;Thiết kế kịch bản Xác thực & Hồ sơ khách hàng | | | 2 ngày | Nhóm `TC_Auth`, `TC_Profile` |
+| &nbsp;&nbsp;Thiết kế kịch bản Lịch hẹn & Tiếp nhận xe | | | 2 ngày | Nhóm `TC_Appointment_Intake` |
+| &nbsp;&nbsp;Thiết kế kịch bản Cố vấn & Phiếu công việc | | | 3 ngày | Nhóm `TC_Advisor_WorkOrder` |
+| &nbsp;&nbsp;Thiết kế kịch bản Kho & Điều hành xưởng | | | 2 ngày | Nhóm `TC_Manager_Process` |
+| &nbsp;&nbsp;Thiết kế kịch bản Hóa đơn, Thanh toán & Bảo hành | | | 3 ngày | Nhóm `TC_Billing_Invoice_Process`, `TC_Warranty` |
+| &nbsp;&nbsp;Thiết kế kịch bản Quản trị hệ thống | | | 2 ngày | Nhóm `TC_Admin` |
+| **Thiết lập môi trường kiểm thử** | | | 1 ngày | Cấu hình CSDL, seed data, kiểm tra kết nối |
+| **Xây dựng bộ kiểm thử tự động** | | | | |
+| &nbsp;&nbsp;Viết Unit Tests & Integration Tests (Backend) | | | 5 ngày | Vitest + Supertest |
+| &nbsp;&nbsp;Viết Unit Tests & E2E Tests (Frontend) | | | 4 ngày | Node Test Runner + Playwright |
+| &nbsp;&nbsp;Cấu hình Pipeline CI/CD | | | 2 ngày | Workflow `.github/workflows/ci.yml` |
+| **Thực thi kiểm thử chức năng thủ công** | | | 5 ngày | Kiểm thử chéo theo từng vai trò |
+| **Kiểm thử hệ thống (System Testing)** | | | 3 ngày | Kiểm tra luồng nghiệp vụ khép kín E2E |
+| **Khắc phục lỗi và kiểm thử hồi quy** | | | 4 ngày | Re-test lỗi và chạy lại bộ test tự động |
+| **Phân tích hộp trắng (White-box Analysis)** | | | 4 ngày | Phân tích CFG, $V(G)$, DFG cho tối thiểu 10 đơn vị |
+| **Tổng hợp và viết báo cáo kiểm thử** | | | 2 ngày | Hoàn thiện báo cáo kết quả kiểm thử |
 
 ---
 
 ### 6.2 Sản phẩm bàn giao (Deliverables)
 
-| **Sản phẩm bàn giao (Deliverable)** | **Dành cho** | **Ngày / Cột mốc** |
+| **Sản phẩm bàn giao (Deliverable)** | **Đối tượng nhận** | **Ngày / Cột mốc** |
 | :--- | :--- | :---: |
-| Kế hoạch kiểm thử (Test Plan) – TestPlan.md | Giảng viên hướng dẫn; Nhóm dự án | |
-| Bộ kịch bản kiểm thử thủ công (9 file TC_*.md, 407 kịch bản) | Nhóm dự án; Giảng viên | |
-| Phân tích hộp trắng (White-box Analysis) – 10 hàm nghiệp vụ | Giảng viên hướng dẫn | |
-| Bộ kiểm thử tự động (111 tests, 17 files) – 100% Pass | Nhóm dự án; Giảng viên | |
-| Ma trận truy xuất yêu cầu (Requirements Traceability Matrix) | Giảng viên hướng dẫn; Nhóm dự án | |
-| Báo cáo lỗi (Defect Report) | Giảng viên hướng dẫn; Nhóm dự án | |
-| Báo cáo kết quả kiểm thử thủ công (Manual Test Results Report) | Giảng viên hướng dẫn | |
-| Báo cáo kết quả kiểm thử tự động (CI/CD Pipeline Report) | Nhóm dự án | |
-| Báo cáo đồ án tổng hợp (Final Project Report) | Giảng viên hướng dẫn; Hội đồng chấm điểm | |
-
-
+| Tài liệu Kế hoạch kiểm thử (`TestPlan.md`) | Giảng viên hướng dẫn; Nhóm dự án | |
+| Bộ kịch bản kiểm thử thủ công theo 8 phân hệ | Nhóm dự án; Giảng viên | |
+| Tài liệu phân tích kiểm thử hộp trắng (CFG, $V(G)$, DFG) | Giảng viên hướng dẫn | |
+| Mã nguồn bộ kiểm thử tự động (Unit, Integration, E2E) và cấu hình CI | Nhóm dự án; Giảng viên | |
+| Báo cáo danh sách lỗi và kết quả kiểm thử tổng hợp (`TestingReport.md`) | Giảng viên hướng dẫn; Hội đồng chấm điểm | |

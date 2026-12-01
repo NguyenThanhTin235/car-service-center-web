@@ -1,11 +1,32 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const prismaMock = vi.hoisted(() => ({
-  vehicle: {
-    findUnique: vi.fn(),
-    create: vi.fn(),
-  },
-}));
+const prismaMock = vi.hoisted(() => {
+  const mock: any = {
+    vehicle: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+    workOrder: {
+      findFirst: vi.fn(),
+      count: vi.fn(),
+    },
+    appointment: {
+      count: vi.fn(),
+      findMany: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    appointmentService: {
+      deleteMany: vi.fn(),
+    },
+    intakeRecord: {
+      count: vi.fn(),
+    },
+  };
+  mock.$transaction = vi.fn(async (cb: (tx: any) => Promise<any>) => cb(mock));
+  return mock;
+});
 
 const notificationMock = vi.hoisted(() => ({
   sendInApp: vi.fn().mockResolvedValue(undefined),
@@ -62,5 +83,51 @@ describe('VehicleService — createVehicle notification', () => {
         entityId: 42,
       })
     );
+  });
+
+  it('hard-deletes vehicle when it has no work orders/intakes and all appointments are CANCELLED', async () => {
+    prismaMock.vehicle.findUnique.mockResolvedValue({ id: 42, customer_id: 10, status: 'ACTIVE' });
+    prismaMock.workOrder.findFirst.mockResolvedValue(null);
+    prismaMock.appointment.count.mockResolvedValue(0);
+    prismaMock.intakeRecord.count.mockResolvedValue(0);
+    prismaMock.workOrder.count.mockResolvedValue(0);
+    prismaMock.appointment.findMany.mockResolvedValue([{ id: 7 }, { id: 8 }]);
+    prismaMock.appointmentService.deleteMany.mockResolvedValue({ count: 2 });
+    prismaMock.appointment.deleteMany.mockResolvedValue({ count: 2 });
+    prismaMock.vehicle.delete.mockResolvedValue({ id: 42 });
+
+    const res = await service.deleteVehicle(42, 10);
+
+    expect(res).toEqual({ deleted: true, deactivated: false, message: 'Xóa xe thành công.' });
+    expect(prismaMock.appointment.count).toHaveBeenCalledWith({
+      where: { vehicle_id: 42, status: { not: 'CANCELLED' } },
+    });
+    expect(prismaMock.appointmentService.deleteMany).toHaveBeenCalledWith({
+      where: { appointment_id: { in: [7, 8] } },
+    });
+    expect(prismaMock.appointment.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: [7, 8] } },
+    });
+    expect(prismaMock.vehicle.delete).toHaveBeenCalledWith({ where: { id: 42 } });
+    expect(prismaMock.vehicle.update).not.toHaveBeenCalled();
+  });
+
+  it('soft-deactivates vehicle when it has at least one non-cancelled appointment', async () => {
+    prismaMock.vehicle.findUnique.mockResolvedValue({ id: 42, customer_id: 10, status: 'ACTIVE' });
+    prismaMock.workOrder.findFirst.mockResolvedValue(null);
+    prismaMock.appointment.count.mockResolvedValue(1);
+    prismaMock.intakeRecord.count.mockResolvedValue(0);
+    prismaMock.workOrder.count.mockResolvedValue(0);
+    prismaMock.vehicle.update.mockResolvedValue({ id: 42, status: 'INACTIVE' });
+
+    const res = await service.deleteVehicle(42, 10);
+
+    expect(res.deleted).toBe(false);
+    expect(res.deactivated).toBe(true);
+    expect(prismaMock.vehicle.update).toHaveBeenCalledWith({
+      where: { id: 42 },
+      data: { status: 'INACTIVE' },
+    });
+    expect(prismaMock.vehicle.delete).not.toHaveBeenCalled();
   });
 });

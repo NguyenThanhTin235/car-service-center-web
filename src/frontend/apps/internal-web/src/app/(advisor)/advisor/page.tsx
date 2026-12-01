@@ -10,7 +10,7 @@ import {
   getIntakeQueue,
 } from '@/lib/api/work-order.api';
 import { WO_STATUS_META } from '@/components/advisor/work-order/work-order.constants';
-import { DashboardStageBars } from '@/components/dashboard/DashboardStageBars';
+import { DashboardStageBars } from '@/components/advisor/dashboard/DashboardStageBars';
 
 export default function SADashboardPage() {
   const router = useRouter();

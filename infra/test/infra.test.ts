@@ -126,7 +126,7 @@ describe('Car Service Center CDK Infrastructure', () => {
     });
   });
 
-  it('DataStack provisions private db.t4g.micro MySQL RDS and S3 bucket blocking all public access', () => {
+  it('DataStack provisions private db.t4g.micro MySQL 8.4 LTS RDS and S3 bucket blocking all public access', () => {
     const { dataStack } = createAllStacks();
     const template = Template.fromStack(dataStack);
 
@@ -134,6 +134,8 @@ describe('Car Service Center CDK Infrastructure', () => {
       PubliclyAccessible: false,
       DBInstanceClass: 'db.t4g.micro',
       Engine: 'mysql',
+      EngineVersion: '8.4.11',
+      AllowMajorVersionUpgrade: true,
     });
 
     template.hasResourceProperties('AWS::S3::Bucket', {
@@ -218,7 +220,7 @@ describe('Car Service Center CDK Infrastructure', () => {
     template.resourceCountIs('AWS::Route53::RecordSet', 11);
   });
 
-  it('ObservabilityStack provisions 3 LogGroups (14-day retention), SSM CWAgent param, 1 SNS Topic, and 7 CloudWatch Alarms', () => {
+  it('ObservabilityStack provisions 3 LogGroups (14-day retention), SSM CWAgent param, 1 SNS Topic, 7 CloudWatch Alarms, and Monthly Cost Budget', () => {
     const { observabilityStack } = createAllStacks();
     const template = Template.fromStack(observabilityStack);
 
@@ -235,5 +237,16 @@ describe('Car Service Center CDK Infrastructure', () => {
 
     template.resourceCountIs('AWS::SNS::Topic', 1);
     template.resourceCountIs('AWS::CloudWatch::Alarm', 7);
+    template.resourceCountIs('AWS::Budgets::Budget', 1);
+    template.hasResourceProperties('AWS::Budgets::Budget', {
+      Budget: Match.objectLike({
+        BudgetType: 'COST',
+        TimeUnit: 'MONTHLY',
+        BudgetLimit: {
+          Amount: 45,
+          Unit: 'USD',
+        },
+      }),
+    });
   });
 });

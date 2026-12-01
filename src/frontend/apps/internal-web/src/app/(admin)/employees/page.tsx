@@ -409,7 +409,7 @@ export default function EmployeesPage() {
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[980px]">
             <thead>
-              <tr className="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-200/80">
+              <tr className="bg-slate-50/90 text-slate-600 text-xs uppercase tracking-wider font-bold border-b border-slate-200/80">
                 <th className="py-3.5 px-4 pl-5 font-mono whitespace-nowrap">ID</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Họ và tên</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Chức vụ</th>
@@ -435,7 +435,7 @@ export default function EmployeesPage() {
                   <td colSpan={6} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
                       <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-sm font-semibold text-slate-800">{loadError}</p>
+                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
                       <button
                         type="button"
                         onClick={() => loadEmployees(1)}
@@ -451,7 +451,7 @@ export default function EmployeesPage() {
                   <td colSpan={6} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5">
                       <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">group_off</span>
-                      <p className="text-sm font-medium text-slate-600">Không tìm thấy nhân viên phù hợp</p>
+                      <p className="text-xs font-medium text-slate-600">Không tìm thấy nhân viên phù hợp</p>
                       <div className="flex items-center gap-2 mt-1">
                         {(search || filterPos || filterStatus) && (
                           <button
@@ -499,7 +499,7 @@ export default function EmployeesPage() {
                             .toUpperCase()}
                         </div>
                         <div className="flex flex-col items-start gap-1">
-                          <span className="text-sm font-semibold text-slate-900 leading-tight">
+                          <span className="text-xs font-bold text-slate-900 leading-tight">
                             {emp.fullName}
                           </span>
                           <StatusPill

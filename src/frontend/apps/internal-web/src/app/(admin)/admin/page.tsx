@@ -1,21 +1,71 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useDashboardData } from '@/hooks/useDashboardData';
-import { KPICard, KPICardVariant } from '@/components/dashboard/KPICard';
 import { DashboardFilterBar } from '@/components/dashboard/DashboardFilterBar';
 import { DashboardStageBars } from '@/components/dashboard/DashboardStageBars';
 import { DashboardTelemetryMiniBars } from '@/components/dashboard/DashboardTelemetryMiniBars';
 import { DashboardActionTable, TableColumn } from '@/components/dashboard/DashboardActionTable';
+import { formatNumber } from '@/lib/utils/formatters';
 
 const UserDetailModal = dynamic(
   () => import('@/components/admin/UserDetailModal'),
   { ssr: false }
 );
 
-const ADMIN_KPI_VARIANTS: KPICardVariant[] = ['navy', 'royal', 'slate', 'midnight'];
+const ADMIN_TILE_THEMES = [
+  {
+    container: 'bg-[#0c2340] text-white shadow-md',
+    label: 'text-zinc-300',
+    unit: 'text-zinc-300',
+    icon: 'text-zinc-300',
+    iconBg: 'bg-white/10 border border-white/15',
+    subtitle: 'text-zinc-300/90',
+    badge: 'bg-white/15 text-white',
+    divider: 'border-white/10',
+  },
+  {
+    container: 'bg-[#0050cd] text-white shadow-md shadow-[#0050cd]/20',
+    label: 'text-blue-100',
+    unit: 'text-blue-100',
+    icon: 'text-blue-100',
+    iconBg: 'bg-white/15 border border-white/15',
+    subtitle: 'text-blue-100/90',
+    badge: 'bg-white/20 text-white',
+    divider: 'border-white/15',
+  },
+  {
+    container: 'bg-[#e4e7ec] text-zinc-900 shadow-xs border border-slate-300/80',
+    label: 'text-slate-700',
+    unit: 'text-slate-600',
+    icon: 'text-slate-600',
+    iconBg: 'bg-white border border-slate-300/80',
+    subtitle: 'text-slate-600',
+    badge: 'bg-white text-zinc-900 border border-slate-300',
+    divider: 'border-black/10',
+  },
+  {
+    container: 'bg-[#111827] text-white shadow-md',
+    label: 'text-slate-300',
+    unit: 'text-slate-300',
+    icon: 'text-cyan-400',
+    iconBg: 'bg-white/10 border border-white/10',
+    subtitle: 'text-slate-300/90',
+    badge: 'bg-white/10 text-cyan-300 border border-white/10',
+    divider: 'border-white/10',
+  },
+  {
+    container: 'bg-[#4338ca] text-white shadow-md',
+    label: 'text-indigo-100',
+    unit: 'text-indigo-200',
+    icon: 'text-indigo-200',
+    iconBg: 'bg-white/15 border border-white/15',
+    subtitle: 'text-indigo-100/90',
+    badge: 'bg-white/15 text-white border border-white/10',
+    divider: 'border-white/15',
+  },
+];
 
 export default function AdminDashboardPage() {
   const {
@@ -142,32 +192,6 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col min-w-0 w-full space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Tổng quan Hệ thống & Phân quyền IAM
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Giám sát tài nguyên người dùng, nhân sự kỹ thuật, danh mục dịch vụ và an ninh hệ thống thời gian thực.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/accounts"
-            className="px-3.5 py-2 text-xs font-semibold bg-[#0050cd] hover:bg-blue-700 text-white rounded-xl transition-colors shadow-xs"
-          >
-            + Quản lý tài khoản
-          </Link>
-          <Link
-            href="/services"
-            className="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 rounded-xl transition-colors"
-          >
-            Bảng giá dịch vụ
-          </Link>
-        </div>
-      </div>
-
       {/* Filter Bar */}
       <DashboardFilterBar
         period={period}
@@ -196,64 +220,112 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {(data?.kpis || []).map((kpi, index) => {
-          const cardVariant = ADMIN_KPI_VARIANTS[index % ADMIN_KPI_VARIANTS.length];
+      {/* 5 KPI Cards (Matched to Catalogs Bento Palette) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        {isLoading
+          ? [0, 1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                data-testid="kpi-card"
+                className="rounded-2xl p-5 min-h-[144px] bg-white border border-slate-200/80 animate-pulse flex flex-col justify-between"
+              >
+                <div className="flex justify-between items-center">
+                  <div className="h-3.5 w-28 bg-slate-200 rounded" />
+                  <div className="w-8 h-8 rounded-lg bg-slate-100" />
+                </div>
+                <div className="h-8 w-24 bg-slate-200 rounded mt-3" />
+                <div className="h-3 w-36 bg-slate-100 rounded mt-2" />
+              </div>
+            ))
+          : (data?.kpis || []).map((kpi, index) => {
+              const theme = ADMIN_TILE_THEMES[index % ADMIN_TILE_THEMES.length];
 
-          const totalUsersVal = Number(data?.kpis?.find((k) => k.key === 'totalUsers')?.value ?? 0);
-          const activeUsersVal = Number(data?.kpis?.find((k) => k.key === 'activeUsers')?.value ?? 0);
-          const realActiveSplit =
-            totalUsersVal > 0
-              ? Math.round((activeUsersVal / totalUsersVal) * 100)
-              : activeUsersVal > 0
-              ? 100
-              : 0;
+              const totalUsersVal = Number(data?.kpis?.find((k) => k.key === 'totalUsers')?.value ?? 0);
+              const activeUsersVal = Number(data?.kpis?.find((k) => k.key === 'activeUsers')?.value ?? 0);
+              const realActiveSplit =
+                totalUsersVal > 0
+                  ? Math.round((activeUsersVal / totalUsersVal) * 100)
+                  : activeUsersVal > 0
+                  ? 100
+                  : 0;
 
-          const splitPercentage = realActiveSplit;
-          let splitLeftLabel: string | undefined;
-          let splitRightLabel: string | undefined;
-          let subtitle: string | undefined;
+              let subtitle: string | undefined;
+              if (kpi.key === 'totalUsers') {
+                subtitle = 'Phân quyền RBAC & an ninh';
+              } else if (kpi.key === 'activeUsers') {
+                subtitle = 'Tài khoản đang hoạt động';
+              } else if (kpi.key === 'totalEmployees') {
+                subtitle = 'Kỹ thuật & điều phối xưởng';
+              } else if (kpi.key === 'totalVehicles') {
+                subtitle = 'Hồ sơ phương tiện khách hàng';
+              } else if (kpi.key === 'totalServices') {
+                subtitle = 'Danh mục dịch vụ niêm yết';
+              }
 
-          if (index === 0) {
-            subtitle = 'Phân quyền RBAC & an ninh người dùng';
-          } else if (index === 1) {
-            splitLeftLabel = 'Khả dụng';
-            splitRightLabel = 'Tạm dừng';
-            subtitle = 'Tài khoản hoạt động trong hệ thống';
-          } else if (index === 2) {
-            subtitle = 'Đội ngũ kỹ thuật & điều phối xưởng';
-          } else if (index === 3) {
-            subtitle = 'Danh mục dịch vụ đang niêm yết';
-          }
-
-          return (
-            <KPICard
-              key={kpi.key}
-              label={kpi.label}
-              value={kpi.value ?? 0}
-              prevValue={kpi.prevValue}
-              format={kpi.format}
-              unit={kpi.unit}
-              trendInverted={kpi.trendInverted}
-              isLoading={isLoading}
-              variant={cardVariant}
-              splitPercentage={splitPercentage}
-              splitLeftLabel={splitLeftLabel}
-              splitRightLabel={splitRightLabel}
-              subtitle={subtitle}
-              icon={
+              const iconName =
                 kpi.key === 'totalUsers'
                   ? 'group'
                   : kpi.key === 'activeUsers'
                   ? 'verified_user'
                   : kpi.key === 'totalEmployees'
                   ? 'engineering'
-                  : 'build_circle'
-              }
-            />
-          );
-        })}
+                  : kpi.key === 'totalVehicles'
+                  ? 'directions_car'
+                  : 'build_circle';
+
+              const cardLabel =
+                kpi.key === 'totalVehicles' ? 'Số phương tiện đã đăng ký' : kpi.label;
+
+              return (
+                <div
+                  key={kpi.key}
+                  data-testid="kpi-card"
+                  className={`rounded-2xl p-5 min-h-[144px] flex flex-col justify-between transition-all ${theme.container}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className={`block text-xs font-semibold tracking-wide truncate ${theme.label}`}>
+                        {cardLabel}
+                      </span>
+                      <div className="mt-2 flex items-baseline gap-1.5 flex-wrap">
+                        <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums">
+                          {formatNumber(Number(kpi.value ?? 0))}
+                        </span>
+                        {kpi.unit && (
+                          <span className={`text-xs font-medium ${theme.unit}`}>{kpi.unit}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${theme.iconBg}`}
+                    >
+                      <span className={`material-symbols-outlined text-[18px] ${theme.icon}`} aria-hidden="true">
+                        {iconName}
+                      </span>
+                    </div>
+                  </div>
+
+                  {kpi.key === 'activeUsers' ? (
+                    <div className={`mt-3 pt-2.5 border-t ${theme.divider}`}>
+                      <div className="h-1.5 w-full bg-white/25 rounded-full overflow-hidden mb-1.5">
+                        <div
+                          style={{ width: `${Math.max(0, Math.min(100, realActiveSplit))}%` }}
+                          className="h-full bg-white rounded-full transition-[width] duration-300"
+                        />
+                      </div>
+                      <div className={`flex justify-between text-[11px] font-medium ${theme.subtitle}`}>
+                        <span>Khả dụng ({realActiveSplit}%)</span>
+                        <span>Tạm dừng</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={`mt-3 pt-2.5 border-t ${theme.divider} flex items-center justify-between gap-2`}>
+                      <span className={`text-[11px] truncate ${theme.subtitle}`}>{subtitle}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
       </div>
 
       {/* Bento Row: Phân bổ nhân sự theo chức năng & Tỷ trọng định danh */}
@@ -261,7 +333,6 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-8">
           <DashboardStageBars
             title="Phân bổ người dùng theo vai trò & quyền hạn (IAM Stages)"
-            subtitle="Mật độ tài khoản theo từng cấp độ vận hành trong hệ thống quản lý trung tâm"
             stages={adminStageBars}
             highlightTooltipTitle="Lực lượng kỹ thuật"
             highlightTooltipPrimaryText={`Thực tế: ${adminStageBars.find((s) => s.highlight)?.count || 0} kỹ thuật viên`}
@@ -272,7 +343,6 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-4">
           <DashboardTelemetryMiniBars
             title="Tỷ trọng Định danh & Trạng thái IAM"
-            subtitle="Tỷ lệ phân bổ tài khoản thực tế theo nhóm vai trò"
             items={iamTelemetry}
             activeTab={telemetryTab}
             onTabChange={(tabId) => setTelemetryTab(tabId as 'ALL' | 'ACTIVE' | 'LOCKED')}
@@ -289,7 +359,6 @@ export default function AdminDashboardPage() {
       {/* Recent Users Table */}
       <DashboardActionTable
         title="Nhật ký tài khoản người dùng mới nhất"
-        subtitle="Danh sách các tài khoản vừa được cấp quyền hoặc đăng ký vào hệ thống"
         columns={recentUserColumns}
         data={data?.actionableList || []}
         searchPlaceholder="Tìm theo tên hoặc email..."

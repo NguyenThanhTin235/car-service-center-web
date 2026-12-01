@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { authenticate, authorize } from '../middlewares/auth.middleware';
 import {
   getUsers,
   getUserById,
@@ -10,6 +11,9 @@ import {
 } from '../controllers/user.controller';
 
 const router = Router();
+
+// Tất cả thao tác quản lý tài khoản chỉ dành cho ADMIN
+router.use(authenticate, authorize('ADMIN'));
 
 // UC-51: Danh sách tài khoản
 router.get('/', getUsers);

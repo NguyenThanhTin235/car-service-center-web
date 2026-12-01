@@ -80,9 +80,9 @@ _Bảng 0-1: Tóm tắt phạm vi Tiểu luận chuyên ngành_
 | Phạm vi tổ chức | Một trung tâm kỹ thuật dịch vụ ô tô, một chi nhánh vận hành và một kho phụ tùng tập trung. |
 | Nhóm dịch vụ | Sửa chữa (Repair), Bảo dưỡng định kỳ (Maintenance), Rửa xe (Car Wash), Chăm sóc xe chuyên sâu (Detailing), Tiếp nhận xe cứu hộ (Tow-in) và Phân hệ Quản lý Bảo hành (Warranty). |
 | Luồng nghiệp vụ chính | Appointment/Walk-in/Tow-in → Work Order → Inspection/Finding → Job/Part Planning → Quotation (Create/Update/Approve/Cancel) → Job Execution → QC Inspection → Invoice/Payment (Zero-Tax) → Vehicle Release → Work Order Closure → Digital Maintenance History. |
-| Luồng nghiệp vụ bảo hành | Tra cứu thời hạn/số km bảo hành → Đặt lịch hẹn bảo hành → Tiếp nhận bảo hành tại quầy → Lập phiếu Work Order bảo hành (áp dụng đơn giá 0đ) → Thi công & Kiểm định QC → Phê duyệt bảo hành thiện chí (nếu có ngoại lệ) → Hóa đơn bảo hành 0đ & Financial Clearance tự động → Bàn giao xe xuất xưởng → Báo cáo quản trị chi phí vốn bảo hành. |
-| Cơ chế tính giá (Pricing Policy) | Áp dụng **Chính sách Zero-Tax cốt lõi** ($r_{vat} = 0\%$, $Tax = 0$ VNĐ, $\mathbf{GrandTotal = Subtotal - Discount}$). Hỗ trợ 3 mô hình tính giá dịch vụ: Gói cố định (`FIXED`), Theo phân khúc kích cỡ xe (`BY_VEHICLE_SIZE`) và Theo định mức giờ công + phụ tùng (`LABOUR_AND_PARTS`). Áp dụng nguyên tắc đóng băng giá snapshot (`snapshot_unit_price`). |
-| Quản lý kho (Inventory) | Quản lý danh mục phụ tùng (Part Category - Master Data) và mã SKU thực tế theo hãng (Inventory Item). Nhập kho trực tiếp (Direct Goods Receipt), tính giá vốn bình quân di động (Moving Weighted Average Cost), giữ chỗ kho (`RESERVED`), xuất kho (`ISSUED`), hoàn kho (`RETURNED`) theo Job và thẻ kho (Stock Movement). |
+| Luồng nghiệp vụ bảo hành | Tra cứu thời hạn bảo hành theo tháng (2 trạng thái Còn hạn / Quá hạn) → Đặt lịch hẹn bảo hành → Tiếp nhận bảo hành tại quầy (đối chiếu phiếu dịch vụ gốc) → Lập phiếu Work Order bảo hành (tích cờ bảo hành độc lập cho công việc/phụ tùng áp dụng đơn giá 0đ hoặc kết hợp dịch vụ tính phí) → Thi công & Kiểm định QC → Hóa đơn bảo hành 0đ & Financial Clearance tự động → Bàn giao xe xuất xưởng → Báo cáo quản trị chi phí vốn bảo hành. |
+| Cơ chế tính giá (Pricing Policy) | Áp dụng **Chính sách Zero-Tax cốt lõi** ($r_{vat} = 0\%$, $Tax = 0$ VNĐ, $\mathbf{GrandTotal = Subtotal - Discount}$). Hỗ trợ 3 mô hình tính giá dịch vụ: Gói cố định (`FIXED`), Theo phân khúc kích cỡ xe (`VEHICLE_SIZE`) và Theo định mức giờ công + phụ tùng (`LABOUR_PARTS`). Áp dụng nguyên tắc đóng băng giá snapshot (`snapshot_unit_price`). |
+| Quản lý kho (Inventory) | Quản lý danh mục phụ tùng (Part Category - Master Data) và mã SKU thực tế theo hãng (Inventory Item). Nhập kho theo chứng từ (bản nháp/ghi sổ), tính giá vốn bình quân di động (Moving Weighted Average Cost), giữ chỗ kho (`RESERVED`), xuất kho (`ISSUED`), hoàn kho (`RETURNED`) theo Job và thẻ kho (Stock Movement). |
 | Nền tảng ứng dụng | Ứng dụng Web Responsive gồm Public Website (thông tin công khai cho Khách vãng lai), Customer Portal (cổng khách hàng) và Staff Portal (không gian làm việc chuyên biệt theo vai trò: Front Desk, Service Advisor, Service Manager, Administrator); tích hợp dịch vụ nền (Background Cron Job) gửi email tự động. |
 | Ngoài phạm vi MVP | Thiết bị phần cứng đọc cổng OBD-II/GPS thời gian thực, ứng dụng di động Native (iOS/Android), quản lý đặt hàng nhà cung cấp đa cấp độ (Purchase Order workflow), và kế toán công nợ nhà cung cấp. |
 
@@ -90,7 +90,7 @@ _Bảng 0-1: Tóm tắt phạm vi Tiểu luận chuyên ngành_
 
 ## 4. Phương pháp nghiên cứu
 
-Nghiên cứu áp dụng phương pháp khảo sát nghiệp vụ thực tế tại các garage ô tô tiêu biểu; mô hình hóa quy trình hiện trạng (AS-IS) và quy trình mục tiêu (TO-BE); xây dựng tài liệu đặc tả yêu cầu nghiệp vụ (BRD), ma trận phân quyền trạng thái (CRUD Matrix), máy trạng thái hữu hạn (State Machine) và bộ hồ sơ 87 Use Cases chuẩn hóa.
+Nghiên cứu áp dụng phương pháp khảo sát nghiệp vụ thực tế tại các garage ô tô tiêu biểu; mô hình hóa quy trình hiện trạng (AS-IS) và quy trình mục tiêu (TO-BE); xây dựng tài liệu đặc tả yêu cầu nghiệp vụ (BRD), ma trận phân quyền trạng thái (CRUD Matrix), máy trạng thái hữu hạn (State Machine) và bộ hồ sơ 86 Use Cases chuẩn hóa (UC-01 đến UC-86).
 
 Quá trình phát triển tuân thủ phương pháp phân lát dọc (Vertical Slice Architecture), phân chia ranh giới module rõ ràng; kiểm thử hệ thống thông qua kiểm thử đơn vị (Unit Test) cho các công thức tính giá và kiểm thử tích hợp API (Integration Test) cho luồng E2E cốt lõi.
 
@@ -123,16 +123,16 @@ _Bảng 1-0: Yêu cầu chức năng nghiệp vụ – Khách vãng lai (Guest)_
 | **Mã** | **Công việc** | **Loại** | **Rule** | **Mô tả** |
 | --- | --- | --- | --- | --- |
 | GST-B01 | Xem thông tin công khai | Tra cứu | QĐ-GST01 | Xem trang chủ, danh mục dịch vụ, bảng giá tham khảo và câu hỏi thường gặp (FAQ) mà không cần đăng nhập. |
-| GST-B02 | Đăng ký tài khoản | Lưu trữ | QĐ-GST02 | Tự tạo tài khoản Khách hàng mới bằng email, số điện thoại và mật khẩu. |
+| GST-B02 | Đăng ký tài khoản | Lưu trữ | QĐ-GST02 | Tự tạo tài khoản Khách hàng mới bằng họ tên, số điện thoại, email, mật khẩu và xác thực mã OTP qua email. |
 | GST-B03 | Đăng nhập | Xác thực | QĐ-GST03 | Đăng nhập vào hệ thống bằng email và mật khẩu để sử dụng các tính năng tương ứng. |
 
 _Bảng 1-0b: Quy định/công thức – Khách vãng lai (Guest)_
 
 | **Mã** | **Tên quy định** | **Mô tả chi tiết** | **Ghi chú** |
 | --- | --- | --- | --- |
-| QĐ-GST01 | Thông tin công khai | Trang thông tin công khai không đòi hỏi xác thực; chỉ hiển thị các gói dịch vụ ở trạng thái Active kèm mức giá niêm yết tham khảo. |  |
-| QĐ-GST02 | Đăng ký tài khoản | Email và số điện thoại phải là duy nhất trong toàn hệ thống. Sau khi đăng ký thành công, hệ thống tự động khởi tạo phiên làm việc và điều hướng về trang chủ Khách hàng. |  |
-| QĐ-GST03 | Điều hướng xác thực | Sau khi xác thực danh tính thành công, hệ thống mở phiên đăng nhập (JWT token) và tự động chuyển hướng đến Portal tương ứng với vai trò của người dùng. |  |
+| QĐ-GST01 | Thông tin công khai | Trang thông tin công khai không đòi hỏi xác thực; chỉ hiển thị các gói dịch vụ ở trạng thái Active kèm mức giá niêm yết tham khảo. | UC-01 |
+| QĐ-GST02 | Đăng ký tài khoản | Email và số điện thoại phải là duy nhất trong toàn hệ thống. Hệ thống gửi mã xác thực OTP có hiệu lực 5 phút về email; sau khi xác thực OTP thành công, hệ thống tạo tài khoản, tự động mở phiên đăng nhập và điều hướng về trang chủ Khách hàng. | UC-02 |
+| QĐ-GST03 | Điều hướng xác thực | Sau khi xác thực danh tính thành công, hệ thống mở phiên đăng nhập (JWT token) và tự động chuyển hướng đến Portal tương ứng với vai trò của người dùng. | UC-03 |
 
 ### Khách hàng (Customer) – CUS
 
@@ -150,8 +150,8 @@ _Bảng 1-1: Yêu cầu chức năng nghiệp vụ – Khách hàng (Customer)_
 | CUS-B08 | Quản lý & Xem báo giá | Tra cứu/Phê duyệt | QĐ-CUS08 | Xem chi tiết từng dòng báo giá do Cố vấn dịch vụ gửi tới; xác nhận Phê duyệt hoặc Từ chối báo giá. |
 | CUS-B09 | Xem hóa đơn & Thanh toán | Tra cứu | QĐ-CUS09 | Xem hóa đơn điện tử, tổng số tiền cần thanh toán (áp dụng Zero-Tax), chi tiết chiết khấu và trạng thái thanh toán. |
 | CUS-B10 | Xem lịch sử dịch vụ | Tra cứu | QĐ-CUS10 | Xem danh sách các lần làm dịch vụ trước đây của các xe thuộc quyền sở hữu của mình. |
-| CUS-B11 | Tra cứu thông tin bảo hành | Tra cứu | QĐ-CUS11 | Tra cứu danh sách các dịch vụ và phụ tùng đã làm trên xe để kiểm tra thời hạn (ngày) và số km ODO bảo hành còn hiệu lực. |
-| CUS-B12 | Đặt lịch hẹn bảo hành | Lưu trữ/Xử lý | QĐ-CUS12 | Chủ động tạo lịch hẹn bảo hành trực tuyến cho các phụ tùng hoặc dịch vụ còn trong thời hạn cam kết. |
+| CUS-B11 | Tra cứu thông tin bảo hành | Tra cứu | QĐ-CUS11 | Tra cứu danh sách các dịch vụ và phụ tùng đã thực hiện trên xe để kiểm tra thời hạn bảo hành (tính theo tháng) và trạng thái Còn hạn hoặc Quá hạn. |
+| CUS-B12 | Đặt lịch hẹn bảo hành | Lưu trữ/Xử lý | QĐ-CUS12 | Chủ động tạo lịch hẹn bảo hành trực tuyến cho các phụ tùng hoặc dịch vụ còn trong thời hạn cam kết, nhập mô tả sự cố và đính kèm minh chứng. |
 | CUS-B13 | Sổ bảo dưỡng điện tử & Lịch sử sửa chữa | Tra cứu/Xuất file | QĐ-CUS13 | Xem sổ bảo dưỡng điện tử chi tiết 4 phần của xe đã hoàn tất chu trình; tải Biên bản bàn giao xe hoặc Hóa đơn VAT dạng PDF. |
 
 _Bảng 1-2: Quy định/công thức – Khách hàng (Customer)_
@@ -168,8 +168,8 @@ _Bảng 1-2: Quy định/công thức – Khách hàng (Customer)_
 | QĐ-CUS08 | Phê duyệt báo giá | Khách hàng có thể phê duyệt trực tiếp trên Customer Portal hoặc Cố vấn dịch vụ ghi nhận phê duyệt ủy quyền. Khi báo giá được duyệt, hệ thống khóa đóng băng đơn giá snapshot và tự động giữ chỗ phụ tùng trong kho. | BR-QUO-01 |
 | QĐ-CUS09 | Thanh toán Zero-Tax | Khách hàng chỉ thanh toán đúng số tiền sau chiết khấu (Grand Total = Subtotal - Discount); không có bất kỳ khoản thuế phụ thu nào. | Zero-Tax Policy |
 | QĐ-CUS10 | Điều kiện ghi nhận lịch sử | Lịch sử dịch vụ chỉ được ghi nhận chính thức vào hồ sơ xe sau khi Phiếu công việc đạt trạng thái RELEASED hoặc CLOSED. |  |
-| QĐ-CUS11 | Tính toán hạn bảo hành | Hệ thống tự động đối chiếu số km ODO hiện tại và ngày hiện tại với chính sách bảo hành của dịch vụ/phụ tùng để tính ra số ngày và số km còn được bảo hành. | UC-81 |
-| QĐ-CUS12 | Điều kiện đặt lịch bảo hành | Chỉ cho phép chọn các dịch vụ hoặc phụ tùng còn trong hạn bảo hành hợp lệ để tạo lịch hẹn bảo hành. | UC-82 |
+| QĐ-CUS11 | Tính toán hạn bảo hành | Hệ thống tự động đối chiếu ngày hiện tại với ngày hết hạn (`Ngày hoàn tất + số tháng bảo hành`) để xác định 2 trạng thái Còn hạn (`VALID`) hoặc Quá hạn (`EXPIRED`). Dịch vụ trọn gói (`FIXED`, `VEHICLE_SIZE`) bảo hành theo gói dịch vụ; dịch vụ theo công & phụ tùng (`LABOUR_PARTS`) tách biệt bảo hành dịch vụ và phụ tùng; mỗi phiếu chỉ bảo hành 1 lần duy nhất. | UC-81 |
+| QĐ-CUS12 | Điều kiện đặt lịch bảo hành | Chỉ cho phép chọn các dịch vụ hoặc phụ tùng đang ở trạng thái Còn hạn (`VALID`) và bắt buộc nhập mô tả hiện tượng sự cố (hỗ trợ kết hợp đặt thêm dịch vụ thông thường có tính phí). | UC-82 |
 | QĐ-CUS13 | Sổ bảo dưỡng & Xuất chứng từ | Sổ bảo dưỡng điện tử hiển thị đầy đủ 4 khối thông tin: Tiếp nhận & Hiện trạng, Hạng mục & Phụ tùng, Nghiệm thu QC, Bàn giao & Bảo hành. Cho phép xuất chứng từ PDF hợp lệ. | UC-80 |
 
 ### Nhân viên quầy dịch vụ (Front Desk Staff) – FDS
@@ -184,7 +184,7 @@ _Bảng 1-3: Yêu cầu chức năng nghiệp vụ – Nhân viên quầy dịch
 | FDS-B04 | Tra cứu phiếu công việc | Tra cứu | QĐ-FDS04 | Tra cứu trạng thái tổng quát của Work Order để phản hồi thông tin cho khách hàng. |
 | FDS-B05 | Xử lý hóa đơn thương mại | Tính toán/Lưu trữ | QĐ-FDS05 | Nhận yêu cầu thanh toán (Billing Request), kiểm tra các dòng chi phí đã duyệt, lập hóa đơn tạm (Draft Invoice) và phát hành hóa đơn chính thức (Issued Invoice). |
 | FDS-B06 | Xử lý thanh toán | Lưu trữ | QĐ-FDS06 | Thu tiền mặt/chuyển khoản hoặc tạo mã VietQR thanh toán; khi nhận đủ tiền, hệ thống tự động ghi nhận Financial Clearance. |
-| FDS-B07 | Tiếp nhận xe bảo hành | Xử lý | QĐ-FDS07 | Tiếp nhận phương tiện đến bảo hành (theo hẹn hoặc đột xuất), ghi nhận ODO thực tế, đối chiếu điều kiện bảo hành và đưa vào Intake Queue diện bảo hành. |
+| FDS-B07 | Tiếp nhận xe bảo hành | Xử lý | QĐ-FDS07 | Tiếp nhận phương tiện đến bảo hành (theo hẹn hoặc đột xuất), chọn phiếu dịch vụ gốc để hệ thống đối chiếu thời hạn bảo hành (theo tháng) và đưa vào Intake Queue diện bảo hành. |
 | FDS-B08 | Xử lý hóa đơn bảo hành | Lưu trữ/Xử lý | QĐ-FDS08 | Lập và phát hành hóa đơn bảo hành 0 VNĐ cho phiếu công việc bảo hành; hệ thống tự động xác nhận Financial Clearance cho phép xe xuất xưởng. |
 
 _Bảng 1-4: Quy định/công thức – Nhân viên quầy dịch vụ (Front Desk Staff)_
@@ -197,7 +197,7 @@ _Bảng 1-4: Quy định/công thức – Nhân viên quầy dịch vụ (Front 
 | QĐ-FDS04 | Phạm vi truy cập của Quầy | Nhân viên quầy chỉ xem được màn hình tóm tắt Work Order và các trường dữ liệu liên quan đến chăm sóc khách hàng và thanh toán hóa đơn. |  |
 | QĐ-FDS05 | Nguyên tắc lập hóa đơn | Mỗi dòng trên hóa đơn (Invoice Line) bắt buộc phải truy vết ngược về đúng Service, Job, Labour, Part hoặc Fee được phê duyệt. Hóa đơn đã ISSUED không được sửa trực tiếp các dòng phí. |  |
 | QĐ-FDS06 | Thanh toán & Giải tỏa tài chính | Số tiền thanh toán không được vượt quá số tiền còn nợ (Amount Due). Thanh toán hợp lệ đủ 100% chuyển hóa đơn sang PAID và kích hoạt ngay Financial Clearance. | CT-BILL02 |
-| QĐ-FDS07 | Kiểm tra điều kiện bảo hành | Khi tiếp nhận xe bảo hành, nhân viên quầy nhập số km ODO thực tế, hệ thống tự động đối chiếu với số km và ngày bảo hành của phiếu dịch vụ gốc. Nếu hợp lệ, chuyển hồ sơ sang hàng đợi Cố vấn; nếu quá hạn, thông báo khách hàng hoặc chuyển luồng duyệt ngoại lệ. | UC-83 |
+| QĐ-FDS07 | Kiểm tra điều kiện bảo hành | Khi tiếp nhận xe bảo hành, nhân viên quầy chọn phiếu dịch vụ gốc đã hoàn tất của xe; hệ thống tự động kiểm tra thời hạn bảo hành (theo tháng) của các hạng mục trong phiếu gốc. Nếu có hạng mục Còn hạn (`VALID`), chuyển hồ sơ sang hàng đợi Cố vấn; nếu toàn bộ hạng mục đã Quá hạn (`EXPIRED`), hệ thống cảnh báo và chặn tiếp nhận diện bảo hành. | UC-83 |
 | QĐ-FDS08 | Hóa đơn 0 đồng bảo hành | Với phiếu công việc được bảo hành 100%, hệ thống tự động sinh hóa đơn có tổng thanh toán = 0 VNĐ. Sau khi nhân viên nhấn Phát hành, hệ thống chuyển hóa đơn sang PAID và tự động cấp quyền Financial Clearance cho Work Order mà không cần ghi nhận giao dịch tiền mặt. | UC-85 |
 
 ### Cố vấn dịch vụ (Service Advisor) – SA
@@ -206,12 +206,12 @@ _Bảng 1-5: Yêu cầu chức năng nghiệp vụ – Cố vấn dịch vụ (S
 
 | **Mã** | **Công việc** | **Loại** | **Rule** | **Mô tả** |
 | --- | --- | --- | --- | --- |
-| SA-B01 | Tiếp nhận từ Intake Queue | Tra cứu/Xử lý | QĐ-SA01 | Tiếp nhận xe từ hàng đợi xe đã đến xưởng (Appointment Arrived, Walk-in hoặc Tow-in). |
+| SA-B01 | Tiếp nhận từ Intake Queue | Tra cứu/Xử lý | QĐ-SA01 | Tiếp nhận xe từ hàng đợi xe đã đến xưởng (Appointment Arrived, Walk-in, Tow-in hoặc Warranty). |
 | SA-B02 | Tạo phiếu công việc | Lưu trữ | QĐ-SA02 | Khởi tạo hồ sơ trung tâm Work Order từ hồ sơ tiếp nhận hợp lệ. |
 | SA-B03 | Ghi nhận tình trạng xe (Check-in) | Lưu trữ | QĐ-SA03 | Ghi số ODO, lượng xăng, phản ánh của khách, đồ đạc để lại trên xe và chụp ảnh hiện trạng xung quanh xe. |
 | SA-B04 | Quản lý danh mục dịch vụ | Lưu trữ | QĐ-SA04 | Thêm mới, chỉnh sửa hoặc xóa bỏ các gói dịch vụ (Service) trong phạm vi Work Order. |
 | SA-B05 | Khám xe & Đánh dấu hư hỏng | Lưu trữ/Đồ họa | QĐ-SA05 | Chọn loại marker khuyết tật (móp méo, trầy xước, rỉ sét...) và nhấp chuột trực tiếp lên sơ đồ xe 2D để tạo Finding, đính kèm ảnh chụp chi tiết. |
-| SA-B06 | Lập kế hoạch công việc (Job) | Lưu trữ/Liên kết | QĐ-SA06 | Tạo các đầu công việc cụ thể: tạo từ Finding (modal Create Dispatch Jobs), sinh từ Template dịch vụ, hoặc tạo thủ công. |
+| SA-B06 | Lập kế hoạch công việc (Job) | Lưu trữ/Liên kết | QĐ-SA06 | Tạo các đầu công việc cụ thể: tạo trực tiếp từ vết lỗi Finding, sinh từ gói dịch vụ/thủ công, hoặc sử dụng trợ lý AI phân tích vết lỗi và đề xuất công việc tự động. |
 | SA-B07 | Khai báo nhân công (Labour) | Lưu trữ | QĐ-SA07 | Khai báo các dòng nhân công cho từng Job: chọn loại thợ (Job Type), số giờ định mức (billable hours) và kỹ thuật viên phụ trách. |
 | SA-B08 | Khai báo phụ tùng (Part) | Lưu trữ/Liên kết | QĐ-SA08 | Khai báo danh mục phụ tùng/vật tư dự kiến cần dùng cho từng Job, số lượng kế hoạch và tra cứu tồn kho thực tế. |
 | SA-B09 | Quản lý báo giá (Quotation Lifecycle) | Tính toán/Lưu trữ | QĐ-SA09 | Tạo báo giá ban đầu (UC-37), Cập nhật chiết khấu & phụ phí (UC-39), Gửi duyệt và ghi nhận phê duyệt/từ chối từ khách (UC-40), hoặc Hủy báo giá (UC-41). |
@@ -219,7 +219,7 @@ _Bảng 1-5: Yêu cầu chức năng nghiệp vụ – Cố vấn dịch vụ (S
 | SA-B11 | Kiểm định chất lượng (QC) | Lưu trữ/Xử lý | QĐ-SA11 | Thực hiện kiểm định nghiệm thu chất lượng theo checklist: Đạt (Pass) hoặc Không đạt (Fail - tự động tạo Rework Job). |
 | SA-B12 | Gửi yêu cầu thanh toán | Xử lý | QĐ-SA12 | Kiểm tra điều kiện hoàn thành toàn bộ công việc và QC, gửi Billing Request sang cho Nhân viên quầy dịch vụ. |
 | SA-B13 | Bàn giao xe xuất xưởng | Xác nhận | QĐ-SA13 | Kiểm tra Release Gate (100% Job Done, QC Pass, Invoice Paid), ký biên bản bàn giao xe và xuất xưởng chính thức. |
-| SA-B14 | Lập phiếu công việc bảo hành | Lưu trữ/Xử lý | QĐ-SA14 | Thẩm định tình trạng xe bảo hành, liên kết phiếu dịch vụ gốc, gắn cờ bảo hành cho dịch vụ/phụ tùng thay thế (đơn giá 0đ), tạo báo giá bảo hành 0đ và điều phối thi công. |
+| SA-B14 | Lập phiếu công việc bảo hành | Lưu trữ/Xử lý | QĐ-SA14 | Thẩm định tình trạng xe bảo hành, liên kết phiếu dịch vụ gốc, tích chọn cờ bảo hành độc lập cho từng công việc và phụ tùng thay thế (đơn giá 0đ), tạo báo giá bảo hành và điều phối thi công. |
 
 _Bảng 1-6: Quy định/công thức – Cố vấn dịch vụ (Service Advisor)_
 
@@ -230,7 +230,7 @@ _Bảng 1-6: Quy định/công thức – Cố vấn dịch vụ (Service Adviso
 | QĐ-SA03 | Check-in Gate bắt buộc | Các trường dữ liệu: Số ODO km, mức nhiên liệu, phản ánh hư hỏng của khách và ảnh tình trạng xe là bắt buộc; thông tin tư trang để lại có thể bỏ trống nếu không có. | Check-in Gate |
 | QĐ-SA04 | Cấu trúc Service trong Work Order | Một Work Order có thể chứa nhiều Service; mỗi Service có mô hình định giá (`pricing_type`) và chính sách kiểm định chất lượng riêng biệt. |  |
 | QĐ-SA05 | Chuỗi truy vết Finding – Job | Mọi Finding phải gắn với Work Order; một Finding có thể liên kết với một, nhiều hoặc không liên kết với Job nào (nếu khách quyết định chưa sửa). | Core Traceability |
-| QĐ-SA06 | Nguồn gốc Job | Job có thể được sinh tự động từ Service Template, tạo từ Finding phát hiện được, hoặc do Cố vấn thêm thủ công theo thỏa thuận. |  |
+| QĐ-SA06 | Nguồn gốc Job & AI gợi ý | Job có thể được sinh tự động từ gói dịch vụ, tạo trực tiếp từ Finding phát hiện được, thêm thủ công, hoặc sinh từ danh sách đề xuất của trợ lý AI đã qua bộ lọc chống trùng lặp. | UC-34 |
 | QĐ-SA07 | Định mức nhân công | Dòng nhân công phải gắn với Job cụ thể; đơn giá giờ công được xác định từ Job Type và được snapshot cố định tại thời điểm lập báo giá. | CT-PRICE01 |
 | QĐ-SA08 | Định mức phụ tùng (Job – Part) | Mọi phụ tùng dự kiến hoặc thực dùng đều phải gán đúng vào một Job cụ thể; không được xuất phụ tùng tự do không có Job. |  |
 | QĐ-SA09 | Chu trình Báo giá & Khóa Snapshot | Báo giá lưu snapshot đơn giá của mọi dòng chi phí. Khách hàng/SA duyệt báo giá sẽ chuyển trạng thái Quotation sang APPROVED, tự động kích hoạt giữ chỗ phụ tùng trong kho (`RESERVED`). Cho phép cập nhật chiết khấu (% hoặc tiền mặt) ở bước UC-39; Hủy báo giá (UC-41) đưa phiếu về PLANNING. | BR-QUO-01, BR-QUO-02 |
@@ -238,7 +238,7 @@ _Bảng 1-6: Quy định/công thức – Cố vấn dịch vụ (Service Adviso
 | QĐ-SA11 | Quy chuẩn nghiệm thu QC | Nếu kiểm định QC Fail, công việc không được coi là hoàn thành; hệ thống tạo Rework Job để kỹ thuật viên làm lại. Dịch vụ chỉ hoàn thành khi toàn bộ hạng mục đạt QC Pass. | QC Gate |
 | QĐ-SA12 | Điều kiện gửi Billing Request | Cố vấn chỉ được gửi yêu cầu thanh toán khi 100% công việc của Work Order đã hoàn thành và đạt chuẩn QC Pass. | BR-INV-03 |
 | QĐ-SA13 | Cổng bàn giao xe (Release Gate) | Cố vấn chỉ được bàn giao xe xuất xưởng khi thỏa mãn đồng thời 3 điều kiện: Toàn bộ Job Completed, Toàn bộ QC Pass và Hóa đơn đã thanh toán đầy đủ (Invoice PAID / Financial Clearance). | Release Gate |
-| QĐ-SA14 | Nguyên tắc phiếu bảo hành | Work Order bảo hành phải liên kết tham chiếu tới mã Work Order cũ. Các hạng mục công việc và phụ tùng được bảo hành áp dụng đơn giá cho khách là 0 VNĐ. Nếu phát sinh các hạng mục sửa chữa ngoài diện bảo hành, phải lập Báo giá bổ sung có tính phí theo quy định. | UC-84 |
+| QĐ-SA14 | Nguyên tắc phiếu bảo hành | Work Order bảo hành phải liên kết tham chiếu tới mã Work Order gốc. Cố vấn có thể tích chọn cờ bảo hành độc lập cho từng công việc (`job.is_warranty`) và từng phụ tùng (`part.is_warranty`) để áp dụng đơn giá 0 VNĐ; nếu khách kết hợp làm thêm hạng mục ngoài bảo hành, hệ thống tính phí các hạng mục đó theo đơn giá niêm yết (phân loại phiếu `MIXED`). | UC-84 |
 
 ### Quản lý dịch vụ (Service Manager) – MGR
 
@@ -246,38 +246,37 @@ _Bảng 1-6: Quy định/công thức – Cố vấn dịch vụ (Service Adviso
 
 | **Mã** | **Công việc** | **Loại** | **Rule** | **Mô tả** |
 | --- | --- | --- | --- | --- |
-| MGR-B01 | Giám sát vận hành xưởng | Tra cứu | QĐ-MGR01 | Theo dõi tổng thể hoạt động của xưởng: số lượng xe đang trong các khâu, trạng thái Work Order, tiến độ công việc và cảnh báo ách tắc. |
-| MGR-B02a | Quản lý Danh mục phụ tùng | Lưu trữ/Cập nhật | QĐ-MGR03a | Thêm, sửa, xóa mềm các danh mục phụ tùng (Part Category) dùng làm Master Data phân loại kho. |
-| MGR-B02b | Quản lý Phụ tùng thực tế (SKU) | Lưu trữ/Cập nhật | QĐ-MGR03b | Thêm, sửa, ngừng kinh doanh các mã phụ tùng thực tế (Inventory Item/SKU) theo từng hãng xe; hỗ trợ tự sinh mã SKU chuẩn. |
-| MGR-B03 | Quản lý Nhà cung cấp | Lưu trữ/Cập nhật | QĐ-MGR04 | Lưu thông tin các nhà cung cấp phụ tùng/vật tư phục vụ nhập kho trực tiếp. |
-| MGR-B04 | Nhập kho phụ tùng | Lưu trữ | QĐ-MGR05 | Ghi nhận phiếu nhập kho (Direct Goods Receipt) từ nhà cung cấp hoặc tồn đầu kỳ, tăng số lượng On-hand và ghi nhận Stock Movement. |
-| MGR-B05 | Tính giá vốn bình quân di động | Tính toán | QĐ-MGR06 | Hệ thống tự động tính lại giá vốn bình quân gia quyền di động (Moving Weighted Average Cost) sau mỗi lần nhập kho. |
-| MGR-B06 | Xuất kho phụ tùng cho Job | Xuất kho | QĐ-MGR07 | Thực hiện xuất phụ tùng từ kho cấp phát cho thợ thi công theo đúng Job chỉ định; giảm số lượng On-hand/Reserved. |
-| MGR-B07 | Nhập trả phụ tùng thừa | Nhập trả | QĐ-MGR08 | Ghi nhận hoàn trả lại kho lượng phụ tùng đã xuất nhưng không sử dụng hết trong quá trình sửa chữa. |
-| MGR-B08 | Tra cứu tồn kho & Thẻ kho | Tra cứu | QĐ-MGR09 | Xem số lượng tồn thực tế (On-hand), số lượng đang giữ chỗ (Reserved), số lượng khả dụng (Available) và lịch sử biến động thẻ kho. |
-| MGR-B09 | Phê duyệt điều chỉnh tồn kho | Phê duyệt | QĐ-MGR10 | Phê duyệt phiếu điều chỉnh kiểm kê kho khi phát sinh chênh lệch thực tế. |
-| MGR-B10 | Kiểm tra & Đóng phiếu công việc | Kiểm tra/Xử lý | QĐ-MGR11 | Kiểm tra toàn bộ điều kiện Closure Gate, thực hiện Đóng hồ sơ Work Order vĩnh viễn và đồng bộ lịch sử dịch vụ. |
-| MGR-B11 | Xem báo cáo vận hành tổng hợp | Tra cứu | QĐ-MGR12 | Xem thống kê số lượng dịch vụ theo nhóm, biểu đồ doanh thu theo khoảng thời gian và giá trị tồn kho hiện hữu. |
-| MGR-B12 | Phê duyệt bảo hành thiện chí | Phê duyệt | QĐ-MGR12b | Xem xét và phê duyệt hoặc từ chối các yêu cầu bảo hành thiện chí (Goodwill Warranty) đối với trường hợp hết hạn bảo hành hoặc ngoài phạm vi cam kết. |
-| MGR-B13 | Báo cáo phân tích bảo hành nội bộ | Tra cứu/Bảo mật | QĐ-MGR13 | Theo dõi báo cáo tài chính và kỹ thuật bảo mật về hoạt động bảo hành: tỷ lệ xe bảo hành, chi phí vốn thiệt hại (tính theo giá vốn bình quân di động), top linh kiện hư hỏng nhiều nhất và thông tin nhà cung cấp bồi hoàn. |
+| MGR-B01 | Giám sát vận hành xưởng | Tra cứu | QĐ-MGR01 | Theo dõi tổng thể hoạt động của xưởng: số lượng xe đang trong các khâu, trạng thái Work Order, tiến độ công việc và cảnh báo chậm tiến độ. |
+| MGR-B02a | Quản lý Danh mục phụ tùng | Lưu trữ/Cập nhật | QĐ-MGR02a | Thêm, xem, sửa, xóa mềm các danh mục phụ tùng (Part Category) dùng làm Master Data phân loại kho. |
+| MGR-B02b | Quản lý Phụ tùng thực tế (SKU) | Lưu trữ/Cập nhật | QĐ-MGR02b | Thêm, xem, sửa, ngừng kinh doanh hoặc kích hoạt lại các mã phụ tùng thực tế (Inventory Item/SKU) theo từng hãng xe và thời hạn bảo hành. |
+| MGR-B03 | Quản lý Nhà cung cấp | Lưu trữ/Cập nhật | QĐ-MGR03 | Lưu thông tin các nhà cung cấp phụ tùng/vật tư phục vụ lập chứng từ nhập kho. |
+| MGR-B04 | Nhập kho phụ tùng | Lưu trữ | QĐ-MGR04 | Lập phiếu nhập kho từ nhà cung cấp (Lưu bản nháp hoặc Xác nhận Ghi sổ chính thức), tăng số lượng On-hand và ghi nhận biến động Thẻ kho. |
+| MGR-B05 | Tính giá vốn bình quân di động | Tính toán | QĐ-MGR05 | Hệ thống tự động mô phỏng và tính lại giá vốn bình quân gia quyền di động (Moving Weighted Average Cost) ngay khi ghi sổ phiếu nhập kho. |
+| MGR-B06 | Xuất kho phụ tùng cho Job | Xuất kho | QĐ-MGR06 | Thực hiện xuất phụ tùng từ kho cấp phát cho thợ thi công theo đúng Job chỉ định; giảm số lượng On-hand/Reserved. |
+| MGR-B07 | Nhập trả phụ tùng thừa | Nhập trả | QĐ-MGR07 | Ghi nhận hoàn trả lại kho lượng phụ tùng đã xuất nhưng không sử dụng hết trong quá trình sửa chữa. |
+| MGR-B08 | Tra cứu tồn kho & Thẻ kho | Tra cứu | QĐ-MGR08 | Xem số lượng tồn thực tế (On-hand), số lượng đang giữ chỗ (Reserved), số lượng khả dụng (Available), cảnh báo dưới định mức và lịch sử biến động thẻ kho. |
+| MGR-B09 | Điều chỉnh kiểm kê tồn kho | Lưu trữ/Xử lý | QĐ-MGR09 | Lập và ghi nhận phiếu điều chỉnh kiểm kê kho kèm lý do chuẩn hóa khi phát sinh chênh lệch thực tế. |
+| MGR-B10 | Kiểm tra & Đóng phiếu công việc | Kiểm tra/Xử lý | QĐ-MGR10 | Kiểm tra toàn bộ điều kiện Closure Gate, thực hiện Đóng hồ sơ Work Order vĩnh viễn và đồng bộ lịch sử dịch vụ. |
+| MGR-B11 | Xem báo cáo vận hành tổng hợp | Tra cứu | QĐ-MGR11 | Xem thống kê số lượng dịch vụ theo nhóm, biểu đồ doanh thu theo khoảng thời gian và giá trị/cảnh báo tồn kho hiện hữu. |
+| MGR-B12 | Báo cáo phân tích bảo hành nội bộ | Tra cứu/Bảo mật | QĐ-MGR12 | Theo dõi báo cáo tài chính và kỹ thuật bảo mật về hoạt động bảo hành: tỷ lệ xe bảo hành, chi phí vốn phụ tùng bảo hành (tính theo giá vốn bình quân di động), top linh kiện hư hỏng nhiều nhất kèm nhà cung cấp và phân tích lỗi kỹ thuật lặp lại. |
 
 **Bảng 1-10: Quy định/công thức – Quản lý dịch vụ (Service Manager)**
 
 | **Mã** | **Tên quy định** | **Mô tả chi tiết** | **Ghi chú** |
 | --- | --- | --- | --- |
-| QĐ-MGR01 | Dashboard vận hành | Bảng điều hành hiển thị số liệu tổng hợp của toàn xưởng; cập nhật trạng thái các Work Order, Service và Job đang chạy. |  |
-| QĐ-MGR02 | Quản lý SKU phụ tùng | Mỗi phụ tùng thực tế có một mã SKU duy nhất trong hệ thống, thuộc một Category và gắn đơn vị tính cơ sở (UoM). |  |
-| QĐ-MGR03 | Nhà cung cấp | Quản lý thông tin đối tác cung ứng phục vụ nhập hàng trực tiếp; lưu tên, mã số thuế, số điện thoại và địa chỉ. |  |
-| QĐ-MGR04 | Phiếu nhập kho trực tiếp | Phiếu nhập kho phải lưu nhà cung cấp, ngày nhập, danh sách phụ tùng, số lượng nhập và đơn giá mua thực tế; tạo Stock Movement tăng tồn. |  |
-| QĐ-MGR05 | Tính giá vốn bình quân | Giá vốn mới được tự động tính toán theo công thức bình quân gia quyền di động; giá vốn mới không làm ảnh hưởng đến giá bán đã chốt trên báo giá quá khứ. | CT-INV01 |
+| QĐ-MGR01 | Dashboard vận hành | Bảng điều hành hiển thị số liệu tổng hợp của toàn xưởng; cập nhật trạng thái các Work Order, Service và Job đang chạy cùng cảnh báo chậm tiến độ. | UC-44 |
+| QĐ-MGR02a | Quản lý Danh mục phụ tùng | Danh mục phụ tùng dùng để phân loại kho; không xóa vật lý danh mục đã có mã phụ tùng SKU tham chiếu mà chỉ chuyển sang ngừng hoạt động. | UC-45..48 |
+| QĐ-MGR02b | Quản lý SKU phụ tùng | Mỗi phụ tùng thực tế có một mã SKU duy nhất trong hệ thống, thuộc một Category, gắn đơn vị tính cơ sở (UoM), định mức tồn an toàn và số tháng bảo hành (`warranty_months`). | UC-49..52 |
+| QĐ-MGR03 | Nhà cung cấp | Quản lý thông tin đối tác cung ứng phục vụ nhập hàng; hỗ trợ chọn nhà cung cấp có sẵn hoặc tạo nhanh ngay trên biểu mẫu nhập kho. |  |
+| QĐ-MGR04 | Phiếu nhập kho chứng từ | Phiếu nhập kho hỗ trợ Lưu bản nháp (chưa tăng tồn) hoặc Xác nhận Ghi sổ chính thức (tăng tồn thực tế, cảnh báo biên lợi nhuận âm và sinh bản ghi Stock Movement trên Thẻ kho). | UC-53 |
+| QĐ-MGR05 | Tính giá vốn bình quân | Giá vốn mới được tự động tính toán theo công thức bình quân gia quyền di động khi ghi sổ nhập kho; giá vốn mới không làm ảnh hưởng đến giá bán đã chốt trên báo giá quá khứ. | CT-INV01 |
 | QĐ-MGR06 | Quy tắc xuất kho cho Job | Nghiêm cấm xuất kho vượt quá số lượng tồn thực tế (On-hand). Mọi giao dịch xuất kho đều lưu lại giá vốn tại thời điểm xuất. | CT-INV02 |
 | QĐ-MGR07 | Quy tắc nhập trả phụ tùng | Số lượng phụ tùng trả về kho không được vượt quá số lượng đã xuất trừ đi số lượng thực dùng; nhập lại kho theo giá vốn của lần xuất tương ứng. |  |
 | QĐ-MGR08 | Tính toàn vẹn số liệu kho | Không cho phép sửa đổi trực tiếp con số tồn kho trên cơ sở dữ liệu. Mọi thay đổi tồn kho bắt buộc phải sinh ra bản ghi Stock Movement tương ứng. |  |
-| QĐ-MGR09 | Kiểm soát điều chỉnh kho | Phiếu điều chỉnh tồn kho phải lưu rõ lý do điều chỉnh (hư hỏng, thất thoát, thừa thiếu kiểm kê) và danh tính người duyệt. |  |
+| QĐ-MGR09 | Kiểm soát điều chỉnh kho | Phiếu điều chỉnh tồn kho phải lưu rõ lý do điều chỉnh chuẩn hóa (hư hỏng, thất thoát, thừa thiếu kiểm kê) và người thực hiện. |  |
 | QĐ-MGR10 | Cổng đóng hồ sơ (Closure Gate) | Chỉ được phép Close Work Order khi thỏa mãn: Xe đã bàn giao xuất xưởng (RELEASED), không còn Job hoặc Rework nào đang mở, và Hóa đơn ở trạng thái PAID. Hồ sơ đã CLOSED bị khóa bất biến vĩnh viễn. | Closure Gate |
-| QĐ-MGR11 | Báo cáo vận hành | Báo cáo doanh thu và dịch vụ hỗ trợ lọc linh hoạt theo khoảng thời gian tùy chọn (Từ ngày – Đến ngày). |  |
-| QĐ-MGR12 | Phê duyệt bảo hành thiện chí | Quản lý dịch vụ xem xét giải trình từ Cố vấn; bắt buộc nhập lý do phê duyệt hoặc từ chối vào hồ sơ trước khi xác nhận. Phê duyệt thành công sẽ cho phép tạo Work Order bảo hành 0đ; Từ chối sẽ chuyển phương án sang sửa chữa có thu phí. | UC-86 |
-| QĐ-MGR13 | Bảo mật báo cáo bảo hành | Báo cáo bảo hành là tài liệu mật của ban quản lý xưởng, chỉ tài khoản Quản lý dịch vụ hoặc Quản trị viên hệ thống mới có quyền truy cập. Chi phí vốn phụ tùng bảo hành được tính toán theo giá vốn bình quân di động tại thời điểm xuất kho. | UC-87 |
+| QĐ-MGR11 | Báo cáo vận hành | Báo cáo doanh thu, tần suất dịch vụ và tồn kho hỗ trợ lọc linh hoạt theo khoảng thời gian tùy chọn (Từ ngày – Đến ngày). | UC-54 |
+| QĐ-MGR12 | Bảo mật báo cáo bảo hành | Báo cáo bảo hành là tài liệu mật của ban quản lý xưởng, chỉ tài khoản Quản lý dịch vụ hoặc Quản trị viên hệ thống mới có quyền truy cập. Chi phí vốn phụ tùng bảo hành được tính toán theo giá vốn bình quân di động tại thời điểm xuất kho. | UC-86 |
 
 ### Quản trị viên (Administrator) – ADM
 
@@ -286,12 +285,12 @@ _Bảng 1-11: Yêu cầu chức năng nghiệp vụ – Quản trị viên (Admi
 | **Mã** | **Công việc** | **Loại** | **Rule** | **Mô tả** |
 | --- | --- | --- | --- | --- |
 | ADM-B01 | Quản lý Người dùng & Phân quyền | Lưu trữ/Cập nhật | QĐ-ADM01 | Tạo mới tài khoản nhân viên, gán vai trò (Roles), kích hoạt/khóa tài khoản và đặt lại mật khẩu tạm thời cho nhân viên nội bộ. |
-| ADM-B02 | Quản lý Hồ sơ Nhân sự | Lưu trữ/Cập nhật | QĐ-ADM02 | Quản lý hồ sơ nhân viên kỹ thuật (Kỹ thuật viên gầm/máy, điện/điều hòa, đồng/sơn, thợ chăm sóc xe, kiểm định viên QC) và kỹ năng chuyên môn. |
-| ADM-B03 | Quản lý Dịch vụ & Danh mục dịch vụ | Lưu trữ/Cập nhật | QĐ-ADM03 | Quản lý danh mục nhóm dịch vụ (Service Category) và các gói dịch vụ chuẩn (Service Template). |
-| ADM-B04 | Quản lý Loại công việc (Job Type) | Lưu trữ/Cập nhật | QĐ-ADM04 | Khai báo các loại công việc kỹ thuật, mẫu công việc mặc định và đơn giá giờ công tiêu chuẩn (Hourly Labour Rate). |
-| ADM-B05 | Cấu hình Chính sách giá | Lưu trữ/Cập nhật | QĐ-ADM05 | Thiết lập bảng giá cố định, bảng giá theo phân khúc kích cỡ xe và cấu hình hệ thống Zero-Tax. |
+| ADM-B02 | Quản lý Hồ sơ Nhân sự | Lưu trữ/Cập nhật | QĐ-ADM02 | Quản lý hồ sơ nhân viên kỹ thuật (Kỹ thuật viên, thợ chăm sóc xe, kiểm định viên QC, cố vấn dịch vụ) và gán kỹ năng chuyên môn. |
+| ADM-B03 | Quản lý Dịch vụ & Danh mục dịch vụ | Lưu trữ/Cập nhật | QĐ-ADM03 | Quản lý danh mục nhóm dịch vụ (Service Category) và các gói dịch vụ chuẩn kèm thời hạn bảo hành theo tháng (`warranty_months`). |
+| ADM-B04 | Quản lý Loại công việc (Job Type) | Lưu trữ/Cập nhật | QĐ-ADM04 | Khai báo các loại công việc kỹ thuật và thiết lập đơn giá giờ công tiêu chuẩn (Hourly Labour Rate). |
+| ADM-B05 | Cấu hình Chính sách giá | Lưu trữ/Cập nhật | QĐ-ADM05 | Thiết lập bảng giá theo 3 mô hình (`FIXED`, `VEHICLE_SIZE`, `LABOUR_PARTS`) và cấu hình quy chế Zero-Tax. |
 | ADM-B06 | Quản lý Tiêu chí kiểm định (QC) | Lưu trữ/Cập nhật | QĐ-ADM06 | Thiết lập các checklist tiêu chí kiểm tra chẩn đoán (Inspection Checklist) và tiêu chí nghiệm thu chất lượng (QC Checklist) theo từng nhóm dịch vụ. |
-| ADM-B07 | Quản lý Danh mục dùng chung | Lưu trữ/Cập nhật | QĐ-ADM07 | Quản lý danh mục các đơn vị tính (UoM), thương hiệu phụ tùng, nhóm kích cỡ xe và các danh mục tra cứu toàn hệ thống. |
+| ADM-B07 | Quản lý Danh mục dùng chung | Lưu trữ/Cập nhật | QĐ-ADM07 | Quản lý danh mục hệ thống dùng chung (System Catalog: đơn vị tính UoM, thương hiệu phụ tùng, lý do hủy hẹn, lý do điều chỉnh kho). |
 
 _Bảng 1-12: Quy định/công thức – Quản trị viên (Administrator)_
 
@@ -345,15 +344,15 @@ _Bảng 1-12c: Quy định/công thức – Hệ thống tự động (System / 
 | **CT-INV02** | Cân bằng tồn kho (Inventory Balance) | $\text{On-hand} = \text{Opening} + \text{Receipt} + \text{Return} - \text{Issue}$ | Không cho phép xuất kho khi On-hand < Số lượng yêu cầu; mọi biến động đều phát sinh bản ghi Stock Movement. |
 | **CT-BILL01** | Tổng giá trị hóa đơn (Invoice Amount) | $\mathbf{InvoiceAmount = ApprovedChargeableLines - Discount}$ | **Zero-Tax:** Tổng các dòng phí được Cố vấn chuyển sang trừ đi giá trị chiết khấu đã được duyệt trên báo giá. |
 | **CT-BILL02** | Số tiền còn phải trả (Amount Due) | $\text{Amount Due} = \text{Invoice Total} - \text{Valid Payments}$ | Khách hàng thanh toán một lần hoặc qua cổng VietQR; khi Valid Payments = Invoice Total thì Amount Due = 0 VNĐ và hóa đơn chuyển sang PAID. |
-| **CT-WAR01** | Quyết toán hóa đơn bảo hành (Warranty Invoice) | $\mathbf{WarrantyInvoiceAmount = 0\ VNĐ}$ | Đối với phiếu công việc bảo hành, hóa đơn phát hành cho khách hàng có giá trị đúng 0 VNĐ; tự động kích hoạt Financial Clearance. |
-| **CT-WAR02** | Chi phí vốn bảo hành nội bộ (Warranty COGS) | $\text{Warranty Cost} = \sum (Q_{issued} \times \bar{C}_{at\_issue})$ | Dùng riêng cho Báo cáo quản trị của Quản lý dịch vụ (UC-87): phản ánh tổng thiệt hại giá vốn phụ tùng đã xuất phục vụ bảo hành. |
+| **CT-WAR01** | Quyết toán hóa đơn bảo hành (Warranty Invoice) | $\mathbf{WarrantyInvoiceAmount = 0\ VNĐ}$ | Đối với phiếu công việc bảo hành 100%, hóa đơn phát hành cho khách hàng có giá trị đúng 0 VNĐ; tự động kích hoạt Financial Clearance. |
+| **CT-WAR02** | Chi phí vốn bảo hành nội bộ (Warranty COGS) | $\text{Warranty Cost} = \sum (Q_{issued} \times \bar{C}_{at\_issue})$ | Dùng riêng cho Báo cáo quản trị của Quản lý dịch vụ (UC-86): phản ánh tổng thiệt hại giá vốn phụ tùng đã xuất phục vụ bảo hành. |
 
 ### Chi tiết 3 Mô hình định giá dịch vụ (`pricing_type`)
 
 Hệ thống hỗ trợ 3 mô hình định giá linh hoạt trong cấu trúc bảng `services`:
 1. **Mô hình Gói cố định (`FIXED`):** Áp dụng cho các gói dịch vụ bảo dưỡng định kỳ trọn gói (5.000km, 10.000km, 20.000km, 40.000km...). Dịch vụ có một mức giá niêm yết tổng $P_{fixed}$. Các công việc kiểm tra và phụ tùng tiêu chuẩn thuộc gói có đơn giá hiển thị là 0 VNĐ. Nếu khách yêu cầu làm thêm hạng mục ngoài gói, chi phí cộng dồn vào tổng tiền dịch vụ.
-2. **Mô hình Theo kích cỡ xe (`BY_VEHICLE_SIZE`):** Áp dụng cho các dịch vụ chăm sóc xe, đánh bóng, phủ ceramic, dán phim cách nhiệt, rửa xe công nghệ cao. Hệ thống tự động tra cứu bảng giá `vehicle_size_prices` dựa trên trường `vehicle.vehicle_size` của xe (Sedan/Hatchback, SUV/CUV, MPV/Bán tải) để lấy đơn giá gói chuẩn, sau đó cộng thêm các phụ phí tùy chọn (Add-ons).
-3. **Mô hình Nhân công & Phụ tùng (`LABOUR_AND_PARTS`):** Áp dụng cho các công việc sửa chữa chung, khắc phục hư hỏng phát hiện trong quá trình chẩn đoán (Finding). Tổng tiền bằng tổng chi phí các dòng nhân công (Billable Hours × Hourly Rate theo Job Type) cộng với tổng chi phí các dòng phụ tùng/vật tư thay thế (Planned Qty × Snapshot Unit Price).
+2. **Mô hình Theo kích cỡ xe (`VEHICLE_SIZE`):** Áp dụng cho các dịch vụ chăm sóc xe, đánh bóng, phủ ceramic, dán phim cách nhiệt, rửa xe công nghệ cao. Hệ thống tự động tra cứu bảng giá `vehicle_size_prices` dựa trên trường `vehicle.vehicle_size` của xe để lấy đơn giá gói chuẩn, sau đó cộng thêm các phụ phí tùy chọn (Add-ons).
+3. **Mô hình Nhân công & Phụ tùng (`LABOUR_PARTS`):** Áp dụng cho các công việc sửa chữa chung, khắc phục hư hỏng phát hiện trong quá trình chẩn đoán (Finding). Tổng tiền bằng tổng chi phí các dòng nhân công (Billable Hours × Hourly Rate theo Job Type) cộng với tổng chi phí các dòng phụ tùng/vật tư thay thế (Planned Qty × Snapshot Unit Price).
 
 ### Nguyên tắc đóng băng đơn giá Snapshot (Price Snapshot Rule - BR-QUO-01)
 
@@ -365,26 +364,26 @@ _Bảng 1-13: Yêu cầu chức năng hệ thống_
 
 | **ID** | **Phân hệ** | **Yêu cầu chức năng** | **Mức ưu tiên** |
 | --- | --- | --- | --- |
-| FR-01 | Identity & Access | Đăng ký, đăng nhập, đăng xuất, tự khôi phục mật khẩu qua OTP email cho Khách hàng; cấp lại mật khẩu tạm thời cho nhân viên; phân quyền RBAC đa tầng. | Must |
+| FR-01 | Identity & Access | Đăng ký (xác thực OTP email), đăng nhập, đăng xuất, tự khôi phục mật khẩu qua OTP email cho Khách hàng; cấp lại mật khẩu tạm thời cho nhân viên; phân quyền RBAC đa tầng. | Must |
 | FR-02 | Public Website | Cung cấp cổng thông tin công khai: trang chủ, danh mục dịch vụ, bảng giá tham khảo và câu hỏi thường gặp (FAQ) cho Khách vãng lai. | Must |
 | FR-03 | Customer & Vehicle | Quản lý tập trung hồ sơ khách hàng, thông tin phương tiện, kiểm tra trùng lặp biển số và kiểm soát quyền sở hữu dữ liệu. | Must |
 | FR-04 | Appointment & Intake | Hỗ trợ đặt lịch hẹn trực tuyến, quản lý lịch hẹn (Confirm, Reschedule, Cancel), tiếp nhận xe vãng lai/cứu hộ và điều phối hàng đợi Intake Queue. | Must |
 | FR-05 | Work Order Core | Quản lý hồ sơ trung tâm Work Order theo máy trạng thái hữu hạn 10 bước khép kín; liên kết đồng bộ các thực thể vệ tinh. | Must |
 | FR-06 | Check-in & Evidence | Biên bản tiếp nhận xe: ghi nhận số km ODO, mức nhiên liệu, phản ánh hư hỏng, tư trang để lại và bộ ảnh minh chứng hiện trạng xung quanh xe. | Must |
 | FR-07 | Inspection & Finding | Khám xe trực quan trên sơ đồ 2D mô phỏng, chọn loại marker hư hỏng và nhấp vị trí để tạo Finding kèm ảnh chụp thực tế. | Must |
-| FR-08 | Service & Job | Lập kế hoạch dịch vụ và đầu công việc: tạo từ Finding, sinh từ Template dịch vụ hoặc thêm thủ công; gán kỹ thuật viên thi công. | Must |
+| FR-08 | Service & Job | Lập kế hoạch dịch vụ và đầu công việc: tạo trực tiếp từ Finding, thêm từ gói dịch vụ/thủ công hoặc sử dụng trợ lý AI phân tích vết lỗi để đề xuất công việc tự động; gán kỹ thuật viên thi công. | Must |
 | FR-09 | Job–Part Traceability | Khai báo định mức phụ tùng dự kiến theo từng Job; kiểm tra tồn kho, giữ chỗ kho và truy vết phụ tùng thực tế sử dụng. | Must |
-| FR-10 | Pricing Engine | Công cụ tính giá tự động hỗ trợ 3 mô hình (`FIXED`, `BY_VEHICLE_SIZE`, `LABOUR_AND_PARTS`), áp dụng chính sách Zero-Tax ($Tax = 0$ VNĐ). | Must |
+| FR-10 | Pricing Engine | Công cụ tính giá tự động hỗ trợ 3 mô hình (`FIXED`, `VEHICLE_SIZE`, `LABOUR_PARTS`), áp dụng chính sách Zero-Tax ($Tax = 0$ VNĐ). | Must |
 | FR-11 | Quotation Lifecycle | Tạo báo giá ban đầu (UC-37), Xem báo giá (UC-38), Cập nhật báo giá & chiết khấu (UC-39), Duyệt báo giá & đóng băng snapshot & giữ chỗ kho (UC-40), Hủy báo giá nháp (UC-41). | Must |
-| FR-12 | Inventory Management | Quản lý Master Data danh mục phụ tùng và mã SKU thực tế; nhập kho trực tiếp; tính giá vốn bình quân di động; xuất kho cho Job và hoàn trả thừa. | Must |
+| FR-12 | Inventory Management | Quản lý Master Data danh mục phụ tùng và mã SKU thực tế; lập phiếu nhập kho (bản nháp/ghi sổ); tính giá vốn bình quân di động; xuất kho cho Job và hoàn trả thừa. | Must |
 | FR-13 | Job Execution | Bắt đầu thi công (Start Job), cập nhật kết quả thi công, xác nhận phụ tùng thực dùng và hoàn thành công việc (Complete Job). | Must |
 | FR-14 | QC & Rework | Nghiệm thu chất lượng theo checklist: Pass chuyển sang thanh toán; Fail tự động khởi tạo Rework Job để kỹ thuật viên làm lại. | Must |
 | FR-15 | Billing & Payment | Tiếp nhận Billing Request, lập và phát hành hóa đơn Zero-Tax; hỗ trợ thanh toán tiền mặt/chuyển khoản và mã VietQR; tự động xác nhận Financial Clearance. | Must |
 | FR-16 | Release & Closure | Kiểm tra Release Gate, lập biên bản bàn giao xe xuất xưởng; kiểm tra Closure Gate và Đóng hồ sơ Work Order vĩnh viễn. | Must |
 | FR-17 | Digital History & PDF | Quản lý Sổ bảo dưỡng điện tử 4 phần; xem lịch sử sửa chữa; trích xuất và tải xuống Biên bản bàn giao xe và Hóa đơn VAT dạng PDF (UC-80). | Must |
 | FR-18 | Background Automation | Dịch vụ nền (Cron Job) tự động quét lịch hẹn định kỳ mỗi giờ và gửi email nhắc hẹn trước 24 giờ cho khách hàng (UC-79). | Must |
-| FR-19 | Warranty Management | Phân hệ quản lý bảo hành khép kín: Tra cứu hạn bảo hành (UC-81), Đặt lịch bảo hành (UC-82), Tiếp nhận bảo hành (UC-83), Lập Work Order bảo hành 0đ (UC-84), Hóa đơn bảo hành 0đ (UC-85), Phê duyệt bảo hành thiện chí (UC-86) và Báo cáo quản trị chi phí vốn bảo hành (UC-87). | Must |
-| FR-20 | Operational Dashboard | Bảng điều hành xưởng tổng quan và báo cáo thống kê doanh thu, dịch vụ, tồn kho theo khoảng thời gian tùy chọn. | Should |
+| FR-19 | Warranty Management | Phân hệ quản lý bảo hành khép kín: Tra cứu hạn bảo hành theo tháng (UC-81), Đặt lịch bảo hành (UC-82), Tiếp nhận bảo hành (UC-83), Lập Work Order bảo hành 0đ hoặc kết hợp (UC-84), Hóa đơn bảo hành 0đ (UC-85) và Báo cáo quản trị chi phí vốn bảo hành (UC-86). | Must |
+| FR-20 | Operational Dashboard | Bảng điều hành xưởng tổng quan và báo cáo thống kê doanh thu, dịch vụ, tồn kho theo khoảng thời gian tùy chọn (UC-44, UC-54). | Should |
 
 ### 1.2.2. Yêu cầu phi chức năng
 
@@ -418,7 +417,7 @@ Cố vấn dịch vụ tiếp nhận hồ sơ từ Intake Queue và tạo Phiế
 
 ### 1.3.3. Inspection, Finding và Job
 
-Xe được đưa lên cầu nâng chẩn đoán. Cố vấn dịch vụ mở giao diện kiểm tra xe trực quan 2D, chọn loại khuyết tật và nhấp chuột trực tiếp lên sơ đồ xe để đánh dấu các điểm hư hỏng, hệ thống tự động sinh các bản ghi **Finding** đính kèm hình ảnh. Cố vấn mở modal điều phối công việc để ánh xạ Finding thành các **Job** sửa chữa, kết hợp thêm các Job từ Service Template hoặc tạo thủ công. Một Finding có thể liên kết nhiều Job, và một Job có thể xử lý nhiều Finding.
+Xe được đưa lên cầu nâng chẩn đoán. Cố vấn dịch vụ mở giao diện kiểm tra xe trực quan 2D, chọn loại khuyết tật và nhấp chuột trực tiếp lên sơ đồ xe để đánh dấu các điểm hư hỏng, hệ thống tự động sinh các bản ghi **Finding** đính kèm hình ảnh. Từ đó, Cố vấn lập kế hoạch các **Job** sửa chữa theo 3 phương thức: tạo trực tiếp từ vết lỗi Finding, thêm từ gói dịch vụ/thủ công, hoặc sử dụng trợ lý AI phân tích vết lỗi để đề xuất danh sách công việc tự động (**UC-34**). Một Finding có thể liên kết nhiều Job, và các dịch vụ bảo dưỡng/chăm sóc xe có thể tạo Job trực tiếp mà không bắt buộc có Finding.
 
 ### 1.3.4. Job và Part
 
@@ -458,12 +457,11 @@ Cuối ngày hoặc sau khi hoàn tất thủ tục bàn giao, Quản lý dịch
 ### 1.3.10. Quy trình Quản lý Bảo hành
 
 Phân hệ Quản lý Bảo hành được thiết kế khép kín nhằm xử lý các trường hợp phương tiện hoặc phụ tùng gặp sự cố sau khi đã xuất xưởng:
-1. **Tra cứu & Đặt hẹn bảo hành:** Khách hàng (hoặc nhân viên) tra cứu thông tin bảo hành của xe (**UC-81**), hệ thống hiển thị danh sách phụ tùng/dịch vụ còn hạn bảo hành (số ngày và số km ODO còn lại). Khách hàng chủ động tạo lịch hẹn bảo hành trực tuyến (**UC-82**).
-2. **Tiếp nhận bảo hành tại quầy:** Khi xe đến xưởng, nhân viên quầy tiếp nhận (**UC-83**), ghi nhận số km ODO thực tế. Hệ thống đối chiếu số km và thời hạn với phiếu dịch vụ gốc. Nếu đủ điều kiện, hồ sơ được đưa vào Intake Queue diện bảo hành.
-3. **Lập Phiếu công việc bảo hành:** Cố vấn dịch vụ tạo Work Order bảo hành (**UC-84**) có mã liên kết với Work Order cũ, thẩm định lỗi kỹ thuật, gắn cờ bảo hành cho các công việc và phụ tùng thay thế. Hệ thống tự động áp dụng chính sách **miễn phí 100% (đơn giá 0 VNĐ)**, tạo Báo giá 0 VNĐ và điều phối xưởng thi công.
-4. **Phê duyệt bảo hành thiện chí (Goodwill Warranty):** Đối với trường hợp xe hoặc phụ tùng đã quá hạn bảo hành tiêu chuẩn nhưng xưởng quyết định hỗ trợ vì lý do chăm sóc khách hàng đặc biệt, Cố vấn gửi yêu cầu lên Quản lý dịch vụ. Quản lý xem xét, nhập lý do giải trình bắt buộc và xác nhận Phê duyệt hoặc Từ chối (**UC-86**).
-5. **Nghiệm thu QC & Quyết toán hóa đơn 0đ:** Sau khi kỹ thuật viên hoàn thành thay thế phụ tùng bảo hành và kiểm định QC Pass, nhân viên quầy lập và phát hành hóa đơn bảo hành 0 VNĐ (**UC-85**). Hệ thống tự động chuyển hóa đơn sang PAID và tự động cấp quyền Financial Clearance cho Work Order.
-6. **Bàn giao xe & Báo cáo quản trị:** Cố vấn bàn giao xe cho khách hàng xuất xưởng. Định kỳ, Quản lý dịch vụ truy cập Báo cáo bảo hành nội bộ (**UC-87**) để theo dõi tỷ lệ xe bảo hành, tổng chi phí vốn phụ tùng thiệt hại (tính theo giá vốn bình quân di động) và danh sách phụ tùng lỗi lặp lại để tiến hành thủ tục đòi bồi hoàn từ nhà cung cấp.
+1. **Tra cứu & Đặt hẹn bảo hành:** Khách hàng (hoặc nhân viên) tra cứu thông tin bảo hành của xe (**UC-81**), hệ thống hiển thị danh sách dịch vụ/phụ tùng kèm thời hạn bảo hành tính theo số tháng kể từ ngày hoàn tất với 2 trạng thái **Còn hạn (`VALID`)** hoặc **Quá hạn (`EXPIRED`)** (phân tách theo loại hình định giá và áp dụng nguyên tắc bảo hành 1 lần duy nhất cho mỗi phiếu). Khách hàng chủ động tạo lịch hẹn bảo hành trực tuyến đối với các hạng mục còn hạn (**UC-82**).
+2. **Tiếp nhận bảo hành tại quầy:** Khi xe đến xưởng, nhân viên quầy thực hiện tiếp nhận bảo hành (**UC-83**), chọn phiếu dịch vụ gốc liên quan. Hệ thống tự động đối chiếu thời hạn bảo hành (theo tháng) của các hạng mục trong phiếu gốc; nếu có hạng mục còn hạn hợp lệ, hồ sơ được đưa vào Intake Queue diện bảo hành.
+3. **Lập Phiếu công việc & Báo giá bảo hành:** Cố vấn dịch vụ tạo Work Order bảo hành (**UC-84**) liên kết với phiếu dịch vụ gốc, thẩm định lỗi kỹ thuật, tích chọn cờ bảo hành độc lập cho từng công việc (`job.is_warranty`) và từng phụ tùng (`part.is_warranty`). Hệ thống tự động áp dụng đơn giá 0 VNĐ cho các hạng mục bảo hành (và tính giá niêm yết cho các hạng mục làm thêm nếu là phiếu kết hợp `MIXED`), lập báo giá và chuyển sang điều phối thi công.
+4. **Nghiệm thu QC & Quyết toán hóa đơn 0đ:** Sau khi kỹ thuật viên hoàn thành thi công và kiểm định đạt chuẩn QC Pass, nhân viên quầy lập và phát hành hóa đơn bảo hành 0 VNĐ (**UC-85**). Hệ thống tự động chuyển hóa đơn sang `PAID` và tự động cấp quyền Financial Clearance cho Work Order mà không yêu cầu bước thu tiền.
+5. **Bàn giao xe & Báo cáo quản trị:** Cố vấn bàn giao xe cho khách hàng xuất xưởng (khi phiếu bảo hành hoàn tất, phiếu gốc tự động chuyển sang trạng thái `EXPIRED` và thời hạn bảo hành mới tính trên phiếu bảo hành vừa hoàn tất). Định kỳ, Quản lý dịch vụ truy cập Báo cáo bảo hành nội bộ (**UC-86**) để theo dõi tỷ lệ xe bảo hành, tổng chi phí vốn phụ tùng bảo hành xuất kho (tính theo giá vốn bình quân di động), danh sách phụ tùng lỗi lặp lại kèm nhà cung cấp và phân tích theo kỹ thuật viên/nhóm dịch vụ.
 
 # CHƯƠNG 2: MÔ HÌNH HÓA YÊU CẦU
 
@@ -473,40 +471,40 @@ _Bảng 2-0: Danh sách actor và workspace tương ứng_
 
 | **Actor (Tác nhân)** | **Không gian làm việc (Workspace)** | **Phạm vi chức năng cốt lõi** |
 | --- | --- | --- |
-| Khách vãng lai (Guest) | Public Website | Xem trang chủ, danh mục dịch vụ, bảng giá tham khảo, câu hỏi thường gặp (FAQ); Đăng ký tài khoản; Đăng nhập hệ thống. |
-| Khách hàng (Customer) | Customer Portal | Quản lý hồ sơ cá nhân, phương tiện; Đặt, xem, dời, hủy lịch hẹn; Xác nhận Check-in; Theo dõi tiến độ sửa chữa; Xem và duyệt báo giá; Xem hóa đơn; Tra cứu thông tin bảo hành; Đặt lịch bảo hành; Tra cứu Sổ bảo dưỡng điện tử, lịch sử sửa chữa và tải chứng từ PDF. |
-| Nhân viên quầy (Front Desk Staff) | Front Desk Workspace | Quản lý lịch hẹn; Tiếp nhận xe vào xưởng (Arrived, Walk-in, Tow-in); Quản lý hồ sơ khách hàng và xe; Xem tổng quan phiếu công việc; Lập và phát hành hóa đơn (thương mại và bảo hành 0đ); Ghi nhận thanh toán và mở Financial Clearance; Tiếp nhận xe bảo hành. |
-| Cố vấn dịch vụ (Service Advisor) | Advisor Workspace | Tiếp nhận xe từ Intake Queue; Tạo Work Order; Thực hiện Check-in; Quản lý dịch vụ; Khám xe 2D và tạo Finding; Lập kế hoạch Job, Labour, Part; Quản lý vòng đời Báo giá (Tạo, Cập nhật chiết khấu, Duyệt/Từ chối, Hủy); Điều phối thi công; Kiểm định chất lượng QC; Bàn giao xe xuất xưởng; Lập Work Order bảo hành 0đ. |
-| Quản lý dịch vụ (Service Manager) | Manager Workspace | Giám sát toàn bộ hoạt động vận hành xưởng; Quản lý danh mục phụ tùng (Category) và mã phụ tùng thực tế (SKU); Quản lý nhà cung cấp; Nhập kho trực tiếp; Tính giá vốn bình quân di động; Xuất/Nhập trả phụ tùng theo Job; Tra cứu tồn kho và thẻ kho; Duyệt điều chỉnh kho; Kiểm tra Closure Gate và Đóng Work Order vĩnh viễn; Xem báo cáo vận hành tổng hợp; Phê duyệt bảo hành thiện chí; Xem báo cáo phân tích bảo hành nội bộ (bảo mật). |
-| Quản trị viên (Administrator) | Administration Workspace | Quản lý tài khoản người dùng, phân quyền RBAC đa tầng, cấp lại mật khẩu cho nhân viên; Quản lý hồ sơ nhân viên và kỹ năng; Quản lý danh mục dịch vụ và gói mẫu; Quản lý loại công việc (Job Type) và đơn giá giờ công; Cấu hình chính sách giá và quy chế Zero-Tax; Quản lý tiêu chí kiểm định QC; Quản lý các danh mục tra cứu chung. |
+| Khách vãng lai (Guest) | Public Website | Xem trang chủ, danh mục dịch vụ, bảng giá tham khảo, câu hỏi thường gặp (FAQ); Đăng ký tài khoản (xác thực OTP email); Đăng nhập hệ thống. |
+| Khách hàng (Customer) | Customer Portal | Quản lý hồ sơ cá nhân, phương tiện; Đặt, xem, dời, hủy lịch hẹn; Theo dõi tiến độ sửa chữa; Xem và duyệt báo giá; Xem hóa đơn; Tra cứu thời hạn bảo hành theo tháng; Đặt lịch bảo hành; Tra cứu Sổ bảo dưỡng điện tử, lịch sử sửa chữa và tải chứng từ PDF. |
+| Nhân viên quầy (Front Desk Staff) | Front Desk Workspace | Quản lý lịch hẹn; Tiếp nhận xe vào xưởng (Arrived, Walk-in, Tow-in); Quản lý hồ sơ khách hàng và xe; Xem tổng quan phiếu công việc; Lập và phát hành hóa đơn (thương mại và bảo hành 0đ); Ghi nhận thanh toán và mở Financial Clearance; Tiếp nhận xe bảo hành theo phiếu dịch vụ gốc. |
+| Cố vấn dịch vụ (Service Advisor) | Advisor Workspace | Tiếp nhận xe từ Intake Queue; Tạo Work Order; Thực hiện Check-in; Quản lý dịch vụ; Khám xe 2D và tạo Finding; Lập kế hoạch Job (từ Finding, thủ công hoặc AI đề xuất), Labour, Part; Quản lý vòng đời Báo giá (Tạo, Cập nhật chiết khấu, Duyệt/Từ chối, Hủy); Điều phối thi công; Kiểm định chất lượng QC; Bàn giao xe xuất xưởng; Lập Work Order bảo hành 0đ. |
+| Quản lý dịch vụ (Service Manager) | Manager Workspace | Giám sát toàn bộ hoạt động vận hành xưởng; Quản lý danh mục phụ tùng (Category) và mã phụ tùng thực tế (SKU); Quản lý nhà cung cấp; Lập phiếu nhập kho (bản nháp/ghi sổ); Tính giá vốn bình quân di động; Xuất/Nhập trả phụ tùng theo Job; Tra cứu tồn kho và thẻ kho; Điều chỉnh kiểm kê kho; Kiểm tra Closure Gate và Đóng Work Order vĩnh viễn; Xem báo cáo vận hành tổng hợp; Xem báo cáo phân tích bảo hành nội bộ (bảo mật). |
+| Quản trị viên (Administrator) | Administration Workspace | Quản lý tài khoản người dùng, phân quyền RBAC đa tầng, cấp lại mật khẩu cho nhân viên; Quản lý hồ sơ nhân viên và kỹ năng; Quản lý danh mục dịch vụ và gói dịch vụ; Quản lý loại công việc (Job Type) và đơn giá giờ công; Cấu hình chính sách giá (`FIXED`, `VEHICLE_SIZE`, `LABOUR_PARTS`) và quy chế Zero-Tax; Quản lý tiêu chí kiểm định QC; Quản lý các danh mục tra cứu chung (System Catalog). |
 | Hệ thống tự động (System / Background Job) | Tiến trình nền hệ thống | Chạy tiến trình nền (Cron Job) định kỳ mỗi giờ quét các lịch hẹn sắp diễn ra trong vòng 24 giờ và tự động gửi email thông báo nhắc hẹn cho khách hàng. |
 
 ## 2.2. Mô tả chi tiết từng tác nhân
 
 ### 2.2.1. Khách vãng lai (Guest)
-Người dùng truy cập vào website của trung tâm thông qua mạng Internet nhưng chưa đăng nhập hoặc chưa có tài khoản. Khách vãng lai có thể tìm hiểu về năng lực dịch vụ, bảng giá tham khảo, chính sách bảo hành và câu hỏi thường gặp, đồng thời có thể thực hiện đăng ký tài khoản mới hoặc đăng nhập để chuyển đổi thành vai trò Khách hàng.
+Người dùng truy cập vào website của trung tâm thông qua mạng Internet nhưng chưa đăng nhập hoặc chưa có tài khoản. Khách vãng lai có thể tìm hiểu về năng lực dịch vụ, bảng giá tham khảo, chính sách bảo hành và câu hỏi thường gặp, đồng thời có thể thực hiện đăng ký tài khoản mới (xác thực mã OTP qua email) hoặc đăng nhập để chuyển đổi thành vai trò Khách hàng.
 
 ### 2.2.2. Khách hàng (Customer)
-Chủ sở hữu phương tiện hoặc người đại diện quản lý xe trực tiếp sử dụng dịch vụ của trung tâm. Khách hàng được cấp quyền truy cập vào Customer Portal để quản lý xe, đặt lịch hẹn, theo dõi trạng thái xe đang sửa chữa theo thời gian thực, xem và phê duyệt báo giá, thanh toán hóa đơn, tra cứu hạn bảo hành phương tiện và tải về các chứng từ điện tử (Biên bản giao xe, Hóa đơn VAT). Hệ thống kiểm soát quyền sở hữu dữ liệu (Object Ownership), ngăn chặn khách hàng xem dữ liệu của người khác hoặc các thông tin giá vốn nội bộ.
+Chủ sở hữu phương tiện hoặc người đại diện quản lý xe trực tiếp sử dụng dịch vụ của trung tâm. Khách hàng được cấp quyền truy cập vào Customer Portal để quản lý xe, đặt lịch hẹn dịch vụ hoặc bảo hành, theo dõi trạng thái xe đang sửa chữa theo thời gian thực, xem và phê duyệt báo giá, tra cứu hóa đơn, tra cứu thời hạn bảo hành theo tháng của dịch vụ/phụ tùng và tải về các chứng từ điện tử (Biên bản giao xe, Hóa đơn VAT). Hệ thống kiểm soát quyền sở hữu dữ liệu (Object Ownership), ngăn chặn khách hàng xem dữ liệu của người khác hoặc các thông tin giá vốn nội bộ.
 
 ### 2.2.3. Nhân viên quầy dịch vụ (Front Desk Staff)
-Nhân sự phụ trách khu vực tiền sảnh và quầy thu ngân của trung tâm dịch vụ. Nhân viên quầy là đầu mối tiếp nhận lịch hẹn qua điện thoại, tiếp nhận xe khi khách đến xưởng, tạo mới và chuẩn hóa dữ liệu khách hàng, phương tiện. Tại giai đoạn thanh toán, nhân viên quầy tiếp nhận Billing Request từ Cố vấn, lập và phát hành hóa đơn chính thức (bao gồm cả hóa đơn 0đ cho xe bảo hành) và thu tiền từ khách hàng, giải tỏa tài chính cho phương tiện. Nhân viên quầy không trực tiếp tạo Work Order chính thức.
+Nhân sự phụ trách khu vực tiền sảnh và quầy thu ngân của trung tâm dịch vụ. Nhân viên quầy là đầu mối tiếp nhận lịch hẹn qua điện thoại, tiếp nhận xe khi khách đến xưởng (bao gồm tiếp nhận xe bảo hành đối chiếu theo phiếu dịch vụ gốc), tạo mới và chuẩn hóa dữ liệu khách hàng, phương tiện. Tại giai đoạn thanh toán, nhân viên quầy tiếp nhận Billing Request từ Cố vấn, lập và phát hành hóa đơn chính thức (bao gồm cả hóa đơn 0đ cho xe bảo hành) và thu tiền từ khách hàng, giải tỏa tài chính cho phương tiện. Nhân viên quầy không trực tiếp tạo Work Order chính thức.
 
 ### 2.2.4. Cố vấn dịch vụ (Service Advisor)
-Nhân sự giữ vai trò trọng tâm điều phối kỹ thuật và thương mại trong suốt vòng đời của Phiếu công việc. Cố vấn dịch vụ chịu trách nhiệm tiếp nhận xe từ hàng đợi, thực hiện quy trình Check-in hiện trạng, khám xe và đánh dấu hư hỏng trên sơ đồ 2D, lập kế hoạch chi tiết các hạng mục công việc, dự trù nhân công và phụ tùng, lập và quản lý báo giá (áp dụng chiết khấu linh hoạt), điều phối thợ thi công, tiến hành nghiệm thu chất lượng sau sửa chữa, lập phiếu bảo hành 0đ và bàn giao xe cho khách hàng xuất xưởng.
+Nhân sự giữ vai trò trọng tâm điều phối kỹ thuật và thương mại trong suốt vòng đời của Phiếu công việc. Cố vấn dịch vụ chịu trách nhiệm tiếp nhận xe từ hàng đợi, thực hiện quy trình Check-in hiện trạng, khám xe và đánh dấu hư hỏng trên sơ đồ 2D, lập kế hoạch chi tiết các hạng mục công việc (hỗ trợ bởi trợ lý AI đề xuất công việc), dự trù nhân công và phụ tùng, lập và quản lý báo giá (áp dụng chiết khấu linh hoạt), điều phối thợ thi công, tiến hành nghiệm thu chất lượng sau sửa chữa, lập phiếu bảo hành 0đ và bàn giao xe cho khách hàng xuất xưởng.
 
 ### 2.2.5. Quản lý dịch vụ (Service Manager)
-Người chịu trách nhiệm cao nhất về hiệu quả vận hành, chất lượng kỹ thuật và an toàn tồn kho của toàn xưởng dịch vụ. Quản lý giám sát trạng thái của toàn bộ xe trong xưởng qua Dashboard; trực tiếp quản lý kho phụ tùng (Master Data, nhập kho, tính giá vốn bình quân di động, xuất/trả vật tư theo Job); phê duyệt các trường hợp điều chỉnh kho và bảo hành thiện chí ngoại lệ; kiểm soát chốt chặn Closure Gate để đóng hồ sơ Work Order vĩnh viễn; và phân tích các báo cáo tài chính - kỹ thuật bảo mật của trung tâm.
+Người chịu trách nhiệm cao nhất về hiệu quả vận hành, chất lượng kỹ thuật và an toàn tồn kho của toàn xưởng dịch vụ. Quản lý giám sát trạng thái của toàn bộ xe trong xưởng qua Dashboard; trực tiếp quản lý kho phụ tùng (Master Data, lập phiếu nhập kho nháp/ghi sổ, tính giá vốn bình quân di động, xuất/trả vật tư theo Job và điều chỉnh kiểm kê); kiểm soát chốt chặn Closure Gate để đóng hồ sơ Work Order vĩnh viễn; và phân tích các báo cáo vận hành cũng như báo cáo bảo hành tài chính - kỹ thuật bảo mật của trung tâm.
 
 ### 2.2.6. Quản trị viên (Administrator)
-Nhân sự phụ trách quản trị hạ tầng phần mềm và an toàn thông tin của hệ thống. Quản trị viên quản lý danh sách tài khoản người dùng, phân bổ vai trò quyền hạn (RBAC), cấp lại mật khẩu tạm thời cho nhân viên nội bộ, cấu hình toàn bộ các bảng danh mục nền tảng (Master Data: nhóm dịch vụ, gói dịch vụ mẫu, loại công việc kỹ thuật, đơn giá giờ công, tiêu chí kiểm định QC và danh mục dùng chung). Quản trị viên không trực tiếp tham gia xử lý các giao dịch vận hành thường nhật.
+Nhân sự phụ trách quản trị hạ tầng phần mềm và an toàn thông tin của hệ thống. Quản trị viên quản lý danh sách tài khoản người dùng, phân bổ vai trò quyền hạn (RBAC), cấp lại mật khẩu tạm thời cho nhân viên nội bộ, cấu hình toàn bộ các bảng danh mục nền tảng (Master Data: nhóm dịch vụ, dịch vụ theo 3 mô hình tính giá, loại công việc kỹ thuật, đơn giá giờ công, tiêu chí kiểm định QC và danh mục dùng chung). Quản trị viên không trực tiếp tham gia xử lý các giao dịch vận hành thường nhật.
 
 ### 2.2.7. Hệ thống tự động (System / Background Job)
 Tác nhân hệ thống phi con người, hoạt động dưới dạng các tiến trình chạy ngầm theo lịch biểu (Cron Jobs). Tác nhân này chịu trách nhiệm tự động hóa các tác vụ lặp lại theo chu kỳ thời gian, điển hình là việc quét cơ sở dữ liệu các lịch hẹn sắp đến hạn trong vòng 24 giờ và kích hoạt dịch vụ gửi email nhắc nhở tự động cho khách hàng nhằm giảm thiểu tỷ lệ khách quên hẹn hoặc vắng mặt.
 
 ## 2.3. Danh sách Use Case baseline
 
-Dưới đây là bảng danh mục chuẩn hóa **87 Use Cases** thuộc phạm vi của hệ thống, được phân loại mạch lạc theo từng tác nhân và phân hệ chức năng chuyên biệt.
+Dưới đây là bảng danh mục chuẩn hóa **86 Use Cases (UC-01 đến UC-86)** thuộc phạm vi của hệ thống, được phân loại mạch lạc theo từng tác nhân và phân hệ chức năng chuyên biệt.
 
 ### 2.3.1. Khách vãng lai (Guest)
 
@@ -659,7 +657,7 @@ _Bảng 2-9: Tiêu chí nghiệm thu hệ thống MVP_
 | **AC-01** | Trình diễn trọn vẹn luồng nghiệp vụ E2E thông suốt từ Đặt hẹn / Tiếp nhận xe → Khám xe chẩn đoán → Báo giá & Phê duyệt → Thi công & Nghiệm thu QC → Quyết toán hóa đơn Zero-Tax → Bàn giao xe xuất xưởng → Đóng hồ sơ Work Order. |
 | **AC-02** | Khám xe trực quan trên sơ đồ 2D mô phỏng và tạo Inspection Finding; liên kết đa chiều linh hoạt giữa Finding và Job (một Finding có thể gắn 1 hoặc nhiều Job, hoặc không gắn Job nào). |
 | **AC-03** | Duy trì tính toàn vẹn của chuỗi truy vết nghiệp vụ Finding → Job → Part: Một Job liên kết được nhiều Part/Material; theo dõi chính xác Planned Quantity, Used Quantity, giá vốn và đơn giá bán. |
-| **AC-04** | Tính đúng đơn giá theo 3 mô hình định giá dịch vụ (`FIXED`, `BY_VEHICLE_SIZE`, `LABOUR_AND_PARTS`), thực thi nghiêm ngặt chính sách Zero-Tax ($GrandTotal = Subtotal - Discount$), và khóa cứng snapshot đơn giá khi báo giá được duyệt. |
+| **AC-04** | Tính đúng đơn giá theo 3 mô hình định giá dịch vụ (`FIXED`, `VEHICLE_SIZE`, `LABOUR_PARTS`), thực thi nghiêm ngặt chính sách Zero-Tax ($GrandTotal = Subtotal - Discount$), và khóa cứng snapshot đơn giá khi báo giá được duyệt. |
 | **AC-05** | Nhập kho trực tiếp cập nhật số lượng tồn thực tế (On-hand) và tự động tính lại giá vốn bình quân di động (Moving Weighted Average Cost); kiểm soát xuất/nhập trả phụ tùng theo đúng định mức Job. |
 | **AC-06** | Hoạt động chính xác của các cổng kiểm soát (Gates): Check-in Gate, Quotation Gate, Execution Gate, QC Gate, Financial Gate, Release Gate (chặn xuất xưởng nếu chưa hoàn thành Job, chưa đạt QC Pass hoặc chưa thanh toán xong), và Closure Gate. |
 | **AC-07** | Triển khai hoàn chỉnh Phân hệ Quản lý Bảo hành: Tra cứu hạn bảo hành theo tháng (Còn hạn / Quá hạn), Tiếp nhận bảo hành, Lập phiếu Work Order bảo hành 0đ, Phát hành hóa đơn 0đ và Báo cáo chi phí vốn bảo hành mật. |

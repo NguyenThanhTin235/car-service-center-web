@@ -94,7 +94,7 @@ export default function InvoiceLinesTable({ lines, pageSize = 5 }: Props) {
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-900 leading-snug">{line.description}</div>
                       {line.serviceName && (
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-xs text-slate-500 mt-0.5">
                           Thuộc gói: <span className="font-semibold text-slate-700">{line.serviceName}</span>
                         </div>
                       )}

@@ -116,7 +116,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
         id: 101,
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: new Date('2026-12-01T00:00:00.000Z'),
+        scheduled_date: new Date('2027-12-01T00:00:00.000Z'),
         scheduled_time: new Date('1970-01-01T09:00:00.000Z'),
         status: 'REQUESTED',
         is_warranty: true,
@@ -126,7 +126,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       const result = await appointmentService.createAppointment({
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: '2026-12-01',
+        scheduled_date: '2027-12-01',
         scheduled_time: '09:00',
         is_warranty: true,
         warranty_item_ids: ['PART-1'],
@@ -176,7 +176,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       const result = await appointmentService.createAppointment({
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: '2026-12-02',
+        scheduled_date: '2027-12-02',
         scheduled_time: '10:00',
         is_warranty: true,
         warranty_item_ids: [5],
@@ -199,7 +199,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
         appointmentService.createAppointment({
           customer_id: 10,
           vehicle_id: 20,
-          scheduled_date: '2026-12-01',
+          scheduled_date: '2027-12-01',
           scheduled_time: '09:00',
           is_warranty: true,
           warranty_item_ids: [], // Rỗng
@@ -217,7 +217,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
         appointmentService.createAppointment({
           customer_id: 10,
           vehicle_id: 20,
-          scheduled_date: '2026-12-01',
+          scheduled_date: '2027-12-01',
           scheduled_time: '09:00',
           is_warranty: true,
           warranty_item_ids: [1],
@@ -242,7 +242,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
         appointmentService.createAppointment({
           customer_id: 10,
           vehicle_id: 20,
-          scheduled_date: '2026-12-01',
+          scheduled_date: '2027-12-01',
           scheduled_time: '09:00',
           is_warranty: true,
           warranty_item_ids: [1],
@@ -256,7 +256,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       const res1 = createAppointmentSchema.validate({
         customer_id: 1,
         vehicle_id: 2,
-        scheduled_date: '2026-12-01',
+        scheduled_date: '2027-12-01',
         scheduled_time: '09:00',
         is_warranty: true,
         symptoms_description: 'Tiếng kêu',
@@ -267,7 +267,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       const res2 = createAppointmentSchema.validate({
         customer_id: 1,
         vehicle_id: 2,
-        scheduled_date: '2026-12-01',
+        scheduled_date: '2027-12-01',
         scheduled_time: '09:00',
         is_warranty: true,
         warranty_item_ids: [1],
@@ -278,7 +278,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       const res3 = createAppointmentSchema.validate({
         customer_id: 1,
         vehicle_id: 2,
-        scheduled_date: '2026-12-01',
+        scheduled_date: '2027-12-01',
         scheduled_time: '09:00',
         is_warranty: true,
         warranty_item_ids: [1],

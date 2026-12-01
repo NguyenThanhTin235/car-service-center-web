@@ -2,7 +2,7 @@ import api from '../axios';
 
 export interface CatalogData {
   id: number;
-  catalogType: 'UOM' | 'CANCEL_REASON' | 'ADJUST_REASON' | 'TERMS';
+  catalogType: 'UOM' | 'CANCEL_REASON' | 'ADJUST_REASON' | 'TERMS' | 'BRAND';
   name: string;
   description?: string;
   isActive: boolean;

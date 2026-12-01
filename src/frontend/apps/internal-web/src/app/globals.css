@@ -192,7 +192,7 @@ body {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-/* Bento & Data-Vis Diagonal Hatched Stripes (Matching Reference UI) */
+/* Bento & Data-Vis Diagonal Hatched Stripes (Preserved for SA Portal) */
 .bg-diagonal-stripes {
   background-image: repeating-linear-gradient(
     -45deg,
@@ -211,6 +211,27 @@ body {
     rgba(0, 80, 205, 0.08) 2px,
     rgba(0, 80, 205, 0.08) 6px
   );
+}
+
+.tabular-data {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.license-plate-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 2px 8px;
 }
 
 /* Custom Scrollbar Styles */
@@ -248,19 +269,16 @@ body {
 /* Harmonic Sapphire & Soft Slate SaaS Surface Utilities */
 .saas-card {
   background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 1rem;
-  box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.04);
 }
 
 .saas-hero-gradient {
-  background: linear-gradient(135deg, #091d3e 0%, #0043ad 55%, #0050cd 100%);
-  box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(180deg, #0c2348 0%, #091d3e 100%);
 }
 
 .saas-subtle-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-image: none;
 }
 
 /* SA Portal Motion System (GPU-only transform & opacity, <300ms) */

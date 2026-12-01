@@ -56,7 +56,7 @@ if command -v mysqldump >/dev/null 2>&1; then
     --triggers \
     "${DB_NAME}" | gzip -c > "${BACKUP_FILE}"
 else
-  docker run --rm -e MYSQL_PWD="${DB_PASS}" mysql:8.0 \
+  docker run --rm -e MYSQL_PWD="${DB_PASS}" mysql:8.4 \
     mysqldump \
     --host="${DB_HOST}" \
     --port="${DB_PORT}" \

@@ -6,6 +6,12 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { fetchAppointments, confirmAppointment, setSelectedAppointment, arriveAppointment } from '@/store/slices/appointmentSlice';
 import WeeklyCalendarGrid from '@/components/appointments/WeeklyCalendarGrid';
 import toast from 'react-hot-toast';
+import {
+  BookingScheduleConfig,
+  DEFAULT_BOOKING_CONFIG,
+  fetchPublicBookingConfig,
+  isDateClosedForBooking,
+} from '@/lib/api/booking-config.api';
 
 const DailyCalendarGrid = dynamic(
   () => import('@/components/appointments/DailyCalendarGrid'),
@@ -123,6 +129,30 @@ export default function AppointmentsPage() {
   
   const [isConfirming, setIsConfirming] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [bookingConfig, setBookingConfig] = useState<BookingScheduleConfig>(DEFAULT_BOOKING_CONFIG);
+
+  useEffect(() => {
+    fetchPublicBookingConfig()
+      .then((res) => setBookingConfig(res.config))
+      .catch(() => {});
+  }, []);
+
+  const handleOpenSlotCreate = (date: Date, timeStr?: string) => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const cellStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    if (cellStart < todayStart) {
+      toast.error('Không thể đặt lịch hẹn cho ngày trong quá khứ.');
+      return;
+    }
+    const closedCheck = isDateClosedForBooking(date, bookingConfig, true);
+    if (closedCheck.closed) {
+      toast.error(closedCheck.reason || 'Xưởng không nhận đặt lịch vào ngày này.');
+      return;
+    }
+    setCreateSlot({ date, time: timeStr });
+    setShowCreateModal(true);
+  };
 
   // Load appointments
   const reloadAppointments = () => {
@@ -690,10 +720,7 @@ export default function AppointmentsPage() {
               appointments={appointmentsToDisplay}
               currentDate={currentDate}
               onAppointmentClick={handleAppointmentClick}
-              onTimeSlotClick={(date, timeStr) => {
-                setCreateSlot({ date, time: timeStr });
-                setShowCreateModal(true);
-              }}
+              onTimeSlotClick={(date, timeStr) => handleOpenSlotCreate(date, timeStr)}
             />
           )}
           {viewMode === 'WEEK' && (
@@ -701,10 +728,7 @@ export default function AppointmentsPage() {
               appointments={appointmentsToDisplay}
               startOfWeek={startOfWeek}
               onAppointmentClick={handleAppointmentClick}
-              onTimeSlotClick={(date, timeStr) => {
-                setCreateSlot({ date, time: timeStr });
-                setShowCreateModal(true);
-              }}
+              onTimeSlotClick={(date, timeStr) => handleOpenSlotCreate(date, timeStr)}
             />
           )}
           {viewMode === 'MONTH' && (
@@ -712,10 +736,7 @@ export default function AppointmentsPage() {
               appointments={appointmentsToDisplay}
               currentDate={currentDate}
               onAppointmentClick={handleAppointmentClick}
-              onTimeSlotClick={(date, timeStr) => {
-                setCreateSlot({ date, time: timeStr });
-                setShowCreateModal(true);
-              }}
+              onTimeSlotClick={(date, timeStr) => handleOpenSlotCreate(date, timeStr)}
             />
           )}
           {selectedAppointment && (

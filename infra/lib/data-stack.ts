@@ -20,8 +20,10 @@ export class DataStack extends cdk.Stack {
 
     this.dbInstance = new rds.DatabaseInstance(this, 'MySqlDatabase', {
       engine: rds.DatabaseInstanceEngine.mysql({
-        version: rds.MysqlEngineVersion.VER_8_0,
+        version: rds.MysqlEngineVersion.of('8.4.11', '8.4'),
       }),
+      allowMajorVersionUpgrade: true,
+      applyImmediately: true,
       instanceType: ec2.InstanceType.of(ec2.InstanceClass.T4G, ec2.InstanceSize.MICRO),
       vpc: props.vpc,
       vpcSubnets: {

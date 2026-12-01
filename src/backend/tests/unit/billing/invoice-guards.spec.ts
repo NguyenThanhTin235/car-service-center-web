@@ -129,6 +129,62 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
         invoiceService.updateDraft(201, 1, { discountAmount: 100000, discountReason: 'Khách quen' })
       ).rejects.toThrow('Chỉ có thể chỉnh sửa chiết khấu khi ở trạng thái Nháp (DRAFT)');
     });
+
+    it('INV-GRD-07B: Chặn lưu chiết khấu khi số tiền vượt quá tổng tiền dịch vụ', async () => {
+      const updateSpy = vi.fn();
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
+        const txMock = {
+          invoice: {
+            findUnique: vi.fn().mockResolvedValue({
+              id: 201,
+              status: InvoiceStatus.DRAFT,
+              discount_amount: 0,
+              discount_reason: null,
+              total_amount: 500000,
+              notes: null,
+              lines: [
+                { line_type: 'LABOR', description: 'Thay nhớt', quantity: 1, unit_price: 500000, sort_order: 1 },
+              ],
+            }),
+            update: updateSpy,
+          },
+        };
+        return callback(txMock);
+      });
+
+      await expect(
+        invoiceService.updateDraft(201, 1, { discountAmount: 600000, discountReason: 'Giảm lố' })
+      ).rejects.toThrow('Số tiền chiết khấu không được vượt quá tổng tiền dịch vụ');
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('INV-GRD-07C: Chặn lưu chiết khấu khi tỷ lệ % nằm ngoài khoảng 0% - 100%', async () => {
+      const updateSpy = vi.fn();
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
+        const txMock = {
+          invoice: {
+            findUnique: vi.fn().mockResolvedValue({
+              id: 201,
+              status: InvoiceStatus.DRAFT,
+              discount_amount: 0,
+              discount_reason: null,
+              total_amount: 500000,
+              notes: null,
+              lines: [
+                { line_type: 'LABOR', description: 'Thay nhớt', quantity: 1, unit_price: 500000, sort_order: 1 },
+              ],
+            }),
+            update: updateSpy,
+          },
+        };
+        return callback(txMock);
+      });
+
+      await expect(
+        invoiceService.updateDraft(201, 1, { discountPercent: 120, discountReason: 'Vượt 100%' })
+      ).rejects.toThrow('Tỷ lệ chiết khấu phải nằm trong khoảng từ 0% đến 100%');
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('issueInvoice()', () => {

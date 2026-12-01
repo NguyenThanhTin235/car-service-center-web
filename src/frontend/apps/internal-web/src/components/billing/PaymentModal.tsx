@@ -22,7 +22,7 @@ interface Props {
 export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Props) {
   const backdropProps = useBackdropClose(onClose);
   const [tab, setTab] = useState<'CASH' | 'CARD' | 'SEPAY'>('CASH');
-  const [tenderedAmount, setTenderedAmount] = useState<number>(invoice.amountDue);
+  const [tenderedInput, setTenderedInput] = useState<string>(() => String(invoice.amountDue));
   const [cardRef, setCardRef] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
@@ -44,8 +44,18 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
   }, [onSuccess, onClose]);
 
   const formatMoney = (val: number) => (Number(val) || 0).toLocaleString('vi-VN') + ' đ';
-  const changeAmount = Math.max(0, (tenderedAmount || 0) - invoice.amountDue);
+  const parsedTendered = tenderedInput.trim() === '' ? Number.NaN : Number(tenderedInput);
+  const isCashInsufficient =
+    tab === 'CASH' && (Number.isNaN(parsedTendered) || parsedTendered < invoice.amountDue);
+  const effectiveTendered = Number.isNaN(parsedTendered) ? 0 : parsedTendered;
+  const changeAmount = Math.max(0, effectiveTendered - invoice.amountDue);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTenderedInput(String(invoice.amountDue));
+    }
+  }, [isOpen, invoice.amountDue]);
 
   const copyToClipboard = (text: string, fieldName: string) => {
     navigator.clipboard.writeText(text);
@@ -165,7 +175,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (tab === 'CASH' && tenderedAmount < invoice.amountDue) {
+    if (isCashInsufficient) {
       toast.error('Số tiền khách đưa không được nhỏ hơn số tiền cần thanh toán!');
       return;
     }
@@ -175,7 +185,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
       await recordManualPayment(invoice.id, {
         paymentMethod: tab as 'CASH' | 'CARD',
         amount: invoice.amountDue,
-        tenderedAmount: tab === 'CASH' ? tenderedAmount : invoice.amountDue,
+        tenderedAmount: tab === 'CASH' ? Math.round(parsedTendered) : invoice.amountDue,
         transactionRef: tab === 'CARD' ? cardRef.trim() : undefined,
       });
 
@@ -235,7 +245,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
               type="button"
               onClick={() => {
                 setTab('CASH');
-                setTenderedAmount(invoice.amountDue);
+                setTenderedInput(String(invoice.amountDue));
               }}
               className={`py-2 px-1 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer ${
                 tab === 'CASH'
@@ -347,12 +357,20 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                             <button
                               type="button"
                               onClick={() => copyToClipboard(sepayData.bankInfo!.accountNumber, 'acc')}
+                              aria-label="Sao chép số tài khoản"
                               className="w-8 h-8 flex items-center justify-center hover:bg-slate-200/80 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition-colors shrink-0"
                               title="Sao chép số tài khoản"
                             >
-                              <span className="material-symbols-outlined text-[14px]">
-                                {copiedField === 'acc' ? 'check' : 'content_copy'}
-                              </span>
+                              {copiedField === 'acc' ? (
+                                <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M20 6 9 17l-5-5" />
+                                </svg>
+                              ) : (
+                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                                </svg>
+                              )}
                             </button>
                           </div>
                         </div>
@@ -372,12 +390,20 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                             <button
                               type="button"
                               onClick={() => copyToClipboard(sepayData.bankInfo!.transferContent, 'memo')}
+                              aria-label="Sao chép nội dung chuyển khoản"
                               className="w-8 h-8 flex items-center justify-center hover:bg-amber-100 rounded-lg text-amber-900 cursor-pointer transition-colors shrink-0"
                               title="Sao chép nội dung chuyển khoản"
                             >
-                              <span className="material-symbols-outlined text-[14px]">
-                                {copiedField === 'memo' ? 'check' : 'content_copy'}
-                              </span>
+                              {copiedField === 'memo' ? (
+                                <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M20 6 9 17l-5-5" />
+                                </svg>
+                              ) : (
+                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                                </svg>
+                              )}
                             </button>
                           </div>
                         </div>
@@ -435,7 +461,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
             </div>
           ) : (
             /* TAB 1 & 2: MANUAL CASH & CARD */
-            <form onSubmit={handleManualSubmit} className="space-y-4">
+            <form onSubmit={handleManualSubmit} noValidate className="space-y-4">
               {tab === 'CASH' ? (
                 <>
                   <div>
@@ -445,35 +471,54 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                     <div className="relative">
                       <input
                         type="number"
-                        min={invoice.amountDue}
-                        step="1000"
-                        value={tenderedAmount}
-                        onChange={(e) => setTenderedAmount(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-base font-bold"
-                        required
+                        inputMode="numeric"
+                        value={tenderedInput}
+                        onChange={(e) => setTenderedInput(e.target.value)}
+                        aria-invalid={isCashInsufficient}
+                        className={`w-full px-3.5 py-2.5 pr-14 rounded-xl border bg-surface-container-lowest outline-none text-base font-bold font-mono tabular-nums transition-colors ${
+                          isCashInsufficient
+                            ? 'border-rose-500 bg-rose-50/40 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20'
+                            : 'border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20'
+                        }`}
                       />
                       <span className="absolute right-3.5 top-3 text-xs text-on-surface-variant font-medium">VNĐ</span>
                     </div>
+
+                    {isCashInsufficient && (
+                      <div
+                        role="alert"
+                        className="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-rose-600 shrink-0" aria-hidden="true">
+                          error
+                        </span>
+                        <span>Số tiền khách đưa không được nhỏ hơn số tiền cần thanh toán!</span>
+                      </div>
+                    )}
 
                     {/* Quick presets */}
                     <div className="flex flex-wrap gap-2 mt-2">
                       <button
                         type="button"
-                        onClick={() => setTenderedAmount(invoice.amountDue)}
+                        onClick={() => setTenderedInput(String(invoice.amountDue))}
                         className="px-2.5 py-1 text-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium transition-colors cursor-pointer"
                       >
                         Đúng số tiền
                       </button>
                       <button
                         type="button"
-                        onClick={() => setTenderedAmount(Math.ceil(invoice.amountDue / 100000) * 100000)}
+                        onClick={() =>
+                          setTenderedInput(String(Math.ceil(invoice.amountDue / 100000) * 100000))
+                        }
                         className="px-2.5 py-1 text-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium transition-colors cursor-pointer"
                       >
                         Tròn 100k
                       </button>
                       <button
                         type="button"
-                        onClick={() => setTenderedAmount(Math.ceil(invoice.amountDue / 500000) * 500000)}
+                        onClick={() =>
+                          setTenderedInput(String(Math.ceil(invoice.amountDue / 500000) * 500000))
+                        }
                         className="px-2.5 py-1 text-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium transition-colors cursor-pointer"
                       >
                         Tròn 500k
@@ -521,8 +566,8 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
+                  disabled={submitting || isCashInsufficient}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600"
                 >
                   {submitting ? (
                     <>

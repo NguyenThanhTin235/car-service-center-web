@@ -417,28 +417,7 @@ function AccountsContent() {
 
   return (
     <div className="space-y-6">
-      {/* 1. SAAS HEADER (Actions) */}
-      <div className="flex items-center justify-end gap-2.5">
-        <button
-          type="button"
-          onClick={() => loadUsers(pagination.currentPage)}
-          className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[18px]">sync</span>
-          <span>Làm mới</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={openCreate}
-          className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[18px]">person_add</span>
-          <span>Thêm tài khoản mới</span>
-        </button>
-      </div>
-
-      {/* 2. ASYMMETRICAL BENTO GRID (Matches Ember Reference Layout) */}
+      {/* 1. ASYMMETRICAL BENTO GRID (Matches Ember Reference Layout) */}
       <div
         data-testid="admin-bento-grid"
         className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
@@ -591,6 +570,26 @@ function AccountsContent() {
                   <option value="inactive">Ngừng hoạt động</option>
                 </select>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => loadUsers(pagination.currentPage)}
+                className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">sync</span>
+                <span>Làm mới</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={openCreate}
+                className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">person_add</span>
+                <span>Thêm tài khoản mới</span>
+              </button>
             </div>
           </div>
 
@@ -915,7 +914,7 @@ function AccountsContent() {
                           : 'border-slate-200 focus:border-[#0866ff]'
                       }`}
                     >
-                      {ROLES.map((r: string) => (
+                      {ROLES.filter((r: string) => r !== 'TECHNICIAN').map((r: string) => (
                         <option key={r} value={r}>
                           {ROLE_LABELS[r]}
                         </option>

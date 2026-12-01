@@ -110,6 +110,14 @@ const appointmentSlice = createSlice({
         state.loading = false;
         state.error = action.payload as string;
       })
+      .addCase(createAppointment.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.appointments = [
+            action.payload,
+            ...state.appointments.filter((a) => a.id !== action.payload.id),
+          ];
+        }
+      })
       // Reschedule
       .addCase(rescheduleAppointment.fulfilled, (state, action) => {
         const index = state.appointments.findIndex(a => a.id === action.payload.id);
@@ -123,7 +131,20 @@ const appointmentSlice = createSlice({
         if (index !== -1) {
           state.appointments[index] = { ...state.appointments[index], ...action.payload };
         }
-      });
+      })
+      // Remove cancelled appointments immediately when their vehicle is hard-deleted
+      .addMatcher(
+        (action): action is { type: string; payload: { id: number; deactivated?: boolean } } =>
+          action.type === 'vehicles/deleteVehicle/fulfilled',
+        (state, action) => {
+          if (!action.payload?.deactivated && action.payload?.id) {
+            const deletedVid = Number(action.payload.id);
+            state.appointments = state.appointments.filter(
+              (apt) => Number(apt.vehicle_id || apt.vehicle?.id) !== deletedVid
+            );
+          }
+        }
+      );
   },
 });
 

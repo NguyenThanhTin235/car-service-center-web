@@ -293,11 +293,10 @@ export class UserService {
         }
         if (!role) throw new Error(`Vai trò "${data.role}" không hợp lệ.`);
 
-        // Xóa role cũ (ngoại trừ CUSTOMER) và gán role mới
+        // Xóa role cũ và gán role mới
         await tx.userRole.deleteMany({
           where: {
             user_id: id,
-            role: { name: { not: 'CUSTOMER' } },
           },
         });
 

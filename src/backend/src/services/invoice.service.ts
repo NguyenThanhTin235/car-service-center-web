@@ -461,8 +461,14 @@ export class InvoiceService {
       // 2. Tính toán các dòng hóa đơn
       const calculation = buildInvoiceLinesFromQuotations(wo.quotations);
 
-      // 3. Sinh số hóa đơn
+      // 3. Sinh số hóa đơn & gộp ghi chú đối soát hoàn kho (nếu có)
       const invoiceNumber = await this.generateInvoiceNumber(tx);
+      const noteParts: string[] = [];
+      if (notes?.trim()) noteParts.push(notes.trim());
+      if (calculation.reconciliationNotes.length > 0) {
+        noteParts.push(`[Đối soát vật tư]\n${calculation.reconciliationNotes.join('\n')}`);
+      }
+      const combinedNotes = noteParts.length > 0 ? noteParts.join('\n\n') : null;
 
       // 4. Tạo bản ghi hóa đơn và các dòng hóa đơn
       const invoice = await tx.invoice.create({
@@ -475,7 +481,7 @@ export class InvoiceService {
           tax_amount: 0,
           total_amount: calculation.totalAmount,
           amount_due: calculation.amountDue,
-          notes: notes?.trim() || null,
+          notes: combinedNotes,
           created_by_id: userId,
           lines: {
             create: calculation.lines.map((l) => ({
@@ -577,6 +583,36 @@ export class InvoiceService {
         unitPrice: Number(l.unit_price),
         sortOrder: l.sort_order,
       }));
+
+      const rawSubtotal = pricingLines.reduce(
+        (sum, line) => sum + Math.round(line.quantity * line.unitPrice),
+        0
+      );
+
+      if (
+        data.discountPercent !== undefined &&
+        (Number.isNaN(Number(data.discountPercent)) ||
+          Number(data.discountPercent) < 0 ||
+          Number(data.discountPercent) > 100)
+      ) {
+        const err: any = new Error('Tỷ lệ chiết khấu phải nằm trong khoảng từ 0% đến 100%');
+        err.statusCode = 422;
+        throw err;
+      }
+
+      if (data.discountAmount !== undefined) {
+        const rawDiscountAmount = Number(data.discountAmount);
+        if (Number.isNaN(rawDiscountAmount) || rawDiscountAmount < 0) {
+          const err: any = new Error('Số tiền chiết khấu không được âm');
+          err.statusCode = 422;
+          throw err;
+        }
+        if (rawDiscountAmount > rawSubtotal) {
+          const err: any = new Error('Số tiền chiết khấu không được vượt quá tổng tiền dịch vụ');
+          err.statusCode = 422;
+          throw err;
+        }
+      }
 
       const newPricing = calculatePricingTotals({
         lines: pricingLines,

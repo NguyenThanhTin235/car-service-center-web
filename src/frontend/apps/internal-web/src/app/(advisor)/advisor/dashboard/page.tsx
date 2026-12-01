@@ -3,12 +3,12 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useDashboardData } from '@/hooks/useDashboardData';
-import { KPICard, KPICardVariant } from '@/components/dashboard/KPICard';
+import { KPICard, KPICardVariant } from '@/components/advisor/dashboard/KPICard';
 import { DashboardFilterBar } from '@/components/dashboard/DashboardFilterBar';
 import { DashboardStatusBreakdown } from '@/components/dashboard/DashboardStatusBreakdown';
-import { DashboardStageBars } from '@/components/dashboard/DashboardStageBars';
-import { DashboardTelemetryMiniBars } from '@/components/dashboard/DashboardTelemetryMiniBars';
-import { DashboardActionTable, TableColumn } from '@/components/dashboard/DashboardActionTable';
+import { DashboardStageBars } from '@/components/advisor/dashboard/DashboardStageBars';
+import { DashboardTelemetryMiniBars } from '@/components/advisor/dashboard/DashboardTelemetryMiniBars';
+import { DashboardActionTable, TableColumn } from '@/components/advisor/dashboard/DashboardActionTable';
 import { WO_STATUS_META } from '@/components/advisor/work-order/work-order.constants';
 
 const SOURCE_TYPE_LABELS: Record<string, string> = {

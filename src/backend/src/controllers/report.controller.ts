@@ -15,7 +15,8 @@ export const getOperationalReport = async (req: Request, res: Response) => {
     const result = await reportService.getOperationalReport(type as any, start, end);
     res.status(200).json({ success: true, data: result });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const isInvalidPeriod = error.message?.includes('Khoảng thời gian không hợp lệ');
+    res.status(isInvalidPeriod ? 400 : 500).json({ success: false, message: error.message });
   }
 };
 

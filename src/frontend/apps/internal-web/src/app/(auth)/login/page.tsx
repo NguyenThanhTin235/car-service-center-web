@@ -21,25 +21,25 @@ const DEMO_ACCOUNTS = [
     role: 'Quản lý (Manager)',
     email: 'manager3@carservice.com',
     icon: 'monitoring',
-    badgeClass: 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100/80',
+    badgeClass: 'text-slate-800 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300',
   },
   {
     role: 'Quản trị (Admin)',
     email: 'admin1@carservice.com',
     icon: 'admin_panel_settings',
-    badgeClass: 'text-[#0050cd] bg-blue-50 border-blue-200 hover:bg-blue-100/80',
+    badgeClass: 'text-slate-800 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300',
   },
   {
     role: 'Cố vấn (SA)',
     email: 'advisor5@carservice.com',
     icon: 'engineering',
-    badgeClass: 'text-amber-800 bg-amber-50 border-amber-200 hover:bg-amber-100/80',
+    badgeClass: 'text-slate-800 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300',
   },
   {
     role: 'Lễ tân (Desk)',
     email: 'desk9@carservice.com',
     icon: 'support_agent',
-    badgeClass: 'text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100/80',
+    badgeClass: 'text-slate-800 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300',
   },
 ];
 

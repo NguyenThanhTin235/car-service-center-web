@@ -48,12 +48,16 @@ export function DashboardActionTable<T extends Record<string, any>>({
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter((item) => {
-        if (searchFilterKey && item[searchFilterKey]) {
-          return String(item[searchFilterKey]).toLowerCase().includes(q);
+        if (searchFilterKey && item[searchFilterKey] && String(item[searchFilterKey]).toLowerCase().includes(q)) {
+          return true;
         }
-        return Object.values(item).some((val) =>
-          String(val).toLowerCase().includes(q)
-        );
+        return Object.values(item).some((val) => {
+          if (val === null || val === undefined) return false;
+          if (typeof val === 'string' || typeof val === 'number') {
+            return String(val).toLowerCase().includes(q);
+          }
+          return false;
+        });
       });
     }
 
@@ -152,7 +156,7 @@ export function DashboardActionTable<T extends Record<string, any>>({
                 <th
                   key={col.key}
                   onClick={() => col.sortable && handleSort(col.key)}
-                  className={`py-2.5 px-3 font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wider text-[11px] select-none ${
+                  className={`py-2.5 px-3 font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-xs select-none ${
                     col.sortable ? 'cursor-pointer hover:text-slate-900 dark:hover:text-white' : ''
                   } ${col.headerClassName || ''}`}
                 >

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { serviceService } from '../services/service.service';
+import { bookingConfigService } from '../services/booking-config.service';
 import logger from '../loggers/logger';
 
 const ALLOWED_VITALS = new Set(['LCP', 'INP', 'CLS', 'FCP', 'TTFB']);
@@ -75,6 +76,38 @@ export class PublicController {
       data: null,
       timestamp: new Date().toISOString(),
     });
+  }
+
+  /**
+   * GET /api/public/booking-config?date=YYYY-MM-DD
+   * Trả về cấu hình khung giờ & ràng buộc ngày giờ đặt lịch hiện hành kèm số lượng xe đã đặt theo khung giờ
+   */
+  async getBookingConfig(req: Request, res: Response): Promise<void> {
+    try {
+      const dateStr = typeof req.query.date === 'string' ? req.query.date.trim() : undefined;
+      const [config, slotCounts] = await Promise.all([
+        bookingConfigService.getConfig(),
+        bookingConfigService.getSlotOccupancyForDate(dateStr),
+      ]);
+      res.status(200).json({
+        success: true,
+        code: 200,
+        message: 'Tải cấu hình đặt lịch hẹn thành công',
+        data: {
+          config,
+          slotCounts,
+        },
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        code: 500,
+        message: err?.message || 'Không thể tải cấu hình đặt lịch hẹn.',
+        error: { code: 'BOOKING_CONFIG_READ_ERROR' },
+        timestamp: new Date().toISOString(),
+      });
+    }
   }
 }
 
