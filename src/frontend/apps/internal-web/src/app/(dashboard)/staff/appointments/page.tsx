@@ -41,6 +41,10 @@ const ActionConfirmDialog = dynamic(
   () => import('@/components/appointments/ActionConfirmDialog'),
   { ssr: false }
 );
+const WarrantyArrivalModal = dynamic(
+  () => import('@/components/appointments/WarrantyArrivalModal'),
+  { ssr: false }
+);
 
 export default function AppointmentsPage() {
   const dispatch = useAppDispatch();
@@ -128,6 +132,8 @@ export default function AppointmentsPage() {
   });
   
   const [isConfirming, setIsConfirming] = useState(false);
+  const [warrantyArrivalApt, setWarrantyArrivalApt] = useState<any | null>(null);
+  const [warrantyArriving, setWarrantyArriving] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [bookingConfig, setBookingConfig] = useState<BookingScheduleConfig>(DEFAULT_BOOKING_CONFIG);
 
@@ -225,6 +231,10 @@ export default function AppointmentsPage() {
   };
 
   const handleArriveClick = (apt: any) => {
+    if (apt?.is_warranty) {
+      setWarrantyArrivalApt(apt);
+      return;
+    }
     setConfirmAction({
       isOpen: true,
       title: 'Bắt đầu tiếp nhận xe',
@@ -232,6 +242,25 @@ export default function AppointmentsPage() {
       actionType: 'ARRIVE',
       appointmentId: apt.id
     });
+  };
+
+  const handleWarrantyArrivalConfirm = async (payload: {
+    id: number;
+    parentWorkOrderId?: number;
+    symptoms?: string;
+    warrantyItemIds?: string[];
+  }) => {
+    setWarrantyArriving(true);
+    try {
+      await dispatch(arriveAppointment(payload)).unwrap();
+      toast.success(`Tiếp nhận xe bảo hành thành công! Xe đã vào hàng đợi tiếp nhận.`);
+      setWarrantyArrivalApt(null);
+    } catch (err: any) {
+      const errMsg = typeof err === 'string' ? err : (err?.message || 'Thao tác không thành công');
+      toast.error(errMsg);
+    } finally {
+      setWarrantyArriving(false);
+    }
   };
 
   const executeConfirmAction = async () => {
@@ -794,6 +823,16 @@ export default function AppointmentsPage() {
           isLoading={isConfirming}
           onClose={() => setConfirmAction((prev) => ({ ...prev, isOpen: false }))}
           onConfirm={executeConfirmAction}
+        />
+      )}
+
+      {warrantyArrivalApt && (
+        <WarrantyArrivalModal
+          isOpen={Boolean(warrantyArrivalApt)}
+          appointment={warrantyArrivalApt}
+          isLoading={warrantyArriving}
+          onClose={() => setWarrantyArrivalApt(null)}
+          onConfirm={handleWarrantyArrivalConfirm}
         />
       )}
     </div>

@@ -13,6 +13,7 @@ export default function IntakeDetailModal({ record, onClose }: { record: any, on
       case 'WALK_IN': return 'Khách vãng lai';
       case 'TOW_IN': return 'Xe cứu hộ';
       case 'APPOINTMENT': return 'Hẹn trước';
+      case 'WARRANTY': return 'Bảo hành';
       default: return type;
     }
   };
@@ -150,6 +151,35 @@ export default function IntakeDetailModal({ record, onClose }: { record: any, on
             </div>
           </div>
 
+          {/* Warranty Parent Link Info */}
+          {(record.intake_type === 'WARRANTY' || record.warranty_context) && (
+            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs text-emerald-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[18px] text-emerald-600">verified_user</span>
+                  Hồ sơ tiếp nhận Bảo hành
+                </span>
+                {(record.warranty_context?.parentWoNumber || record.warranty_context?.parentWorkOrderId) && (
+                  <span className="px-2.5 py-0.5 rounded-md bg-white border border-emerald-300 font-mono font-bold text-emerald-900">
+                    Phiếu gốc: #{record.warranty_context.parentWoNumber || record.warranty_context.parentWorkOrderId}
+                  </span>
+                )}
+              </div>
+              {record.warranty_context?.selectedItems && record.warranty_context.selectedItems.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {record.warranty_context.selectedItems.map((it: any) => (
+                    <span
+                      key={it.key}
+                      className="px-2.5 py-0.5 rounded-lg bg-white border border-emerald-200 text-emerald-900 font-semibold"
+                    >
+                      {it.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Requested Services */}
           <div className="flex flex-col gap-3">
             <h3 className="text-label-lg font-bold text-secondary flex items-center gap-2">
@@ -157,9 +187,15 @@ export default function IntakeDetailModal({ record, onClose }: { record: any, on
               Dịch vụ yêu cầu
             </h3>
             <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-lg p-3">
-              {record.services && record.services.length > 0 ? (
+              {(record.services && record.services.length > 0) ||
+              (record.warranty_context?.selectedItems && record.warranty_context.selectedItems.length > 0) ? (
                 <ul className="list-disc list-inside text-body-md text-on-surface flex flex-col gap-1">
-                  {record.services.map((s: any) => (
+                  {record.warranty_context?.selectedItems?.map((it: any) => (
+                    <li key={it.key}>
+                      <span className="font-semibold text-emerald-700">[Bảo hành]</span> {it.name}
+                    </li>
+                  ))}
+                  {record.services?.map((s: any) => (
                     <li key={s.id}>{s.service?.name || 'Dịch vụ'}</li>
                   ))}
                 </ul>

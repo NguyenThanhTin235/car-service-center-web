@@ -3,6 +3,10 @@ import prisma from '../utils/prisma';
 import { IntakeRepository, IntakeFilters } from '../repositories/intake.repository';
 import { WarrantyService } from './warranty.service';
 import { notificationService } from './notification.service';
+import {
+  attachWarrantyContextToRecords,
+  normalizeWarrantyItemKey,
+} from '../utils/warranty-metadata.util';
 
 const intakeRepo = new IntakeRepository();
 const warrantyService = new WarrantyService();
@@ -16,6 +20,7 @@ export interface CreateIntakeDto {
   notes?: string;
   serviceIds?: number[];
   parentWorkOrderId?: number;
+  warrantyItemIds?: Array<number | string>;
   symptoms?: string;
   evidenceUrls?: string[];
   // Quick-create customer (khi KH chưa có trong hệ thống)
@@ -127,6 +132,7 @@ export class IntakeService {
 
       // UC-83: Nghiệp vụ Tiếp nhận bảo hành (chỉ kiểm tra theo tháng, không check ODO / Goodwill)
       let parentWoNumber: string | null = null;
+      let selectedWarrantyKeys: string[] = [];
 
       if (dto.intakeType === 'WARRANTY') {
         if (!dto.parentWorkOrderId) {
@@ -150,6 +156,34 @@ export class IntakeService {
         if (parentWoItems.length > 0 && !hasValidItem) {
           throw new Error('Các hạng mục trong phiếu dịch vụ gốc đã quá hạn bảo hành.');
         }
+
+        if (dto.warrantyItemIds !== undefined) {
+          if (dto.warrantyItemIds.length === 0) {
+            throw new Error('Vui lòng chọn ít nhất một hạng mục dịch vụ hoặc phụ tùng cần bảo hành.');
+          }
+
+          if (parentWoItems.length > 0) {
+            for (const rawId of dto.warrantyItemIds) {
+              const idStr = String(rawId).trim();
+              const upperIdStr = idStr.toUpperCase();
+              const matched = parentWoItems.find((it) => {
+                const composite = it.type ? `${it.type}-${it.id}`.toUpperCase() : '';
+                return composite === upperIdStr || String(it.id) === idStr;
+              });
+              if (!matched) {
+                throw new Error('Hạng mục bảo hành đã chọn không thuộc phiếu dịch vụ gốc này.');
+              }
+              if (matched.status !== 'VALID') {
+                throw new Error(`Hạng mục "${matched.name}" đã quá hạn bảo hành.`);
+              }
+              selectedWarrantyKeys.push(
+                matched.type ? `${matched.type}-${matched.id}` : normalizeWarrantyItemKey(rawId)
+              );
+            }
+          } else {
+            selectedWarrantyKeys = dto.warrantyItemIds.map(normalizeWarrantyItemKey);
+          }
+        }
       }
 
       // Xây dựng ghi chú tiếp nhận
@@ -157,6 +191,9 @@ export class IntakeService {
       if (dto.intakeType === 'WARRANTY') {
         const warrantyLines = [
           parentWoNumber ? `[TIẾP NHẬN BẢO HÀNH] Phiếu dịch vụ gốc: #${parentWoNumber}` : `[TIẾP NHẬN BẢO HÀNH]`,
+          selectedWarrantyKeys.length > 0
+            ? `Hạng mục bảo hành yêu cầu: ${selectedWarrantyKeys.join(', ')}`
+            : null,
           dto.symptoms ? `Hiện tượng sự cố: ${dto.symptoms.trim()}` : null,
           dto.evidenceUrls && dto.evidenceUrls.length > 0 ? `Minh chứng hiện trạng: ${dto.evidenceUrls.join('; ')}` : null,
         ].filter(Boolean).join('\n');
@@ -205,7 +242,16 @@ export class IntakeService {
    * Lấy danh sách hàng đợi tiếp nhận
    */
   async getIntakeQueue(filters: IntakeFilters) {
-    return intakeRepo.findAll(filters);
+    const result = await intakeRepo.findAll(filters);
+    const enrichedData = await attachWarrantyContextToRecords(
+      prisma,
+      result.data,
+      (r: any) => r.intake_type === 'WARRANTY'
+    );
+    return {
+      ...result,
+      data: enrichedData,
+    };
   }
 
   /**
@@ -214,7 +260,12 @@ export class IntakeService {
   async getIntakeById(id: number) {
     const record = await intakeRepo.findById(id);
     if (!record) throw new Error('Không tìm thấy phiếu tiếp nhận.');
-    return record;
+    const [enriched] = await attachWarrantyContextToRecords(
+      prisma,
+      [record],
+      (r: any) => r.intake_type === 'WARRANTY'
+    );
+    return enriched;
   }
 
   /**

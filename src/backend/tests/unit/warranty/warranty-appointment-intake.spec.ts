@@ -524,5 +524,121 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       });
       expect(res3.error).toBeUndefined();
     });
+
+    it('TC-WAR-08: Đặt lịch & tiếp nhận bảo hành tự động lưu và giải mã liên kết Phiếu dịch vụ gốc (warranty_context)', async () => {
+      prismaMock.user.findUnique.mockResolvedValue({ id: 10, full_name: 'Nguyễn Văn A', email: 'a@example.com' });
+      prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 10, license_plate: '51F-555.66', make: 'Toyota', model: 'Camry' });
+      prismaMock.appointment.findFirst.mockResolvedValue(null);
+      warrantyServiceMock.checkVehicleWarrantyEligibility.mockResolvedValue({
+        hasHistory: true,
+        summary: { totalItems: 2, validItems: 2, expiredItems: 0 },
+        items: [
+          { id: 12, type: 'SERVICE', workOrderId: 50, woNumber: 'WO-2026-01', name: 'Thay bơm nước', status: 'VALID' },
+          { id: 45, type: 'PART', workOrderId: 50, woNumber: 'WO-2026-01', name: 'Bơm nước làm mát', status: 'VALID' },
+        ],
+      });
+      prismaMock.appointment.create.mockResolvedValue({
+        id: 205,
+        customer_id: 10,
+        vehicle_id: 20,
+        status: 'REQUESTED',
+        is_warranty: true,
+        notes: '[ĐẶT LỊCH BẢO HÀNH]\nPhiếu dịch vụ gốc: #WO-2026-01\nHiện tượng sự cố: Rò rỉ nước làm mát\nHạng mục bảo hành yêu cầu: PART-45',
+      });
+
+      await appointmentService.createAppointment({
+        customer_id: 10,
+        vehicle_id: 20,
+        scheduled_date: '2027-12-06',
+        scheduled_time: '09:00',
+        is_warranty: true,
+        warranty_item_ids: ['PART-45'],
+        symptoms_description: 'Rò rỉ nước làm mát',
+      });
+
+      expect(prismaMock.appointment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            notes: expect.stringContaining('Phiếu dịch vụ gốc: #WO-2026-01'),
+          }),
+        })
+      );
+
+      prismaMock.appointment.findUnique.mockResolvedValue({
+        id: 205,
+        customer_id: 10,
+        vehicle_id: 20,
+        status: 'CONFIRMED',
+        is_warranty: true,
+        notes: '[ĐẶT LỊCH BẢO HÀNH]\nPhiếu dịch vụ gốc: #WO-2026-01\nHiện tượng sự cố: Rò rỉ nước làm mát\nHạng mục bảo hành yêu cầu: PART-45',
+      });
+      prismaMock.intakeRecord.findFirst.mockResolvedValue(null);
+      prismaMock.appointment.update.mockResolvedValue({ id: 205, status: 'ARRIVED', services: [] });
+      prismaMock.intakeRecord.create.mockImplementation(async ({ data }: any) => ({
+        id: 305,
+        ...data,
+      }));
+
+      const arrival = await appointmentService.arriveAppointment(205, 99);
+      expect(arrival.intakeRecord.intake_type).toBe('WARRANTY');
+      expect(arrival.intakeRecord.notes).toContain('Phiếu dịch vụ gốc: #WO-2026-01');
+      expect(arrival.intakeRecord.notes).toContain('Hạng mục bảo hành yêu cầu: PART-45');
+      expect(arrival.intakeRecord.warranty_context?.parentWoNumber).toBe('WO-2026-01');
+      expect(arrival.intakeRecord.warranty_context?.warrantyItemKeys).toEqual(['PART-45']);
+    });
+
+    it('TC-WAR-09: Tiếp nhận bảo hành Walk-in chỉ lưu các hạng mục được chọn và chặn khi danh sách chọn rỗng', async () => {
+      prismaMock.user.findUnique.mockResolvedValue({ id: 10, full_name: 'Lê Văn C' });
+      prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 10, license_plate: '51F-555.66' });
+      prismaMock.intakeRecord.findFirst.mockResolvedValue(null);
+      prismaMock.workOrder.findUnique.mockResolvedValue({
+        id: 50,
+        wo_number: 'WO-2026-01',
+        vehicle_id: 20,
+      });
+      warrantyServiceMock.checkVehicleWarrantyEligibility.mockResolvedValue({
+        hasHistory: true,
+        summary: { totalItems: 2, validItems: 2, expiredItems: 0 },
+        items: [
+          { id: 12, type: 'SERVICE', workOrderId: 50, name: 'Bảo dưỡng động cơ', status: 'VALID' },
+          { id: 45, type: 'PART', workOrderId: 50, name: 'Bơm nước làm mát', status: 'VALID' },
+        ],
+      });
+      prismaMock.intakeRecord.create.mockImplementation(async ({ data }: any) => ({
+        id: 409,
+        ...data,
+      }));
+
+      await expect(
+        intakeService.createIntake(
+          {
+            customerId: 10,
+            vehicleId: 20,
+            intakeType: 'WARRANTY',
+            arrivedAt: '2026-12-01T09:00:00.000Z',
+            parentWorkOrderId: 50,
+            warrantyItemIds: [],
+            symptoms: 'Bơm nước kêu',
+          },
+          99
+        )
+      ).rejects.toThrow('Vui lòng chọn ít nhất một hạng mục dịch vụ hoặc phụ tùng cần bảo hành.');
+
+      const created = await intakeService.createIntake(
+        {
+          customerId: 10,
+          vehicleId: 20,
+          intakeType: 'WARRANTY',
+          arrivedAt: '2026-12-01T09:00:00.000Z',
+          parentWorkOrderId: 50,
+          warrantyItemIds: ['PART-45'],
+          symptoms: 'Bơm nước làm mát bị rò rỉ',
+        },
+        99
+      );
+
+      expect(created.notes).toContain('Hạng mục bảo hành yêu cầu: PART-45');
+      expect(created.notes).not.toContain('SERVICE-12');
+    });
   });
 });

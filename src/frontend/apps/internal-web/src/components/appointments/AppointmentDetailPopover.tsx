@@ -116,7 +116,7 @@ export default function AppointmentDetailPopover({
 
         {/* Warranty Appointment Banner */}
         {(appointment as any).is_warranty && (
-          <div className="px-3.5 py-2.5 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1.5 text-xs text-emerald-800">
+          <div className="my-3 px-3.5 py-2.5 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2 text-xs text-emerald-800">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-bold text-emerald-900 flex items-center gap-2">
                 <span className="material-symbols-outlined text-emerald-600 text-[18px] leading-none shrink-0">verified_user</span>
@@ -124,9 +124,32 @@ export default function AppointmentDetailPopover({
               </div>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200/80 text-emerald-900 shrink-0">Miễn phí 100%</span>
             </div>
-            {(appointment as any).symptoms_description && (
+            {(appointment.warranty_context?.parentWoNumber || appointment.warranty_context?.parentWorkOrderId) && (
+              <div className="pl-[26px] flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-emerald-800">Phiếu dịch vụ gốc:</span>
+                <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-300 font-mono text-[11px] font-bold text-emerald-900">
+                  #{appointment.warranty_context.parentWoNumber || appointment.warranty_context.parentWorkOrderId}
+                </span>
+              </div>
+            )}
+            {appointment.warranty_context?.selectedItems && appointment.warranty_context.selectedItems.length > 0 && (
+              <div className="pl-[26px] space-y-1">
+                <span className="text-[11px] font-semibold text-emerald-800 block">Hạng mục bảo hành đã chọn:</span>
+                <div className="flex flex-wrap gap-1">
+                  {appointment.warranty_context.selectedItems.map((it) => (
+                    <span
+                      key={it.key}
+                      className="px-2 py-0.5 rounded-md bg-white/90 border border-emerald-200 text-[11px] font-semibold text-emerald-900"
+                    >
+                      {it.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {((appointment as any).symptoms_description || appointment.warranty_context?.symptoms) && (
               <p className="text-[11px] text-emerald-700 leading-relaxed pl-[26px]">
-                <strong>Hiện tượng sự cố:</strong> {(appointment as any).symptoms_description}
+                <strong>Hiện tượng sự cố:</strong> {(appointment as any).symptoms_description || appointment.warranty_context?.symptoms}
               </p>
             )}
           </div>

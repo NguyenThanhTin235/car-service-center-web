@@ -21,6 +21,7 @@ const INTAKE_TYPE_BADGES: Record<string, { label: string; bgClass: string }> = {
   WALK_IN: { label: 'Khoang sửa chữa', bgClass: 'bg-slate-100 text-slate-700 border border-slate-300' },
   TOW_IN: { label: 'Khoang cứu hộ', bgClass: 'bg-rose-50 text-rose-700 border border-rose-200' },
   APPOINTMENT: { label: 'Khoang bảo dưỡng', bgClass: 'bg-blue-50 text-[#0050cd] border border-blue-200' },
+  WARRANTY: { label: 'Khoang bảo hành', bgClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
 };
 
 export function getIntakeTypeBadge(type: string) {
@@ -61,14 +62,27 @@ export function getEffectiveServices(
       category: resolveServiceCategory(s),
     }));
   }
-  if (item.services && item.services.length > 0) {
-    return item.services.map((s: any) => ({
-      id: s.id,
-      name: s.service?.name || 'Dịch vụ',
-      category: resolveServiceCategory(s),
-    }));
+
+  const combined: Array<{ id: number | string; name: string; category: string }> = [];
+  if (item.warranty_context?.selectedItems && item.warranty_context.selectedItems.length > 0) {
+    for (const w of item.warranty_context.selectedItems) {
+      combined.push({
+        id: w.key,
+        name: `[Bảo hành] ${w.name}`,
+        category: w.type === 'PART' ? 'Phụ tùng bảo hành' : 'Dịch vụ bảo hành',
+      });
+    }
   }
-  return [];
+  if (item.services && item.services.length > 0) {
+    for (const s of item.services as any[]) {
+      combined.push({
+        id: s.id,
+        name: s.service?.name || 'Dịch vụ',
+        category: resolveServiceCategory(s),
+      });
+    }
+  }
+  return combined;
 }
 
 export interface IntakeDetailModalProps {
@@ -203,6 +217,21 @@ export default function IntakeDetailModal({
                 </div>
               </div>
             </div>
+
+            {/* Warranty Parent Reference */}
+            {(intake.intake_type === 'WARRANTY' || intake.warranty_context) && (
+              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+                <div className="flex items-center gap-2 font-bold">
+                  <span className="material-symbols-outlined text-[18px] text-emerald-600">verified_user</span>
+                  <span>Tiếp nhận bảo hành chính hãng</span>
+                </div>
+                {(intake.warranty_context?.parentWoNumber || intake.warranty_context?.parentWorkOrderId) && (
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 font-mono font-bold text-emerald-900">
+                    Phiếu dịch vụ gốc: #{intake.warranty_context.parentWoNumber || intake.warranty_context.parentWorkOrderId}
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Requested Services */}
             <div className="flex flex-col gap-2">

@@ -6,6 +6,25 @@ export interface Service {
   name: string;
 }
 
+export interface WarrantyContextSummary {
+  isWarranty: boolean;
+  parentWorkOrderId: number | null;
+  parentWoNumber: string | null;
+  warrantyItemKeys: string[];
+  selectedItems: Array<{
+    key: string;
+    type: 'SERVICE' | 'PART';
+    id: number;
+    name: string;
+    woServiceId?: number;
+    serviceId?: number | null;
+    serviceName?: string;
+    workOrderId?: number;
+    woNumber?: string;
+  }>;
+  symptoms: string | null;
+}
+
 export interface Appointment {
   id: number;
   customer_id: number;
@@ -18,6 +37,7 @@ export interface Appointment {
   notes: string | null;
   is_warranty?: boolean;
   symptoms_description?: string | null;
+  warranty_context?: WarrantyContextSummary;
   customer?: { id: number; full_name: string; phone: string };
   vehicle?: { id: number; license_plate: string; make: string; model: string };
   services?: {
@@ -127,11 +147,27 @@ export const cancelAppointment = createAsyncThunk(
   }
 );
 
+export interface ArriveAppointmentPayload {
+  id: number;
+  parentWorkOrderId?: number;
+  symptoms?: string;
+  warrantyItemIds?: Array<string | number>;
+}
+
 export const arriveAppointment = createAsyncThunk(
   'appointments/arriveAppointment',
-  async (id: number, { rejectWithValue }) => {
+  async (payload: number | ArriveAppointmentPayload, { rejectWithValue }) => {
+    const id = typeof payload === 'number' ? payload : payload.id;
+    const body =
+      typeof payload === 'number'
+        ? undefined
+        : {
+            parentWorkOrderId: payload.parentWorkOrderId,
+            symptoms: payload.symptoms,
+            warrantyItemIds: payload.warrantyItemIds,
+          };
     try {
-      const response = await api.patch(`/api/appointments/${id}/arrive`);
+      const response = await api.patch(`/api/appointments/${id}/arrive`, body);
       return response.data.data;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Có lỗi xảy ra khi tiếp nhận xe');
@@ -208,7 +244,9 @@ const appointmentSlice = createSlice({
       })
       // Arrive
       .addCase(arriveAppointment.fulfilled, (state, action) => {
-        const aptId = action.payload?.appointment?.id ?? action.payload?.id ?? action.meta.arg;
+        const metaId =
+          typeof action.meta.arg === 'number' ? action.meta.arg : action.meta.arg.id;
+        const aptId = action.payload?.appointment?.id ?? action.payload?.id ?? metaId;
         const index = state.appointments.findIndex(a => a.id === aptId);
         if (index !== -1) {
           state.appointments[index].status = 'ARRIVED';

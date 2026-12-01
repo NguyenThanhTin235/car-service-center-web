@@ -22,6 +22,7 @@ const WarrantyIntakeModal = dynamic(() => import('@/components/intake/WarrantyIn
 const IntakeDetailModal = dynamic(() => import('@/components/intake/IntakeDetailModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/shared/ConfirmModal'), { ssr: false });
 const ReadOnlyROModal = dynamic(() => import('@/components/intake/ReadOnlyROModal'), { ssr: false });
+const WarrantyArrivalModal = dynamic(() => import('@/components/appointments/WarrantyArrivalModal'), { ssr: false });
 
 const getTypeTone = (type: string): StatusPillTone => {
   switch (type) {
@@ -112,6 +113,8 @@ export default function IntakePage() {
     reason: string;
     submitting: boolean;
   } | null>(null);
+  const [warrantyArrivalApt, setWarrantyArrivalApt] = useState<any | null>(null);
+  const [warrantyArriving, setWarrantyArriving] = useState(false);
 
   const reloadIntakeData = () => {
     dispatch(fetchIntakeQueue({}));
@@ -152,14 +155,18 @@ export default function IntakePage() {
   }, [dispatch]);
 
   // Handlers
-  const handleArriveAppointment = (id: number) => {
+  const handleArriveAppointment = (apt: any) => {
+    if (apt?.is_warranty) {
+      setWarrantyArrivalApt(apt);
+      return;
+    }
     setConfirmAction({
       isOpen: true,
       title: 'Xác nhận tiếp nhận',
       message: 'Bạn có chắc chắn xe đã đến xưởng và bắt đầu tiếp nhận?',
       onConfirm: async () => {
         try {
-          await dispatch(arriveAppointment(id)).unwrap();
+          await dispatch(arriveAppointment(apt.id)).unwrap();
           toast.success('Đã tiếp nhận xe thành công!');
           const n = new Date();
           const todayStr = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
@@ -172,6 +179,28 @@ export default function IntakePage() {
         }
       }
     });
+  };
+
+  const handleWarrantyArrivalConfirm = async (payload: {
+    id: number;
+    parentWorkOrderId?: number;
+    symptoms?: string;
+    warrantyItemIds?: string[];
+  }) => {
+    setWarrantyArriving(true);
+    try {
+      await dispatch(arriveAppointment(payload)).unwrap();
+      toast.success('Đã tiếp nhận xe bảo hành thành công!');
+      setWarrantyArrivalApt(null);
+      const n = new Date();
+      const todayStr = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      dispatch(fetchAppointments({ startDate: todayStr, endDate: todayStr, status: 'CONFIRMED' }));
+      dispatch(fetchIntakeQueue({}));
+    } catch (err: any) {
+      toast.error(err || 'Có lỗi xảy ra');
+    } finally {
+      setWarrantyArriving(false);
+    }
   };
 
   const handleWalkInSubmit = async (data: any) => {
@@ -461,9 +490,19 @@ export default function IntakePage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-5">
-                      <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white font-mono text-xs font-bold tracking-wider">
-                        {apt.vehicle?.license_plate || 'Chưa có BS'}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white font-mono text-xs font-bold tracking-wider">
+                          {apt.vehicle?.license_plate || 'Chưa có BS'}
+                        </span>
+                        {apt.is_warranty && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
+                            Bảo hành
+                            {(apt.warranty_context?.parentWoNumber || apt.warranty_context?.parentWorkOrderId)
+                              ? ` • #${apt.warranty_context.parentWoNumber || apt.warranty_context.parentWorkOrderId}`
+                              : ''}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-5 font-semibold text-slate-800">
                       {apt.customer?.full_name || 'Khách vãng lai'}
@@ -473,11 +512,11 @@ export default function IntakePage() {
                     </td>
                     <td className="py-3.5 px-5 text-right">
                       <button
-                        onClick={() => handleArriveAppointment(apt.id)}
+                        onClick={() => handleArriveAppointment(apt)}
                         className="px-3.5 py-1.5 bg-blue-50 hover:bg-[#0866ff] text-[#0866ff] hover:text-white border border-blue-200/80 rounded-xl font-semibold text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                        <span>Đánh dấu đã đến</span>
+                        <span>{apt.is_warranty ? 'Tiếp nhận xe' : 'Đánh dấu đã đến'}</span>
                       </button>
                     </td>
                   </tr>
@@ -709,9 +748,24 @@ export default function IntakePage() {
                           </div>
                         </td>
                         <td className="py-3.5 px-3.5 lg:px-5">
-                          {record.services && record.services.length > 0 ? (
+                          {(record.services && record.services.length > 0) ||
+                          (record.warranty_context?.selectedItems && record.warranty_context.selectedItems.length > 0) ||
+                          record.warranty_context?.parentWoNumber ? (
                             <div className="flex flex-wrap items-center gap-1.5">
-                              {record.services.map((s) => (
+                              {record.warranty_context?.parentWoNumber && (
+                                <span className="bg-emerald-50 text-emerald-800 font-mono font-bold text-[11px] px-2 py-0.5 rounded-lg border border-emerald-200 whitespace-nowrap">
+                                  Phiếu gốc: #{record.warranty_context.parentWoNumber}
+                                </span>
+                              )}
+                              {record.warranty_context?.selectedItems?.map((it) => (
+                                <span
+                                  key={it.key}
+                                  className="bg-emerald-50/70 text-emerald-900 text-xs px-2.5 py-0.5 rounded-lg border border-emerald-200/80 whitespace-nowrap"
+                                >
+                                  [BH] {it.name}
+                                </span>
+                              ))}
+                              {record.services?.map((s) => (
                                 <span
                                   key={s.id}
                                   className="bg-blue-50/60 text-slate-700 text-xs px-2.5 py-0.5 rounded-lg border border-blue-200/60 whitespace-nowrap"
@@ -974,6 +1028,17 @@ export default function IntakePage() {
       {/* READ-ONLY WO MODAL */}
       {viewingROId && (
         <ReadOnlyROModal workOrderId={viewingROId} onClose={() => setViewingROId(null)} />
+      )}
+
+      {/* WARRANTY APPOINTMENT ARRIVAL MODAL */}
+      {warrantyArrivalApt && (
+        <WarrantyArrivalModal
+          isOpen={Boolean(warrantyArrivalApt)}
+          appointment={warrantyArrivalApt}
+          isLoading={warrantyArriving}
+          onClose={() => setWarrantyArrivalApt(null)}
+          onConfirm={handleWarrantyArrivalConfirm}
+        />
       )}
     </div>
   );

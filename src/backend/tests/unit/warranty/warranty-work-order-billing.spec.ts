@@ -18,6 +18,7 @@ const { prismaMock, sendEmailMock, sendInAppMock } = vi.hoisted(() => {
     },
     woService: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       create: vi.fn(),
       aggregate: vi.fn(),
     },
@@ -27,8 +28,12 @@ const { prismaMock, sendEmailMock, sendInAppMock } = vi.hoisted(() => {
       create: vi.fn(),
       update: vi.fn(),
     },
+    jobLabour: {
+      create: vi.fn(),
+    },
     jobPart: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
@@ -155,6 +160,120 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       });
       expect(result.order_type).toBe('WARRANTY');
       expect(result.parent_work_order_id).toBe(50);
+    });
+
+    it('TC-WAR-16: Tạo Work Order từ Intake bảo hành tự động link các dịch vụ & phụ tùng bảo hành đã chọn với giá 0đ', async () => {
+      prismaMock.intakeRecord.findUnique.mockResolvedValue({
+        id: 108,
+        customer_id: 10,
+        vehicle_id: 20,
+        intake_type: 'WARRANTY',
+        status: 'QUEUED',
+        notes:
+          '[TIẾP NHẬN BẢO HÀNH TỪ LỊCH HẸN #205]\nPhiếu dịch vụ gốc: #WO-2026-01\nHạng mục bảo hành yêu cầu: SERVICE-12, PART-45\nHiện tượng sự cố: Rò rỉ nước làm mát',
+        services: [],
+      });
+      prismaMock.workOrder.findFirst
+        .mockResolvedValueOnce(null) // findActiveByVehicleId
+        .mockResolvedValueOnce({ id: 50 }); // find parent WO by wo_number
+
+      prismaMock.woService.findMany.mockResolvedValue([
+        {
+          id: 12,
+          service_id: 3,
+          name: 'Thay bơm nước làm mát',
+          pricing_type: 'LABOUR_PARTS',
+          warranty_months: 6,
+          service: { id: 3, warranty_months: 6 },
+          jobs: [
+            {
+              id: 71,
+              job_type_id: 2,
+              job_template_id: null,
+              name: 'Thay cụm bơm nước',
+              description: 'Tháo lắp bơm nước',
+              estimated_hours: 1.5,
+              labours: [{ job_type_id: 2, description: 'Công thay bơm nước', estimated_hours: 1.5 }],
+            },
+          ],
+        },
+      ]);
+
+      prismaMock.jobPart.findMany.mockResolvedValue([
+        {
+          id: 45,
+          item_id: 88,
+          status: 'USED',
+          planned_quantity: 2,
+          issued_quantity: 2,
+          returned_quantity: 1, // thực dùng gốc = 1
+          warranty_months: 6,
+          item: { id: 88, warranty_months: 6 },
+          job: {
+            id: 71,
+            job_type_id: 2,
+            name: 'Thay cụm bơm nước',
+            estimated_hours: 1.5,
+            labours: [],
+            wo_service: {
+              id: 12,
+              service_id: 3,
+              name: 'Thay bơm nước làm mát',
+              pricing_type: 'LABOUR_PARTS',
+              warranty_months: 6,
+            },
+          },
+        },
+      ]);
+
+      prismaMock.workOrder.create.mockResolvedValue({
+        id: 208,
+        wo_number: 'WO-2026-00208',
+        order_type: 'WARRANTY',
+        parent_work_order_id: 50,
+        appointment_id: 205,
+        status: 'DRAFT',
+      });
+      prismaMock.woService.create.mockResolvedValue({ id: 912 });
+      prismaMock.job.create.mockResolvedValue({ id: 971, name: 'Thay cụm bơm nước' });
+      prismaMock.jobLabour.create.mockResolvedValue({ id: 991 });
+      prismaMock.jobPart.create.mockResolvedValue({ id: 945 });
+
+      const wo = await workOrderService.createWorkOrder(108, 99);
+
+      expect(wo.order_type).toBe('WARRANTY');
+      expect(wo.parent_work_order_id).toBe(50);
+      // Không tạo trùng WoService / Job dù cả SERVICE-12 và PART-45 cùng thuộc 1 dịch vụ & job
+      expect(prismaMock.woService.create).toHaveBeenCalledTimes(1);
+      expect(prismaMock.job.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            wo_service_id: 912,
+            is_warranty: true,
+            original_job_id: 71,
+          }),
+        })
+      );
+      expect(prismaMock.jobLabour.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            job_id: 971,
+            price: 0,
+          }),
+        })
+      );
+      expect(prismaMock.jobPart.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            job_id: 971,
+            item_id: 88,
+            is_warranty: true,
+            planned_quantity: 1,
+            unit_price: 0,
+            warranty_months: 6,
+          }),
+        })
+      );
     });
 
     it('WAR-WO-02: Thêm phụ tùng vào công việc tự động thừa hưởng cờ is_warranty từ Job nếu không chỉ định', async () => {
