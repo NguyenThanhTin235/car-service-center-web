@@ -306,7 +306,7 @@ export default function JobTypesPage() {
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
-              <tr className="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-200/80">
+              <tr className="bg-slate-50/90 text-slate-600 text-xs uppercase tracking-wider font-bold border-b border-slate-200/80">
                 <th className="py-3.5 px-5 font-mono">ID</th>
                 <th className="py-3.5 px-5">Tên loại công việc</th>
                 <th className="py-3.5 px-5 text-center">Trạng thái</th>
@@ -328,7 +328,7 @@ export default function JobTypesPage() {
                   <td colSpan={4} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
                       <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-sm font-semibold text-slate-800">{loadError}</p>
+                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
                       <button
                         type="button"
                         onClick={() => load(1)}
@@ -344,7 +344,7 @@ export default function JobTypesPage() {
                   <td colSpan={4} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5">
                       <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">search_off</span>
-                      <p className="text-sm font-medium text-slate-600">Không tìm thấy loại công việc phù hợp</p>
+                      <p className="text-xs font-medium text-slate-600">Không tìm thấy loại công việc phù hợp</p>
                       <div className="flex items-center gap-2 mt-1">
                         {search && (
                           <button
@@ -378,7 +378,7 @@ export default function JobTypesPage() {
                       JT-{String(j.id).padStart(3, '0')}
                     </td>
                     <td className="py-3.5 px-5">
-                      <div className="text-sm font-semibold text-slate-900">{j.name}</div>
+                      <div className="text-xs font-bold text-slate-900">{j.name}</div>
                       {j.description && (
                         <div className="text-xs text-slate-400 truncate max-w-[340px]">
                           {j.description}

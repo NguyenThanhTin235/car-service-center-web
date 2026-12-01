@@ -119,11 +119,11 @@ Hạ tầng được quản lý hoàn toàn bằng AWS CDK v2 trong thư mục `
 | CDK Stack | Tài nguyên chính đã triển khai | Ghi chú kiến trúc & bảo mật |
 | :--- | :--- | :--- |
 | **`CarServiceNetworkStack`** | VPC `10.0.0.0/16` (2 AZ), Public Subnets + Private Isolated Subnets, 0 NAT Gateway | EC2 Security Group chỉ mở port `80` và `443` (không mở SSH `22`). RDS Security Group chỉ nhận `3306` từ EC2 SG. |
-| **`CarServiceDataStack`** | RDS MySQL 8.0 (`db.t4g.micro`, Private Isolated, 20–40GB GP3, backup 7 ngày) + S3 Assets Bucket | S3 bật `BLOCK_ALL` public access, SSE-S3, `enforceSSL: true`, lifecycle tự xóa `backups/` sau 30 ngày. |
+| **`CarServiceDataStack`** | RDS MySQL 8.4 LTS (`db.t4g.micro`, Private Isolated, 20–40GB GP3, backup 7 ngày, tắt Extended Support) + S3 Assets Bucket | S3 bật `BLOCK_ALL` public access, SSE-S3, `enforceSSL: true`, lifecycle tự xóa `backups/` sau 30 ngày. |
 | **`CarServiceRegistryAuthStack`** | 3 ECR Repos (`car-service/backend`, `car-service/customer-web`, `car-service/internal-web`), GitHub OIDC Role, EC2 IAM Role | ECR giữ tối đa 10 images/repo. EC2 Role có quyền SSM, CloudWatch Agent, ECR Pull, S3 Read/Write, SES SendEmail. |
 | **`CarServiceComputeStack`** | EC2 `t3.small` (Amazon Linux 2023, 30GB GP3 encrypted, Elastic IP) | `ec2-userdata.sh` cấu hình 2GB swapfile, Docker, Docker Compose v2, CloudWatch Agent, tạo `/opt/car-service/{staging,prod}`. |
 | **`CarServiceDnsStack`** | Route 53 Hosted Zone `carservice.id.vn` (6 bản ghi `A` TTL 300s) + SES Domain Identity + SPF/DMARC | Trỏ đồng bộ `carservice.id.vn`, `api.*`, `ops.*`, `staging.*`, `staging-api.*`, `staging-ops.*` về Elastic IP của EC2. |
-| **`CarServiceObservabilityStack`** | 3 CloudWatch Log Groups (14 ngày), 6 CloudWatch Alarms, SNS Topic `car-service-alerts`, SSM Param `/car-service/cwagent-config` | Alarms giám sát: EC2 CPU (>80%), EC2 StatusCheck, EC2 Memory (>85%), EC2 Disk (>85%), RDS CPU (>80%), RDS FreeStorage (<2GB). |
+| **`CarServiceObservabilityStack`** | 3 CloudWatch Log Groups (14 ngày), 7 CloudWatch Alarms, AWS Budget \$45/tháng, SNS Topic `car-service-alerts`, SSM Param `/car-service/cwagent-config` | Alarms giám sát: EC2 CPU (>80%), EC2 StatusCheck, EC2 Memory (>85%), EC2 Disk (>85%), RDS CPU (>80%), RDS FreeStorage (<2GB), RDS FreeableMemory (<128MB) + Budget Alert (80% thực tế / 100% dự báo). |
 
 **Sơ đồ kiến trúc tham chiếu:**
 - [aws-architecture-v2.drawio](diagrams/aws-architecture-v2.drawio)

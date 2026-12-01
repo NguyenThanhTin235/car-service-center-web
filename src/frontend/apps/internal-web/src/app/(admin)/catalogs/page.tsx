@@ -15,6 +15,7 @@ const CATALOG_TYPES: Record<string, string> = {
   CANCEL_REASON: 'Lý do hủy',
   ADJUST_REASON: 'Lý do điều chỉnh',
   TERMS: 'Điều khoản',
+  BRAND: 'Thương hiệu (Brand)',
 };
 
 const TYPE_COLOR: Record<string, string> = {
@@ -22,6 +23,7 @@ const TYPE_COLOR: Record<string, string> = {
   CANCEL_REASON: 'bg-rose-50 text-rose-700 border border-rose-200/80',
   ADJUST_REASON: 'bg-amber-50 text-amber-800 border border-amber-200/80',
   TERMS: 'bg-emerald-50 text-emerald-800 border border-emerald-200/80',
+  BRAND: 'bg-purple-50 text-purple-800 border border-purple-200/80',
 };
 
 interface FormData {
@@ -67,6 +69,13 @@ const TILE_PALETTE = [
     badge: 'bg-white/10 text-zinc-200 border border-white/10',
     actionText: 'text-zinc-400',
   },
+  {
+    container: 'bg-[#4338ca] text-white shadow-md',
+    label: 'text-indigo-200',
+    icon: 'text-indigo-300',
+    badge: 'bg-white/15 text-white border border-white/10',
+    actionText: 'text-indigo-200',
+  },
 ];
 
 import ToggleActionIcon from '@/components/shared/ToggleActionIcon';
@@ -78,6 +87,7 @@ export default function CatalogsPage() {
     CANCEL_REASON: 0,
     ADJUST_REASON: 0,
     TERMS: 0,
+    BRAND: 0,
   });
   const [pagination, setPagination] = useState({
     totalRecords: 0,
@@ -241,88 +251,57 @@ export default function CatalogsPage() {
     }
   };
 
-  const activeCount = catalogs.filter((c) => c.isActive).length;
-
   return (
     <div className="space-y-6 text-slate-900">
-      {/* 1. Asymmetrical 12-Col Bento Summary (4 + 8 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Card 1: Navy (#0c2340) - Tổng tham số danh mục (4 cols) */}
-        <button
-          type="button"
-          aria-pressed={filterType === ''}
-          onClick={() => setFilterType('')}
-          className="text-left lg:col-span-4 cursor-pointer rounded-[24px] bg-[#0c2340] text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between min-h-[170px] shadow-md hover:shadow-lg transition-all group"
-        >
-          <div className="absolute inset-0 saas-subtle-grid pointer-events-none opacity-40" />
-          <div className="relative z-10 flex items-start justify-between w-full">
-            <div>
-              <span className="text-xs font-semibold text-zinc-300 tracking-wide">Tổng tham số danh mục</span>
-              <div className="text-3xl sm:text-4xl font-mono font-extrabold tabular-nums tracking-tight text-white mt-1.5">
-                {pagination.totalRecords}{' '}
-                <span className="text-sm font-sans font-medium text-zinc-300">bản ghi</span>
+      {/* 1. Interactive Type Filter Tiles */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        {Object.entries(CATALOG_TYPES).map(([type, label], idx) => {
+          const isSelected = filterType === type;
+          const count = typeCounts[type] ?? 0;
+
+          // 5 Tone màu Dashboard:
+          // 0: Royal Blue (#0050cd)
+          // 1: Soft Cool Slate (#e4e7ec)
+          // 2: Midnight Indigo (#111827)
+          // 3: Deep Navy (#0c2340)
+          // 4: Indigo (#4338ca)
+          const theme = TILE_PALETTE[idx % TILE_PALETTE.length];
+
+          return (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setFilterType(isSelected ? '' : type)}
+              className={`text-left p-4 rounded-[24px] flex flex-col justify-between transition-all cursor-pointer relative overflow-hidden group ${
+                theme.container
+              } ${
+                isSelected ? 'ring-3 ring-amber-400 scale-[1.02]' : 'hover:scale-[1.01]'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-semibold leading-snug tracking-wide ${theme.label}`}>
+                  {label}
+                </span>
+                <span className={`material-symbols-outlined text-[17px] group-hover:translate-x-0.5 transition-transform ${theme.icon}`}>
+                  {isSelected ? 'filter_alt_off' : 'arrow_forward'}
+                </span>
               </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center backdrop-blur-xs text-zinc-300 group-hover:text-white transition-colors">
-              <span className="material-symbols-outlined text-[20px]">list_alt</span>
-            </div>
-          </div>
-          <div className="relative z-10 mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-300 w-full">
-            <span>Đang hoạt động</span>
-            <span className="px-2.5 py-0.5 rounded-full bg-white/10 font-mono font-bold text-white">
-              {activeCount} mục
-            </span>
-          </div>
-        </button>
-
-        {/* 4 Interactive Type Filter Tiles (8 cols) mapped to Dashboard palette */}
-        <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {Object.entries(CATALOG_TYPES).map(([type, label], idx) => {
-            const isSelected = filterType === type;
-            const count = typeCounts[type] ?? 0;
-            
-            // 4 Tone màu Dashboard: 
-            // 0: Royal Blue (#0050cd)
-            // 1: Soft Cool Slate (#e4e7ec)
-            // 2: Midnight Indigo (#111827)
-            const theme = TILE_PALETTE[idx % TILE_PALETTE.length];
-
-            return (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setFilterType(isSelected ? '' : type)}
-                className={`text-left p-4 rounded-[24px] flex flex-col justify-between transition-all cursor-pointer relative overflow-hidden group ${
-                  theme.container
-                } ${
-                  isSelected ? 'ring-3 ring-amber-400 scale-[1.02]' : 'hover:scale-[1.01]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold leading-snug tracking-wide ${theme.label}`}>
-                    {label}
-                  </span>
-                  <span className={`material-symbols-outlined text-[17px] group-hover:translate-x-0.5 transition-transform ${theme.icon}`}>
-                    {isSelected ? 'filter_alt_off' : 'arrow_forward'}
-                  </span>
-                </div>
-                <div className="mt-2 text-2xl font-mono font-extrabold tabular-nums">
-                  {count}
-                </div>
-                <div className="mt-2 flex items-center justify-between pt-2 border-t border-black/10 dark:border-white/10">
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${theme.badge}`}
-                  >
-                    {count} mục
-                  </span>
-                  <span className={`text-[11px] font-medium ${theme.actionText}`}>
-                    {isSelected ? 'Đang lọc' : 'Lọc'}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+              <div className="mt-2 text-2xl font-mono font-extrabold tabular-nums">
+                {count}
+              </div>
+              <div className="mt-2 flex items-center justify-between pt-2 border-t border-black/10 dark:border-white/10">
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${theme.badge}`}
+                >
+                  {count} mục
+                </span>
+                <span className={`text-[11px] font-medium ${theme.actionText}`}>
+                  {isSelected ? 'Đang lọc' : 'Lọc'}
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* 3. Table */}
@@ -410,7 +389,7 @@ export default function CatalogsPage() {
                   <td colSpan={6} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
                       <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-sm font-semibold text-slate-800">{loadError}</p>
+                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
                       <button
                         type="button"
                         onClick={() => load(1)}
@@ -426,7 +405,7 @@ export default function CatalogsPage() {
                   <td colSpan={6} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5">
                       <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">category</span>
-                      <p className="text-sm font-medium text-slate-600">Không tìm thấy danh mục tham số phù hợp</p>
+                      <p className="text-xs font-medium text-slate-600">Không tìm thấy danh mục tham số phù hợp</p>
                       <div className="flex items-center gap-2 mt-1">
                         {(search || filterType) && (
                           <button
@@ -463,7 +442,7 @@ export default function CatalogsPage() {
                       CAT-{String(c.id).padStart(4, '0')}
                     </td>
                     <td className="py-3.5 px-5">
-                      <div className="text-sm font-bold text-slate-900">{c.name}</div>
+                      <div className="text-xs font-bold text-slate-900">{c.name}</div>
                       {c.description && (
                         <div className="text-xs text-slate-600 truncate max-w-[260px] mt-0.5">
                           {c.description}
@@ -478,7 +457,9 @@ export default function CatalogsPage() {
                             ? 'danger'
                             : c.catalogType === 'ADJUST_REASON'
                               ? 'warning'
-                              : 'primary'
+                              : c.catalogType === 'BRAND'
+                                ? 'purple'
+                                : 'primary'
                         }
                       />
                     </td>

@@ -1,6 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { EmployeePosition, JobStatus, WorkOrderStatus } from '@prisma/client';
+
+vi.mock('../../src/middlewares/auth.middleware', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/middlewares/auth.middleware')>();
+  return {
+    ...actual,
+    authenticate: (req: any, _res: any, next: any) => {
+      req.user = { id: 1, email: 'admin@autocare.vn', fullName: 'Admin', roles: ['ADMIN'] };
+      next();
+    },
+  };
+});
+
 import app from '../../src/app';
 import prisma from '../../src/utils/prisma';
 

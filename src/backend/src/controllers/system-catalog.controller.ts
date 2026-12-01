@@ -1,7 +1,50 @@
 import { Request, Response } from 'express';
 import { SystemCatalogService } from '../services/system-catalog.service';
+import { bookingConfigService } from '../services/booking-config.service';
 
 const svc = new SystemCatalogService();
+
+export const getBookingConfig = async (_req: Request, res: Response) => {
+  try {
+    const config = await bookingConfigService.getConfig();
+    res.status(200).json({
+      success: true,
+      code: 200,
+      message: 'Lấy cấu hình lịch hẹn thành công',
+      data: config,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      code: 500,
+      message: error.message || 'Không thể tải cấu hình lịch hẹn',
+      error: { code: 'BOOKING_CONFIG_READ_ERROR' },
+      timestamp: new Date().toISOString(),
+    });
+  }
+};
+
+export const updateBookingConfig = async (req: Request, res: Response) => {
+  try {
+    const data = await bookingConfigService.updateConfig(req.body || {});
+    res.status(200).json({
+      success: true,
+      code: 200,
+      message: 'Cập nhật cấu hình vận hành lịch hẹn thành công',
+      data,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    res.status(400).json({
+      success: false,
+      code: 400,
+      message: error.message || 'Cấu hình lịch hẹn không hợp lệ',
+      error: { code: 'INVALID_BOOKING_CONFIG' },
+      timestamp: new Date().toISOString(),
+    });
+  }
+};
 
 // UC-71: Lấy danh sách danh mục chung
 export const getCatalogs = async (req: Request, res: Response) => {

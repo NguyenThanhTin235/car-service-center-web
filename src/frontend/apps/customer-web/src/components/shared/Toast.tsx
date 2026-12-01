@@ -51,7 +51,7 @@ export default function Toast({ message, type = 'success', duration = 3000, onCl
     <div
       role={type === 'error' ? 'alert' : 'status'}
       aria-live={type === 'error' ? 'assertive' : 'polite'}
-      className="fixed top-20 right-4 z-50 pointer-events-none"
+      className="fixed top-20 right-4 z-[100] pointer-events-none"
     >
       <div
         className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border transition-all duration-300 transform ${

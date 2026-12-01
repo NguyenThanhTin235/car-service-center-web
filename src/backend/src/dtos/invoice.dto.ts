@@ -19,8 +19,8 @@ export const updateInvoiceDraftSchema = Joi.object({
   }),
   discountPercent: Joi.number().min(0).max(100).optional().messages({
     'number.base': 'Tỷ lệ chiết khấu phải là số',
-    'number.min': 'Tỷ lệ chiết khấu không được âm',
-    'number.max': 'Tỷ lệ chiết khấu không được vượt quá 100%',
+    'number.min': 'Tỷ lệ chiết khấu phải nằm trong khoảng từ 0% đến 100%',
+    'number.max': 'Tỷ lệ chiết khấu phải nằm trong khoảng từ 0% đến 100%',
   }),
   discountReason: Joi.string().trim().min(3).max(500).allow('', null).messages({
     'string.min': 'Lý do chiết khấu phải có ít nhất 3 ký tự',

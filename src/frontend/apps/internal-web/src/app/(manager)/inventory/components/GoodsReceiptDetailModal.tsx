@@ -289,7 +289,7 @@ export function GoodsReceiptDetailModal({
           <div className="border border-slate-200 rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[820px]">
-                <thead className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                <thead className="bg-slate-100/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
                   <tr>
                     <th className="py-2.5 px-4">#</th>
                     <th className="py-2.5 px-4">Mã SKU</th>
@@ -314,7 +314,7 @@ export function GoodsReceiptDetailModal({
                           {line.item?.partCategory?.name || line.item?.name}
                         </div>
                         {line.item?.brand && (
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-xs text-slate-500">
                             Hãng: {line.item.brand.name}
                           </span>
                         )}
@@ -331,7 +331,7 @@ export function GoodsReceiptDetailModal({
                       <td className="py-3 px-4 text-right font-mono text-slate-600">
                         {line.discountRate || 0}%
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px]">
+                      <td className="py-3 px-4 font-mono text-xs">
                         {line.oldAverageCost !== null &&
                         line.oldAverageCost !== undefined &&
                         line.newAverageCost !== null &&

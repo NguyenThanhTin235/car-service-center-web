@@ -430,7 +430,7 @@ export default function IntakePage() {
         <div className="overflow-x-auto max-h-[45vh] overflow-y-auto">
           <table className="w-full text-left border-collapse min-w-[640px]">
             <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur">
-              <tr className="border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+              <tr className="border-b border-slate-200/80 text-xs uppercase tracking-wider text-slate-600 font-bold">
                 <th className="py-3 px-5">Giờ hẹn</th>
                 <th className="py-3 px-5">Biển số xe</th>
                 <th className="py-3 px-5">Khách hàng</th>
@@ -438,7 +438,7 @@ export default function IntakePage() {
                 <th className="py-3 px-5 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/60 text-sm">
+            <tbody className="divide-y divide-slate-200/60 text-xs">
               {aptLoading ? (
                 <tr>
                   <td colSpan={5} className="text-center text-slate-500 py-10 text-xs">
@@ -601,7 +601,7 @@ export default function IntakePage() {
           <div className="overflow-x-auto" aria-busy="true" aria-label="Đang tải danh sách tiếp nhận">
             <table className="w-full text-left border-collapse">
               <thead className="bg-slate-50/95">
-                <tr className="border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                <tr className="border-b border-slate-200/80 text-xs uppercase tracking-wider text-slate-600 font-bold">
                   <th className="py-3.5 px-3.5 lg:px-5">Phân loại &amp; Giờ vào</th>
                   <th className="py-3.5 px-3.5 lg:px-5">Biển số &amp; Dòng xe</th>
                   <th className="py-3.5 px-3.5 lg:px-5">Khách hàng</th>
@@ -609,7 +609,7 @@ export default function IntakePage() {
                   <th className="py-3.5 px-3.5 lg:px-5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/60">
+              <tbody className="divide-y divide-slate-200/60 text-xs">
                 {Array.from({ length: 5 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
                     <td className="py-3.5 px-3.5 lg:px-5"><div className="h-5 w-24 bg-slate-200 rounded-full" /></td>
@@ -661,7 +661,7 @@ export default function IntakePage() {
             <div className="hidden md:block overflow-x-auto max-h-[60vh] overflow-y-auto flex-1">
               <table className="w-full text-left border-collapse">
                 <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur">
-                  <tr className="border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                  <tr className="border-b border-slate-200/80 text-xs uppercase tracking-wider text-slate-600 font-bold">
                     <th className="py-3.5 px-3.5 lg:px-5 whitespace-nowrap">Phân loại &amp; Giờ vào</th>
                     <th className="py-3.5 px-3.5 lg:px-5 whitespace-nowrap">Biển số &amp; Dòng xe</th>
                     <th className="py-3.5 px-3.5 lg:px-5 whitespace-nowrap">Khách hàng</th>
@@ -669,7 +669,7 @@ export default function IntakePage() {
                     <th className="py-3.5 px-3.5 lg:px-5 text-right whitespace-nowrap">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/60 text-sm">
+                <tbody className="divide-y divide-slate-200/60 text-xs">
                   {paginatedRecords.map((record) => {
                     return (
                       <tr key={record.id} className="hover:bg-blue-50/25 transition-colors">
@@ -700,7 +700,7 @@ export default function IntakePage() {
                         </td>
                         <td className="py-3.5 px-3.5 lg:px-5">
                           <div className="flex flex-col min-w-[120px]">
-                            <span className="text-sm font-semibold text-slate-900 whitespace-nowrap">
+                            <span className="text-xs font-semibold text-slate-900 whitespace-nowrap">
                               {record.customer.full_name}
                             </span>
                             <span className="text-xs font-mono text-slate-500 whitespace-nowrap">

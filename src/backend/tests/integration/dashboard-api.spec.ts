@@ -25,6 +25,9 @@ vi.mock('../../src/utils/prisma', () => {
         count: vi.fn(),
         findMany: vi.fn(),
       },
+      vehicle: {
+        count: vi.fn(),
+      },
       service: {
         count: vi.fn(),
         findMany: vi.fn(),
@@ -110,6 +113,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
 
       (prisma.user.count as any).mockResolvedValueOnce(50).mockResolvedValueOnce(45);
       (prisma.employee.count as any).mockResolvedValue(20);
+      (prisma.vehicle.count as any).mockResolvedValue(18);
       (prisma.service.count as any).mockResolvedValue(35);
       (prisma.serviceCategory.count as any).mockResolvedValue(8);
       (prisma.jobType.count as any).mockResolvedValue(12);
@@ -151,6 +155,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
 
         (prisma.user.count as any).mockResolvedValue(40);
         (prisma.employee.count as any).mockResolvedValue(15);
+        (prisma.vehicle.count as any).mockResolvedValue(18);
         (prisma.service.count as any).mockResolvedValue(28);
         (prisma.serviceCategory.count as any).mockResolvedValue(6);
         (prisma.jobType.count as any).mockResolvedValue(10);
@@ -181,7 +186,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
         expect(res.body.success).toBe(true);
         expect(res.body.data.portal).toBe('admin');
         expect(res.body.data.period.key).toBe(period);
-        expect(res.body.data.kpis).toHaveLength(4);
+        expect(res.body.data.kpis).toHaveLength(5);
         expect(res.body.data.charts.rbacDistribution).toEqual([
           { role: 'ADMIN', label: 'Quản trị viên', count: 2 },
           { role: 'TECHNICIAN', label: 'Kỹ thuật viên', count: 12 },

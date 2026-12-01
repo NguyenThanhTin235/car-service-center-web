@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma, AppointmentStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
 import { WarrantyService } from './warranty.service';
+import { bookingConfigService } from './booking-config.service';
 import { 
   renderAppointmentCreatedTemplate, 
   renderAppointmentRescheduledTemplate, 
@@ -159,7 +160,7 @@ export class AppointmentService {
   /**
    * Tạo lịch hẹn mới (UC-17)
    */
-  async createAppointment(data: CreateAppointmentDto, createdById?: number) {
+  async createAppointment(data: CreateAppointmentDto, createdById?: number, isStaff: boolean = false) {
     // Validate customer and vehicle exist
     const customer = await prisma.user.findUnique({ where: { id: data.customer_id } });
     if (!customer) throw new Error('Khách hàng không tồn tại');
@@ -168,14 +169,19 @@ export class AppointmentService {
     if (!vehicle) throw new Error('Phương tiện không tồn tại');
     if (vehicle.customer_id !== data.customer_id) throw new Error('Phương tiện không thuộc về khách hàng này');
 
+    const bookingConfig = await bookingConfigService.getConfig();
+
     // Normalize date to YYYY-MM-DD first to avoid timezone boundary issues
     const rawDateStr = typeof data.scheduled_date === 'string'
       ? data.scheduled_date.substring(0, 10)
       : new Date(data.scheduled_date).toISOString().substring(0, 10);
+
+    bookingConfigService.validateDateAgainstConfig(rawDateStr, bookingConfig, {
+      isStaff,
+      actionVerb: 'đặt',
+    });
+
     const startOfDay = new Date(`${rawDateStr}T00:00:00.000Z`);
-    if (startOfDay.getUTCDay() === 0) {
-      throw new Error('Xưởng nghỉ Chủ nhật, không thể đặt lịch hẹn vào ngày này. Vui lòng chọn từ Thứ 2 đến Thứ 7.');
-    }
     const endOfDay = new Date(`${rawDateStr}T23:59:59.999Z`);
 
     const existingAppointment = await prisma.appointment.findFirst({
@@ -196,21 +202,42 @@ export class AppointmentService {
     }
 
     // Convert time string "HH:mm" to Date object for Prisma @db.Time
-    const timeParts = data.scheduled_time.split(':');
-    const hour = parseInt(timeParts[0]);
-    const minute = parseInt(timeParts[1]);
-    
-    if (hour < 8 || hour > 17 || (hour === 17 && minute > 0)) {
-      throw new Error('Chỉ có thể đặt lịch trong giờ hành chính (8:00 - 17:00)');
-    }
+    const { hour, minute, normalized: normalizedTime } = bookingConfigService.validateTimeAgainstConfig(
+      data.scheduled_time,
+      bookingConfig
+    );
 
     const timeDate = new Date(Date.UTC(1970, 0, 1, hour, minute, 0));
 
     const scheduledDateTime = new Date(
       `${rawDateStr}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00`
     );
-    if (scheduledDateTime < new Date()) {
+    const now = new Date();
+    if (scheduledDateTime < now) {
       throw new Error('Không thể đặt lịch hẹn trong quá khứ.');
+    }
+    if (
+      bookingConfig.minLeadMinutes > 0 &&
+      scheduledDateTime.getTime() < now.getTime() + bookingConfig.minLeadMinutes * 60_000
+    ) {
+      throw new Error(
+        `Vui lòng đặt lịch trước thời điểm hiện tại ít nhất ${bookingConfig.minLeadMinutes} phút.`
+      );
+    }
+
+    if (bookingConfig.maxBookingsPerSlot > 0 && typeof prisma.appointment?.count === 'function') {
+      const slotCount = await prisma.appointment.count({
+        where: {
+          scheduled_date: { gte: startOfDay, lte: endOfDay },
+          scheduled_time: timeDate,
+          status: { in: ['REQUESTED', 'CONFIRMED', 'RESCHEDULED', 'ARRIVED'] },
+        },
+      });
+      if (slotCount >= bookingConfig.maxBookingsPerSlot) {
+        throw new Error(
+          `Khung giờ ${normalizedTime} ngày ${rawDateStr} đã đầy lịch hẹn (tối đa ${bookingConfig.maxBookingsPerSlot} xe). Vui lòng chọn khung giờ khác.`
+        );
+      }
     }
 
     const scheduledDateObj = new Date(`${rawDateStr}T00:00:00.000Z`);
@@ -393,16 +420,21 @@ export class AppointmentService {
     if (data.scheduled_date || data.scheduled_time) {
       // Giữ nguyên trạng thái trước đó khi dời lịch (vd: CONFIRMED vẫn là CONFIRMED, REQUESTED vẫn là REQUESTED)
       hasTimeOrDateChanged = true;
-      
-      if (data.scheduled_date) {
-        const rawDateStr = typeof data.scheduled_date === 'string'
+      const bookingConfig = await bookingConfigService.getConfig();
+
+      const effectiveDateStr = data.scheduled_date
+        ? typeof data.scheduled_date === 'string'
           ? data.scheduled_date.substring(0, 10)
-          : new Date(data.scheduled_date).toISOString().substring(0, 10);
-        const reqDate = new Date(`${rawDateStr}T00:00:00.000Z`);
-        if (reqDate.getUTCDay() === 0) {
-          throw new Error('Xưởng nghỉ Chủ nhật, không thể dời lịch hẹn vào ngày này. Vui lòng chọn từ Thứ 2 đến Thứ 7.');
-        }
-        
+          : new Date(data.scheduled_date).toISOString().substring(0, 10)
+        : new Date(appointment.scheduled_date).toISOString().substring(0, 10);
+
+      if (data.scheduled_date) {
+        bookingConfigService.validateDateAgainstConfig(effectiveDateStr, bookingConfig, {
+          isStaff,
+          actionVerb: 'dời',
+        });
+
+        const reqDate = new Date(`${effectiveDateStr}T00:00:00.000Z`);
         // Validate duplicate for reschedule
         const startOfDay = new Date(reqDate);
         startOfDay.setUTCHours(0, 0, 0, 0);
@@ -429,16 +461,33 @@ export class AppointmentService {
 
         updateData.scheduled_date = reqDate;
       }
+
       if (data.scheduled_time) {
-        const timeParts = data.scheduled_time.split(':');
-        const hour = parseInt(timeParts[0]);
-        const minute = parseInt(timeParts[1]);
-        
-        if (hour < 8 || hour > 17 || (hour === 17 && minute > 0)) {
-          throw new Error('Chỉ có thể đặt lịch trong giờ hành chính (8:00 - 17:00)');
-        }
+        const { hour, minute, normalized } = bookingConfigService.validateTimeAgainstConfig(
+          data.scheduled_time,
+          bookingConfig
+        );
 
         const timeDate = new Date(Date.UTC(1970, 0, 1, hour, minute, 0));
+
+        if (bookingConfig.maxBookingsPerSlot > 0 && typeof prisma.appointment?.count === 'function') {
+          const startOfDay = new Date(`${effectiveDateStr}T00:00:00.000Z`);
+          const endOfDay = new Date(`${effectiveDateStr}T23:59:59.999Z`);
+          const slotCount = await prisma.appointment.count({
+            where: {
+              id: { not: id },
+              scheduled_date: { gte: startOfDay, lte: endOfDay },
+              scheduled_time: timeDate,
+              status: { in: ['REQUESTED', 'CONFIRMED', 'RESCHEDULED', 'ARRIVED'] },
+            },
+          });
+          if (slotCount >= bookingConfig.maxBookingsPerSlot) {
+            throw new Error(
+              `Khung giờ ${normalized} ngày ${effectiveDateStr} đã đầy lịch hẹn (tối đa ${bookingConfig.maxBookingsPerSlot} xe). Vui lòng chọn khung giờ khác.`
+            );
+          }
+        }
+
         updateData.scheduled_time = timeDate;
       }
     }

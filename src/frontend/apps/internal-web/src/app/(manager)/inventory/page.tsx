@@ -599,20 +599,20 @@ export default function InventoryPage() {
 
           <div className="saas-card overflow-hidden">
             <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-              <table className="w-full text-left border-collapse min-w-[940px]">
+              <table className="w-full text-left border-collapse min-w-[1060px]">
                 <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur">
-                  <tr className="h-11 border-b border-slate-200/80 text-xs text-slate-600 font-bold uppercase tracking-wider">
-                    <th className="py-3 px-5 font-mono">Mã SKU</th>
-                    <th className="py-3 px-5 min-w-[240px]">Danh mục / Vật tư</th>
-                    <th className="py-3 px-5">Thương hiệu</th>
-                    <th className="py-3 px-5">Phân loại</th>
-                    <th className="py-3 px-5 text-right">Giá vốn TB</th>
-                    <th className="py-3 px-5 text-right">Giá bán</th>
-                    <th className="py-3 px-5 text-center">Tồn kho</th>
-                    <th className="py-3 px-5 text-center min-w-[160px]">Thao tác</th>
+                  <tr className="h-11 border-b border-slate-200/80 text-xs text-slate-600 font-bold uppercase tracking-wider whitespace-nowrap">
+                    <th className="py-3 px-4 font-mono whitespace-nowrap">Mã SKU</th>
+                    <th className="py-3 px-4 min-w-[260px] whitespace-nowrap">Danh mục / Vật tư</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Thương hiệu</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Phân loại</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Giá vốn TB</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Giá bán</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Tồn kho</th>
+                    <th className="py-3 px-4 text-center min-w-[180px] whitespace-nowrap">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/60 text-sm">
+                <tbody className="divide-y divide-slate-200/60 text-xs">
                   {loading ? (
                     Array.from({ length: 6 }).map((_, idx) => (
                       <tr key={`skeleton-${idx}`} className="animate-pulse">
@@ -661,10 +661,10 @@ export default function InventoryPage() {
                               : 'hover:bg-blue-50/25'
                           }`}
                         >
-                          <td className="py-3.5 px-5 font-mono text-xs font-bold text-[#0866ff]">
+                          <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#0866ff] whitespace-nowrap">
                             {item.sku}
                           </td>
-                          <td className="py-3.5 px-5">
+                          <td className="py-3.5 px-4">
                             <div className="font-semibold text-slate-900">
                               {item.name}
                             </div>
@@ -678,14 +678,14 @@ export default function InventoryPage() {
                               · ĐVT: {item.uom?.name} · ĐM an toàn: {item.reorderLevel}
                             </div>
                           </td>
-                          <td className="py-3.5 px-5">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
                             {item.brand ? (
                               <StatusPill label={item.brand.name} tone="primary" />
                             ) : (
                               <span className="text-slate-400 font-medium">—</span>
                             )}
                           </td>
-                          <td className="py-3.5 px-5">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
                             <StatusPill
                               label={ITEM_TYPE_LABELS[item.itemType] || item.itemType}
                               tone={
@@ -699,13 +699,13 @@ export default function InventoryPage() {
                               }
                             />
                           </td>
-                          <td className="py-3.5 px-5 text-right font-mono tabular-nums text-xs text-slate-700 font-medium">
+                          <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs text-slate-700 font-medium whitespace-nowrap">
                             {Math.round(item.averageCost).toLocaleString('vi-VN')} ₫
                           </td>
-                          <td className="py-3.5 px-5 text-right font-mono tabular-nums font-bold text-slate-900">
+                          <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
                             {item.sellingPrice.toLocaleString('vi-VN')} ₫
                           </td>
-                          <td className="py-3.5 px-5 text-center">
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             {isLowStock ? (
                               <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-mono text-xs font-bold border border-rose-200">
                                 <span className="material-symbols-outlined text-[14px]">
@@ -719,12 +719,12 @@ export default function InventoryPage() {
                               </span>
                             )}
                           </td>
-                          <td className="py-3.5 px-5 text-center">
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => handleOpenStockCard(item)}
-                                className="h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 text-slate-700 hover:text-indigo-700 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                className="h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 text-slate-700 hover:text-indigo-700 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                                 title="Xem Thẻ kho (Lịch sử biến động)"
                               >
                                 <span className="material-symbols-outlined text-[16px]">
@@ -891,7 +891,7 @@ export default function InventoryPage() {
                     <th className="py-3 px-5 text-center">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/60 text-sm">
+                <tbody className="divide-y divide-slate-200/60 text-xs">
                   {receiptsLoading ? (
                     <tr>
                       <td colSpan={8} className="text-center py-12 text-slate-500 text-xs">
@@ -915,7 +915,7 @@ export default function InventoryPage() {
                             <span className="font-mono text-xs font-bold text-[#0866ff]">
                               {r.receiptNumber}
                             </span>
-                            <div className="text-[11px] text-slate-500 mt-0.5">
+                            <div className="text-xs text-slate-500 mt-0.5">
                               Lập bởi: {r.createdBy?.fullName || 'Quản lý kho'}
                             </div>
                           </td>
@@ -939,7 +939,7 @@ export default function InventoryPage() {
                             <span className="font-mono font-bold text-slate-900">
                               {r.items.length} SKU
                             </span>
-                            <div className="text-[11px] text-slate-500 font-mono">
+                            <div className="text-xs text-slate-500 font-mono">
                               Tổng SL: {totalQty}
                             </div>
                           </td>
@@ -1074,7 +1074,7 @@ export default function InventoryPage() {
                     <th className="py-3 px-5 text-center">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/60 text-sm">
+                <tbody className="divide-y divide-slate-200/60 text-xs">
                   {suppliersLoading ? (
                     <tr>
                       <td colSpan={7} className="text-center py-12 text-slate-500 text-xs">

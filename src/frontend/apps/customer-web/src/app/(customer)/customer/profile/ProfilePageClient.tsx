@@ -29,7 +29,14 @@ import AddressAutocompleteInput from '@/components/shared/AddressAutocompleteInp
 import ConfirmModal from '@/components/shared/ConfirmModal';
 import CustomerOverviewTab from '@/components/profile/CustomerOverviewTab';
 import { ErrorState, LoadingSkeleton } from '@/components/ui';
-import { ALL_BOOKING_SLOTS, formatVehicleSize, isBookingSlotInPast } from '@/utils/customerHelpers';
+import { formatVehicleSize, isBookingSlotInPast } from '@/utils/customerHelpers';
+import {
+  BookingScheduleConfig,
+  DEFAULT_BOOKING_CONFIG,
+  fetchPublicBookingConfig,
+  findNextOpenBookingDate,
+  isDateClosedForBooking,
+} from '@/lib/api/booking-config.api';
 
 const TabLoadingFallback = () => (
   <div className="min-h-[520px] py-2">
@@ -182,6 +189,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   const [vehicleErrors, setVehicleErrors] = useState<Partial<Record<keyof VehicleFormData, string>>>({});
   const [vehicleDeleteConfirm, setVehicleDeleteConfirm] = useState<Vehicle | null>(null);
   const [vehicleToast, setVehicleToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [vehicleModalNotice, setVehicleModalNotice] = useState<string | null>(null);
 
   // ----------------------------------------------------
   // LARGE CALENDAR STATE (MONTHLY GRID FOR CUSTOMER)
@@ -227,6 +235,9 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   const [bookingPreselectedNotes, setBookingPreselectedNotes] = useState<string | undefined>(undefined);
   const [bookingIsWarranty, setBookingIsWarranty] = useState<boolean>(false);
   const [bookingWarrantyItemIds, setBookingWarrantyItemIds] = useState<string[] | undefined>(undefined);
+  const [bookingConfig, setBookingConfig] = useState<BookingScheduleConfig>(DEFAULT_BOOKING_CONFIG);
+  const [vehiclesLoadedOnce, setVehiclesLoadedOnce] = useState(false);
+  const pendingOpenBookingAfterAddRef = useRef(false);
   const consumedBookingIntentRef = useRef(false);
 
   const effectiveCustomerId = data?.id ?? authUser?.id;
@@ -234,8 +245,18 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   // Load initial data
   useEffect(() => {
     dispatch(fetchProfile());
-    dispatch(fetchVehicles());
+    dispatch(fetchVehicles()).finally(() => setVehiclesLoadedOnce(true));
+    fetchPublicBookingConfig()
+      .then((res) => setBookingConfig(res.config))
+      .catch(() => {});
   }, [dispatch]);
+
+  // Refetch vehicles whenever customer switches back to Vehicles tab so hasTransactions is always fresh
+  useEffect(() => {
+    if (activeTab === 'vehicles' && vehiclesLoadedOnce) {
+      dispatch(fetchVehicles());
+    }
+  }, [activeTab, vehiclesLoadedOnce, dispatch]);
 
   // Fetch appointments strictly once for this customer without double-firing on mount
   useEffect(() => {
@@ -460,8 +481,10 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
           color: vehicleForm.color ? vehicleForm.color.trim() : undefined,
           vehicleSize: vehicleForm.vehicleSize,
         })).unwrap();
-        if (bookingModalOpen && created?.id) {
+        if ((bookingModalOpen || pendingOpenBookingAfterAddRef.current) && created?.id) {
+          pendingOpenBookingAfterAddRef.current = false;
           setBookingPreselectedVehicleId(created.id);
+          setBookingModalOpen(true);
         }
         setVehicleToast({ message: 'Thêm phương tiện mới thành công!', type: 'success' });
       } else if (selectedVehicle) {
@@ -478,6 +501,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
         setVehicleToast({ message: 'Cập nhật thông tin xe thành công!', type: 'success' });
       }
       setVehicleModalOpen(false);
+      setVehicleModalNotice(null);
       dispatch(fetchVehicles());
     } catch (err: any) {
       const errMsg = typeof err === 'string' ? err : 'Thao tác không thành công';
@@ -503,6 +527,9 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       });
       setVehicleDeleteConfirm(null);
       dispatch(fetchVehicles());
+      if (!res.deactivated) {
+        dispatch(fetchAppointments(data?.id ? { customer_id: data.id } : {}));
+      }
     } catch (err: any) {
       setVehicleToast({ message: typeof err === 'string' ? err : 'Không thể xóa phương tiện này', type: 'error' });
       setVehicleDeleteConfirm(null);
@@ -598,77 +625,103 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       targetDate = new Date();
       setVehicleToast({ message: 'Không thể đặt lịch cho ngày trong quá khứ.', type: 'error' });
     }
-    if (targetDate.getDay() === 0) {
-      targetDate.setDate(targetDate.getDate() + 1);
-    }
+    targetDate = findNextOpenBookingDate(targetDate, bookingConfig);
 
-    const firstValidSlot = ALL_BOOKING_SLOTS.find((slot) => !isBookingSlotInPast(targetDate, slot));
+    const slots = bookingConfig.timeSlots.length > 0 ? bookingConfig.timeSlots : DEFAULT_BOOKING_CONFIG.timeSlots;
+    const firstValidSlot = slots.find((slot) => !isBookingSlotInPast(targetDate, slot));
     if (firstValidSlot) {
       setBookingDate(targetDate);
       setBookingTime(firstValidSlot);
     } else {
-      const tomorrow = new Date(targetDate);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      if (tomorrow.getDay() === 0) {
-        tomorrow.setDate(tomorrow.getDate() + 1);
-      }
-      setBookingDate(tomorrow);
-      setBookingTime('08:00');
+      const nextDay = new Date(targetDate);
+      nextDay.setDate(nextDay.getDate() + 1);
+      const nextOpen = findNextOpenBookingDate(nextDay, bookingConfig);
+      setBookingDate(nextOpen);
+      setBookingTime(slots[0] || '08:00');
     }
 
     setBookingPreselectedServiceIds(undefined);
     setBookingPreselectedNotes(undefined);
     setBookingIsWarranty(false);
     setBookingWarrantyItemIds(undefined);
+
+    const currentActiveCars = vehicles.filter((v) => v.isActive !== false);
+    if (!vehiclesLoading && currentActiveCars.length === 0) {
+      setVehicleToast({ message: 'Vui lòng thêm phương tiện trước khi đặt lịch hẹn!', type: 'error' });
+      pendingOpenBookingAfterAddRef.current = true;
+      setVehicleModalNotice('Bạn chưa có phương tiện nào trong hồ sơ. Vui lòng thêm xe trước khi đặt lịch hẹn!');
+      setVehicleModalMode('add');
+      setSelectedVehicle(null);
+      setVehicleForm(EMPTY_VEHICLE_FORM);
+      setVehicleErrors({});
+      setVehicleModalOpen(true);
+      return;
+    }
+
     setBookingModalOpen(true);
   };
 
-  const openBookingModalWithIntent = useCallback((intent?: StoredChatActionPayload | null) => {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+  const openBookingModalWithIntent = useCallback(
+    (intent?: StoredChatActionPayload | null) => {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
 
-    let targetDate = new Date();
-    if (intent?.preferredDate) {
-      const parsed = new Date(`${intent.preferredDate}T00:00:00`);
-      if (!isNaN(parsed.getTime()) && parsed >= todayStart) {
-        targetDate = parsed;
+      let targetDate = new Date();
+      if (intent?.preferredDate) {
+        const parsed = new Date(`${intent.preferredDate}T00:00:00`);
+        if (!isNaN(parsed.getTime()) && parsed >= todayStart) {
+          targetDate = parsed;
+        }
       }
-    }
-    if (targetDate.getDay() === 0) {
-      targetDate.setDate(targetDate.getDate() + 1);
-    }
+      targetDate = findNextOpenBookingDate(targetDate, bookingConfig);
 
-    let targetTime =
-      intent?.preferredTime && ALL_BOOKING_SLOTS.includes(intent.preferredTime)
-        ? intent.preferredTime
-        : ALL_BOOKING_SLOTS.find((slot) => !isBookingSlotInPast(targetDate, slot)) || '';
+      const slots =
+        bookingConfig.timeSlots.length > 0 ? bookingConfig.timeSlots : DEFAULT_BOOKING_CONFIG.timeSlots;
 
-    if (!targetTime) {
-      const tomorrow = new Date(targetDate);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      if (tomorrow.getDay() === 0) {
-        tomorrow.setDate(tomorrow.getDate() + 1);
+      let targetTime =
+        intent?.preferredTime && slots.includes(intent.preferredTime)
+          ? intent.preferredTime
+          : slots.find((slot) => !isBookingSlotInPast(targetDate, slot)) || '';
+
+      if (!targetTime) {
+        const nextDay = new Date(targetDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        targetDate = findNextOpenBookingDate(nextDay, bookingConfig);
+        targetTime = slots[0] || '08:00';
       }
-      targetDate = tomorrow;
-      targetTime = '08:00';
-    }
 
-    setBookingDate(targetDate);
-    setBookingTime(targetTime);
-    setBookingPreselectedVehicleId(intent?.preselectedVehicleId ?? null);
-    setBookingPreselectedServiceIds(
-      intent?.preselectedServiceIds && intent.preselectedServiceIds.length > 0
-        ? intent.preselectedServiceIds
-        : undefined
-    );
-    setBookingPreselectedNotes(intent?.notes || undefined);
-    setBookingIsWarranty(Boolean(intent?.isWarranty));
-    setBookingWarrantyItemIds(undefined);
-    setBookingModalOpen(true);
-  }, []);
+      setBookingDate(targetDate);
+      setBookingTime(targetTime);
+      setBookingPreselectedVehicleId(intent?.preselectedVehicleId ?? null);
+      setBookingPreselectedServiceIds(
+        intent?.preselectedServiceIds && intent.preselectedServiceIds.length > 0
+          ? intent.preselectedServiceIds
+          : undefined
+      );
+      setBookingPreselectedNotes(intent?.notes || undefined);
+      setBookingIsWarranty(Boolean(intent?.isWarranty));
+      setBookingWarrantyItemIds(undefined);
+
+      const currentActiveCars = vehicles.filter((v) => v.isActive !== false);
+      if (!vehiclesLoading && currentActiveCars.length === 0) {
+        setVehicleToast({ message: 'Vui lòng thêm phương tiện trước khi đặt lịch hẹn!', type: 'error' });
+        pendingOpenBookingAfterAddRef.current = true;
+        setVehicleModalNotice('Bạn chưa có phương tiện nào trong hồ sơ. Vui lòng thêm xe trước khi đặt lịch hẹn!');
+        setVehicleModalMode('add');
+        setSelectedVehicle(null);
+        setVehicleForm(EMPTY_VEHICLE_FORM);
+        setVehicleErrors({});
+        setVehicleModalOpen(true);
+        return;
+      }
+
+      setBookingModalOpen(true);
+    },
+    [bookingConfig, vehicles, vehiclesLoading]
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !vehiclesLoadedOnce) return;
     const shouldOpenFromQuery = searchParams.get('openBooking') === '1';
     const isWarrantyFromQuery = searchParams.get('warranty') === 'true';
     const warrantyVehicleId = searchParams.get('vehicle_id');
@@ -698,7 +751,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
         window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
       }
     }
-  }, [searchParams, openBookingModalWithIntent]);
+  }, [searchParams, openBookingModalWithIntent, vehiclesLoadedOnce]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -720,6 +773,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       setCancelApt(null);
       setSelectedAptDetail(null);
       dispatch(fetchAppointments(data?.id ? { customer_id: data.id } : {}));
+      dispatch(fetchVehicles());
     } catch (err: any) {
       setVehicleToast({ message: typeof err === 'string' ? err : 'Lỗi khi hủy lịch', type: 'error' });
     } finally {
@@ -730,6 +784,19 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   const handleConfirmRescheduleApt = async () => {
     if (!rescheduleApt || !rescheduleDate || !rescheduleTime) {
       setVehicleToast({ message: 'Vui lòng chọn đầy đủ ngày và giờ mới.', type: 'error' });
+      return;
+    }
+    const parsedTarget = new Date(`${rescheduleDate}T00:00:00`);
+    const closedCheck = isDateClosedForBooking(parsedTarget, bookingConfig);
+    if (closedCheck.closed) {
+      setVehicleToast({
+        message: closedCheck.reason || 'Xưởng không nhận lịch hẹn vào ngày đã chọn.',
+        type: 'error',
+      });
+      return;
+    }
+    if (new Date(`${rescheduleDate}T${rescheduleTime}:00`) < new Date()) {
+      setVehicleToast({ message: 'Không thể dời lịch sang thời điểm trong quá khứ.', type: 'error' });
       return;
     }
     if (aptActionLoading) return;
@@ -1161,14 +1228,23 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
                             <span className="material-symbols-outlined text-[15px]">edit</span>
                             Chỉnh sửa
                           </button>
-                          {!activeWO && (
-                            v.isActive ? (
-                              v.hasTransactions ? (
+                          {!activeWO && (() => {
+                            const hasVehTransactions =
+                              Boolean(v.hasTransactions) ||
+                              appointments.some(
+                                (apt) =>
+                                  apt.status !== 'CANCELLED' &&
+                                  Number(apt.vehicle_id || apt.vehicle?.id) === v.id
+                              );
+                            return v.isActive ? (
+                              hasVehTransactions ? (
                                 <button
                                   type="button"
                                   title="Xe đã phát sinh giao dịch, chỉ có thể vô hiệu hóa"
-                                  onClick={() => setVehicleDeleteConfirm(v)}
-                                  className="flex items-center gap-1 px-3 py-1.5 border border-amber-200 text-amber-700 hover:bg-amber-50 rounded-xl text-xs font-semibold transition-all"
+                                  onClick={() =>
+                                    setVehicleDeleteConfirm({ ...v, hasTransactions: true })
+                                  }
+                                  className="flex items-center gap-1 px-3 py-1.5 border border-amber-200 text-amber-700 hover:bg-amber-50 rounded-xl text-xs font-semibold transition-all cursor-pointer"
                                 >
                                   <span className="material-symbols-outlined text-[15px]">block</span>
                                   Vô hiệu hóa
@@ -1177,8 +1253,10 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
                                 <button
                                   type="button"
                                   title="Xóa phương tiện"
-                                  onClick={() => setVehicleDeleteConfirm(v)}
-                                  className="flex items-center gap-1 px-3 py-1.5 border border-red-100 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-all"
+                                  onClick={() =>
+                                    setVehicleDeleteConfirm({ ...v, hasTransactions: false })
+                                  }
+                                  className="flex items-center gap-1 px-3 py-1.5 border border-red-100 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-all cursor-pointer"
                                 >
                                   <span className="material-symbols-outlined text-[15px]">delete</span>
                                   Xóa
@@ -1188,13 +1266,13 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
                               <button
                                 type="button"
                                 onClick={() => handleRestoreVehicle(v.id)}
-                                className="flex items-center gap-1 px-3 py-1.5 border border-emerald-200 text-emerald-700 hover:bg-emerald-50 rounded-xl text-xs font-semibold transition-all"
+                                className="flex items-center gap-1 px-3 py-1.5 border border-emerald-200 text-emerald-700 hover:bg-emerald-50 rounded-xl text-xs font-semibold transition-all cursor-pointer"
                               >
                                 <span className="material-symbols-outlined text-[15px]">restart_alt</span>
                                 Kích hoạt lại
                               </button>
-                            )
-                          )}
+                            );
+                          })()}
                         </div>
                       </div>
                     );
@@ -1279,8 +1357,9 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
                     {/* 35 Calendar Cells */}
                     <div className="grid grid-cols-7 divide-x divide-y divide-slate-100 bg-white">
                       {calendarDays.map((cell, idx) => {
-                        const isSunday = cell.date.getDay() === 0;
-                        const isClosedOrPast = cell.isPast || isSunday;
+                        const closedCheck = isDateClosedForBooking(cell.date, bookingConfig);
+                        const isClosedDay = closedCheck.closed;
+                        const isClosedOrPast = cell.isPast || isClosedDay;
                         return (
                         <div
                           key={idx}
@@ -1289,7 +1368,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
                               handleOpen3StepBooking(cell.date);
                             }
                           }}
-                          title={isSunday ? 'Xưởng nghỉ Chủ nhật' : undefined}
+                          title={isClosedDay ? closedCheck.reason : undefined}
                           className={`min-h-[110px] p-2 flex flex-col justify-between transition-colors ${isClosedOrPast
                               ? `bg-slate-50/70 text-slate-400 ${cell.appointments.length === 0 ? 'cursor-not-allowed' : 'cursor-default'}`
                               : `cursor-pointer group ${!cell.isCurrentMonth
@@ -1306,13 +1385,13 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
                               className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold ${cell.isToday
                                   ? 'bg-blue-600 text-white shadow-sm font-bold'
                                   : isClosedOrPast || !cell.isCurrentMonth
-                                    ? isSunday && cell.isCurrentMonth ? 'text-red-400' : 'text-slate-400'
+                                    ? isClosedDay && cell.isCurrentMonth ? 'text-red-400' : 'text-slate-400'
                                     : 'text-slate-800'
                                 }`}
                             >
                               {cell.dateNum}
                             </span>
-                            {isSunday && cell.isCurrentMonth ? (
+                            {isClosedDay && cell.isCurrentMonth ? (
                               <span className="text-[10px] text-red-400 font-medium">Nghỉ</span>
                             ) : cell.isCurrentMonth && !cell.isPast && (
                               <span className="opacity-0 group-hover:opacity-100 text-[10px] text-blue-600 font-semibold transition-opacity">
@@ -1771,13 +1850,46 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
               </div>
               <div>
                 <label className="block text-slate-600 font-bold mb-1">Chọn giờ mới</label>
-                <input
-                  type="time"
-                  value={rescheduleTime}
-                  onChange={(e) => setRescheduleTime(e.target.value)}
-                  disabled={aptActionLoading}
-                  className="w-full min-h-[44px] px-3 py-2 border border-slate-200 rounded-xl"
-                />
+                {bookingConfig.enforceSlotWhitelist && bookingConfig.timeSlots.length > 0 ? (
+                  <select
+                    value={rescheduleTime}
+                    onChange={(e) => setRescheduleTime(e.target.value)}
+                    disabled={aptActionLoading}
+                    className="w-full min-h-[44px] px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  >
+                    {bookingConfig.timeSlots.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="time"
+                    value={rescheduleTime}
+                    onChange={(e) => setRescheduleTime(e.target.value)}
+                    disabled={aptActionLoading}
+                    className="w-full min-h-[44px] px-3 py-2 border border-slate-200 rounded-xl"
+                  />
+                )}
+                {bookingConfig.timeSlots.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {bookingConfig.timeSlots.map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setRescheduleTime(slot)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border cursor-pointer ${
+                          rescheduleTime === slot
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -1862,7 +1974,11 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
           aria-modal="true"
           aria-label={vehicleModalMode === 'add' ? 'Thêm phương tiện mới' : 'Chỉnh sửa thông tin xe'}
           onClick={() => {
-            if (!vehicleActionLoading) setVehicleModalOpen(false);
+            if (!vehicleActionLoading) {
+              setVehicleModalOpen(false);
+              setVehicleModalNotice(null);
+              pendingOpenBookingAfterAddRef.current = false;
+            }
           }}
           className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm cw-modal-overlay"
         >
@@ -1883,13 +1999,29 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
               </div>
               <button
                 type="button"
-                onClick={() => setVehicleModalOpen(false)}
+                onClick={() => {
+                  setVehicleModalOpen(false);
+                  setVehicleModalNotice(null);
+                  pendingOpenBookingAfterAddRef.current = false;
+                }}
                 aria-label="Đóng biểu mẫu xe"
                 className="min-w-[44px] min-h-[44px] rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
+
+            {vehicleModalNotice && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[16px] text-amber-600 shrink-0 mt-0.5" aria-hidden="true">
+                  info
+                </span>
+                <span>{vehicleModalNotice}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSaveVehicle} noValidate className="space-y-3.5 text-xs">
               <div>
@@ -2028,7 +2160,11 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setVehicleModalOpen(false)}
+                  onClick={() => {
+                    setVehicleModalOpen(false);
+                    setVehicleModalNotice(null);
+                    pendingOpenBookingAfterAddRef.current = false;
+                  }}
                   disabled={vehicleActionLoading}
                   className="min-h-[44px] px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
                 >

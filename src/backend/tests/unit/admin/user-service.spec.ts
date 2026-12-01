@@ -305,7 +305,6 @@ describe('Unit - UserService (IAM Accounts)', () => {
       expect(txMock.userRole.deleteMany).toHaveBeenCalledWith({
         where: {
           user_id: 5,
-          role: { name: { not: 'CUSTOMER' } },
         },
       });
       expect(txMock.userRole.create).toHaveBeenCalledWith({

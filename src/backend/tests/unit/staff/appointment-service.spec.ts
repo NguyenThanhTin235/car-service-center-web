@@ -100,7 +100,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
         id: 101,
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: new Date('2026-12-01T00:00:00.000Z'),
+        scheduled_date: new Date('2027-12-01T00:00:00.000Z'),
         scheduled_time: new Date('1970-01-01T09:30:00.000Z'),
         status: 'REQUESTED',
         notes: 'Bảo dưỡng 10.000 km',
@@ -111,7 +111,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
         {
           customer_id: 10,
           vehicle_id: 20,
-          scheduled_date: '2026-12-01',
+          scheduled_date: '2027-12-01',
           scheduled_time: '09:30',
           notes: 'Bảo dưỡng 10.000 km',
           service_ids: [1],

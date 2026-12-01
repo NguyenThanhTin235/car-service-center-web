@@ -264,7 +264,7 @@ export default function ServiceCategoriesPage() {
                   <td colSpan={5} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
                       <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-sm font-semibold text-slate-800">{loadError}</p>
+                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
                       <button
                         type="button"
                         onClick={() => load(1)}
@@ -280,7 +280,7 @@ export default function ServiceCategoriesPage() {
                   <td colSpan={5} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5">
                       <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">folder_off</span>
-                      <p className="text-sm font-medium text-slate-600">Không tìm thấy nhóm dịch vụ phù hợp</p>
+                      <p className="text-xs font-medium text-slate-600">Không tìm thấy nhóm dịch vụ phù hợp</p>
                       <div className="flex items-center gap-2 mt-1">
                         {search && (
                           <button
@@ -314,7 +314,7 @@ export default function ServiceCategoriesPage() {
                       CAT-{String(c.id).padStart(3, '0')}
                     </td>
                     <td className="py-3.5 px-5">
-                      <div className="text-sm font-bold text-slate-900">{c.name}</div>
+                      <div className="text-xs font-bold text-slate-900">{c.name}</div>
                       {c.description && (
                         <div className="text-xs text-slate-600 truncate max-w-[420px] mt-0.5">
                           {c.description}

@@ -671,7 +671,7 @@ export function GoodsReceiptModal({
           <div className="border border-slate-200/90 rounded-2xl overflow-hidden bg-white">
             <div className="overflow-x-auto max-h-[250px]">
               <table className="w-full text-left border-collapse min-w-[920px]">
-                <thead className="sticky top-0 z-10 bg-slate-100/95 backdrop-blur-xs border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600 tracking-wider whitespace-nowrap">
+                <thead className="sticky top-0 z-10 bg-slate-100/95 backdrop-blur-xs border-b border-slate-200 text-xs font-bold uppercase text-slate-600 tracking-wider whitespace-nowrap">
                   <tr>
                     <th className="py-2.5 px-2.5 w-9 text-center">#</th>
                     <th className="py-2.5 px-3 w-[35%] min-w-[300px]">Phụ tùng</th>
@@ -743,7 +743,7 @@ export function GoodsReceiptModal({
                             ))}
                           </select>
                           {selectedItem && (
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 font-mono">
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-mono">
                               <span>
                                 ĐVT: <strong className="text-slate-700">{selectedItem.uom?.name}</strong>
                               </span>
@@ -808,7 +808,7 @@ export function GoodsReceiptModal({
                         <td className="py-2 px-3">
                           {selectedItem ? (
                             <div className="space-y-0.5">
-                              <div className="flex items-center gap-1.5 text-[11px] font-mono whitespace-nowrap">
+                              <div className="flex items-center gap-1.5 text-xs font-mono whitespace-nowrap">
                                 <span className="text-slate-500">
                                   {oldAvgCost.toLocaleString('vi-VN')} ₫
                                 </span>
@@ -832,7 +832,7 @@ export function GoodsReceiptModal({
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-slate-500 font-mono">
+                              <div className="text-xs text-slate-500 font-mono">
                                 Tồn kho: {oldOnHand} →{' '}
                                 <strong className="text-emerald-700">{newOnHand}</strong>{' '}
                                 {selectedItem.uom?.name}

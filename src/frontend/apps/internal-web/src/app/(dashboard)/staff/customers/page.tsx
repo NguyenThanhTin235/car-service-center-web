@@ -506,7 +506,7 @@ export default function CustomersPage() {
                 {/* Desktop & Tablet Table (>= md) */}
                 <table className="hidden md:table w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                    <tr className="bg-slate-50/70 border-b border-slate-200/80 text-xs uppercase tracking-wider text-slate-600 font-bold">
                       <th className="px-3.5 lg:px-5 py-3.5 whitespace-nowrap">Khách hàng</th>
                       <th className="px-3.5 lg:px-5 py-3.5 whitespace-nowrap">Số điện thoại</th>
                       <th className="px-3.5 lg:px-5 py-3.5">Phương tiện &amp; Biển số</th>
@@ -514,7 +514,7 @@ export default function CustomersPage() {
                       <th className="px-3.5 lg:px-5 py-3.5 text-center whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/60 text-sm">
+                  <tbody className="divide-y divide-slate-200/60 text-xs">
                     {customers.map((c) => (
                       <tr key={c.id} className="hover:bg-blue-50/25 transition-colors group">
                         <td className="px-3.5 lg:px-5 py-3.5">
@@ -555,7 +555,7 @@ export default function CustomersPage() {
                                     <span className="text-xs font-semibold text-slate-800 truncate max-w-[150px]">
                                       {v.make} {v.model}
                                     </span>
-                                    <span className="text-[11px] text-slate-400 truncate">
+                                    <span className="text-xs text-slate-400 truncate">
                                       Màu {v.color || 'Chưa rõ'}
                                     </span>
                                   </div>
@@ -567,10 +567,10 @@ export default function CustomersPage() {
                           )}
                         </td>
                         <td className="px-3.5 lg:px-5 py-3.5 text-right whitespace-nowrap">
-                          <span className="font-bold font-mono tabular-nums text-sm text-[#0866ff]">
+                          <span className="font-bold font-mono tabular-nums text-xs text-[#0866ff]">
                             {formatVND(c.stats?.totalSpent || 0)}
                           </span>
-                          <span className="block text-[11px] text-slate-400">
+                          <span className="block text-xs text-slate-400">
                             {c.stats?.totalVisits || 0} lượt dịch vụ
                           </span>
                         </td>

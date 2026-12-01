@@ -384,10 +384,30 @@ export class AuthService {
   // UC-05 Reset Password — Bước 1: Gửi OTP
   // ========================
   async sendOtpForReset(email: string): Promise<void> {
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        is_active: true,
+        roles: {
+          select: { role: { select: { name: true } } },
+        },
+      },
+    });
+    if (!user || !user.is_active) {
       // Trả về thành công để không lộ email nào tồn tại (security best practice)
       // Nhưng không gửi email
+      return;
+    }
+
+    // UC-05: Chỉ cho phép tài khoản Khách hàng tự khôi phục mật khẩu;
+    // tài khoản nhân viên nội bộ do Quản trị viên đặt lại thông qua UC-57.
+    const roleNames = (user.roles ?? []).map((r: any) =>
+      String(r.role?.name || '').toUpperCase().trim()
+    );
+    const hasCustomerRole = roleNames.includes('CUSTOMER');
+    const hasInternalRole = roleNames.some((name) => name !== '' && name !== 'CUSTOMER');
+    if (!hasCustomerRole || hasInternalRole) {
       return;
     }
 

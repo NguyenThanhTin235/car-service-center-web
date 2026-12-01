@@ -360,7 +360,7 @@ export default function ServicesPage() {
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[820px]">
             <thead>
-              <tr className="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-200/80">
+              <tr className="bg-slate-50/90 text-slate-600 text-xs uppercase tracking-wider font-bold border-b border-slate-200/80">
                 <th className="py-3.5 px-5 font-mono">ID</th>
                 <th className="py-3.5 px-5">Tên dịch vụ</th>
                 <th className="py-3.5 px-5">Danh mục dịch vụ</th>
@@ -386,7 +386,7 @@ export default function ServicesPage() {
                   <td colSpan={6} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
                       <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-sm font-semibold text-slate-800">{loadError}</p>
+                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
                       <button
                         type="button"
                         onClick={() => load(1)}
@@ -402,7 +402,7 @@ export default function ServicesPage() {
                   <td colSpan={6} className="py-12 px-4 text-center">
                     <div className="inline-flex flex-col items-center gap-2.5">
                       <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">build_circle</span>
-                      <p className="text-sm font-medium text-slate-600">Không tìm thấy dịch vụ phù hợp</p>
+                      <p className="text-xs font-medium text-slate-600">Không tìm thấy dịch vụ phù hợp</p>
                       <div className="flex items-center gap-2 mt-1">
                         {(search || filterCat) && (
                           <button
@@ -439,7 +439,7 @@ export default function ServicesPage() {
                       SVC-{String(t.id).padStart(4, '0')}
                     </td>
                     <td className="py-3.5 px-5">
-                      <div className="text-sm font-semibold text-slate-900">{t.name}</div>
+                      <div className="text-xs font-bold text-slate-900">{t.name}</div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         <StatusPill
                           label={t.isActive ? 'Đang cung cấp' : 'Ngừng cung cấp'}

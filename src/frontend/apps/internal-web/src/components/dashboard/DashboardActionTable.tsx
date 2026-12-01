@@ -156,7 +156,7 @@ export function DashboardActionTable<T extends Record<string, any>>({
                 <th
                   key={col.key}
                   onClick={() => col.sortable && handleSort(col.key)}
-                  className={`py-2.5 px-3 font-semibold text-slate-600 dark:text-slate-300 text-xs select-none ${
+                  className={`py-2.5 px-3 font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-xs select-none ${
                     col.sortable ? 'cursor-pointer hover:text-slate-900 dark:hover:text-white' : ''
                   } ${col.headerClassName || ''}`}
                 >

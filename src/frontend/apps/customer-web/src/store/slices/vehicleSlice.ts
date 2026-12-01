@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '@/lib/axios';
+import { createAppointment } from './appointmentSlice';
 
 export interface Vehicle {
   id: number;
@@ -186,6 +187,18 @@ const vehicleSlice = createSlice({
       .addCase(restoreVehicle.rejected, (state, action) => {
         state.actionLoading = false;
         state.actionError = action.payload as string;
+      })
+      // Ngay khi đặt lịch hẹn thành công cho xe, đánh dấu xe đã phát sinh giao dịch để chuyển nút Xóa -> Vô hiệu hóa tức thì
+      .addCase(createAppointment.fulfilled, (state, action) => {
+        const bookedVehicleId = Number(
+          (action.payload as any)?.vehicle_id ?? (action.meta.arg as any)?.vehicle_id
+        );
+        if (bookedVehicleId) {
+          const idx = state.vehicles.findIndex((v) => v.id === bookedVehicleId);
+          if (idx !== -1) {
+            state.vehicles[idx].hasTransactions = true;
+          }
+        }
       });
   },
 });

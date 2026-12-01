@@ -20,10 +20,23 @@ class ReportService {
     }
   }
 
-  private async getRevenueReport(start?: string, end?: string) {
+  private parseDateRange(start?: string, end?: string): { startDate: Date; endDate: Date } {
     const startDate = start ? new Date(start) : this.defaultStartDate();
     const endDate = end ? new Date(end) : new Date();
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      throw new Error('Khoảng thời gian không hợp lệ. Định dạng ngày không đúng.');
+    }
     endDate.setHours(23, 59, 59, 999);
+    if (startDate > endDate) {
+      throw new Error(
+        'Khoảng thời gian không hợp lệ. Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.'
+      );
+    }
+    return { startDate, endDate };
+  }
+
+  private async getRevenueReport(start?: string, end?: string) {
+    const { startDate, endDate } = this.parseDateRange(start, end);
 
     if (typeof prisma.$queryRaw === 'function') {
       const rows = await prisma.$queryRaw<
@@ -69,9 +82,7 @@ class ReportService {
   }
 
   private async getServicesReport(start?: string, end?: string) {
-    const startDate = start ? new Date(start) : this.defaultStartDate();
-    const endDate = end ? new Date(end) : new Date();
-    endDate.setHours(23, 59, 59, 999);
+    const { startDate, endDate } = this.parseDateRange(start, end);
 
     const grouped = await prisma.woService.groupBy({
       by: ['service_id'],

@@ -3,13 +3,45 @@
 import React, { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useDashboardData } from '@/hooks/useDashboardData';
-import { KPICard, KPICardVariant } from '@/components/dashboard/KPICard';
-import { formatVND } from '@/lib/utils/formatters';
+import { formatVND, formatNumber } from '@/lib/utils/formatters';
 import { DashboardFilterBar } from '@/components/dashboard/DashboardFilterBar';
 import { DashboardStatusBreakdown } from '@/components/dashboard/DashboardStatusBreakdown';
 import { DashboardStageBars } from '@/components/dashboard/DashboardStageBars';
 import { DashboardTelemetryMiniBars } from '@/components/dashboard/DashboardTelemetryMiniBars';
 import { DashboardActionTable, TableColumn } from '@/components/dashboard/DashboardActionTable';
+
+const MANAGER_TILE_THEMES = [
+  {
+    container: 'bg-[#0c2340] text-white shadow-md',
+    label: 'text-zinc-300',
+    unit: 'text-zinc-300',
+    icon: 'text-zinc-300',
+    iconBg: 'bg-white/10 border border-white/15',
+    subtitle: 'text-zinc-300/90',
+    badge: 'bg-white/15 text-white',
+    divider: 'border-white/10',
+  },
+  {
+    container: 'bg-[#0050cd] text-white shadow-md shadow-[#0050cd]/20',
+    label: 'text-blue-100',
+    unit: 'text-blue-100',
+    icon: 'text-blue-100',
+    iconBg: 'bg-white/15 border border-white/15',
+    subtitle: 'text-blue-100/90',
+    badge: 'bg-white/20 text-white',
+    divider: 'border-white/15',
+  },
+  {
+    container: 'bg-[#e4e7ec] text-zinc-900 shadow-xs border border-slate-300/80',
+    label: 'text-slate-700',
+    unit: 'text-slate-600',
+    icon: 'text-slate-600',
+    iconBg: 'bg-white border border-slate-300/80',
+    subtitle: 'text-slate-600',
+    badge: 'bg-white text-zinc-900 border border-slate-300',
+    divider: 'border-black/10',
+  },
+];
 
 const ReadOnlyROModal = dynamic(
   () => import('@/components/intake/ReadOnlyROModal'),
@@ -282,79 +314,117 @@ export default function ManagerDashboardPage() {
         </div>
       )}
 
-      {/* KPI Cards */}
+      {/* KPI Cards (Matched to Catalogs Bento Palette) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {(data?.kpis || []).map((kpi, index) => {
-          const variants: KPICardVariant[] = ['navy', 'royal', 'slate'];
-          const cardVariant = variants[index % variants.length];
+        {isLoading
+          ? [0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                data-testid="kpi-card"
+                className="rounded-2xl p-5 min-h-[144px] bg-white border border-slate-200/80 animate-pulse flex flex-col justify-between"
+              >
+                <div className="flex justify-between items-center">
+                  <div className="h-3.5 w-28 bg-slate-200 rounded" />
+                  <div className="w-8 h-8 rounded-lg bg-slate-100" />
+                </div>
+                <div className="h-8 w-32 bg-slate-200 rounded mt-3" />
+                <div className="h-3 w-40 bg-slate-100 rounded mt-2" />
+              </div>
+            ))
+          : (data?.kpis || []).map((kpi, index) => {
+              const theme = MANAGER_TILE_THEMES[index % MANAGER_TILE_THEMES.length];
 
-          const trendSeries = data?.charts?.trend || [];
-          const realSparklinePoints =
-            trendSeries.length >= 2
-              ? trendSeries.slice(-5).map((t: any) => Number(t.value) || 0)
-              : undefined;
-          const realWaveLabels =
-            trendSeries.length >= 2
-              ? trendSeries.slice(-5).map((t: any) => String(t.label || ''))
-              : ['Tiếp nhận', 'Báo giá', 'Thi công', 'KCS', 'Quyết toán'];
+              const inExecCount = managerStageBars
+                .filter((s) => ['IN_PLANNING', 'APPROVED', 'IN_PROGRESS'].includes(s.key))
+                .reduce((acc, s) => acc + s.count, 0);
+              const totalStageCount = managerStageBars.reduce((acc, s) => acc + s.count, 0);
+              const realSplitPct =
+                totalStageCount > 0
+                  ? Math.round((inExecCount / totalStageCount) * 100)
+                  : Number(kpi.value) > 0
+                  ? 100
+                  : 0;
 
-          const inExecCount = managerStageBars
-            .filter((s) => ['IN_PLANNING', 'APPROVED', 'IN_PROGRESS'].includes(s.key))
-            .reduce((acc, s) => acc + s.count, 0);
-          const totalStageCount = managerStageBars.reduce((acc, s) => acc + s.count, 0);
-          const realSplitPct =
-            totalStageCount > 0
-              ? Math.round((inExecCount / totalStageCount) * 100)
-              : Number(kpi.value) > 0
-              ? 100
-              : 0;
+              const numVal = typeof kpi.value === 'number' ? kpi.value : Number(kpi.value);
+              const prevVal = typeof kpi.prevValue === 'number' ? kpi.prevValue : undefined;
+              const delta =
+                prevVal !== undefined && !isNaN(numVal) && prevVal > 0
+                  ? ((numVal - prevVal) / prevVal) * 100
+                  : null;
 
-          let sparklineCallout: string | undefined;
-          const splitPercentage = realSplitPct;
-          let splitLeftLabel: string | undefined;
-          let splitRightLabel: string | undefined;
-          let subtitle: string | undefined;
+              const formattedValue =
+                typeof kpi.value === 'number'
+                  ? kpi.format === 'currency'
+                    ? formatVND(kpi.value, true)
+                    : formatNumber(kpi.value)
+                  : kpi.value;
 
-          if (index === 0) {
-            sparklineCallout = formatVND(Number(kpi.value), true);
-            subtitle = 'Doanh số hóa đơn dịch vụ đã quyết toán';
-          } else if (index === 1) {
-            splitLeftLabel = 'Đang xử lý';
-            splitRightLabel = 'Chờ duyệt / TT';
-            subtitle = 'Lưu lượng xe đang hoạt động trong xưởng';
-          } else if (index === 2) {
-            sparklineCallout = `${kpi.value} quá hạn`;
-            subtitle = 'Cảnh báo tiến độ công việc vượt SLA';
-          }
-
-          return (
-            <KPICard
-              key={kpi.key}
-              label={kpi.label}
-              value={kpi.value}
-              prevValue={kpi.prevValue}
-              format={kpi.format}
-              unit={kpi.unit}
-              trendInverted={kpi.trendInverted}
-              isLoading={isLoading}
-              variant={cardVariant}
-              sparklineCallout={sparklineCallout}
-              sparklinePoints={index === 0 ? realSparklinePoints : undefined}
-              splitPercentage={splitPercentage}
-              splitLeftLabel={splitLeftLabel}
-              splitRightLabel={splitRightLabel}
-              subtitle={subtitle}
-              waveLabels={realWaveLabels}
-              icon={
+              const iconName =
                 kpi.key === 'totalRevenue'
                   ? 'payments'
                   : kpi.key === 'activeWorkOrders'
                   ? 'car_repair'
-                  : 'timer_off'
-              }
-            />
-          );
-        })}
+                  : 'timer_off';
+
+              let footerText = '';
+              if (index === 0) footerText = 'Doanh số hóa đơn đã quyết toán';
+              else if (index === 2) footerText = 'Cảnh báo công việc vượt SLA';
+
+              return (
+                <div
+                  key={kpi.key}
+                  data-testid="kpi-card"
+                  className={`rounded-2xl p-5 min-h-[144px] flex flex-col justify-between transition-all ${theme.container}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className={`block text-xs font-semibold tracking-wide truncate ${theme.label}`}>
+                        {kpi.label}
+                      </span>
+                      <div className="mt-2 flex items-baseline gap-2 flex-wrap">
+                        <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums">
+                          {formattedValue}
+                        </span>
+                        {kpi.unit && (
+                          <span className={`text-xs font-medium ${theme.unit}`}>{kpi.unit}</span>
+                        )}
+                        {delta !== null && (
+                          <span className={`px-2 py-0.5 rounded-md text-xs font-semibold font-mono tabular-nums ${theme.badge}`}>
+                            {delta > 0 ? '+' : ''}{delta.toFixed(1)}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${theme.iconBg}`}
+                    >
+                      <span className={`material-symbols-outlined text-[18px] ${theme.icon}`} aria-hidden="true">
+                        {iconName}
+                      </span>
+                    </div>
+                  </div>
+
+                  {index === 1 ? (
+                    <div className={`mt-3 pt-2.5 border-t ${theme.divider}`}>
+                      <div className="h-1.5 w-full bg-white/25 rounded-full overflow-hidden mb-1.5">
+                        <div
+                          style={{ width: `${Math.max(0, Math.min(100, realSplitPct))}%` }}
+                          className="h-full bg-white rounded-full transition-[width] duration-300"
+                        />
+                      </div>
+                      <div className={`flex justify-between text-[11px] font-medium ${theme.subtitle}`}>
+                        <span>Đang xử lý ({realSplitPct}%)</span>
+                        <span>Chờ duyệt / TT</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={`mt-3 pt-2.5 border-t ${theme.divider} flex items-center justify-between gap-2`}>
+                      <span className={`text-[11px] truncate ${theme.subtitle}`}>{footerText}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
       </div>
 
       {/* Visual Analytics Grid */}
@@ -362,7 +432,6 @@ export default function ManagerDashboardPage() {
         <div className="lg:col-span-2">
           <DashboardTrendChart
             title="Biểu đồ Doanh thu Quyết toán Thực tế"
-            subtitle="Doanh số các hóa đơn đã được thanh toán qua quầy và SePay theo mốc thời gian"
             data={data?.charts?.trend || []}
             format="currency"
             height={360}
@@ -372,7 +441,6 @@ export default function ManagerDashboardPage() {
         <div>
           <DashboardStatusBreakdown
             title="Cơ cấu Lệnh xe Đang Mở"
-            subtitle="Click vào từng trạng thái để lọc nhanh danh sách xe bên dưới"
             data={statusBreakdownData}
             selectedCategory={selectedStatusFilter}
             onSelectCategory={setSelectedStatusFilter}
@@ -387,7 +455,6 @@ export default function ManagerDashboardPage() {
         <div className="lg:col-span-8">
           <DashboardStageBars
             title="Phân bổ phiếu công việc theo 8 giai đoạn quy trình xưởng"
-            subtitle="Theo dõi mật độ xe tại từng khâu trong quy trình dịch vụ từ tiếp nhận đến xuất xưởng"
             stages={managerStageBars}
             highlightTooltipTitle="Kế hoạch thi công"
             highlightTooltipPrimaryText={`Thực tế: ${managerStageBars.find((s) => s.highlight)?.count || 0} xe`}
@@ -399,7 +466,6 @@ export default function ManagerDashboardPage() {
         <div className="lg:col-span-4">
           <DashboardTelemetryMiniBars
             title="Tỷ trọng giai đoạn lệnh xe"
-            subtitle="Tỷ lệ phân bổ thực tế theo khâu xử lý"
             items={intakeTelemetry}
             activeTab={telemetryTab}
             onTabChange={(tabId) => setTelemetryTab(tabId as 'ALL' | 'ACTIVE' | 'WAITING')}
@@ -424,7 +490,6 @@ export default function ManagerDashboardPage() {
         )}
         <DashboardActionTable
           title="Hàng Đợi Lệnh Sửa Chữa Đang Xử Lý"
-          subtitle="Danh sách các xe đang trong quy trình khám, báo giá, sửa chữa hoặc chờ thanh toán"
           columns={managerColumns}
           data={filteredWorkOrders}
           searchPlaceholder="Tìm kiếm theo mã hồ sơ, tên khách hoặc biển số..."

@@ -238,7 +238,7 @@ function RevenueSection({
           <div className="mt-6 overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[480px]">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="bg-slate-50 border-b border-slate-200/80 text-xs font-bold uppercase tracking-wider text-slate-600">
                   <th className="py-3 px-4">Ngày</th>
                   <th className="py-3 px-4 text-center">Số hóa đơn</th>
                   <th className="py-3 px-4 text-right">Tổng doanh thu</th>
@@ -302,7 +302,7 @@ function ServicesSection({
           <div className="mt-6 overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[480px]">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="bg-slate-50 border-b border-slate-200/80 text-xs font-bold uppercase tracking-wider text-slate-600">
                   <th className="py-3 px-4">Tên dịch vụ</th>
                   <th className="py-3 px-4 text-center">Số lượt thực hiện</th>
                   <th className="py-3 px-4 text-right">Tỷ trọng</th>
@@ -362,7 +362,7 @@ function InventorySection({
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
               <tr>
                 <th className="p-3">Mã SKU</th>
                 <th className="p-3">Tên phụ tùng</th>
@@ -550,7 +550,7 @@ function WarrantySection({ data }: { data: WarrantyData }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700 min-w-[800px]">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
                 <tr>
                   <th className="py-3 px-4">Mã SKU</th>
                   <th className="py-3 px-4">Tên linh kiện</th>
@@ -584,12 +584,12 @@ function WarrantySection({ data }: { data: WarrantyData }) {
                         {part.supplier.supplierName}
                       </strong>
                       {part.supplier.supplierContact && (
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-xs text-slate-500">
                           LH: {part.supplier.supplierContact}
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px] text-slate-600">
+                    <td className="py-3.5 px-4 font-mono text-xs text-slate-600">
                       {part.supplier.supplierPhone || part.supplier.supplierEmail || 'Chưa cập nhật'}
                     </td>
                   </tr>
@@ -620,6 +620,16 @@ export default function ReportsPage() {
 
   const fetchReport = useCallback(async () => {
     abortRef.current?.abort();
+
+    if (reportType !== 'inventory' && startDate && endDate && startDate > endDate) {
+      setReportData(null);
+      setLoading(false);
+      setErrorMsg(
+        'Khoảng thời gian không hợp lệ. Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.'
+      );
+      return;
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
 

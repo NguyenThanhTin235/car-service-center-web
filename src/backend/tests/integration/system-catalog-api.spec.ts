@@ -1,5 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
+
+vi.mock('../../src/middlewares/auth.middleware', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/middlewares/auth.middleware')>();
+  return {
+    ...actual,
+    authenticate: (req: any, _res: any, next: any) => {
+      req.user = { id: 1, email: 'admin@autocare.vn', fullName: 'Admin', roles: ['ADMIN'] };
+      next();
+    },
+  };
+});
+
 import app from '../../src/app';
 import prisma from '../../src/utils/prisma';
 
@@ -45,6 +57,7 @@ describe('Integration API - System Catalogs (/api/system-catalogs & /api/catalog
         CANCEL_REASON: 2,
         ADJUST_REASON: 0,
         TERMS: 0,
+        BRAND: 0,
       });
     });
 
@@ -62,6 +75,7 @@ describe('Integration API - System Catalogs (/api/system-catalogs & /api/catalog
         CANCEL_REASON: 0,
         ADJUST_REASON: 0,
         TERMS: 0,
+        BRAND: 0,
       });
     });
 

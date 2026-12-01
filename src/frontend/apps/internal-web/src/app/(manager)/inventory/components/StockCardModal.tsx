@@ -199,7 +199,7 @@ export function StockCardModal({ isOpen, onClose, item }: StockCardModalProps) {
         <div className="border border-slate-200 rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[780px]">
-              <thead className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600 whitespace-nowrap">
+              <thead className="bg-slate-100/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600 whitespace-nowrap">
                 <tr>
                   <th className="py-2.5 px-4">Thời gian</th>
                   <th className="py-2.5 px-4">Loại giao dịch</th>
@@ -233,12 +233,12 @@ export function StockCardModal({ isOpen, onClose, item }: StockCardModalProps) {
                       (m.movementType === 'ADJUSTMENT' && m.quantity > 0);
                     return (
                       <tr key={m.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
                           {new Date(m.createdAt).toLocaleString('vi-VN')}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${meta.badgeClass}`}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold border ${meta.badgeClass}`}
                           >
                             <span className="material-symbols-outlined text-[13px]">
                               {meta.icon}
@@ -269,7 +269,7 @@ export function StockCardModal({ isOpen, onClose, item }: StockCardModalProps) {
                             {m.createdBy?.fullName || 'Hệ thống'}
                           </div>
                           {m.notes && (
-                            <div className="text-[11px] text-slate-500 line-clamp-1">
+                            <div className="text-xs text-slate-500 line-clamp-1">
                               {m.notes}
                             </div>
                           )}

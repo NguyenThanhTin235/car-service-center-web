@@ -818,21 +818,6 @@ export default function SaaSDashboardShell({
               </span>
             </button>
 
-            <div
-              className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold ${
-                isOnline
-                  ? 'bg-blue-50 text-[#0050cd]'
-                  : 'bg-amber-50 text-amber-700'
-              }`}
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isOnline ? 'bg-[#0866ff]' : 'bg-amber-500'
-                }`}
-              />
-              <span>{isOnline ? `${roleTitle} • Trực tuyến` : 'Mất kết nối mạng'}</span>
-            </div>
-
             <NotificationBell variant="default" />
 
             <div className="pl-2 border-l border-slate-200">

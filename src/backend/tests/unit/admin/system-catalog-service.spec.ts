@@ -60,6 +60,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
         CANCEL_REASON: 3,
         ADJUST_REASON: 0,
         TERMS: 2,
+        BRAND: 0,
       });
     });
   });

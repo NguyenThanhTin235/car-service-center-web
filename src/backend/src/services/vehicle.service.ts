@@ -42,7 +42,9 @@ export class VehicleService {
         },
         _count: {
           select: {
-            appointments: true,
+            appointments: {
+              where: { status: { not: 'CANCELLED' } },
+            },
             intake_records: true,
             work_orders: true,
           },
@@ -122,6 +124,7 @@ export class VehicleService {
       color: vehicle.color,
       vehicleSize: vehicle.vehicle_size,
       isActive: vehicle.status === 'ACTIVE',
+      hasTransactions: false,
       createdAt: vehicle.created_at,
     };
   }
@@ -192,9 +195,14 @@ export class VehicleService {
       );
     }
 
-    // Kiểm tra xem xe đã có lịch hẹn, phiếu tiếp nhận hoặc lệnh sửa chữa chưa
+    // Kiểm tra xem xe đã có lịch hẹn (chưa hủy), phiếu tiếp nhận hoặc lệnh sửa chữa chưa
     const [appointmentCount, intakeCount, workOrderCount] = await Promise.all([
-      prisma.appointment.count({ where: { vehicle_id: vehicleId } }),
+      prisma.appointment.count({
+        where: {
+          vehicle_id: vehicleId,
+          status: { not: 'CANCELLED' },
+        },
+      }),
       prisma.intakeRecord.count({ where: { vehicle_id: vehicleId } }),
       prisma.workOrder.count({ where: { vehicle_id: vehicleId } }),
     ]);
@@ -209,8 +217,23 @@ export class VehicleService {
       });
       return { deleted: false, deactivated: true, message: 'Xe đã có lịch sử dịch vụ, đã được vô hiệu hóa thay vì xóa.' };
     } else {
-      // Hard delete: xóa hoàn toàn
-      await prisma.vehicle.delete({ where: { id: vehicleId } });
+      // Hard delete: dọn các lịch hẹn đã hủy (nếu có) rồi xóa hoàn toàn xe
+      await prisma.$transaction(async (tx) => {
+        const cancelledApts = await tx.appointment.findMany({
+          where: { vehicle_id: vehicleId, status: 'CANCELLED' },
+          select: { id: true },
+        });
+        if (cancelledApts.length > 0) {
+          const cancelledIds = cancelledApts.map((a) => a.id);
+          await tx.appointmentService.deleteMany({
+            where: { appointment_id: { in: cancelledIds } },
+          });
+          await tx.appointment.deleteMany({
+            where: { id: { in: cancelledIds } },
+          });
+        }
+        await tx.vehicle.delete({ where: { id: vehicleId } });
+      });
       return { deleted: true, deactivated: false, message: 'Xóa xe thành công.' };
     }
   }

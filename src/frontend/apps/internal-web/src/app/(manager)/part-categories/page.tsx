@@ -250,7 +250,7 @@ export default function PartCategoriesPage() {
                 <th className="py-3 px-5 text-center w-28">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/60 text-sm">
+            <tbody className="divide-y divide-slate-200/60 text-xs">
               {loading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">

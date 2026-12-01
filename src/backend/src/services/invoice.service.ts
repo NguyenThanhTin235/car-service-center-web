@@ -584,6 +584,36 @@ export class InvoiceService {
         sortOrder: l.sort_order,
       }));
 
+      const rawSubtotal = pricingLines.reduce(
+        (sum, line) => sum + Math.round(line.quantity * line.unitPrice),
+        0
+      );
+
+      if (
+        data.discountPercent !== undefined &&
+        (Number.isNaN(Number(data.discountPercent)) ||
+          Number(data.discountPercent) < 0 ||
+          Number(data.discountPercent) > 100)
+      ) {
+        const err: any = new Error('Tỷ lệ chiết khấu phải nằm trong khoảng từ 0% đến 100%');
+        err.statusCode = 422;
+        throw err;
+      }
+
+      if (data.discountAmount !== undefined) {
+        const rawDiscountAmount = Number(data.discountAmount);
+        if (Number.isNaN(rawDiscountAmount) || rawDiscountAmount < 0) {
+          const err: any = new Error('Số tiền chiết khấu không được âm');
+          err.statusCode = 422;
+          throw err;
+        }
+        if (rawDiscountAmount > rawSubtotal) {
+          const err: any = new Error('Số tiền chiết khấu không được vượt quá tổng tiền dịch vụ');
+          err.statusCode = 422;
+          throw err;
+        }
+      }
+
       const newPricing = calculatePricingTotals({
         lines: pricingLines,
         discountAmount: data.discountAmount,
