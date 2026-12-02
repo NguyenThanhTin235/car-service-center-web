@@ -1,9 +1,11 @@
 import { setCache, deleteCache } from '../utils/redis.util';
 import { TOKEN_INVALID_BEFORE_KEY, USER_AUTH_CACHE_KEY } from '../constants/auth-cache.constant';
-import { Prisma } from '@prisma/client';
+import { AuditAction, AuditStatus, Prisma } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import prisma from '../utils/prisma';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
+import { computeAuditDiff } from '../utils/audit-sanitizer.util';
 
 export interface CreateUserDto {
   email: string;
@@ -223,6 +225,24 @@ export class UserService {
 
     const createdRoles = newUser.roles.map((ur) => ur.role.name);
 
+    await auditLogService.recordSafe({
+      module: 'USER_RBAC',
+      action: AuditAction.CREATE,
+      entityType: 'USER',
+      entityId: newUser.id,
+      entityKey: newUser.email,
+      status: AuditStatus.SUCCESS,
+      summary: `Tạo tài khoản mới ${newUser.email} (${createdRoles.join(', ')})`,
+      afterData: {
+        id: newUser.id,
+        email: newUser.email,
+        fullName: newUser.full_name,
+        phone: newUser.phone,
+        isActive: newUser.is_active,
+        roles: createdRoles,
+      },
+    });
+
     notificationService
       .sendInAppToRoles(['ADMIN'], {
         type: 'SYSTEM_ALERT',
@@ -248,8 +268,12 @@ export class UserService {
    * UC-52: Cập nhật thông tin tài khoản
    */
   async updateUser(id: number, data: UpdateUserDto) {
-    const user = await prisma.user.findUnique({ where: { id } });
+    const user = await prisma.user.findUnique({
+      where: { id },
+      include: { roles: { include: { role: true } } },
+    });
     if (!user) throw new Error('Không tìm thấy tài khoản.');
+    const prevRoles = (user.roles || []).map((ur) => ur.role.name);
 
     // Kiểm tra SĐT unique nếu thay đổi
     if (data.phone && data.phone !== user.phone) {
@@ -311,13 +335,49 @@ export class UserService {
         }
       }
 
+      const finalRoles = data.role
+        ? [data.role]
+        : updatedUser.roles.map((ur) => ur.role.name);
+
+      const isRoleChanged = Boolean(data.role && prevRoles.join(',') !== finalRoles.join(','));
+      const diff = computeAuditDiff(
+        {
+          id: user.id,
+          fullName: user.full_name,
+          phone: user.phone,
+          isActive: user.is_active,
+          roles: prevRoles,
+        },
+        {
+          id: updatedUser.id,
+          fullName: updatedUser.full_name,
+          phone: updatedUser.phone,
+          isActive: updatedUser.is_active,
+          roles: finalRoles,
+        },
+        ['id', 'fullName', 'phone', 'isActive', 'roles']
+      );
+
+      await auditLogService.record(tx, {
+        module: 'USER_RBAC',
+        action: isRoleChanged ? AuditAction.PERMISSION_CHANGE : AuditAction.UPDATE,
+        entityType: 'USER',
+        entityId: updatedUser.id,
+        entityKey: updatedUser.email,
+        summary: isRoleChanged
+          ? `Thay đổi quyền tài khoản ${updatedUser.email} (${prevRoles.join(',')} → ${finalRoles.join(',')})`
+          : `Cập nhật thông tin tài khoản ${updatedUser.email}`,
+        beforeData: diff.before,
+        afterData: diff.after,
+      });
+
       return {
         id: updatedUser.id,
         email: updatedUser.email,
         fullName: updatedUser.full_name,
         phone: updatedUser.phone,
         isActive: updatedUser.is_active,
-        roles: updatedUser.roles.map((ur) => ur.role.name),
+        roles: finalRoles,
       };
     });
 
@@ -366,6 +426,18 @@ export class UserService {
       deleteCache(USER_AUTH_CACHE_KEY(id)),
     ]);
 
+    await auditLogService.recordSafe({
+      module: 'USER_RBAC',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'USER',
+      entityId: id,
+      entityKey: user.email,
+      status: AuditStatus.SUCCESS,
+      summary: `Vô hiệu hóa tài khoản ${user.email}`,
+      beforeData: { isActive: true },
+      afterData: { isActive: false },
+    });
+
     notificationService
       .sendInAppToRoles(['ADMIN'], {
         type: 'SYSTEM_ALERT',
@@ -395,6 +467,18 @@ export class UserService {
       deleteCache(USER_AUTH_CACHE_KEY(id)),
     ]);
 
+    await auditLogService.recordSafe({
+      module: 'USER_RBAC',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'USER',
+      entityId: id,
+      entityKey: user.email,
+      status: AuditStatus.SUCCESS,
+      summary: `Kích hoạt lại tài khoản ${user.email}`,
+      beforeData: { isActive: false },
+      afterData: { isActive: true },
+    });
+
     notificationService
       .sendInAppToRoles(['ADMIN'], {
         type: 'SYSTEM_ALERT',
@@ -423,6 +507,16 @@ export class UserService {
       deleteCache(USER_AUTH_CACHE_KEY(id)),
       setCache(TOKEN_INVALID_BEFORE_KEY(id), String(Math.floor(Date.now() / 1000)), 86400 * 7),
     ]);
+
+    await auditLogService.recordSafe({
+      module: 'USER_RBAC',
+      action: AuditAction.PASSWORD_RESET,
+      entityType: 'USER',
+      entityId: id,
+      entityKey: user.email,
+      status: AuditStatus.SUCCESS,
+      summary: `Quản trị viên đặt lại mật khẩu cho ${user.email}`,
+    });
 
     notificationService
       .sendInAppToRoles(['ADMIN'], {

@@ -5,42 +5,8 @@ import { useRouter } from 'next/navigation';
 import AuthGuard from '@/components/auth/AuthGuard';
 import SaaSDashboardShell, {
   SaaSNavItem,
-  SaaSTelemetryDotItem,
 } from '@/components/layout/SaaSDashboardShell';
 import { useSystemMaintenanceWatch } from '@/hooks/useSystemMaintenanceWatch';
-
-const ADMIN_TELEMETRY_ITEMS: SaaSTelemetryDotItem[] = [
-  {
-    label: 'Định danh IAM',
-    value: 'RBAC',
-    dotColor: '#0866ff',
-    href: '/accounts',
-  },
-  {
-    label: 'Nhân sự kỹ thuật',
-    value: 'HR',
-    dotColor: '#38bdf8',
-    href: '/employees',
-  },
-  {
-    label: 'Bảng giá dịch vụ',
-    value: '5 cỡ xe',
-    dotColor: '#10b981',
-    href: '/services',
-  },
-  {
-    label: 'Chuẩn công việc',
-    value: 'SLA',
-    dotColor: '#f59e0b',
-    href: '/job-types',
-  },
-  {
-    label: 'Danh mục tham số',
-    value: 'Chuẩn hóa',
-    dotColor: '#818cf8',
-    href: '/catalogs',
-  },
-];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -106,14 +72,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         children: [
           { label: 'Thông tin xưởng', href: '/system-config/workshop' },
           { label: 'Giao diện Website', href: '/system-config/appearance' },
-          { label: 'Lịch hẹn & Tiếp nhận', href: '/booking-settings' },
-          { label: 'Thông báo tự động', href: '/system-config/notifications' },
+          { label: 'Thiết lập đặt lịch', href: '/booking-settings' },
+          { label: 'Thông báo', href: '/system-config/notifications' },
           {
             label: 'Chế độ bảo trì',
             href: '/system-config/maintenance',
             badge: maintenanceBadge,
           },
         ],
+      },
+      {
+        label: 'Nhật ký hệ thống',
+        href: '/audit-logs',
+        icon: 'history',
       },
     ],
     [maintenanceBadge, runtime.status]
@@ -126,14 +97,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       brandSubtitle="Phân quyền & Danh mục gốc"
       navSectionTitle="Phân hệ quản trị"
       navItems={navItems}
-      telemetryTitle="Trạng thái hạ tầng"
-      telemetryItems={ADMIN_TELEMETRY_ITEMS}
+      telemetryItems={[]}
       defaultRoleLabel="Quản trị viên"
       defaultInitials="QT"
       searchPlaceholder="Tìm chức năng quản trị..."
       onGlobalSearch={handleGlobalSearch}
     >
-      <AuthGuard>{children}</AuthGuard>
+      <AuthGuard allowedRoles={['ADMIN']}>{children}</AuthGuard>
     </SaaSDashboardShell>
   );
 }

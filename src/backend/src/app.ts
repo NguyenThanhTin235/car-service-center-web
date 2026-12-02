@@ -32,7 +32,9 @@ import warrantyRoutes from './routes/warranty.routes';
 import notificationRoutes from './routes/notification.routes';
 import aiChatRoutes from './routes/ai-chat.routes';
 import systemConfigRoutes from './routes/system-config.routes';
+import auditLogRoutes from './routes/audit-log.routes';
 import { maintenanceGuard } from './middlewares/maintenance.middleware';
+import { requestContextMiddleware } from './middlewares/request-context.middleware';
 
 const app = express();
 const trustProxyHops =
@@ -50,6 +52,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Request-Id', cleanId);
   next();
 });
+app.use(requestContextMiddleware);
 
 // Middlewares
 app.use(cors({ 
@@ -123,6 +126,7 @@ app.use('/api/job-types', jobTypeRoutes);
 app.use('/api/system-catalogs', catalogRoutes);
 app.use('/api/catalogs', catalogRoutes);
 app.use('/api/system-config', systemConfigRoutes);
+app.use('/api/audit-logs', auditLogRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api', inventoryRoutes);
 app.use('/api/invoices', invoiceRoutes);

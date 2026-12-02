@@ -24,8 +24,14 @@ function WorkspaceSkeleton() {
   );
 }
 
-export default function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+export default function AuthGuard({
+  children,
+  allowedRoles,
+}: {
+  children: React.ReactNode;
+  allowedRoles?: string[];
+}) {
+  const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
@@ -42,6 +48,43 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   // Render static workspace skeleton during SSR/hydration before auth state resolves
   if (!mounted || !isAuthenticated) {
     return <WorkspaceSkeleton />;
+  }
+
+  if (allowedRoles && allowedRoles.length > 0) {
+    const normalizedAllowed = allowedRoles.map((r) => r.toUpperCase().trim());
+    const userRoles = Array.isArray(user?.roles) ? user.roles : [];
+    const hasRole = userRoles.some((r) => normalizedAllowed.includes(r.toUpperCase().trim()));
+    if (!hasRole) {
+      return (
+        <div
+          className="min-h-[60vh] flex items-center justify-center p-6"
+          role="alert"
+          aria-live="polite"
+        >
+          <div className="max-w-md w-full rounded-2xl bg-white border border-rose-200 p-6 text-center shadow-sm space-y-3">
+            <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+              <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                gpp_maybe
+              </span>
+            </div>
+            <h2 className="text-lg font-semibold text-slate-900">Không có quyền truy cập</h2>
+            <p className="text-sm text-slate-600">
+              Khu vực này chỉ dành cho Quản trị viên hệ thống (ADMIN). Vui lòng quay lại trang làm
+              việc phù hợp với vai trò của bạn.
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => router.replace('/')}
+                className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#0050cd] text-white text-sm font-medium hover:bg-[#003ea1] transition-colors"
+              >
+                Quay lại trang chính
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
   }
 
   return <>{children}</>;

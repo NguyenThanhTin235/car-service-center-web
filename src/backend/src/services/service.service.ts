@@ -1,6 +1,7 @@
-import { PricingType } from '@prisma/client';
+import { AuditAction, AuditStatus, PricingType } from '@prisma/client';
 import prisma from '../utils/prisma';
 import * as redisUtil from '../utils/redis.util';
+import { auditLogService } from './audit-log.service';
 
 const CATALOG_CACHE_TTL_SECONDS = 300;
 const isCatalogCacheEnabled = (): boolean => process.env.NODE_ENV !== 'test';
@@ -172,8 +173,20 @@ export class ServiceService {
         where: { id: template.id },
         include: { category: true, size_prices: true },
       });
-    }).then((res) => {
+    }).then(async (res) => {
       invalidateCatalogCache();
+      if (res) {
+        await auditLogService.recordSafe({
+          module: 'CATALOG_SERVICE',
+          action: AuditAction.CREATE,
+          entityType: 'SERVICE',
+          entityId: res.id,
+          entityKey: res.name,
+          status: AuditStatus.SUCCESS,
+          summary: `Tạo dịch vụ "${res.name}" (${res.pricing_type})`,
+          afterData: { id: res.id, name: res.name, pricingType: res.pricing_type, fixedPrice: res.fixed_price },
+        });
+      }
       return res;
     });
   }
@@ -255,8 +268,21 @@ export class ServiceService {
         where: { id },
         include: { category: true, size_prices: true },
       });
-    }).then((res) => {
+    }).then(async (res) => {
       invalidateCatalogCache();
+      if (res) {
+        await auditLogService.recordSafe({
+          module: 'CATALOG_SERVICE',
+          action: AuditAction.UPDATE,
+          entityType: 'SERVICE',
+          entityId: id,
+          entityKey: res.name,
+          status: AuditStatus.SUCCESS,
+          summary: `Cập nhật dịch vụ "${res.name}"`,
+          beforeData: { name: existing.name, pricingType: existing.pricing_type, fixedPrice: existing.fixed_price, isActive: existing.is_active },
+          afterData: { name: res.name, pricingType: res.pricing_type, fixedPrice: res.fixed_price, isActive: res.is_active },
+        });
+      }
       return res;
     });
   }
@@ -273,6 +299,17 @@ export class ServiceService {
       data: { is_active: !existing.is_active },
     });
     invalidateCatalogCache();
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'SERVICE',
+      entityId: id,
+      entityKey: existing.name,
+      status: AuditStatus.SUCCESS,
+      summary: `${!existing.is_active ? 'Kích hoạt' : 'Ngừng cung cấp'} dịch vụ "${existing.name}"`,
+      beforeData: { isActive: existing.is_active },
+      afterData: { isActive: !existing.is_active },
+    });
     return { isActive: !existing.is_active };
   }
 
@@ -347,6 +384,16 @@ export class ServiceService {
     });
 
     invalidateCatalogCache();
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.DELETE,
+      entityType: 'SERVICE',
+      entityId: id,
+      entityKey: existing.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa dịch vụ "${existing.name}"`,
+      beforeData: { id, name: existing.name },
+    });
     return {
       deleted: true,
       isDeactivated: false,

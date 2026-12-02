@@ -1,6 +1,9 @@
 import prisma from '../utils/prisma';
 import { getCache, setCache, deleteCache } from '../utils/redis.util';
 import { getIO } from '../socket';
+import { auditLogService } from './audit-log.service';
+import { computeAuditDiff } from '../utils/audit-sanitizer.util';
+import { AuditAction, AuditStatus } from '@prisma/client';
 
 export interface WorkshopHoliday {
   date: string;
@@ -787,9 +790,24 @@ export class SystemConfigService {
   }
 
   async updateWorkshopConfig(payload: Partial<WorkshopConfig>): Promise<WorkshopConfig> {
+    const before = await this.getWorkshopConfig();
     const validated = this.sanitizeWorkshopConfig(payload, true);
     await this.writeCatalogJson(CONFIG_CATALOG_KEYS.WORKSHOP, validated);
     this.broadcastPortalEvent('system:config_updated', { section: 'workshop', data: validated });
+    const diff = computeAuditDiff(
+      before as unknown as Record<string, unknown>,
+      validated as unknown as Record<string, unknown>
+    );
+    await auditLogService.recordSafe({
+      module: 'SYSTEM_CONFIG',
+      action: AuditAction.CONFIG_CHANGE,
+      entityType: 'SYSTEM_CONFIG',
+      entityKey: 'WORKSHOP',
+      status: AuditStatus.SUCCESS,
+      summary: 'Cập nhật cấu hình thông tin xưởng dịch vụ',
+      beforeData: diff.before,
+      afterData: diff.after,
+    });
     return validated;
   }
 
@@ -866,9 +884,24 @@ export class SystemConfigService {
   }
 
   async updateAppearanceConfig(payload: Partial<AppearanceConfig>): Promise<AppearanceConfig> {
+    const before = await this.getAppearanceConfig();
     const validated = this.sanitizeAppearanceConfig(payload, true);
     await this.writeCatalogJson(CONFIG_CATALOG_KEYS.APPEARANCE, validated);
     this.broadcastPortalEvent('system:config_updated', { section: 'appearance', data: validated });
+    const diff = computeAuditDiff(
+      before as unknown as Record<string, unknown>,
+      validated as unknown as Record<string, unknown>
+    );
+    await auditLogService.recordSafe({
+      module: 'SYSTEM_CONFIG',
+      action: AuditAction.CONFIG_CHANGE,
+      entityType: 'SYSTEM_CONFIG',
+      entityKey: 'APPEARANCE',
+      status: AuditStatus.SUCCESS,
+      summary: 'Cập nhật cấu hình giao diện Website',
+      beforeData: diff.before,
+      afterData: diff.after,
+    });
     return validated;
   }
 
@@ -936,8 +969,25 @@ export class SystemConfigService {
   }
 
   async updateNotificationConfig(payload: Partial<NotificationConfig>): Promise<NotificationConfig> {
+    const before = await this.getNotificationConfig();
     const validated = this.sanitizeNotificationConfig(payload, true);
     await this.writeCatalogJson(CONFIG_CATALOG_KEYS.NOTIFICATION, validated);
+    await auditLogService.recordSafe({
+      module: 'SYSTEM_CONFIG',
+      action: AuditAction.CONFIG_CHANGE,
+      entityType: 'SYSTEM_CONFIG',
+      entityKey: 'NOTIFICATIONS',
+      status: AuditStatus.SUCCESS,
+      summary: 'Cập nhật cấu hình thông báo tự động',
+      beforeData: {
+        channels: before.channels,
+        enabledEvents: before.events.filter((e) => e.enabled).map((e) => e.eventKey),
+      },
+      afterData: {
+        channels: validated.channels,
+        enabledEvents: validated.events.filter((e) => e.enabled).map((e) => e.eventKey),
+      },
+    });
     return validated;
   }
 
@@ -1010,10 +1060,29 @@ export class SystemConfigService {
   async updateMaintenanceConfig(
     payload: Partial<MaintenanceConfig>
   ): Promise<MaintenanceRuntimeState> {
+    const before = await this.getMaintenanceConfig();
     const validated = this.sanitizeMaintenanceConfig(payload, true);
     await this.writeCatalogJson(CONFIG_CATALOG_KEYS.MAINTENANCE, validated);
     const runtime = resolveMaintenanceRuntime(validated, new Date());
     this.broadcastPortalEvent('system:maintenance_state', runtime);
+    const diff = computeAuditDiff(
+      before as unknown as Record<string, unknown>,
+      validated as unknown as Record<string, unknown>
+    );
+    await auditLogService.recordSafe({
+      module: 'SYSTEM_CONFIG',
+      action: AuditAction.CONFIG_CHANGE,
+      entityType: 'SYSTEM_CONFIG',
+      entityKey: 'MAINTENANCE',
+      status: AuditStatus.SUCCESS,
+      summary: validated.enabled
+        ? 'Bật chế độ bảo trì hệ thống'
+        : validated.scheduleEnabled
+          ? 'Cập nhật lịch hẹn bảo trì hệ thống'
+          : 'Tắt / cập nhật cấu hình chế độ bảo trì',
+      beforeData: diff.before,
+      afterData: diff.after,
+    });
     return runtime;
   }
 }

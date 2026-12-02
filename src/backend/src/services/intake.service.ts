@@ -1,8 +1,9 @@
-import { IntakeType, IntakeStatus } from '@prisma/client';
+import { AuditAction, AuditStatus, IntakeType, IntakeStatus } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { IntakeRepository, IntakeFilters } from '../repositories/intake.repository';
 import { WarrantyService } from './warranty.service';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 
 const intakeRepo = new IntakeRepository();
 const warrantyService = new WarrantyService();
@@ -185,6 +186,17 @@ export class IntakeService {
         });
       }
 
+      await auditLogService.record(tx, {
+        userId: createdById,
+        module: 'APPOINTMENT_INTAKE',
+        action: AuditAction.CREATE,
+        entityType: 'INTAKE_RECORD',
+        entityId: intakeRecord.id,
+        entityKey: `INT-${intakeRecord.id}`,
+        summary: `Tạo phiếu tiếp nhận #${intakeRecord.id} (${dto.intakeType})`,
+        afterData: { id: intakeRecord.id, intakeType: dto.intakeType, status: intakeRecord.status },
+      });
+
       return intakeRecord;
     });
 
@@ -235,6 +247,18 @@ export class IntakeService {
         : `[Lý do hủy]: ${trimmedReason}`
       : undefined;
 
-    return intakeRepo.updateStatus(id, 'CANCELLED', updatedNotes);
+    const cancelled = await intakeRepo.updateStatus(id, 'CANCELLED', updatedNotes);
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'INTAKE_RECORD',
+      entityId: id,
+      entityKey: `INT-${id}`,
+      status: AuditStatus.SUCCESS,
+      summary: `Hủy phiếu tiếp nhận #${id}`,
+      beforeData: { status: record.status },
+      afterData: { status: 'CANCELLED', reason: trimmedReason || null },
+    });
+    return cancelled;
   }
 }

@@ -3,6 +3,7 @@ import { InvoiceStatus, Prisma, LineType, AuditAction } from '@prisma/client';
 import { buildInvoiceLinesFromQuotations } from '../utils/invoice-builder.util';
 import { calculatePricingTotals, PricingLineItemInput } from '../utils/pricing-calculator.util';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 import { buildInvoiceIssuedEmail } from '../utils/invoice-email.templates';
 import { generateInvoicePdfBuffer } from '../utils/pdf-invoice.util';
 
@@ -503,18 +504,19 @@ export class InvoiceService {
       });
 
       // 5. Ghi Audit Log
-      await tx.auditLog.create({
-        data: {
-          user_id: userId,
-          action: AuditAction.CREATE,
-          entity_type: 'INVOICE',
-          entity_id: invoice.id,
-          after_data: {
-            invoiceNumber: invoice.invoice_number,
-            status: invoice.status,
-            totalAmount: Number(invoice.total_amount),
-            notes: invoice.notes,
-          },
+      await auditLogService.record(tx, {
+        userId,
+        module: 'BILLING_PAYMENT',
+        action: AuditAction.CREATE,
+        entityType: 'INVOICE',
+        entityId: invoice.id,
+        entityKey: invoice.invoice_number,
+        summary: `Tạo hóa đơn ${invoice.invoice_number} (${Number(invoice.total_amount).toLocaleString('vi-VN')}₫)`,
+        afterData: {
+          invoiceNumber: invoice.invoice_number,
+          status: invoice.status,
+          totalAmount: Number(invoice.total_amount),
+          notes: invoice.notes,
         },
       });
 
@@ -634,19 +636,20 @@ export class InvoiceService {
       });
 
       // Ghi Audit Log
-      await tx.auditLog.create({
-        data: {
-          user_id: userId,
-          action: AuditAction.UPDATE,
-          entity_type: 'INVOICE',
-          entity_id: invoiceId,
-          before_data: beforeData,
-          after_data: {
-            discountAmount: Number(updatedInvoice.discount_amount),
-            discountReason: updatedInvoice.discount_reason,
-            totalAmount: Number(updatedInvoice.total_amount),
-            notes: updatedInvoice.notes,
-          },
+      await auditLogService.record(tx, {
+        userId,
+        module: 'BILLING_PAYMENT',
+        action: AuditAction.UPDATE,
+        entityType: 'INVOICE',
+        entityId: invoiceId,
+        entityKey: updatedInvoice.invoice_number,
+        summary: `Cập nhật hóa đơn ${updatedInvoice.invoice_number}`,
+        beforeData,
+        afterData: {
+          discountAmount: Number(updatedInvoice.discount_amount),
+          discountReason: updatedInvoice.discount_reason,
+          totalAmount: Number(updatedInvoice.total_amount),
+          notes: updatedInvoice.notes,
         },
       });
 
@@ -727,15 +730,16 @@ export class InvoiceService {
         });
 
         // Audit Log cho Work Order
-        await tx.auditLog.create({
-          data: {
-            user_id: userId,
-            action: AuditAction.STATUS_CHANGE,
-            entity_type: 'WORK_ORDER',
-            entity_id: invoice.work_order_id,
-            before_data: { status: 'BILLING_REQUESTED' },
-            after_data: { status: 'FINANCIAL_CLEARED', triggeredBy: 'WARRANTY_ZERO_INVOICE' },
-          },
+        await auditLogService.record(tx, {
+          userId,
+          module: 'WORK_ORDER',
+          action: AuditAction.STATUS_CHANGE,
+          entityType: 'WORK_ORDER',
+          entityId: invoice.work_order_id,
+          entityKey: invoice.work_order.wo_number || undefined,
+          summary: `Quyết toán tài chính Work Order ${invoice.work_order.wo_number || invoice.work_order_id} qua hóa đơn bảo hành 0đ`,
+          beforeData: { status: 'BILLING_REQUESTED' },
+          afterData: { status: 'FINANCIAL_CLEARED', triggeredBy: 'WARRANTY_ZERO_INVOICE' },
         });
 
         // Thông báo cho Cố vấn dịch vụ xe đã sẵn sàng làm thủ tục xuất xưởng (UC-43)
@@ -758,15 +762,16 @@ export class InvoiceService {
       }
 
       // Ghi Audit Log cho Invoice
-      await tx.auditLog.create({
-        data: {
-          user_id: userId,
-          action: AuditAction.STATUS_CHANGE,
-          entity_type: 'INVOICE',
-          entity_id: invoiceId,
-          before_data: { status: 'DRAFT' },
-          after_data: { status: nextStatus, issuedAt, issuedById: userId, amountDue, isZeroTotal },
-        },
+      await auditLogService.record(tx, {
+        userId,
+        module: 'BILLING_PAYMENT',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'INVOICE',
+        entityId: invoiceId,
+        entityKey: invoice.invoice_number,
+        summary: `Phát hành hóa đơn ${invoice.invoice_number} (${nextStatus})`,
+        beforeData: { status: 'DRAFT' },
+        afterData: { status: nextStatus, issuedAt, issuedById: userId, amountDue, isZeroTotal },
       });
 
       // Tạo thông báo In-App + Socket.IO push và gửi email phát hành hóa đơn cho Khách hàng
@@ -885,15 +890,16 @@ export class InvoiceService {
       });
 
       // Ghi Audit Log
-      await tx.auditLog.create({
-        data: {
-          user_id: userId,
-          action: AuditAction.STATUS_CHANGE,
-          entity_type: 'INVOICE',
-          entity_id: invoiceId,
-          before_data: { status: invoice.status },
-          after_data: { status: 'CANCELLED', cancelledAt, cancelReason: reason },
-        },
+      await auditLogService.record(tx, {
+        userId,
+        module: 'BILLING_PAYMENT',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'INVOICE',
+        entityId: invoiceId,
+        entityKey: updatedInvoice.invoice_number,
+        summary: `Hủy hóa đơn ${updatedInvoice.invoice_number}`,
+        beforeData: { status: invoice.status },
+        afterData: { status: 'CANCELLED', cancelledAt, cancelReason: reason },
       });
 
       return {

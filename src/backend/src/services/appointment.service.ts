@@ -1,5 +1,6 @@
-import { PrismaClient, Prisma, AppointmentStatus } from '@prisma/client';
+import { AuditAction, AuditStatus, PrismaClient, Prisma, AppointmentStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 import { WarrantyService } from './warranty.service';
 import { bookingConfigService } from './booking-config.service';
 import { 
@@ -378,6 +379,17 @@ export class AppointmentService {
           .catch(err => console.error('Failed to notify staff on appointment created:', err));
       }
 
+      await auditLogService.record(tx, {
+        userId: createdById ?? data.customer_id,
+        module: 'APPOINTMENT_INTAKE',
+        action: AuditAction.CREATE,
+        entityType: 'APPOINTMENT',
+        entityId: appointment.id,
+        entityKey: vehicle.license_plate,
+        summary: `Đặt lịch hẹn #${appointment.id} cho xe ${vehicle.license_plate} (${dateStr} ${timeStr})`,
+        afterData: { id: appointment.id, vehiclePlate: vehicle.license_plate, date: dateStr, time: timeStr },
+      });
+
       return appointment;
     });
   }
@@ -564,6 +576,21 @@ export class AppointmentService {
       }
     }
 
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Dời lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      afterData: {
+        status: 'RESCHEDULED',
+        scheduledDate: updated.scheduled_date,
+        scheduledTime: updated.scheduled_time,
+      },
+    });
+
     return updated;
   }
 
@@ -631,6 +658,18 @@ export class AppointmentService {
         },
       })
       .catch(err => console.error('Failed to send appointment confirmed notification:', err));
+
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Xác nhận lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      beforeData: { status: 'REQUESTED' },
+      afterData: { status: 'CONFIRMED' },
+    });
 
     return updated;
   }
@@ -724,6 +763,17 @@ export class AppointmentService {
         })
         .catch(err => console.error('Failed to notify staff on appointment cancelled:', err));
     }
+
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Hủy lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      afterData: { status: 'CANCELLED', cancelReason },
+    });
 
     return updated;
   }

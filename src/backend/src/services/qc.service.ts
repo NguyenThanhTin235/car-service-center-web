@@ -1,7 +1,8 @@
 import prisma from '../utils/prisma';
-import { QcResult, JobStatus, ServiceStatus, WorkOrderStatus, InspectionTemplateType } from '@prisma/client';
+import { AuditAction, QcResult, JobStatus, ServiceStatus, WorkOrderStatus, InspectionTemplateType } from '@prisma/client';
 import { SubmitQcDto } from '../dtos/qc.dto';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 
 // Danh sách các tiêu chí kiểm định KCS ô tô tiêu chuẩn mặc định khi dịch vụ chưa gán template
 const DEFAULT_AUTOMOTIVE_QC_ITEMS = [
@@ -223,6 +224,21 @@ export class QcService {
         overall_result: overallResult,
         notes: dto.notes || null,
         inspector_id: inspectorId,
+      },
+    });
+
+    await auditLogService.record(tx, {
+      userId: inspectorId,
+      module: 'WORK_ORDER',
+      action: AuditAction.CREATE,
+      entityType: 'QC_RECORD',
+      entityId: qcRecord.id,
+      entityKey: `QC-${qcRecord.id}`,
+      summary: `Kiểm định QC dịch vụ #${dto.woServiceId}: ${overallResult}`,
+      afterData: {
+        woServiceId: dto.woServiceId,
+        overallResult,
+        itemCount: dto.items.length,
       },
     });
 

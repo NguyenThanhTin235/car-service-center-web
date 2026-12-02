@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { PaymentMethod, PaymentStatus, AuditAction, WorkOrderStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 import { buildPaymentSuccessEmail } from '../utils/invoice-email.templates';
 import {
   initSepayOneTimePaymentFields,
@@ -91,32 +92,34 @@ export class PaymentService {
       });
 
       // Audit Log cho Work Order
-      await tx.auditLog.create({
-        data: {
-          user_id: params.receivedById || updatedInvoice.work_order.advisor_id,
-          action: AuditAction.STATUS_CHANGE,
-          entity_type: 'WORK_ORDER',
-          entity_id: updatedInvoice.work_order_id,
-          before_data: { status: WorkOrderStatus.BILLING_REQUESTED },
-          after_data: { status: WorkOrderStatus.FINANCIAL_CLEARED, triggeredBy: 'PAYMENT_SUCCESS' },
-        },
+      await auditLogService.record(tx, {
+        userId: params.receivedById || updatedInvoice.work_order.advisor_id,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'WORK_ORDER',
+        entityId: updatedInvoice.work_order_id,
+        entityKey: updatedInvoice.work_order.wo_number,
+        summary: `Work Order ${updatedInvoice.work_order.wo_number} hoàn tất quyết toán tài chính`,
+        beforeData: { status: WorkOrderStatus.BILLING_REQUESTED },
+        afterData: { status: WorkOrderStatus.FINANCIAL_CLEARED, triggeredBy: 'PAYMENT_SUCCESS' },
       });
     }
 
     // 4. Audit Log cho Invoice
-    await tx.auditLog.create({
-      data: {
-        user_id: params.receivedById || updatedInvoice.work_order.advisor_id,
-        action: AuditAction.STATUS_CHANGE,
-        entity_type: 'INVOICE',
-        entity_id: invoice.id,
-        before_data: { status: 'ISSUED', amountDue: Number(invoice.amount_due) },
-        after_data: {
-          status: 'PAID',
-          amountDue: 0,
-          paymentId: updatedPayment.id,
-          paidAt,
-        },
+    await auditLogService.record(tx, {
+      userId: params.receivedById || updatedInvoice.work_order.advisor_id,
+      module: 'BILLING_PAYMENT',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'INVOICE',
+      entityId: invoice.id,
+      entityKey: invoice.invoice_number,
+      summary: `Thanh toán thành công hóa đơn ${invoice.invoice_number}`,
+      beforeData: { status: 'ISSUED', amountDue: Number(invoice.amount_due) },
+      afterData: {
+        status: 'PAID',
+        amountDue: 0,
+        paymentId: updatedPayment.id,
+        paidAt,
       },
     });
 

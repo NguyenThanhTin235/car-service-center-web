@@ -8,6 +8,25 @@ import {
 } from '../constants/auth-cache.constant';
 import prisma from '../utils/prisma';
 import { resolvePortalFromHeaders } from '../utils/cors.util';
+import { setRequestContextActor } from '../utils/request-context.util';
+import { auditLogService } from '../services/audit-log.service';
+import { AuditAction, AuditStatus } from '@prisma/client';
+
+const FORBIDDEN_DEDUP_MS = 60_000;
+const forbiddenDedupMap = new Map<string, number>();
+
+function shouldLogForbidden(key: string): boolean {
+  const now = Date.now();
+  if (forbiddenDedupMap.size > 1000) {
+    for (const [k, exp] of forbiddenDedupMap.entries()) {
+      if (exp <= now) forbiddenDedupMap.delete(k);
+    }
+  }
+  const exp = forbiddenDedupMap.get(key);
+  if (exp && exp > now) return false;
+  forbiddenDedupMap.set(key, now + FORBIDDEN_DEDUP_MS);
+  return true;
+}
 
 export { USER_AUTH_CACHE_KEY } from '../constants/auth-cache.constant';
 const USER_AUTH_CACHE_TTL_SECONDS = 60;
@@ -160,10 +179,18 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
       }
     }
 
+    const resolvedRoles = liveRoles.length > 0 ? liveRoles : payload.roles;
     req.user = {
       ...payload,
-      roles: liveRoles.length > 0 ? liveRoles : payload.roles
+      roles: resolvedRoles,
     };
+    setRequestContextActor({
+      actorId: payload.id,
+      actorEmail: payload.email,
+      actorName: (payload as unknown as { full_name?: string; fullName?: string }).full_name ||
+        (payload as unknown as { fullName?: string }).fullName,
+      actorRole: resolvedRoles?.[0],
+    });
     next();
   } catch {
     res.status(401).json({ status: 'error', message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' });
@@ -315,10 +342,18 @@ export const optionalAuthenticate = async (
       return;
     }
 
+    const resolvedRoles = liveRoles.length > 0 ? liveRoles : payload.roles;
     req.user = {
       ...payload,
-      roles: liveRoles.length > 0 ? liveRoles : payload.roles,
+      roles: resolvedRoles,
     };
+    setRequestContextActor({
+      actorId: payload.id,
+      actorEmail: payload.email,
+      actorName: (payload as unknown as { full_name?: string; fullName?: string }).full_name ||
+        (payload as unknown as { fullName?: string }).fullName,
+      actorRole: resolvedRoles?.[0],
+    });
     next();
   } catch (err: any) {
     if (isBearerToken) {
@@ -351,6 +386,25 @@ export const authorize = (...roles: string[]) => {
     const normalizedRequired = roles.map((r) => r.toUpperCase().trim());
     const hasRole = req.user.roles.some((r) => normalizedRequired.includes(r.toUpperCase().trim()));
     if (!hasRole) {
+      const dedupKey = `${req.user.id}:${req.method}:${req.baseUrl}${req.path}`;
+      if (shouldLogForbidden(dedupKey)) {
+        void auditLogService.recordSafe({
+          userId: req.user.id,
+          actorEmail: req.user.email,
+          actorRole: req.user.roles?.[0] || 'UNKNOWN',
+          module: 'USER_RBAC',
+          action: AuditAction.ACCESS_DENIED,
+          entityType: 'API_ENDPOINT',
+          entityKey: `${req.method} ${req.baseUrl}${req.path}`.slice(0, 100),
+          status: AuditStatus.FAILURE,
+          errorCode: 'FORBIDDEN_ACCESS',
+          summary: `Từ chối truy cập trái phép vào ${req.method} ${req.baseUrl}${req.path}`,
+          afterData: {
+            requiredRoles: normalizedRequired,
+            userRoles: req.user.roles,
+          },
+        });
+      }
       res.status(403).json({ status: 'error', message: 'Bạn không có quyền thực hiện hành động này.' });
       return;
     }

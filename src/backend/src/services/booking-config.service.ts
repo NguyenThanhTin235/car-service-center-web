@@ -1,4 +1,7 @@
 import prisma from '../utils/prisma';
+import { auditLogService } from './audit-log.service';
+import { computeAuditDiff } from '../utils/audit-sanitizer.util';
+import { AuditAction, AuditStatus } from '@prisma/client';
 
 export interface BookingScheduleConfig {
   /** Các thứ trong tuần cho phép đặt lịch: 0 = Chủ nhật, 1 = Thứ 2, ..., 6 = Thứ 7 */
@@ -244,6 +247,7 @@ export class BookingConfigService {
   }
 
   async updateConfig(payload: Partial<BookingScheduleConfig>): Promise<BookingScheduleConfig> {
+    const before = await this.getConfig();
     const validated = this.sanitizeAndValidate(payload, true);
     const serialized = JSON.stringify(validated);
 
@@ -274,6 +278,21 @@ export class BookingConfigService {
         },
       });
     }
+
+    const diff = computeAuditDiff(
+      before as unknown as Record<string, unknown>,
+      validated as unknown as Record<string, unknown>
+    );
+    await auditLogService.recordSafe({
+      module: 'SYSTEM_CONFIG',
+      action: AuditAction.CONFIG_CHANGE,
+      entityType: 'SYSTEM_CONFIG',
+      entityKey: 'BOOKING',
+      status: AuditStatus.SUCCESS,
+      summary: 'Cập nhật thiết lập đặt lịch hẹn',
+      beforeData: diff.before,
+      afterData: diff.after,
+    });
 
     return validated;
   }

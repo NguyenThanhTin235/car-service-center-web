@@ -9,6 +9,8 @@ import {
   recordAiTelemetry,
 } from '../utils/ai-telemetry.util';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
+import { AuditAction } from '@prisma/client';
 import { RagRetrieverService, RetrievedKnowledge } from './ai-rag/rag-retriever.service';
 import { RagPromptBuilder, WorkOrderContextInput } from './ai-rag/rag-prompt.builder';
 import {
@@ -1063,16 +1065,17 @@ export class AiJobPlannerService {
         }
       }
 
-      await tx.auditLog.create({
-        data: {
-          user_id: advisorUserId,
-          action: 'CREATE',
-          entity_type: 'AI_JOB_PLAN_APPLY',
-          entity_id: workOrderId,
-          after_data: {
-            appliedJobsCount: totalAppliedJobs,
-            createdServicesCount: totalCreatedServices,
-          },
+      await auditLogService.record(tx, {
+        userId: advisorUserId,
+        module: 'AI_AUTOMATION',
+        action: AuditAction.CREATE,
+        entityType: 'AI_JOB_PLAN_APPLY',
+        entityId: workOrderId,
+        entityKey: workOrder.wo_number,
+        summary: `Áp dụng kế hoạch AI (${totalAppliedJobs} công việc, ${totalCreatedServices} dịch vụ) cho ${workOrder.wo_number}`,
+        afterData: {
+          appliedJobsCount: totalAppliedJobs,
+          createdServicesCount: totalCreatedServices,
         },
       });
 

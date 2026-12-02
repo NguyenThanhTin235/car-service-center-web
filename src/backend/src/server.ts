@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import { connectRedis } from './utils/redis.util';
 import { startAppointmentReminderJob } from './jobs/appointment-reminder.job';
 import { startMaintenanceSchedulerJob } from './jobs/maintenance-scheduler.job';
+import { startAuditRetentionJob } from './jobs/audit-retention.job';
 import logger from './loggers/logger';
 import { initSocketServer } from './socket';
 
@@ -24,6 +25,7 @@ const start = async () => {
   // Khởi động các Job chạy nền
   startAppointmentReminderJob();
   startMaintenanceSchedulerJob();
+  startAuditRetentionJob();
 
   const httpServer = http.createServer(app);
   initSocketServer(httpServer);

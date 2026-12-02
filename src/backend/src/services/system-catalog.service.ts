@@ -1,5 +1,6 @@
-import { CatalogType } from '@prisma/client';
+import { AuditAction, AuditStatus, CatalogType } from '@prisma/client';
 import prisma from '../utils/prisma';
+import { auditLogService } from './audit-log.service';
 
 export interface CreateCatalogDto {
   catalogType: CatalogType;
@@ -85,7 +86,7 @@ export class SystemCatalogService {
     });
     if (existing) throw new Error('Tên danh mục đã tồn tại trong nhóm này.');
 
-    return prisma.systemCatalog.create({
+    const created = await prisma.systemCatalog.create({
       data: {
         catalog_type: data.catalogType,
         name: data.name,
@@ -93,6 +94,17 @@ export class SystemCatalogService {
         sort_order: data.sortOrder ?? 0,
       },
     });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.CREATE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: created.id,
+      entityKey: `${created.catalog_type}:${created.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `Tạo danh mục ${created.catalog_type}: "${created.name}"`,
+      afterData: { catalogType: created.catalog_type, name: created.name },
+    });
+    return created;
   }
 
   /**
@@ -109,7 +121,7 @@ export class SystemCatalogService {
       if (dup) throw new Error('Tên danh mục đã tồn tại trong nhóm này.');
     }
 
-    return prisma.systemCatalog.update({
+    const updated = await prisma.systemCatalog.update({
       where: { id },
       data: {
         name: data.name,
@@ -118,6 +130,18 @@ export class SystemCatalogService {
         sort_order: data.sortOrder,
       },
     });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.UPDATE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: updated.id,
+      entityKey: `${updated.catalog_type}:${updated.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `Cập nhật danh mục ${updated.catalog_type}: "${updated.name}"`,
+      beforeData: { name: existing.name, isActive: existing.is_active },
+      afterData: { name: updated.name, isActive: updated.is_active },
+    });
+    return updated;
   }
 
   /**
@@ -130,6 +154,17 @@ export class SystemCatalogService {
     await prisma.systemCatalog.update({
       where: { id },
       data: { is_active: !existing.is_active },
+    });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: id,
+      entityKey: `${existing.catalog_type}:${existing.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `${!existing.is_active ? 'Kích hoạt' : 'Vô hiệu hóa'} danh mục ${existing.catalog_type}: "${existing.name}"`,
+      beforeData: { isActive: existing.is_active },
+      afterData: { isActive: !existing.is_active },
     });
     return { isActive: !existing.is_active };
   }
@@ -162,6 +197,16 @@ export class SystemCatalogService {
 
     await prisma.systemCatalog.delete({
       where: { id },
+    });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.DELETE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: id,
+      entityKey: `${existing.catalog_type}:${existing.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa danh mục ${existing.catalog_type}: "${existing.name}"`,
+      beforeData: { id, catalogType: existing.catalog_type, name: existing.name },
     });
 
     return { id, name: existing.name };

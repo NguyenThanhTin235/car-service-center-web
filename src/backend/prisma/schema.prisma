@@ -287,6 +287,20 @@ enum AuditAction {
   UPDATE
   DELETE
   STATUS_CHANGE
+  LOGIN
+  LOGOUT
+  LOGIN_FAILED
+  PASSWORD_CHANGE
+  PASSWORD_RESET
+  PERMISSION_CHANGE
+  CONFIG_CHANGE
+  EXPORT
+  ACCESS_DENIED
+}
+
+enum AuditStatus {
+  SUCCESS
+  FAILURE
 }
 
 // ==========================================
@@ -1274,18 +1288,33 @@ model Notification {
 model AuditLog {
   id          Int         @id @default(autoincrement())
   user_id     Int?
+  actor_name  String?     @db.VarChar(150)
+  actor_email String?     @db.VarChar(255)
+  actor_role  String?     @db.VarChar(50)
+  module      String      @default("GENERAL") @db.VarChar(50)
   action      AuditAction
   entity_type String      @db.VarChar(50)
-  entity_id   Int
+  entity_id   Int?
+  entity_key  String?     @db.VarChar(100)
+  status      AuditStatus @default(SUCCESS)
+  summary     String      @default("") @db.VarChar(500)
   before_data Json?
   after_data  Json?
+  error_code  String?     @db.VarChar(100)
   ip_address  String?     @db.VarChar(45)
   user_agent  String?     @db.VarChar(500)
+  request_id  String?     @db.VarChar(64)
   created_at  DateTime    @default(now())
 
-  user User? @relation(fields: [user_id], references: [id])
+  user User? @relation(fields: [user_id], references: [id], onDelete: SetNull)
 
   @@index([entity_type, entity_id, created_at(sort: Desc)])
   @@index([created_at(sort: Desc)])
+  @@index([module, created_at(sort: Desc)])
+  @@index([action, created_at(sort: Desc)])
+  @@index([actor_role, created_at(sort: Desc)])
+  @@index([status, created_at(sort: Desc)])
+  @@index([user_id, created_at(sort: Desc)])
+  @@index([request_id])
   @@map("audit_logs")
 }
