@@ -8,6 +8,10 @@ export interface RequestAuditContext {
   actorEmail?: string;
   actorName?: string;
   actorRole?: string;
+  dbDurationMs?: number;
+  dbQueryCount?: number;
+  externalDurationMs?: number;
+  externalCallCount?: number;
 }
 
 const requestContextStorage = new AsyncLocalStorage<RequestAuditContext>();
@@ -35,4 +39,18 @@ export function setRequestContextActor(actor: {
   if (actor.actorEmail !== undefined) store.actorEmail = actor.actorEmail;
   if (actor.actorName !== undefined) store.actorName = actor.actorName;
   if (actor.actorRole !== undefined) store.actorRole = actor.actorRole;
+}
+
+export function addDbTiming(durationMs: number): void {
+  const store = requestContextStorage.getStore();
+  if (!store || !Number.isFinite(durationMs)) return;
+  store.dbDurationMs = (store.dbDurationMs ?? 0) + Math.max(0, durationMs);
+  store.dbQueryCount = (store.dbQueryCount ?? 0) + 1;
+}
+
+export function addExternalTiming(durationMs: number): void {
+  const store = requestContextStorage.getStore();
+  if (!store || !Number.isFinite(durationMs)) return;
+  store.externalDurationMs = (store.externalDurationMs ?? 0) + Math.max(0, durationMs);
+  store.externalCallCount = (store.externalCallCount ?? 0) + 1;
 }

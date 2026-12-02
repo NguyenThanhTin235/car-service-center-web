@@ -5,6 +5,13 @@ import { connectRedis } from './utils/redis.util';
 import { startAppointmentReminderJob } from './jobs/appointment-reminder.job';
 import { startMaintenanceSchedulerJob } from './jobs/maintenance-scheduler.job';
 import { startAuditRetentionJob } from './jobs/audit-retention.job';
+import { startSyntheticMonitorJob } from './monitoring/jobs/synthetic-monitor.job';
+import {
+  startRuntimeCollector,
+  recordUnhandledRejection,
+  recordUncaughtException,
+  recordAppError,
+} from './monitoring/collectors/runtime.collector';
 import logger from './loggers/logger';
 import { initSocketServer } from './socket';
 
@@ -22,10 +29,30 @@ const start = async () => {
     });
   }
 
-  // Khởi động các Job chạy nền
+  // Khởi động các Job chạy nền & Monitoring Collectors
+  startRuntimeCollector();
   startAppointmentReminderJob();
   startMaintenanceSchedulerJob();
   startAuditRetentionJob();
+  startSyntheticMonitorJob();
+
+  process.on('unhandledRejection', (reason) => {
+    recordUnhandledRejection();
+    recordAppError({
+      module: 'PROCESS',
+      errorCode: 'UNHANDLED_REJECTION',
+      message: reason instanceof Error ? reason.message : String(reason),
+    });
+  });
+
+  process.on('uncaughtExceptionMonitor', (err) => {
+    recordUncaughtException();
+    recordAppError({
+      module: 'PROCESS',
+      errorCode: 'UNCAUGHT_EXCEPTION',
+      message: err?.message || String(err),
+    });
+  });
 
   const httpServer = http.createServer(app);
   initSocketServer(httpServer);

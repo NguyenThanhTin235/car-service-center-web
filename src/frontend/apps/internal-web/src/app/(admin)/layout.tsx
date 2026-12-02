@@ -68,6 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {
         label: 'Cấu hình hệ thống',
         icon: 'settings_suggest',
+        sectionHeader: 'Hệ thống',
         urgent: runtime.status === 'MAINTENANCE' || runtime.status === 'PRE_MAINTENANCE_WARNING',
         children: [
           { label: 'Thông tin xưởng', href: '/system-config/workshop' },
@@ -80,6 +81,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             badge: maintenanceBadge,
           },
         ],
+      },
+      {
+        label: 'Giám sát hệ thống',
+        href: '/monitoring',
+        icon: 'monitoring',
       },
       {
         label: 'Nhật ký hệ thống',

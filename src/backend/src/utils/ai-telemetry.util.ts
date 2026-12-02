@@ -31,12 +31,23 @@ interface WorkflowAccumulator {
   dedupHits: number;
   fallbackCount: number;
   errorCount: number;
+  timeoutCount: number;
   retryCount: number;
   guardrailInterventionCount: number;
   totalInputTokens: number;
   totalOutputTokens: number;
   totalEstimatedCostUsd: number;
   latenciesMs: number[];
+}
+
+let inFlightAiRequests = 0;
+
+export function incrementAiInFlight(): void {
+  inFlightAiRequests += 1;
+}
+
+export function decrementAiInFlight(): void {
+  inFlightAiRequests = Math.max(0, inFlightAiRequests - 1);
 }
 
 const MAX_LATENCY_WINDOW = 200;
@@ -51,6 +62,7 @@ function getOrCreateAcc(workflow: AiWorkflowName): WorkflowAccumulator {
       dedupHits: 0,
       fallbackCount: 0,
       errorCount: 0,
+      timeoutCount: 0,
       retryCount: 0,
       guardrailInterventionCount: 0,
       totalInputTokens: 0,
@@ -95,7 +107,12 @@ export function recordAiTelemetry(event: AiTelemetryEvent): void {
   if (event.cacheHit) acc.cacheHits += 1;
   if (event.dedupHit) acc.dedupHits += 1;
   if (event.isFallback) acc.fallbackCount += 1;
-  if (event.errorCode) acc.errorCount += 1;
+  if (event.errorCode) {
+    acc.errorCount += 1;
+    if (event.errorCode.toUpperCase().includes('TIMEOUT')) {
+      acc.timeoutCount += 1;
+    }
+  }
   if (event.retryCount && event.retryCount > 0) acc.retryCount += event.retryCount;
   if (event.guardrailInterventions && event.guardrailInterventions.length > 0) {
     acc.guardrailInterventionCount += event.guardrailInterventions.length;
@@ -140,6 +157,7 @@ export function getAiMetricsSnapshot() {
       dedupHits: acc.dedupHits,
       fallbackCount: acc.fallbackCount,
       errorCount: acc.errorCount,
+      timeoutCount: acc.timeoutCount,
       retryCount: acc.retryCount,
       guardrailInterventionCount: acc.guardrailInterventionCount,
       totalInputTokens: acc.totalInputTokens,
@@ -155,6 +173,7 @@ export function getAiMetricsSnapshot() {
   }
   return {
     generatedAt: new Date().toISOString(),
+    inFlightRequests: inFlightAiRequests,
     workflows,
   };
 }

@@ -33,6 +33,7 @@ export interface SaaSNavItem {
   icon: string;
   badge?: number | string;
   urgent?: boolean;
+  sectionHeader?: string;
   children?: SaaSNavChildItem[];
 }
 
@@ -384,6 +385,26 @@ export default function SaaSDashboardShell({
 
             <nav className="space-y-1" aria-label={navSectionTitle}>
               {filteredNavItems.map((item) => {
+                const sectionDivider = item.sectionHeader ? (
+                  isMini ? (
+                    <div
+                      className={`my-2 mx-2 border-t ${
+                        isLight ? 'border-slate-200' : 'border-white/15'
+                      }`}
+                    />
+                  ) : (
+                    <div
+                      className={`mt-3 pt-3 px-2.5 pb-1.5 border-t text-xs font-semibold tracking-wide ${
+                        isLight
+                          ? 'border-slate-200 text-slate-600'
+                          : 'border-white/15 text-slate-300'
+                      }`}
+                    >
+                      {item.sectionHeader}
+                    </div>
+                  )
+                ) : null;
+
                 if (item.children && item.children.length > 0) {
                   const hasActiveChild = item.children.some((c) => isHrefActive(c.href));
                   const isOpen = openGroups[item.label] ?? hasActiveChild;
@@ -391,25 +412,29 @@ export default function SaaSDashboardShell({
                   if (isMini) {
                     const firstHref = item.children[0].href;
                     return (
-                      <Link
-                        key={item.label}
-                        href={firstHref}
-                        title={item.label}
-                        className={`w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-colors ${
-                          hasActiveChild
-                            ? 'bg-[#0050cd] text-white'
-                            : isLight
-                            ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                            : 'text-slate-200 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
-                      </Link>
+                      <React.Fragment key={item.label}>
+                        {sectionDivider}
+                        <Link
+                          href={firstHref}
+                          title={item.label}
+                          className={`w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-colors ${
+                            hasActiveChild
+                              ? 'bg-[#0050cd] text-white'
+                              : isLight
+                              ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                              : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                        </Link>
+                      </React.Fragment>
                     );
                   }
 
                   return (
-                    <div key={item.label} className="space-y-1">
+                    <React.Fragment key={item.label}>
+                      {sectionDivider}
+                      <div className="space-y-1">
                       <button
                         type="button"
                         aria-expanded={isOpen}
@@ -484,6 +509,7 @@ export default function SaaSDashboardShell({
                         </div>
                       )}
                     </div>
+                    </React.Fragment>
                   );
                 }
 
@@ -491,73 +517,77 @@ export default function SaaSDashboardShell({
 
                 if (isMini) {
                   return (
-                    <Link
-                      key={item.href || item.label}
-                      href={item.href || '#'}
-                      title={item.label}
-                      aria-label={item.label}
-                      aria-current={active ? 'page' : undefined}
-                      className={`relative w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-colors ${
-                        active
-                          ? 'bg-[#0050cd] text-white'
-                          : isLight
-                          ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                          : 'text-slate-200 hover:bg-white/10 hover:text-white'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{item.icon}</span>
-                      {item.badge !== undefined && (
-                        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#0050cd] text-white font-mono text-xs font-bold flex items-center justify-center">
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
+                    <React.Fragment key={item.href || item.label}>
+                      {sectionDivider}
+                      <Link
+                        href={item.href || '#'}
+                        title={item.label}
+                        aria-label={item.label}
+                        aria-current={active ? 'page' : undefined}
+                        className={`relative w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-colors ${
+                          active
+                            ? 'bg-[#0050cd] text-white'
+                            : isLight
+                            ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{item.icon}</span>
+                        {item.badge !== undefined && (
+                          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#0050cd] text-white font-mono text-xs font-bold flex items-center justify-center">
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    </React.Fragment>
                   );
                 }
 
                 return (
-                  <Link
-                    key={item.href || item.label}
-                    href={item.href || '#'}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-colors ${
-                      active
-                        ? 'bg-[#0050cd] text-white font-semibold'
-                        : isLight
-                        ? 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900 font-medium'
-                        : 'text-slate-200 hover:bg-white/10 hover:text-white font-medium'
-                    }`}
-                  >
-                    <span
-                      className={`material-symbols-outlined text-[19px] ${
+                  <React.Fragment key={item.href || item.label}>
+                    {sectionDivider}
+                    <Link
+                      href={item.href || '#'}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-colors ${
                         active
-                          ? 'text-white'
+                          ? 'bg-[#0050cd] text-white font-semibold'
                           : isLight
-                          ? 'text-slate-500'
-                          : 'text-slate-300'
+                          ? 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900 font-medium'
+                          : 'text-slate-200 hover:bg-white/10 hover:text-white font-medium'
                       }`}
                     >
-                      {item.icon}
-                    </span>
-                    <span className="flex-1 truncate">{item.label}</span>
-                    {item.badge !== undefined && (
                       <span
-                        className={`font-mono tabular-nums text-xs px-2 py-0.5 rounded-md ${
+                        className={`material-symbols-outlined text-[19px] ${
                           active
-                            ? 'bg-white/20 text-white font-bold'
-                            : item.urgent
-                            ? isLight
-                              ? 'bg-amber-100 text-amber-800 font-bold'
-                              : 'bg-amber-500/25 text-amber-200 font-bold'
+                            ? 'text-white'
                             : isLight
-                            ? 'text-slate-600 bg-slate-100'
-                            : 'text-slate-200 bg-white/10'
+                            ? 'text-slate-500'
+                            : 'text-slate-300'
                         }`}
                       >
-                        {item.badge}
+                        {item.icon}
                       </span>
-                    )}
-                  </Link>
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.badge !== undefined && (
+                        <span
+                          className={`font-mono tabular-nums text-xs px-2 py-0.5 rounded-md ${
+                            active
+                              ? 'bg-white/20 text-white font-bold'
+                              : item.urgent
+                              ? isLight
+                                ? 'bg-amber-100 text-amber-800 font-bold'
+                                : 'bg-amber-500/25 text-amber-200 font-bold'
+                              : isLight
+                              ? 'text-slate-600 bg-slate-100'
+                              : 'text-slate-200 bg-white/10'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  </React.Fragment>
                 );
               })}
             </nav>

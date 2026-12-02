@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { sendSesEmail } from '../services/aws-ses.service';
+import { recordExternalCall } from '../monitoring/collectors/integration.collector';
 import {
   renderNotificationTemplate,
   systemConfigService,
@@ -127,15 +128,28 @@ export const sendOtpEmail = async (to: string, otp: string, purpose: 'register' 
     </html>
   `;
 
-  if (process.env.EMAIL_PROVIDER === 'ses') {
-    await sendSesEmail({ to, subject, html });
-    return;
-  }
+  const start = Date.now();
+  try {
+    if (process.env.EMAIL_PROVIDER === 'ses') {
+      await sendSesEmail({ to, subject, html });
+      recordExternalCall('email', true, Date.now() - start);
+      return;
+    }
 
-  await transporter.sendMail({
-    from: `"AutoCare Pro" <${process.env.GMAIL_USER || process.env.EMAIL_USER}>`,
-    to,
-    subject,
-    html,
-  });
+    await transporter.sendMail({
+      from: `"AutoCare Pro" <${process.env.GMAIL_USER || process.env.EMAIL_USER}>`,
+      to,
+      subject,
+      html,
+    });
+    recordExternalCall('email', true, Date.now() - start);
+  } catch (err) {
+    recordExternalCall(
+      'email',
+      false,
+      Date.now() - start,
+      err instanceof Error ? err.message : String(err)
+    );
+    throw err;
+  }
 };

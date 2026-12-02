@@ -2,6 +2,7 @@ import prisma from '../utils/prisma';
 import { PaymentMethod, PaymentStatus, AuditAction, WorkOrderStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
 import { auditLogService } from './audit-log.service';
+import { recordExternalCall } from '../monitoring/collectors/integration.collector';
 import { buildPaymentSuccessEmail } from '../utils/invoice-email.templates';
 import {
   initSepayOneTimePaymentFields,
@@ -747,11 +748,14 @@ export class PaymentService {
     secretKeyHeader?: string | string[],
     authHeader?: string | string[]
   ) {
+    const start = Date.now();
     if (!verifySepayIpnSecretKey(secretKeyHeader, authHeader)) {
+      recordExternalCall('sepay', false, Date.now() - start, 'INVALID_IPN_SECRET');
       const err: any = new Error('Unauthorized: Khóa xác thực X-Secret-Key hoặc API Key không hợp lệ.');
       err.statusCode = 401;
       throw err;
     }
+    recordExternalCall('sepay', true, Date.now() - start);
 
     // 1. Kiểm tra nếu là payload từ SePay Bank Hub Webhook (my.sepay.vn Webhook chuyển khoản ngân hàng)
     const isBankHub =
