@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '../middlewares/auth.middleware';
+import { authenticate } from '../middlewares/auth.middleware';
+import { requirePermissions } from '../middlewares/permission.middleware';
 import {
   getUsers,
   getUserById,
@@ -12,28 +13,27 @@ import {
 
 const router = Router();
 
-// Tất cả thao tác quản lý tài khoản chỉ dành cho ADMIN
-router.use(authenticate, authorize('ADMIN'));
+router.use(authenticate);
 
 // UC-51: Danh sách tài khoản
-router.get('/', getUsers);
+router.get('/', requirePermissions('user.account.view'), getUsers);
 
 // UC-51: Chi tiết tài khoản
-router.get('/:id', getUserById);
+router.get('/:id', requirePermissions('user.account.view'), getUserById);
 
 // UC-50: Thêm tài khoản
-router.post('/', createUser);
+router.post('/', requirePermissions('user.account.create'), createUser);
 
 // UC-52: Cập nhật tài khoản
-router.put('/:id', updateUser);
+router.put('/:id', requirePermissions('user.account.update'), updateUser);
 
 // UC-53: Vô hiệu hóa tài khoản
-router.delete('/:id', deactivateUser);
+router.delete('/:id', requirePermissions('user.account.deactivate'), deactivateUser);
 
 // Khôi phục tài khoản
-router.patch('/:id/reactivate', reactivateUser);
+router.patch('/:id/reactivate', requirePermissions('user.account.deactivate'), reactivateUser);
 
 // Đặt lại mật khẩu
-router.patch('/:id/reset-password', resetUserPassword);
+router.patch('/:id/reset-password', requirePermissions('user.account.reset_password'), resetUserPassword);
 
 export default router;

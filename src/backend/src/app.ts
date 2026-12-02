@@ -35,6 +35,7 @@ import notificationRoutes from './routes/notification.routes';
 import aiChatRoutes from './routes/ai-chat.routes';
 import systemConfigRoutes from './routes/system-config.routes';
 import auditLogRoutes from './routes/audit-log.routes';
+import rbacRoutes from './rbac/rbac.routes';
 import { maintenanceGuard } from './middlewares/maintenance.middleware';
 import { requestContextMiddleware } from './middlewares/request-context.middleware';
 
@@ -163,6 +164,7 @@ app.use('/api/catalogs', catalogRoutes);
 app.use('/api/system-config', systemConfigRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
 app.use('/api/monitoring', monitoringRoutes);
+app.use('/api/rbac', rbacRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api', inventoryRoutes);
 app.use('/api/invoices', invoiceRoutes);

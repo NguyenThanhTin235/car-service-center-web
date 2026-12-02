@@ -348,6 +348,20 @@ export class AuthController {
     }
   }
 
+  async getMyPermissions(req: Request, res: Response): Promise<void> {
+    res.json({
+      success: true,
+      code: 200,
+      message: 'Lấy danh sách quyền thành công.',
+      data: {
+        roles: req.user?.roles || [],
+        permissions: req.user?.permissions || [],
+        portalScopes: req.user?.portalScopes || [],
+      },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   // ========================
   // UC-06: Update own profile
   // ========================

@@ -10,6 +10,7 @@ import UserAvatarMenu from '@/components/layout/UserAvatarMenu';
 import { resolveProfileHref } from '@/components/profile/profileUtils';
 import InternalMaintenanceBanner from '@/components/admin/system-config/InternalMaintenanceBanner';
 import { useSystemMaintenanceWatch } from '@/hooks/useSystemMaintenanceWatch';
+import { usePermission } from '@/hooks/usePermission';
 
 const NotificationBell = dynamic(
   () => import('@/components/notifications/NotificationBell'),
@@ -25,6 +26,7 @@ export interface SaaSNavChildItem {
   label: string;
   href: string;
   badge?: number | string;
+  requiredPermission?: string;
 }
 
 export interface SaaSNavItem {
@@ -34,6 +36,7 @@ export interface SaaSNavItem {
   badge?: number | string;
   urgent?: boolean;
   sectionHeader?: string;
+  requiredPermission?: string;
   children?: SaaSNavChildItem[];
 }
 
@@ -78,6 +81,7 @@ export default function SaaSDashboardShell({
   const pathname = usePathname();
   const { user } = useAppSelector((state) => state.auth);
   const { brandLogoUrl, brandName } = useSystemMaintenanceWatch();
+  const { hasPermission, isLoading: permLoading } = usePermission();
 
   const [mounted, setMounted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
@@ -170,21 +174,37 @@ export default function SaaSDashboardShell({
     return { label: navItems[0]?.label || 'Tổng quan', icon: navItems[0]?.icon || 'grid_view' };
   }, [navItems, pathname]);
 
-  // Filter nav items when typing in sidebar quick search
+  // Filter nav items by permission (only after mount to prevent SSR/client hydration mismatch) and sidebar quick search
   const filteredNavItems = useMemo(() => {
     const q = sidebarSearch.trim().toLowerCase();
-    if (!q) return navItems;
+    const applyPermFilter = mounted && !permLoading;
     return navItems
       .map((item) => {
+        if (applyPermFilter && item.requiredPermission && !hasPermission(item.requiredPermission)) {
+          return null;
+        }
+        const permittedChildren = item.children
+          ? item.children.filter(
+              (c) => !applyPermFilter || !c.requiredPermission || hasPermission(c.requiredPermission)
+            )
+          : undefined;
+        if (item.children && permittedChildren && permittedChildren.length === 0) {
+          return null;
+        }
+
+        if (!q) {
+          return permittedChildren ? { ...item, children: permittedChildren } : item;
+        }
+
         const matchesSelf = item.label.toLowerCase().includes(q);
-        if (item.children) {
-          const matchingChildren = item.children.filter((c) =>
+        if (permittedChildren) {
+          const matchingChildren = permittedChildren.filter((c) =>
             c.label.toLowerCase().includes(q)
           );
           if (matchesSelf || matchingChildren.length > 0) {
             return {
               ...item,
-              children: matchingChildren.length > 0 ? matchingChildren : item.children,
+              children: matchingChildren.length > 0 ? matchingChildren : permittedChildren,
             };
           }
           return null;
@@ -192,7 +212,7 @@ export default function SaaSDashboardShell({
         return matchesSelf ? item : null;
       })
       .filter(Boolean) as SaaSNavItem[];
-  }, [navItems, sidebarSearch]);
+  }, [hasPermission, mounted, navItems, permLoading, sidebarSearch]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

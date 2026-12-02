@@ -41,15 +41,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         label: 'Tài khoản & Phân quyền',
         href: '/accounts',
         icon: 'manage_accounts',
+        requiredPermission: 'user.account.view',
+      },
+      {
+        label: 'Vai trò & Quyền hạn',
+        icon: 'admin_panel_settings',
+        requiredPermission: 'rbac.role.view',
+        children: [
+          { label: 'Vai trò', href: '/roles', requiredPermission: 'rbac.role.view' },
+          { label: 'Phân quyền', href: '/permissions', requiredPermission: 'rbac.role.view' },
+        ],
       },
       {
         label: 'Hồ sơ Nhân viên',
         href: '/employees',
         icon: 'engineering',
+        requiredPermission: 'hr.employee.view',
       },
       {
         label: 'Quản lý Dịch vụ',
         icon: 'build_circle',
+        requiredPermission: 'catalog.service.view',
         children: [
           { label: 'Dịch vụ', href: '/services' },
           { label: 'Danh mục dịch vụ', href: '/service-categories' },
@@ -59,16 +71,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         label: 'Loại công việc',
         href: '/job-types',
         icon: 'work',
+        requiredPermission: 'catalog.service.view',
       },
       {
         label: 'Danh mục chung',
         href: '/catalogs',
         icon: 'category',
+        requiredPermission: 'catalog.service.view',
       },
       {
         label: 'Cấu hình hệ thống',
         icon: 'settings_suggest',
         sectionHeader: 'Hệ thống',
+        requiredPermission: 'system.config.view',
         urgent: runtime.status === 'MAINTENANCE' || runtime.status === 'PRE_MAINTENANCE_WARNING',
         children: [
           { label: 'Thông tin xưởng', href: '/system-config/workshop' },
@@ -86,11 +101,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         label: 'Giám sát hệ thống',
         href: '/monitoring',
         icon: 'monitoring',
+        requiredPermission: 'system.monitoring.view',
       },
       {
         label: 'Nhật ký hệ thống',
         href: '/audit-logs',
         icon: 'history',
+        requiredPermission: 'system.audit_log.view',
       },
     ],
     [maintenanceBadge, runtime.status]

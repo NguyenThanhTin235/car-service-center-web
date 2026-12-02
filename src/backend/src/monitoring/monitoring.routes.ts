@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '../middlewares/auth.middleware';
+import { authenticate } from '../middlewares/auth.middleware';
+import { requirePermissions } from '../middlewares/permission.middleware';
 import { monitoringController } from './monitoring.controller';
 
 const router = Router();
 
-router.use(authenticate, authorize('ADMIN'));
+router.use(authenticate, requirePermissions('system.monitoring.view'));
 
 router.get('/overview', monitoringController.overview.bind(monitoringController));
 router.get('/infra/metrics', monitoringController.infraMetrics.bind(monitoringController));
