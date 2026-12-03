@@ -98,7 +98,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
       searchPlaceholder="Tìm phiếu RO, mã phụ tùng..."
       onGlobalSearch={handleGlobalSearch}
     >
-      <AuthGuard>{children}</AuthGuard>
+      <AuthGuard allowedRoles={['ADMIN', 'MANAGER']}>{children}</AuthGuard>
     </SaaSDashboardShell>
   );
 }

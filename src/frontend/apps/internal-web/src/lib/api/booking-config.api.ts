@@ -11,6 +11,7 @@ export interface BookingScheduleConfig {
   maxAdvanceDays: number;
   maxBookingsPerSlot: number;
   closedDates: string[];
+  breakIntervals?: Array<{ start: string; end: string }>;
 }
 
 export const DEFAULT_BOOKING_CONFIG: BookingScheduleConfig = {
@@ -36,6 +37,7 @@ export const DEFAULT_BOOKING_CONFIG: BookingScheduleConfig = {
   maxAdvanceDays: 0,
   maxBookingsPerSlot: 0,
   closedDates: [],
+  breakIntervals: [],
 };
 
 export interface PublicBookingConfigResponse {

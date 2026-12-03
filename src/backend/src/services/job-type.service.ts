@@ -1,4 +1,6 @@
 import prisma from '../utils/prisma';
+import { auditLogService } from './audit-log.service';
+import { AuditAction, AuditStatus } from '@prisma/client';
 
 export interface CreateJobTypeDto {
   name: string;
@@ -58,12 +60,23 @@ export class JobTypeService {
     const existing = await prisma.jobType.findFirst({ where: { name: data.name } });
     if (existing) throw new Error('Tên loại công việc đã tồn tại.');
 
-    return prisma.jobType.create({
+    const created = await prisma.jobType.create({
       data: {
         name: data.name,
         description: data.description,
       },
     });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.CREATE,
+      entityType: 'JOB_TYPE',
+      entityId: created.id,
+      entityKey: created.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Tạo loại công việc "${created.name}"`,
+      afterData: { id: created.id, name: created.name },
+    });
+    return created;
   }
 
   /**
@@ -78,7 +91,7 @@ export class JobTypeService {
       if (dup) throw new Error('Tên loại công việc đã tồn tại.');
     }
 
-    return prisma.jobType.update({
+    const updated = await prisma.jobType.update({
       where: { id },
       data: {
         name: data.name,
@@ -86,6 +99,18 @@ export class JobTypeService {
         is_active: data.isActive,
       },
     });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.UPDATE,
+      entityType: 'JOB_TYPE',
+      entityId: updated.id,
+      entityKey: updated.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Cập nhật loại công việc "${updated.name}"`,
+      beforeData: { name: existing.name, isActive: existing.is_active },
+      afterData: { name: updated.name, isActive: updated.is_active },
+    });
+    return updated;
   }
 
   /**
@@ -98,6 +123,17 @@ export class JobTypeService {
     await prisma.jobType.update({
       where: { id },
       data: { is_active: !existing.is_active },
+    });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'JOB_TYPE',
+      entityId: id,
+      entityKey: existing.name,
+      status: AuditStatus.SUCCESS,
+      summary: `${!existing.is_active ? 'Kích hoạt' : 'Vô hiệu hóa'} loại công việc "${existing.name}"`,
+      beforeData: { isActive: existing.is_active },
+      afterData: { isActive: !existing.is_active },
     });
     return { isActive: !existing.is_active };
   }
@@ -129,6 +165,16 @@ export class JobTypeService {
     }
 
     await prisma.jobType.delete({ where: { id } });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.DELETE,
+      entityType: 'JOB_TYPE',
+      entityId: id,
+      entityKey: existing.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa loại công việc "${existing.name}"`,
+      beforeData: { id, name: existing.name },
+    });
     return { deleted: true };
   }
 }

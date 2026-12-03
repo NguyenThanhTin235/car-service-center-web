@@ -24,6 +24,7 @@ router.post('/resend-otp-reset', authController.resendOtpReset.bind(authControll
 
 // UC-06: Get & Update own profile (customer & internal self-service)
 router.get('/me', authenticate, authController.getMe.bind(authController));
+router.get('/me/permissions', authenticate, authController.getMyPermissions.bind(authController));
 router.put('/me', authenticate, authController.updateMe.bind(authController));
 router.put('/change-password', authenticate, authController.changePassword.bind(authController));
 

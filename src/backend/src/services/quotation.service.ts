@@ -1,7 +1,8 @@
 import prisma from '../utils/prisma';
-import { QuotationStatus, QuotationType, LineType } from '@prisma/client';
+import { AuditAction, QuotationStatus, QuotationType, LineType } from '@prisma/client';
 import { calculatePricingTotals, PricingLineItemInput } from '../utils/pricing-calculator.util';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 import { getFrontendBaseUrl } from '../utils/cors.util';
 
 export interface CreateQuotationDto {
@@ -494,6 +495,22 @@ export class QuotationService {
         },
       });
 
+      await auditLogService.record(tx, {
+        userId: advisorUserId,
+        module: 'WORK_ORDER',
+        action: AuditAction.CREATE,
+        entityType: 'QUOTATION',
+        entityId: quotation.id,
+        entityKey: quotation.quotation_number,
+        summary: `Tạo báo giá ${quotation.quotation_number} (${Number(quotation.grand_total).toLocaleString('vi-VN')}₫)`,
+        afterData: {
+          quotationNumber: quotation.quotation_number,
+          quotationType,
+          grandTotal: Number(quotation.grand_total),
+          status: 'DRAFT',
+        },
+      });
+
       return this.formatQuotation(quotation);
     });
   }
@@ -634,6 +651,17 @@ export class QuotationService {
         },
       });
 
+      await auditLogService.record(tx, {
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'QUOTATION',
+        entityId: quotation.id,
+        entityKey: quotation.quotation_number,
+        summary: `Gửi báo giá ${quotation.quotation_number} cho khách hàng`,
+        beforeData: { status: quotation.status },
+        afterData: { status: 'SENT' },
+      });
+
       // Gửi thông báo & email cho khách hàng kèm Deep Link
       const customerEmail = quotation.work_order.customer?.email;
       const grandTotalFormatted = Number(updated.grand_total).toLocaleString('vi-VN');
@@ -691,6 +719,7 @@ export class QuotationService {
         .notifyAndEmail({
           userId: quotation.work_order.customer_id,
           type: 'QUOTATION_SENT',
+          eventKey: 'QUOTE_PENDING_APPROVAL',
           title: `Báo giá dịch vụ xe ${quotation.work_order.vehicle.license_plate}`,
           message: `Báo giá ${updated.quotation_number} với tổng số tiền ${grandTotalFormatted} đ đã sẵn sàng để Quý khách xem và phê duyệt.`,
           entityType: 'QUOTATION',
@@ -698,6 +727,12 @@ export class QuotationService {
           email: customerEmail || undefined,
           subject: `[Car Service Center] Báo giá dịch vụ cho xe ${quotation.work_order.vehicle.license_plate}`,
           html: emailHtml,
+          variables: {
+            customerName: quotation.work_order.customer?.full_name || 'Quý khách',
+            licensePlate: quotation.work_order.vehicle.license_plate,
+            workOrderCode: quotation.work_order.wo_number || updated.quotation_number,
+            totalAmount: `${grandTotalFormatted} đ`,
+          },
         })
         .catch((err: any) => console.warn('[Quotation Notification Error]', err?.message));
 
@@ -761,6 +796,18 @@ export class QuotationService {
         data: {
           status: 'APPROVED',
         },
+      });
+
+      await auditLogService.record(tx, {
+        userId: approverUserId,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'QUOTATION',
+        entityId: id,
+        entityKey: quotation.quotation_number,
+        summary: `Phê duyệt báo giá ${quotation.quotation_number} (${Number(updatedQuotation.grand_total).toLocaleString('vi-VN')}₫)`,
+        beforeData: { status: quotation.status },
+        afterData: { status: 'APPROVED', approvedById: approverUserId },
       });
 
       // 4. Khóa và xác nhận thông tin tiếp nhận xe (check-in) khi khách hàng phê duyệt báo giá
@@ -856,6 +903,17 @@ export class QuotationService {
         data: {
           status: 'IN_PLANNING',
         },
+      });
+
+      await auditLogService.record(tx, {
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'QUOTATION',
+        entityId: id,
+        entityKey: quotation.quotation_number,
+        summary: `Từ chối báo giá ${quotation.quotation_number} (${rejectType})`,
+        beforeData: { status: quotation.status },
+        afterData: { status: 'REJECTED', rejectType },
       });
 
       if (quotation.work_order.advisor_id) {

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useSystemMaintenanceWatch } from '@/hooks/useSystemMaintenanceWatch';
 
 export interface AuthSplitShellProps {
   topAction?: {
@@ -12,6 +13,8 @@ export interface AuthSplitShellProps {
 }
 
 export default function AuthSplitShell({ topAction, children }: AuthSplitShellProps) {
+  const { brandLogoUrl, brandName, runtime } = useSystemMaintenanceWatch();
+  const hotline = runtime.config.supportHotline || '1900 6868';
   const customerHomeUrl = `${(
     process.env.NEXT_PUBLIC_CUSTOMER_URL || 'http://localhost:3000'
   ).replace(/\/+$/, '')}/home`;
@@ -22,12 +25,21 @@ export default function AuthSplitShell({ topAction, children }: AuthSplitShellPr
       <header className="w-full bg-white border-b border-slate-200/80 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/login" className="inline-flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-[#0050CD] text-white flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]">
-              <span className="material-symbols-outlined text-xl" aria-hidden="true">directions_car</span>
-            </div>
+            {brandLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={brandLogoUrl}
+                alt={brandName}
+                className="h-9 w-auto max-w-[140px] object-contain rounded-lg"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-[#0050CD] text-white flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]">
+                <span className="material-symbols-outlined text-xl" aria-hidden="true">directions_car</span>
+              </div>
+            )}
             <div>
               <div className="font-bold text-base tracking-[-0.02em] text-slate-900 leading-tight">
-                AutoCare Pro
+                {brandName}
               </div>
               <div className="text-[11px] font-medium text-slate-500">
                 Cổng Vận Hành Nội Bộ
@@ -65,7 +77,7 @@ export default function AuthSplitShell({ topAction, children }: AuthSplitShellPr
               </span>
               SSL 256-bit
             </span>
-            <span className="font-mono tabular-nums">IT Helpdesk: 1900 6868</span>
+            <span className="font-mono tabular-nums">IT Helpdesk: {hotline}</span>
           </div>
         </div>
       </footer>

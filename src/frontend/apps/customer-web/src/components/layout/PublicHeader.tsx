@@ -8,6 +8,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import LogoutButton from '@/components/shared/LogoutButton';
 import { getDashboardPathByRole } from '@/utils/roleRedirect';
+import { usePublicSystemStatus } from '@/components/system/SystemStatusProvider';
 
 const NotificationBell = dynamic(
   () => import('@/components/notifications/NotificationBell'),
@@ -24,6 +25,9 @@ const PUBLIC_NAV_LINKS = [
 export default function PublicHeader() {
   const pathname = usePathname();
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const { appearance, workshop } = usePublicSystemStatus();
+  const activeLogoUrl = appearance.logoUrl || workshop.logoUrl;
+  const brandName = appearance.brandDisplayName || 'AutoCare Pro';
   const [mounted, setMounted] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -105,13 +109,25 @@ export default function PublicHeader() {
         {/* Brand & Desktop Navigation */}
         <div className="flex items-center gap-6 xl:gap-8 shrink-0">
           <Link href="/home" className="flex items-center gap-2.5 group min-h-[44px] shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-accent text-white flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]">
-              <span className="material-symbols-outlined text-xl" aria-hidden="true">
-                directions_car
-              </span>
-            </div>
+            {activeLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={activeLogoUrl}
+                alt={brandName}
+                className="h-9 w-auto max-w-[140px] object-contain rounded-lg"
+              />
+            ) : (
+              <div
+                style={{ backgroundColor: appearance.colors.primary || undefined }}
+                className="w-9 h-9 rounded-xl bg-accent text-white flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]"
+              >
+                <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                  directions_car
+                </span>
+              </div>
+            )}
             <span className="font-bold text-base tracking-[-0.02em] text-ink-primary whitespace-nowrap">
-              AutoCare Pro
+              {brandName}
             </span>
           </Link>
 

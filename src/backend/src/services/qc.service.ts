@@ -1,7 +1,8 @@
 import prisma from '../utils/prisma';
-import { QcResult, JobStatus, ServiceStatus, WorkOrderStatus, InspectionTemplateType } from '@prisma/client';
+import { AuditAction, QcResult, JobStatus, ServiceStatus, WorkOrderStatus, InspectionTemplateType } from '@prisma/client';
 import { SubmitQcDto } from '../dtos/qc.dto';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 
 // Danh sách các tiêu chí kiểm định KCS ô tô tiêu chuẩn mặc định khi dịch vụ chưa gán template
 const DEFAULT_AUTOMOTIVE_QC_ITEMS = [
@@ -226,6 +227,21 @@ export class QcService {
       },
     });
 
+    await auditLogService.record(tx, {
+      userId: inspectorId,
+      module: 'WORK_ORDER',
+      action: AuditAction.CREATE,
+      entityType: 'QC_RECORD',
+      entityId: qcRecord.id,
+      entityKey: `QC-${qcRecord.id}`,
+      summary: `Kiểm định QC dịch vụ #${dto.woServiceId}: ${overallResult}`,
+      afterData: {
+        woServiceId: dto.woServiceId,
+        overallResult,
+        itemCount: dto.items.length,
+      },
+    });
+
     // 4. Lưu từng QcItem và tự động sinh Job Rework nếu Không đạt
     const createdItems = [];
     const createdReworkJobs = [];
@@ -418,25 +434,32 @@ export class QcService {
       ? `Dịch vụ [${serviceLabel}] của phiếu ${woNumber} đã đạt kiểm định chất lượng KCS.`
       : `Dịch vụ [${serviceLabel}] của phiếu ${woNumber} không đạt KCS và cần thực hiện sửa lại (Rework).`;
 
+    const eventKey = isPass ? 'REPAIR_COMPLETED' : 'QC_FAILED';
+    const qcVars = { workOrderCode: woNumber };
+
     if (advisorId) {
       notificationService
         .sendInApp({
           userId: advisorId,
           type,
+          eventKey,
           title,
           message,
           entityType: 'WORK_ORDER',
           entityId: workOrderId,
+          variables: qcVars,
         })
         .catch((err) => console.error('Failed to notify advisor on QC outcome:', err));
     } else {
       notificationService
         .sendInAppToRoles(['SA'], {
           type,
+          eventKey,
           title,
           message,
           entityType: 'WORK_ORDER',
           entityId: workOrderId,
+          variables: qcVars,
         })
         .catch((err) => console.error('Failed to notify SA on QC outcome:', err));
     }
@@ -447,10 +470,12 @@ export class QcService {
           .sendInApp({
             userId: techUserId,
             type: 'QC_FAILED',
+            eventKey: 'QC_FAILED',
             title,
             message,
             entityType: 'WORK_ORDER',
             entityId: workOrderId,
+            variables: qcVars,
           })
           .catch((err) => console.error('Failed to notify technician on QC failure:', err));
       }

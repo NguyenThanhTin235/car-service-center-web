@@ -1,5 +1,7 @@
 import prisma from '../../utils/prisma';
 import { getCache, setCache } from '../../utils/redis.util';
+import { bookingConfigService } from '../booking-config.service';
+import { systemConfigService } from '../system-config.service';
 import {
   CatalogContext,
   CustomerPrivateContext,
@@ -16,7 +18,7 @@ export const GARAGE_STATIC_INFO: CatalogContext['garageInfo'] = {
   hotline: '1900 6868',
   workingDays: 'Thứ 2 - Thứ 7 (Nghỉ Chủ nhật)',
   workingHours:
-    '08:00 - 18:00 (Thứ 2 - Thứ 7, Nghỉ Chủ nhật — áp dụng cho cả Giờ tiếp nhận xe tại xưởng và Tổng đài cố vấn 1900 6868)',
+    '08:00 – 18:00 (Thứ 2 - Thứ 7, Nghỉ Chủ nhật — áp dụng cho cả Giờ tiếp nhận xe tại xưởng và Tổng đài cố vấn 1900 6868)',
   bookingSlots: {
     morning: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30'],
     afternoon: ['13:30', '14:00', '14:30', '15:00', '16:00'],
@@ -89,16 +91,96 @@ function formatTimeOnly(val: Date | string | null | undefined): string {
 let inFlightCatalogPromise: Promise<CatalogContext> | null = null;
 const inFlightPrivateCtxMap = new Map<number, Promise<CustomerPrivateContext | null>>();
 
+function toMinutesSafe(hhmm: string): number {
+  const [h, m] = String(hhmm || '').split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+const WEEKDAY_NAMES: Record<number, string> = {
+  0: 'Chủ nhật',
+  1: 'Thứ 2',
+  2: 'Thứ 3',
+  3: 'Thứ 4',
+  4: 'Thứ 5',
+  5: 'Thứ 6',
+  6: 'Thứ 7',
+};
+
+function formatWorkingDaysLabel(allowedWeekdays: number[]): string {
+  const unique = Array.from(new Set(allowedWeekdays)).filter((d) => d >= 0 && d <= 6);
+  if (unique.length === 7) return 'Thứ 2 - Chủ nhật (Mở cả tuần)';
+  if (
+    unique.length === 6 &&
+    !unique.includes(0) &&
+    [1, 2, 3, 4, 5, 6].every((d) => unique.includes(d))
+  ) {
+    return 'Thứ 2 - Thứ 7 (Nghỉ Chủ nhật)';
+  }
+  const ordered = [1, 2, 3, 4, 5, 6, 0].filter((d) => unique.includes(d));
+  const off = [1, 2, 3, 4, 5, 6, 0].filter((d) => !unique.includes(d));
+  const openText = ordered.map((d) => WEEKDAY_NAMES[d]).join(', ');
+  const offText = off.length > 0 ? ` (Nghỉ ${off.map((d) => WEEKDAY_NAMES[d]).join(', ')})` : '';
+  return `${openText}${offText}`;
+}
+
+export async function buildDynamicGarageInfo(): Promise<CatalogContext['garageInfo']> {
+  const [bookingRes, workshopRes] = await Promise.allSettled([
+    bookingConfigService.getConfig(),
+    systemConfigService.getWorkshopConfig(),
+  ]);
+
+  const booking = bookingRes.status === 'fulfilled' ? bookingRes.value : null;
+  const workshop = workshopRes.status === 'fulfilled' ? workshopRes.value : null;
+
+  const name = workshop?.workshopName?.trim() || GARAGE_STATIC_INFO.name;
+  const addressParts = workshop
+    ? [workshop.streetAddress, workshop.ward, workshop.district, workshop.province]
+        .map((p) => (p || '').trim())
+        .filter(Boolean)
+    : [];
+  const address = addressParts.length > 0 ? addressParts.join(', ') : GARAGE_STATIC_INFO.address;
+  const hotline = workshop?.hotline?.trim() || GARAGE_STATIC_INFO.hotline;
+
+  const workingDays = booking?.allowedWeekdays?.length
+    ? formatWorkingDaysLabel(booking.allowedWeekdays)
+    : GARAGE_STATIC_INFO.workingDays;
+
+  const openTime = booking?.openTime || '08:00';
+  const closeTime = booking?.closeTime || '18:00';
+  const workingHours = `${openTime} – ${closeTime} (${workingDays} — áp dụng cho cả Giờ tiếp nhận xe tại xưởng và Tổng đài cố vấn ${hotline})`;
+
+  const slots = booking?.timeSlots?.length
+    ? booking.timeSlots
+    : [...GARAGE_STATIC_INFO.bookingSlots.morning, ...GARAGE_STATIC_INFO.bookingSlots.afternoon];
+  const morning = slots.filter((s) => toMinutesSafe(s) < 12 * 60);
+  const afternoon = slots.filter((s) => toMinutesSafe(s) >= 12 * 60);
+
+  return {
+    ...GARAGE_STATIC_INFO,
+    name,
+    address,
+    hotline,
+    workingDays,
+    workingHours,
+    bookingSlots: {
+      morning,
+      afternoon,
+    },
+  };
+}
+
 export class AiCustomerContextBuilder {
   /**
    * Retrieve public active service catalog and garage info with 5-minute TTL caching + singleflight.
    */
   async getCatalogContext(): Promise<CatalogContext> {
+    const dynamicGarageInfo = await buildDynamicGarageInfo();
+
     try {
       const cached = await getCache(CATALOG_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached) as CatalogContext;
-        return { ...parsed, garageInfo: GARAGE_STATIC_INFO };
+        return { ...parsed, garageInfo: dynamicGarageInfo };
       }
     } catch (err) {
       console.warn('[AiCustomerContextBuilder] Cache read failed:', (err as Error).message);
@@ -143,7 +225,7 @@ export class AiCustomerContextBuilder {
       }));
 
       const catalog: CatalogContext = {
-        garageInfo: GARAGE_STATIC_INFO,
+        garageInfo: dynamicGarageInfo,
         categories,
       };
 

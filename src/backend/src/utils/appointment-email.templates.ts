@@ -51,11 +51,6 @@ export function buildEmailLayout(title: string, badgeText: string, badgeBg: stri
                     <td>
                       <table border="0" cellpadding="0" cellspacing="0">
                         <tr>
-                          <td style="padding-right: 12px;" valign="middle">
-                            <div style="background-color: rgba(255, 255, 255, 0.2); width: 38px; height: 38px; border-radius: 10px; text-align: center; line-height: 38px; font-size: 20px;">
-                              🚗
-                            </div>
-                          </td>
                           <td valign="middle">
                             <h1 style="margin: 0; color: #ffffff; font-size: 19px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;">CAR SERVICE CENTER</h1>
                             <p style="margin: 2px 0 0 0; color: #cddbff; font-size: 12px; font-weight: 500;">HỆ THỐNG DỊCH VỤ & CHĂM SÓC Ô TÔ CHUYÊN NGHIỆP</p>

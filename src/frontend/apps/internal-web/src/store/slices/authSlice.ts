@@ -12,6 +12,8 @@ interface AuthState {
   token: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
+  permissions: string[];
+  permissionsLoaded: boolean;
 }
 
 const getInitialUser = (): User | null => {
@@ -51,6 +53,8 @@ const initialState: AuthState = {
   token: initialToken,
   refreshToken: initialRefreshToken,
   isAuthenticated: !!initialUser,
+  permissions: [],
+  permissionsLoaded: false,
 };
 
 const authSlice = createSlice({
@@ -69,6 +73,7 @@ const authSlice = createSlice({
         state.refreshToken = action.payload.refreshToken;
       }
       state.isAuthenticated = true;
+      state.permissionsLoaded = false;
       if (typeof window !== 'undefined') {
         localStorage.setItem('user', JSON.stringify(action.payload.user));
         if (action.payload.token) {
@@ -78,6 +83,16 @@ const authSlice = createSlice({
           localStorage.setItem('refreshToken', action.payload.refreshToken);
         }
         document.cookie = 'csc_staff_session=1; path=/; SameSite=Lax';
+      }
+    },
+    setPermissions: (
+      state,
+      action: PayloadAction<{ roles?: string[]; permissions: string[] }>
+    ) => {
+      state.permissions = action.payload.permissions;
+      state.permissionsLoaded = true;
+      if (state.user && action.payload.roles && action.payload.roles.length > 0) {
+        state.user = { ...state.user, roles: action.payload.roles };
       }
     },
     updateAuthUser: (state, action: PayloadAction<Partial<User>>) => {
@@ -92,6 +107,8 @@ const authSlice = createSlice({
       state.token = null;
       state.refreshToken = null;
       state.isAuthenticated = false;
+      state.permissions = [];
+      state.permissionsLoaded = false;
       if (typeof window !== 'undefined') {
         localStorage.removeItem('user');
         localStorage.removeItem('token');
@@ -102,6 +119,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { setCredentials, updateAuthUser, logout } = authSlice.actions;
+export const { setCredentials, setPermissions, updateAuthUser, logout } = authSlice.actions;
 
 export default authSlice.reducer;

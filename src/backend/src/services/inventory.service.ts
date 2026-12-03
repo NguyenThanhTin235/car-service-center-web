@@ -1,6 +1,8 @@
-import { Prisma, ItemType, MovementType, ReferenceType, CatalogType, GoodsReceiptStatus, ReceiptType } from '@prisma/client';
+import { AuditAction, AuditStatus, Prisma, ItemType, MovementType, ReferenceType, CatalogType, GoodsReceiptStatus, ReceiptType } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
+import { computeAuditDiff } from '../utils/audit-sanitizer.util';
 
 const ITEM_INCLUDE = {
   part_category: { include: { uom: true } },
@@ -221,6 +223,16 @@ export class InventoryService {
       },
       include: ITEM_INCLUDE,
     });
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.CREATE,
+      entityType: 'INVENTORY_ITEM',
+      entityId: item.id,
+      entityKey: item.sku,
+      status: AuditStatus.SUCCESS,
+      summary: `Tạo phụ tùng mới ${item.sku}`,
+      afterData: { sku: item.sku, sellingPrice: Number(item.selling_price), reorderLevel: item.reorder_level },
+    });
     return this.mapItemToCamelCase(item);
   }
 
@@ -247,6 +259,33 @@ export class InventoryService {
         is_active: data.isActive,
       },
       include: ITEM_INCLUDE,
+    });
+    const diff = computeAuditDiff(
+      {
+        sku: item.sku,
+        sellingPrice: Number(item.selling_price),
+        reorderLevel: item.reorder_level,
+        warrantyMonths: item.warranty_months,
+        isActive: item.is_active,
+      },
+      {
+        sku: updated.sku,
+        sellingPrice: Number(updated.selling_price),
+        reorderLevel: updated.reorder_level,
+        warrantyMonths: updated.warranty_months,
+        isActive: updated.is_active,
+      }
+    );
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.UPDATE,
+      entityType: 'INVENTORY_ITEM',
+      entityId: updated.id,
+      entityKey: updated.sku,
+      status: AuditStatus.SUCCESS,
+      summary: `Cập nhật phụ tùng ${updated.sku}`,
+      beforeData: diff.before,
+      afterData: diff.after,
     });
     return this.mapItemToCamelCase(updated);
   }
@@ -538,6 +577,21 @@ export class InventoryService {
           items: { include: { item: { include: ITEM_INCLUDE } } },
         },
       });
+      await auditLogService.record(tx, {
+        userId: createdById,
+        module: 'INVENTORY',
+        action: AuditAction.CREATE,
+        entityType: 'GOODS_RECEIPT',
+        entityId: receipt.id,
+        entityKey: receipt.receipt_number,
+        summary: `Tạo phiếu nhập kho ${receipt.receipt_number} (${receipt.status})`,
+        afterData: {
+          receiptNumber: receipt.receipt_number,
+          receiptType: receipt.receipt_type,
+          status: receipt.status,
+          grandTotal: Number(receipt.grand_total),
+        },
+      });
       return this.mapReceiptToCamelCase(fullReceipt);
     });
   }
@@ -607,6 +661,17 @@ export class InventoryService {
           created_by: true,
           items: { include: { item: { include: ITEM_INCLUDE } } },
         },
+      });
+      await auditLogService.record(tx, {
+        userId,
+        module: 'INVENTORY',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'GOODS_RECEIPT',
+        entityId: id,
+        entityKey: updated.receipt_number,
+        summary: `Ghi sổ phiếu nhập kho ${updated.receipt_number}`,
+        beforeData: { status: 'DRAFT' },
+        afterData: { status: 'POSTED' },
       });
       return this.mapReceiptToCamelCase(updated);
     });
@@ -702,6 +767,17 @@ export class InventoryService {
           created_by: true,
           items: { include: { item: { include: ITEM_INCLUDE } } },
         },
+      });
+      await auditLogService.record(tx, {
+        userId,
+        module: 'INVENTORY',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'GOODS_RECEIPT',
+        entityId: id,
+        entityKey: receipt.receipt_number,
+        summary: `Hủy phiếu nhập kho ${receipt.receipt_number}`,
+        beforeData: { status: receipt.status },
+        afterData: { status: 'CANCELLED', cancelReason },
       });
       return this.mapReceiptToCamelCase(updated);
     });
