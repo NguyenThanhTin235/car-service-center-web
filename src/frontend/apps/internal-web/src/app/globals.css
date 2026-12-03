@@ -12,27 +12,27 @@
   --color-inverse-primary: #93c5fd;
   --color-on-secondary-fixed-variant: #065f46;
   --color-tertiary: #b45309;
-  --color-primary: #0050cd;
+  --color-primary: var(--theme-primary, #0050cd);
   --color-surface-container: #f1f5f9;
-  --color-surface-tint: #0866ff;
+  --color-surface-tint: var(--theme-accent, #0866ff);
   --color-surface-bright: #ffffff;
-  --color-on-surface: #0f172a;
+  --color-on-surface: var(--theme-text, #0f172a);
   --color-on-tertiary-fixed: #451a03;
   --color-on-tertiary-fixed-variant: #92400e;
   --color-inverse-on-surface: #f8fafc;
-  --color-on-background: #0f172a;
+  --color-on-background: var(--theme-text, #0f172a);
   --color-on-primary-fixed-variant: #1d4ed8;
   --color-secondary-fixed-dim: #6ee7b7;
-  --color-secondary: #059669;
+  --color-secondary: var(--theme-secondary, #059669);
   --color-outline: #64748b;
   --color-surface-container-lowest: #ffffff;
-  --color-primary-container: #0866ff;
-  --color-surface: #f6f8fc;
+  --color-primary-container: var(--theme-accent, #0866ff);
+  --color-surface: var(--theme-bg, #f6f8fc);
   --color-on-tertiary: #ffffff;
   --color-secondary-container: #d1fae5;
   --color-on-error-container: #9f1239;
   --color-surface-dim: #e2e8f0;
-  --color-background: #f6f8fc;
+  --color-background: var(--theme-bg, #f6f8fc);
   --color-primary-fixed-dim: #bfdbfe;
   --color-on-error: #ffffff;
   --color-surface-variant: #e2e8f0;
@@ -52,7 +52,7 @@
   --color-tertiary-container: #d97706;
   --color-on-primary-fixed: #1e3a8a;
   --color-on-secondary-fixed: #064e3b;
-  --color-outline-variant: #e2e8f0;
+  --color-outline-variant: var(--theme-border, #e2e8f0);
   --color-primary-fixed: #dbeafe;
 
   --text-body-lg: 1rem;
@@ -151,10 +151,14 @@
   --radius-full: 9999px;
 }
 
+html {
+  font-size: var(--theme-base-size, 15px);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-be-vietnam-pro), 'Be Vietnam Pro', sans-serif;
+  background: var(--theme-bg, var(--background));
+  color: var(--theme-text, var(--foreground));
+  font-family: var(--theme-font-sans, var(--font-be-vietnam-pro)), 'Be Vietnam Pro', sans-serif;
 }
 
 @layer base {
@@ -213,8 +217,9 @@ body {
   );
 }
 
-.tabular-data {
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+.tabular-data,
+.font-mono {
+  font-family: var(--theme-font-mono, var(--font-jetbrains-mono)), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -378,4 +383,133 @@ body {
     transform: none;
   }
 }
+
+/* =========================================================
+ * Dynamic Global Appearance Theme Overrides (Primary / Hover / Active / Text / Border)
+ * ========================================================= */
+.bg-\[\#0050cd\],
+.bg-\[\#0050CD\],
+.bg-primary {
+  background-color: var(--theme-primary, #0050cd) !important;
+  transition: background-color 150ms ease, transform 100ms ease, filter 150ms ease;
+}
+
+.bg-\[\#0050cd\]:hover,
+.bg-\[\#0050CD\]:hover,
+.bg-primary:hover {
+  background-color: var(--theme-primary-hover, color-mix(in srgb, var(--theme-primary, #0050cd) 86%, #000000)) !important;
+}
+
+.bg-\[\#0050cd\]:active,
+.bg-\[\#0050CD\]:active,
+.bg-primary:active {
+  background-color: var(--theme-primary-active, color-mix(in srgb, var(--theme-primary, #0050cd) 74%, #000000)) !important;
+}
+
+.bg-\[\#0866ff\],
+.bg-\[\#0866FF\] {
+  background-color: var(--theme-accent, #0866ff) !important;
+}
+
+.bg-gradient-to-r.from-\[\#0866ff\].to-\[\#0050cd\],
+.bg-gradient-to-br.from-\[\#0866ff\].to-\[\#0050cd\] {
+  background-image: linear-gradient(to right, var(--theme-accent, #0866ff), var(--theme-primary, #0050cd)) !important;
+  transition: filter 150ms ease, transform 100ms ease;
+}
+
+.bg-gradient-to-r.from-\[\#0866ff\].to-\[\#0050cd\]:hover,
+.bg-gradient-to-br.from-\[\#0866ff\].to-\[\#0050cd\]:hover {
+  background-image: linear-gradient(to right, var(--theme-primary-hover, #0043ad), var(--theme-primary, #0050cd)) !important;
+}
+
+.bg-gradient-to-r.from-\[\#0866ff\].to-\[\#0050cd\]:active,
+.bg-gradient-to-br.from-\[\#0866ff\].to-\[\#0050cd\]:active {
+  background-image: linear-gradient(to right, var(--theme-primary-active, #003996), var(--theme-primary-active, #003996)) !important;
+  transform: scale(0.99);
+}
+
+.hover\:bg-\[\#0050cd\]:hover {
+  background-color: var(--theme-primary, #0050cd) !important;
+}
+
+.hover\:bg-\[\#0866ff\]:hover {
+  background-color: var(--theme-accent, #0866ff) !important;
+}
+
+.text-\[\#0050cd\],
+.text-\[\#0050CD\],
+.text-\[\#0866ff\],
+.text-\[\#0866FF\],
+.text-blue-600,
+.text-blue-700,
+.text-primary {
+  color: var(--theme-primary, #0050cd) !important;
+}
+
+.text-\[\#60a5fa\] {
+  color: color-mix(in srgb, var(--theme-primary, #0866ff) 45%, #ffffff) !important;
+}
+
+.hover\:text-\[\#0050cd\]:hover,
+.hover\:text-\[\#0866ff\]:hover,
+.hover\:text-blue-700:hover {
+  color: var(--theme-primary-hover, color-mix(in srgb, var(--theme-primary, #0050cd) 86%, #000000)) !important;
+}
+
+.bg-blue-50,
+.bg-blue-50\/70,
+.bg-blue-50\/80,
+.bg-\[\#0866ff\]\/10,
+.bg-\[\#0050cd\]\/10 {
+  background-color: color-mix(in srgb, var(--theme-primary, #0050cd) 10%, transparent) !important;
+}
+
+.hover\:bg-blue-50:hover {
+  background-color: color-mix(in srgb, var(--theme-primary, #0050cd) 14%, transparent) !important;
+}
+
+.border-\[\#0050cd\],
+.border-\[\#0050CD\],
+.border-\[\#0866ff\],
+.border-\[\#0866FF\],
+.border-blue-500,
+.border-blue-600,
+.border-blue-700,
+.border-primary,
+.hover\:border-blue-600:hover,
+.hover\:border-\[\#0050cd\]:hover,
+.hover\:border-\[\#0866ff\]:hover,
+.focus\:border-blue-600:focus,
+.focus\:border-\[\#0050cd\]:focus,
+.focus\:border-\[\#0866ff\]:focus,
+.focus-within\:border-\[\#0866ff\]:focus-within {
+  border-color: var(--theme-primary, #0050cd) !important;
+}
+
+.border-blue-200,
+.border-blue-200\/80,
+.border-blue-300 {
+  border-color: color-mix(in srgb, var(--theme-primary, #0050cd) 30%, transparent) !important;
+}
+
+.ring-blue-500,
+.ring-blue-600,
+.ring-\[\#0050cd\],
+.ring-\[\#0866ff\],
+.ring-primary,
+.focus\:ring-blue-500:focus,
+.focus\:ring-blue-600:focus {
+  --tw-ring-color: var(--theme-primary, #0050cd) !important;
+}
+
+.ring-blue-200,
+.ring-blue-100 {
+  --tw-ring-color: color-mix(in srgb, var(--theme-primary, #0050cd) 25%, transparent) !important;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--theme-primary, #0050cd);
+}
+
 

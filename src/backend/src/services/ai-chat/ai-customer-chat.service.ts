@@ -380,7 +380,7 @@ export class AiCustomerChatService {
       throw abortErr;
     }
 
-    const systemInstruction = this.promptBuilder.buildSystemPrompt(authMode);
+    const systemInstruction = this.promptBuilder.buildSystemPrompt(authMode, catalog.garageInfo);
     const userPrompt = this.promptBuilder.buildUserPrompt({
       message: cleanMessage,
       history: trimmedHistory,

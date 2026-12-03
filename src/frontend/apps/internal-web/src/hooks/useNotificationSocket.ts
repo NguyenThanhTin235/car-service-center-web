@@ -85,6 +85,14 @@ export function useNotificationSocket(): void {
         dispatch(setSocketConnected(false));
       });
 
+      socket.on('system:maintenance_state', (runtime) => {
+        window.dispatchEvent(new CustomEvent('autocare:maintenance-updated', { detail: runtime }));
+      });
+
+      socket.on('system:config_updated', () => {
+        window.dispatchEvent(new CustomEvent('autocare:config-updated'));
+      });
+
       socket.on('notification:new', (payload: NotificationItem) => {
         dispatch(receiveNewNotification(payload));
         // Tránh chồng toast khi Admin tự thao tác khóa/mở khóa tài khoản trên trang Quản lý tài khoản

@@ -1,4 +1,5 @@
-import { IntakeType, WorkOrderSourceType, FuelLevel, WoCloseType, MovementType, ReferenceType } from '@prisma/client';
+import { IntakeType, WorkOrderSourceType, FuelLevel, WoCloseType, MovementType, ReferenceType, AuditAction } from '@prisma/client';
+import { auditLogService } from './audit-log.service';
 import {
   isValidWorkOrderTransition,
   WO_AUTO_CLOSE_ON_HANDOVER,
@@ -181,6 +182,23 @@ export class WorkOrderService {
       await tx.intakeRecord.update({
         where: { id: intakeRecordId },
         data: { status: 'CONVERTED' },
+      });
+
+      await auditLogService.record(tx, {
+        userId: advisorId,
+        module: 'WORK_ORDER',
+        action: AuditAction.CREATE,
+        entityType: 'WORK_ORDER',
+        entityId: workOrder.id,
+        entityKey: workOrder.wo_number,
+        summary: `Tạo phiếu công việc ${workOrder.wo_number} (${workOrder.order_type})`,
+        afterData: {
+          woNumber: workOrder.wo_number,
+          orderType: workOrder.order_type,
+          sourceType,
+          intakeRecordId,
+          status: 'DRAFT',
+        },
       });
 
       return workOrder;
@@ -3132,6 +3150,18 @@ export class WorkOrderService {
         },
       });
 
+      await auditLogService.record(tx, {
+        userId,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'WORK_ORDER',
+        entityId: workOrderId,
+        entityKey: wo.wo_number,
+        summary: `Xuất trả xe (hủy dịch vụ) cho ${wo.wo_number}`,
+        beforeData: { status: wo.status },
+        afterData: { status: 'RELEASED', cancelRelease: true, odometer: releaseOdo },
+      });
+
       // 4. Gửi email xác nhận bàn giao nhận lại xe nếu khách hàng có email
       if (wo.customer?.email) {
         const emailHtml = `
@@ -3162,6 +3192,7 @@ export class WorkOrderService {
           .notifyAndEmail({
             userId: wo.customer_id,
             type: 'VEHICLE_HANDOVER',
+            eventKey: 'VEHICLE_READY_HANDOVER',
             title: `Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             message: `Phương tiện ${wo.vehicle.license_plate} theo phiếu ${wo.wo_number} đã hoàn tất thủ tục bàn giao và xuất trả xe.`,
             entityType: 'WORK_ORDER',
@@ -3169,6 +3200,11 @@ export class WorkOrderService {
             email: wo.customer.email,
             subject: `[Car Service Center] Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             html: emailHtml,
+            variables: {
+              customerName: wo.customer?.full_name || '',
+              licensePlate: wo.vehicle.license_plate,
+              workOrderCode: wo.wo_number,
+            },
           })
           .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
       } else {
@@ -3176,10 +3212,16 @@ export class WorkOrderService {
           .notifyAndEmail({
             userId: wo.customer_id,
             type: 'VEHICLE_HANDOVER',
+            eventKey: 'VEHICLE_READY_HANDOVER',
             title: `Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             message: `Phương tiện ${wo.vehicle.license_plate} theo phiếu ${wo.wo_number} đã hoàn tất thủ tục bàn giao và xuất trả xe.`,
             entityType: 'WORK_ORDER',
             entityId: wo.id,
+            variables: {
+              customerName: wo.customer?.full_name || '',
+              licensePlate: wo.vehicle.license_plate,
+              workOrderCode: wo.wo_number,
+            },
           })
           .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
       }
@@ -3304,6 +3346,18 @@ export class WorkOrderService {
         },
       });
 
+      await auditLogService.record(tx, {
+        userId,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'VEHICLE_RELEASE',
+        entityId: workOrderId,
+        entityKey: wo.wo_number,
+        summary: `Bàn giao xuất xưởng xe ${wo.vehicle.license_plate} (${wo.wo_number})`,
+        beforeData: { status: wo.status },
+        afterData: { status: 'RELEASED', odometerAtRelease: returnMileageVal },
+      });
+
       // Gửi thông báo In-App + Socket.IO và email xác nhận kèm nội dung nghiệm thu bàn giao xe
       const emailHtml = wo.customer?.email
         ? `
@@ -3337,6 +3391,7 @@ export class WorkOrderService {
         .notifyAndEmail({
           userId: wo.customer_id,
           type: 'VEHICLE_HANDOVER',
+          eventKey: 'VEHICLE_READY_HANDOVER',
           title: `Bàn giao xe ${wo.vehicle.license_plate} thành công`,
           message: `Phương tiện ${wo.vehicle.license_plate} (${wo.vehicle.make} ${wo.vehicle.model}) đã hoàn tất bàn giao xuất xưởng. Chân thành cảm ơn Quý khách!`,
           entityType: 'WORK_ORDER',
@@ -3344,6 +3399,11 @@ export class WorkOrderService {
           email: wo.customer?.email || undefined,
           subject: `[Car Service Center] Biên bản bàn giao xuất xưởng xe ${wo.vehicle.license_plate}`,
           html: emailHtml,
+          variables: {
+            customerName: wo.customer?.full_name || '',
+            licensePlate: wo.vehicle.license_plate,
+            workOrderCode: wo.wo_number,
+          },
         })
         .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
 
@@ -3436,6 +3496,18 @@ export class WorkOrderService {
         entity_type: 'WORK_ORDER',
         entity_id: workOrderId,
       },
+    });
+
+    await auditLogService.record(tx, {
+      userId,
+      module: 'WORK_ORDER',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'WORK_ORDER',
+      entityId: workOrderId,
+      entityKey: wo.wo_number,
+      summary: `Đóng hồ sơ Work Order ${wo.wo_number} (${closeType})`,
+      beforeData: { status: wo.status },
+      afterData: { status: 'CLOSED', closeType },
     });
 
     return closed;

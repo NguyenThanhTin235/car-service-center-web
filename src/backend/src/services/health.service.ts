@@ -37,6 +37,16 @@ const withTimeout = async <T>(promise: Promise<T>, timeoutMs: number, label: str
   }
 };
 
+const PROCESS_STARTED_AT = new Date().toISOString();
+
+export const checkLiveness = () => ({
+  status: 'alive' as const,
+  version: process.env.APP_VERSION || '1.0.0',
+  uptimeSeconds: Math.floor(process.uptime()),
+  pid: process.pid,
+  startedAt: PROCESS_STARTED_AT,
+});
+
 export const checkHealth = async (deps?: HealthDependencies): Promise<HealthCheckResult> => {
   const probeDb = deps?.checkDb ?? (() => prisma.$queryRaw`SELECT 1`);
   const probeRedis =

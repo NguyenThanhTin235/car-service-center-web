@@ -1,5 +1,6 @@
-import { PrismaClient, Prisma, AppointmentStatus } from '@prisma/client';
+import { AuditAction, AuditStatus, PrismaClient, Prisma, AppointmentStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 import { WarrantyService } from './warranty.service';
 import { bookingConfigService } from './booking-config.service';
 import { 
@@ -347,6 +348,7 @@ export class AppointmentService {
         .notifyAndEmail({
           userId: appointment.customer_id,
           type: 'APPOINTMENT_CONFIRMED',
+          eventKey: 'BOOKING_CREATED',
           title: `Đặt lịch hẹn thành công ngày ${dateStr}`,
           message: `Lịch hẹn cho xe ${vehicle.license_plate} lúc ${timeStr} ngày ${dateStr} đã được tiếp nhận.`,
           entityType: 'APPOINTMENT',
@@ -354,6 +356,14 @@ export class AppointmentService {
           email: customerForEmail?.email || undefined,
           subject: emailSubject,
           html,
+          variables: {
+            customerName: customer.full_name,
+            licensePlate: vehicle.license_plate,
+            vehicleModel: vehicleInfo,
+            appointmentDate: dateStr,
+            appointmentTime: timeStr,
+            servicesSummary: registeredServices.join('||'),
+          },
         })
         .catch(err => console.error('Failed to send appointment created notification:', err));
 
@@ -368,6 +378,17 @@ export class AppointmentService {
           })
           .catch(err => console.error('Failed to notify staff on appointment created:', err));
       }
+
+      await auditLogService.record(tx, {
+        userId: createdById ?? data.customer_id,
+        module: 'APPOINTMENT_INTAKE',
+        action: AuditAction.CREATE,
+        entityType: 'APPOINTMENT',
+        entityId: appointment.id,
+        entityKey: vehicle.license_plate,
+        summary: `Đặt lịch hẹn #${appointment.id} cho xe ${vehicle.license_plate} (${dateStr} ${timeStr})`,
+        afterData: { id: appointment.id, vehiclePlate: vehicle.license_plate, date: dateStr, time: timeStr },
+      });
 
       return appointment;
     });
@@ -524,6 +545,7 @@ export class AppointmentService {
         .notifyAndEmail({
           userId: updated.customer_id,
           type: 'APPOINTMENT_RESCHEDULED',
+          eventKey: 'BOOKING_CONFIRMED',
           title: `Lịch hẹn đã được dời sang ngày ${newDateStr}`,
           message: `Lịch hẹn${updated.vehicle?.license_plate ? ` xe ${updated.vehicle.license_plate}` : ''} đã được cập nhật sang ${newTimeStr} ngày ${newDateStr}.`,
           entityType: 'APPOINTMENT',
@@ -531,6 +553,13 @@ export class AppointmentService {
           email: updated.customer?.email || undefined,
           subject: `[Car Service Center] Thông báo dời lịch hẹn sang ngày ${newDateStr}`,
           html,
+          variables: {
+            customerName: updated.customer?.full_name || '',
+            licensePlate: updated.vehicle?.license_plate || '',
+            vehicleModel: updated.vehicle ? `${updated.vehicle.make} ${updated.vehicle.model}`.trim() : '',
+            appointmentDate: newDateStr,
+            appointmentTime: newTimeStr,
+          },
         })
         .catch(err => console.error('Failed to send appointment rescheduled notification:', err));
 
@@ -546,6 +575,21 @@ export class AppointmentService {
           .catch(err => console.error('Failed to notify desk staff on appointment rescheduled:', err));
       }
     }
+
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Dời lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      afterData: {
+        status: 'RESCHEDULED',
+        scheduledDate: updated.scheduled_date,
+        scheduledTime: updated.scheduled_time,
+      },
+    });
 
     return updated;
   }
@@ -596,6 +640,7 @@ export class AppointmentService {
       .notifyAndEmail({
         userId: updated.customer_id,
         type: 'APPOINTMENT_CONFIRMED',
+        eventKey: 'BOOKING_CONFIRMED',
         title: `Lịch hẹn ngày ${dateStr} đã được xác nhận`,
         message: `Lịch hẹn cho xe ${updated.vehicle.license_plate} lúc ${timeStr} ngày ${dateStr} đã được xác nhận thành công.`,
         entityType: 'APPOINTMENT',
@@ -603,8 +648,28 @@ export class AppointmentService {
         email: updated.customer?.email || undefined,
         subject: `[Car Service Center] Xác nhận lịch hẹn thành công - Ngày ${dateStr}`,
         html: confirmHtml,
+        variables: {
+          customerName: updated.customer?.full_name || '',
+          licensePlate: updated.vehicle?.license_plate || '',
+          vehicleModel,
+          appointmentDate: dateStr,
+          appointmentTime: timeStr,
+          servicesSummary: services.join('||'),
+        },
       })
       .catch(err => console.error('Failed to send appointment confirmed notification:', err));
+
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Xác nhận lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      beforeData: { status: 'REQUESTED' },
+      afterData: { status: 'CONFIRMED' },
+    });
 
     return updated;
   }
@@ -669,6 +734,7 @@ export class AppointmentService {
       .notifyAndEmail({
         userId: updated.customer_id,
         type: 'APPOINTMENT_CANCELLED',
+        eventKey: 'BOOKING_CANCELLED',
         title: `Lịch hẹn ngày ${cancelDateStr} đã bị hủy`,
         message: `Lịch hẹn${updated.vehicle?.license_plate ? ` xe ${updated.vehicle.license_plate}` : ''} lúc ${cancelTimeStr} ngày ${cancelDateStr} đã bị hủy. Lý do: ${cancelReason}`,
         entityType: 'APPOINTMENT',
@@ -676,6 +742,13 @@ export class AppointmentService {
         email: updated.customer?.email || undefined,
         subject: `[Car Service Center] Thông báo hủy lịch hẹn ngày ${cancelDateStr}`,
         html: cancelHtml,
+        variables: {
+          customerName: updated.customer?.full_name || '',
+          licensePlate: updated.vehicle?.license_plate || '',
+          vehicleModel: cancelVehicleInfo,
+          appointmentDate: cancelDateStr,
+          appointmentTime: cancelTimeStr,
+        },
       })
       .catch(err => console.error('Failed to send appointment cancelled notification:', err));
 
@@ -690,6 +763,17 @@ export class AppointmentService {
         })
         .catch(err => console.error('Failed to notify staff on appointment cancelled:', err));
     }
+
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Hủy lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      afterData: { status: 'CANCELLED', cancelReason },
+    });
 
     return updated;
   }

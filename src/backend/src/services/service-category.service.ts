@@ -1,5 +1,7 @@
 import prisma from '../utils/prisma';
 import * as redisUtil from '../utils/redis.util';
+import { auditLogService } from './audit-log.service';
+import { AuditAction, AuditStatus } from '@prisma/client';
 
 const invalidateCatalogCache = () => {
   try {
@@ -86,6 +88,16 @@ export class ServiceCategoryService {
       },
     });
     invalidateCatalogCache();
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.CREATE,
+      entityType: 'SERVICE_CATEGORY',
+      entityId: created.id,
+      entityKey: created.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Tạo nhóm dịch vụ "${created.name}"`,
+      afterData: { id: created.id, name: created.name, isActive: created.is_active },
+    });
     return created;
   }
 
@@ -105,6 +117,17 @@ export class ServiceCategoryService {
       },
     });
     invalidateCatalogCache();
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.UPDATE,
+      entityType: 'SERVICE_CATEGORY',
+      entityId: updated.id,
+      entityKey: updated.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Cập nhật nhóm dịch vụ "${updated.name}"`,
+      beforeData: { name: existing.name, isActive: existing.is_active },
+      afterData: { name: updated.name, isActive: updated.is_active },
+    });
     return updated;
   }
 
@@ -127,6 +150,17 @@ export class ServiceCategoryService {
           data: { is_active: false },
         });
         invalidateCatalogCache();
+        await auditLogService.recordSafe({
+          module: 'CATALOG_SERVICE',
+          action: AuditAction.STATUS_CHANGE,
+          entityType: 'SERVICE_CATEGORY',
+          entityId: id,
+          entityKey: existing.name,
+          status: AuditStatus.SUCCESS,
+          summary: `Vô hiệu hóa nhóm dịch vụ "${existing.name}"`,
+          beforeData: { isActive: true },
+          afterData: { isActive: false },
+        });
         return { message: 'danh mục dịch vụ đã có dịch vụ phụ thuộc, đã được vô hiệu hóa thành công.', deleted: false, isDeactivated: true };
       } else {
         return { message: 'danh mục dịch vụ đã có dịch vụ phụ thuộc, đã được vô hiệu hóa thành công.', deleted: false, isDeactivated: true };
@@ -136,6 +170,16 @@ export class ServiceCategoryService {
     // Xóa cứng nếu chưa có dịch vụ nào
     await prisma.serviceCategory.delete({ where: { id } });
     invalidateCatalogCache();
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.DELETE,
+      entityType: 'SERVICE_CATEGORY',
+      entityId: id,
+      entityKey: existing.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa nhóm dịch vụ "${existing.name}"`,
+      beforeData: { id, name: existing.name },
+    });
     return { message: 'Xóa danh mục dịch vụ thành công.', deleted: true };
   }
 }

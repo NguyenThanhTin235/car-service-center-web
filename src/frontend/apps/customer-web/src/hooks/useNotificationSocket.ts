@@ -106,6 +106,17 @@ export function useNotificationSocket() {
       }
     );
 
+    const handleMaintenanceUpdate = (runtime: unknown) => {
+      window.dispatchEvent(new CustomEvent('autocare:maintenance-updated', { detail: runtime }));
+    };
+
+    const handleConfigUpdate = () => {
+      window.dispatchEvent(new CustomEvent('autocare:config-updated'));
+    };
+
+    socket.on('system:maintenance_state', handleMaintenanceUpdate);
+    socket.on('system:config_updated', handleConfigUpdate);
+
     return () => {
       socket.off('connect', handleConnectOrReconnect);
       socket.off('disconnect');
@@ -113,6 +124,8 @@ export function useNotificationSocket() {
       socket.off('notification:new');
       socket.off('notification:unread_count');
       socket.off('notification:read');
+      socket.off('system:maintenance_state', handleMaintenanceUpdate);
+      socket.off('system:config_updated', handleConfigUpdate);
       socket.disconnect();
       socketRef.current = null;
       dispatch(setSocketConnected(false));

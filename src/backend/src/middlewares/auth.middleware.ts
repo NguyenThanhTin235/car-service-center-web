@@ -8,6 +8,26 @@ import {
 } from '../constants/auth-cache.constant';
 import prisma from '../utils/prisma';
 import { resolvePortalFromHeaders } from '../utils/cors.util';
+import { setRequestContextActor } from '../utils/request-context.util';
+import { auditLogService } from '../services/audit-log.service';
+import { AuditAction, AuditStatus } from '@prisma/client';
+import { resolveUserAuthz } from '../rbac/permission.service';
+
+const FORBIDDEN_DEDUP_MS = 60_000;
+const forbiddenDedupMap = new Map<string, number>();
+
+function shouldLogForbidden(key: string): boolean {
+  const now = Date.now();
+  if (forbiddenDedupMap.size > 1000) {
+    for (const [k, exp] of forbiddenDedupMap.entries()) {
+      if (exp <= now) forbiddenDedupMap.delete(k);
+    }
+  }
+  const exp = forbiddenDedupMap.get(key);
+  if (exp && exp > now) return false;
+  forbiddenDedupMap.set(key, now + FORBIDDEN_DEDUP_MS);
+  return true;
+}
 
 export { USER_AUTH_CACHE_KEY } from '../constants/auth-cache.constant';
 const USER_AUTH_CACHE_TTL_SECONDS = 60;
@@ -34,7 +54,10 @@ async function readCacheBatch(keys: string[]): Promise<(string | null)[]> {
 declare global {
   namespace Express {
     interface Request {
-      user?: JwtPayload;
+      user?: JwtPayload & {
+        permissions?: string[];
+        portalScopes?: string[];
+      };
     }
   }
 }
@@ -104,41 +127,49 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 
     let isActive = false;
     let liveRoles: string[] = [];
+    let livePermissions: string[] | undefined;
+    let livePortalScopes: string[] = [];
 
     if (cacheUserAuth && cachedUserAuthRaw) {
       try {
-        const parsed = JSON.parse(cachedUserAuthRaw) as { isActive: boolean; roles: string[] };
+        const parsed = JSON.parse(cachedUserAuthRaw) as {
+          isActive: boolean;
+          roles: string[];
+          permissions?: string[];
+          portalScopes?: string[];
+        };
         isActive = Boolean(parsed.isActive);
         liveRoles = Array.isArray(parsed.roles) ? parsed.roles : [];
+        livePermissions = Array.isArray(parsed.permissions) ? parsed.permissions : undefined;
+        livePortalScopes = Array.isArray(parsed.portalScopes) ? parsed.portalScopes : [];
       } catch {
         // Ignore malformed cache entry and fall back to DB
       }
     }
 
     if (!cacheUserAuth || !cachedUserAuthRaw) {
-      // Load fresh roles directly from database to ensure role changes take effect immediately
-      const user = await prisma.user.findUnique({
-        where: { id: payload.id },
-        select: {
-          is_active: true,
-          roles: {
-            select: { role: { select: { name: true } } },
-          },
-        },
-      });
+      // Load fresh roles & permissions directly from database
+      const authz = await resolveUserAuthz(payload.id);
 
-      if (!user || !user.is_active) {
+      if (!authz || !authz.isActive) {
         res.status(401).json({ status: 'error', message: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.' });
         return;
       }
 
-      isActive = user.is_active;
-      liveRoles = user.roles.map((r: any) => r.role.name);
+      isActive = authz.isActive;
+      liveRoles = authz.roles;
+      livePermissions = authz.permissions;
+      livePortalScopes = authz.portalScopes;
 
       if (cacheUserAuth && typeof redisUtil.setCache === 'function') {
         void redisUtil.setCache(
           USER_AUTH_CACHE_KEY(payload.id),
-          JSON.stringify({ isActive, roles: liveRoles }),
+          JSON.stringify({
+            isActive,
+            roles: liveRoles,
+            permissions: livePermissions,
+            portalScopes: livePortalScopes,
+          }),
           USER_AUTH_CACHE_TTL_SECONDS
         ).catch(() => {});
       }
@@ -149,21 +180,36 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
       return;
     }
 
-    // If request is directed to internal management portal, enforce staff role
+    // If request is directed to internal management portal, enforce INTERNAL portal scope (excludes CUSTOMER & identity-only TECHNICIAN)
     if (portal === 'internal') {
-      const hasStaffRole = liveRoles.some((r: string) => 
-        ['ADMIN', 'MANAGER', 'DESK STAFF', 'SA', 'STAFF', 'SERVICE_ADVISOR', 'TECHNICIAN'].includes(r.toUpperCase())
-      );
+      const hasStaffRole =
+        livePortalScopes.length > 0
+          ? livePortalScopes.includes('INTERNAL')
+          : liveRoles.some((r: string) =>
+              ['ADMIN', 'MANAGER', 'DESK STAFF', 'DESK_STAFF', 'SA', 'STAFF', 'SERVICE_ADVISOR'].includes(
+                r.toUpperCase()
+              )
+            );
       if (!hasStaffRole) {
-        res.status(403).json({ status: 'error', message: 'Tài khoản khách hàng không có quyền truy cập trang quản trị nội bộ.' });
+        res.status(403).json({ status: 'error', message: 'Tài khoản này không có quyền truy cập cổng quản trị nội bộ.' });
         return;
       }
     }
 
+    const resolvedRoles = liveRoles.length > 0 ? liveRoles : payload.roles;
     req.user = {
       ...payload,
-      roles: liveRoles.length > 0 ? liveRoles : payload.roles
+      roles: resolvedRoles,
+      permissions: livePermissions,
+      portalScopes: livePortalScopes,
     };
+    setRequestContextActor({
+      actorId: payload.id,
+      actorEmail: payload.email,
+      actorName: (payload as unknown as { full_name?: string; fullName?: string }).full_name ||
+        (payload as unknown as { fullName?: string }).fullName,
+      actorRole: resolvedRoles?.[0],
+    });
     next();
   } catch {
     res.status(401).json({ status: 'error', message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' });
@@ -315,10 +361,18 @@ export const optionalAuthenticate = async (
       return;
     }
 
+    const resolvedRoles = liveRoles.length > 0 ? liveRoles : payload.roles;
     req.user = {
       ...payload,
-      roles: liveRoles.length > 0 ? liveRoles : payload.roles,
+      roles: resolvedRoles,
     };
+    setRequestContextActor({
+      actorId: payload.id,
+      actorEmail: payload.email,
+      actorName: (payload as unknown as { full_name?: string; fullName?: string }).full_name ||
+        (payload as unknown as { fullName?: string }).fullName,
+      actorRole: resolvedRoles?.[0],
+    });
     next();
   } catch (err: any) {
     if (isBearerToken) {
@@ -351,6 +405,25 @@ export const authorize = (...roles: string[]) => {
     const normalizedRequired = roles.map((r) => r.toUpperCase().trim());
     const hasRole = req.user.roles.some((r) => normalizedRequired.includes(r.toUpperCase().trim()));
     if (!hasRole) {
+      const dedupKey = `${req.user.id}:${req.method}:${req.baseUrl}${req.path}`;
+      if (shouldLogForbidden(dedupKey)) {
+        void auditLogService.recordSafe({
+          userId: req.user.id,
+          actorEmail: req.user.email,
+          actorRole: req.user.roles?.[0] || 'UNKNOWN',
+          module: 'USER_RBAC',
+          action: AuditAction.ACCESS_DENIED,
+          entityType: 'API_ENDPOINT',
+          entityKey: `${req.method} ${req.baseUrl}${req.path}`.slice(0, 100),
+          status: AuditStatus.FAILURE,
+          errorCode: 'FORBIDDEN_ACCESS',
+          summary: `Từ chối truy cập trái phép vào ${req.method} ${req.baseUrl}${req.path}`,
+          afterData: {
+            requiredRoles: normalizedRequired,
+            userRoles: req.user.roles,
+          },
+        });
+      }
       res.status(403).json({ status: 'error', message: 'Bạn không có quyền thực hiện hành động này.' });
       return;
     }

@@ -1,6 +1,8 @@
 import prisma from '../utils/prisma';
 import { PaymentMethod, PaymentStatus, AuditAction, WorkOrderStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
+import { recordExternalCall } from '../monitoring/collectors/integration.collector';
 import { buildPaymentSuccessEmail } from '../utils/invoice-email.templates';
 import {
   initSepayOneTimePaymentFields,
@@ -91,32 +93,34 @@ export class PaymentService {
       });
 
       // Audit Log cho Work Order
-      await tx.auditLog.create({
-        data: {
-          user_id: params.receivedById || updatedInvoice.work_order.advisor_id,
-          action: AuditAction.STATUS_CHANGE,
-          entity_type: 'WORK_ORDER',
-          entity_id: updatedInvoice.work_order_id,
-          before_data: { status: WorkOrderStatus.BILLING_REQUESTED },
-          after_data: { status: WorkOrderStatus.FINANCIAL_CLEARED, triggeredBy: 'PAYMENT_SUCCESS' },
-        },
+      await auditLogService.record(tx, {
+        userId: params.receivedById || updatedInvoice.work_order.advisor_id,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'WORK_ORDER',
+        entityId: updatedInvoice.work_order_id,
+        entityKey: updatedInvoice.work_order.wo_number,
+        summary: `Work Order ${updatedInvoice.work_order.wo_number} hoàn tất quyết toán tài chính`,
+        beforeData: { status: WorkOrderStatus.BILLING_REQUESTED },
+        afterData: { status: WorkOrderStatus.FINANCIAL_CLEARED, triggeredBy: 'PAYMENT_SUCCESS' },
       });
     }
 
     // 4. Audit Log cho Invoice
-    await tx.auditLog.create({
-      data: {
-        user_id: params.receivedById || updatedInvoice.work_order.advisor_id,
-        action: AuditAction.STATUS_CHANGE,
-        entity_type: 'INVOICE',
-        entity_id: invoice.id,
-        before_data: { status: 'ISSUED', amountDue: Number(invoice.amount_due) },
-        after_data: {
-          status: 'PAID',
-          amountDue: 0,
-          paymentId: updatedPayment.id,
-          paidAt,
-        },
+    await auditLogService.record(tx, {
+      userId: params.receivedById || updatedInvoice.work_order.advisor_id,
+      module: 'BILLING_PAYMENT',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'INVOICE',
+      entityId: invoice.id,
+      entityKey: invoice.invoice_number,
+      summary: `Thanh toán thành công hóa đơn ${invoice.invoice_number}`,
+      beforeData: { status: 'ISSUED', amountDue: Number(invoice.amount_due) },
+      afterData: {
+        status: 'PAID',
+        amountDue: 0,
+        paymentId: updatedPayment.id,
+        paidAt,
       },
     });
 
@@ -126,10 +130,16 @@ export class PaymentService {
         .sendInApp({
           userId: updatedInvoice.work_order.advisor_id,
           type: 'VEHICLE_READY',
+          eventKey: 'VEHICLE_READY_HANDOVER',
           title: `Xe ${updatedInvoice.work_order.vehicle.license_plate} đã quyết toán tài chính 100%`,
           message: `Hóa đơn ${updatedInvoice.invoice_number} đã được thanh toán thành công. Xe sẵn sàng để thực hiện bàn giao cho khách hàng.`,
           entityType: 'WORK_ORDER',
           entityId: updatedInvoice.work_order_id,
+          variables: {
+            customerName: updatedInvoice.work_order.customer?.full_name || '',
+            licensePlate: updatedInvoice.work_order.vehicle.license_plate,
+            workOrderCode: updatedInvoice.work_order.wo_number || updatedInvoice.invoice_number,
+          },
         })
         .catch((err: any) => console.warn('[Payment Advisor InApp Error]', err?.message));
     }
@@ -157,6 +167,7 @@ export class PaymentService {
       .notifyAndEmail({
         userId: updatedInvoice.work_order.customer_id,
         type: 'PAYMENT_SUCCESS',
+        eventKey: 'PAYMENT_SUCCESS',
         title: `Thanh toán thành công hóa đơn ${updatedInvoice.invoice_number}`,
         message: `Quý khách đã thanh toán ${Number(params.amount).toLocaleString('vi-VN')} đ. Xe của Quý khách đã sẵn sàng để nhận lại!`,
         entityType: 'INVOICE',
@@ -164,6 +175,12 @@ export class PaymentService {
         email: updatedInvoice.work_order.customer?.email || undefined,
         subject: emailData?.subject,
         html: emailData?.html,
+        variables: {
+          customerName: updatedInvoice.work_order.customer?.full_name || '',
+          licensePlate: updatedInvoice.work_order.vehicle.license_plate,
+          workOrderCode: updatedInvoice.work_order.wo_number || updatedInvoice.invoice_number,
+          totalAmount: `${Number(params.amount).toLocaleString('vi-VN')} đ`,
+        },
       })
       .catch((err: any) => console.warn('[Payment Customer Notification Error]', err?.message));
 
@@ -731,11 +748,14 @@ export class PaymentService {
     secretKeyHeader?: string | string[],
     authHeader?: string | string[]
   ) {
+    const start = Date.now();
     if (!verifySepayIpnSecretKey(secretKeyHeader, authHeader)) {
+      recordExternalCall('sepay', false, Date.now() - start, 'INVALID_IPN_SECRET');
       const err: any = new Error('Unauthorized: Khóa xác thực X-Secret-Key hoặc API Key không hợp lệ.');
       err.statusCode = 401;
       throw err;
     }
+    recordExternalCall('sepay', true, Date.now() - start);
 
     // 1. Kiểm tra nếu là payload từ SePay Bank Hub Webhook (my.sepay.vn Webhook chuyển khoản ngân hàng)
     const isBankHub =

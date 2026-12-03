@@ -287,6 +287,20 @@ enum AuditAction {
   UPDATE
   DELETE
   STATUS_CHANGE
+  LOGIN
+  LOGOUT
+  LOGIN_FAILED
+  PASSWORD_CHANGE
+  PASSWORD_RESET
+  PERMISSION_CHANGE
+  CONFIG_CHANGE
+  EXPORT
+  ACCESS_DENIED
+}
+
+enum AuditStatus {
+  SUCCESS
+  FAILURE
 }
 
 // ==========================================
@@ -343,13 +357,64 @@ model User {
   @@map("users")
 }
 
-model Role {
-  id   Int    @id @default(autoincrement())
-  name String @unique @db.VarChar(50)
+enum RolePortalScope {
+  INTERNAL
+  CUSTOMER
+  NONE
+}
 
-  users UserRole[]
+model Role {
+  id                        Int             @id @default(autoincrement())
+  name                      String          @unique @db.VarChar(50)
+  code                      String?         @unique @db.VarChar(64)
+  display_name              String?         @db.VarChar(100)
+  description               String?         @db.VarChar(500)
+  portal_scope              RolePortalScope @default(INTERNAL)
+  is_system                 Boolean         @default(false)
+  is_assignable_permissions Boolean         @default(true)
+  is_active                 Boolean         @default(true)
+  created_at                DateTime        @default(now())
+  updated_at                DateTime        @default(now()) @updatedAt
+
+  users       UserRole[]
+  permissions RolePermission[]
 
   @@map("roles")
+}
+
+model Permission {
+  id               Int      @id @default(autoincrement())
+  code             String   @unique @db.VarChar(100)
+  module           String   @db.VarChar(50)
+  resource         String   @db.VarChar(50)
+  action           String   @db.VarChar(30)
+  name             String   @db.VarChar(150)
+  description      String   @default("") @db.VarChar(500)
+  is_system        Boolean  @default(true)
+  is_critical      Boolean  @default(false)
+  locked_for_admin Boolean  @default(false)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @default(now()) @updatedAt
+
+  roles RolePermission[]
+
+  @@index([module, resource])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id            Int      @id @default(autoincrement())
+  role_id       Int
+  permission_id Int
+  granted_by_id Int?
+  created_at    DateTime @default(now())
+
+  role       Role       @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@unique([role_id, permission_id])
+  @@index([permission_id])
+  @@map("role_permissions")
 }
 
 model UserRole {
@@ -1274,18 +1339,33 @@ model Notification {
 model AuditLog {
   id          Int         @id @default(autoincrement())
   user_id     Int?
+  actor_name  String?     @db.VarChar(150)
+  actor_email String?     @db.VarChar(255)
+  actor_role  String?     @db.VarChar(50)
+  module      String      @default("GENERAL") @db.VarChar(50)
   action      AuditAction
   entity_type String      @db.VarChar(50)
-  entity_id   Int
+  entity_id   Int?
+  entity_key  String?     @db.VarChar(100)
+  status      AuditStatus @default(SUCCESS)
+  summary     String      @default("") @db.VarChar(500)
   before_data Json?
   after_data  Json?
+  error_code  String?     @db.VarChar(100)
   ip_address  String?     @db.VarChar(45)
   user_agent  String?     @db.VarChar(500)
+  request_id  String?     @db.VarChar(64)
   created_at  DateTime    @default(now())
 
-  user User? @relation(fields: [user_id], references: [id])
+  user User? @relation(fields: [user_id], references: [id], onDelete: SetNull)
 
   @@index([entity_type, entity_id, created_at(sort: Desc)])
   @@index([created_at(sort: Desc)])
+  @@index([module, created_at(sort: Desc)])
+  @@index([action, created_at(sort: Desc)])
+  @@index([actor_role, created_at(sort: Desc)])
+  @@index([status, created_at(sort: Desc)])
+  @@index([user_id, created_at(sort: Desc)])
+  @@index([request_id])
   @@map("audit_logs")
 }
