@@ -323,14 +323,22 @@ export default function WorkOrderDetailPage() {
       : (workOrder.check_in as any)?.intake_cost_estimate || 0;
 
   const mappedStatus = WO_STATUS_META[workOrder.status]?.pipelineLabel || workOrder.status;
+  const hasExtraHeaderBadges =
+    (workOrder as any).order_type === 'WARRANTY' ||
+    workOrder.order_type === 'MIXED' ||
+    Boolean(workOrder.parent_work_order_id);
 
   return (
     <div className="flex flex-col gap-5 px-4 sm:px-6 py-3 max-w-[1440px] mx-auto w-full">
       {/* 1. TOP BREADCRUMB, STATUS PIPELINE & RECORD SWITCHER BAR (Sticky on Scroll) */}
       <div className="sticky top-16 z-20 py-1 bg-[#f2f4f8]/95 backdrop-blur-md -my-1">
-        <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-2 bg-white rounded-[24px] px-4 sm:px-5 py-2 sm:py-2.5 shadow-xs border border-slate-200/80">
-          {/* Left: Back button + WO Number */}
-          <div className="order-1 flex items-center gap-3 shrink-0">
+        <div
+          className={`flex flex-wrap ${
+            hasExtraHeaderBadges ? '2xl:flex-nowrap' : 'xl:flex-nowrap'
+          } items-center justify-between gap-x-3 gap-y-2 bg-white rounded-[24px] px-4 sm:px-5 py-2 sm:py-2.5 shadow-xs border border-slate-200/80`}
+        >
+          {/* Left: Back button + WO Number + Warranty/Parent Badges */}
+          <div className="order-1 flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
             <Link
               href="/advisor/work-orders"
               aria-label="Quay lại danh sách phiếu công việc"
@@ -340,18 +348,18 @@ export default function WorkOrderDetailPage() {
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
             </Link>
 
-            <h1 className="font-mono font-extrabold text-slate-900 tracking-tight text-sm sm:text-base tabular-nums">
+            <h1 className="font-mono font-extrabold text-slate-900 tracking-tight text-sm sm:text-base tabular-nums whitespace-nowrap">
               {workOrder.wo_number}
             </h1>
 
             {(workOrder as any).order_type === 'WARRANTY' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300 whitespace-nowrap shrink-0">
                 <span className="material-symbols-outlined text-[14px]">verified_user</span>
                 Bảo hành (0đ)
               </span>
             )}
             {workOrder.order_type === 'MIXED' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 whitespace-nowrap shrink-0">
                 <span className="material-symbols-outlined text-[14px]">tune</span>
                 Hỗn hợp
               </span>
@@ -359,7 +367,7 @@ export default function WorkOrderDetailPage() {
             {workOrder.parent_work_order_id && (
               <Link
                 href={`/advisor/work-orders/${workOrder.parent_work_order_id}`}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors whitespace-nowrap shrink-0"
                 title="Xem phiếu dịch vụ gốc"
               >
                 <span className="material-symbols-outlined text-[14px]">link</span>
@@ -369,16 +377,28 @@ export default function WorkOrderDetailPage() {
           </div>
 
           {/* Center: Chevron Status Pipeline Stepper */}
-          <div className="order-3 xl:order-2 w-full xl:w-auto xl:flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 flex items-center justify-start xl:justify-center pt-1.5 xl:pt-0 border-t xl:border-t-0 border-slate-100">
-            <ChevronPipeline
-              statuses={[...STATUS_PIPELINE]}
-              currentStatus={mappedStatus}
-              compact={true}
-            />
+          <div
+            className={`order-3 ${
+              hasExtraHeaderBadges
+                ? '2xl:order-2 w-full 2xl:w-auto 2xl:flex-1 pt-1.5 2xl:pt-0 border-t 2xl:border-t-0'
+                : 'xl:order-2 w-full xl:w-auto xl:flex-1 pt-1.5 xl:pt-0 border-t xl:border-t-0'
+            } min-w-0 overflow-x-auto no-scrollbar py-0.5 border-slate-100`}
+          >
+            <div className="w-max mx-auto">
+              <ChevronPipeline
+                statuses={[...STATUS_PIPELINE]}
+                currentStatus={mappedStatus}
+                compact={true}
+              />
+            </div>
           </div>
 
           {/* Right: Prev / Next Work Order Switcher */}
-          <div className="order-2 xl:order-3 flex items-center justify-end gap-2 shrink-0">
+          <div
+            className={`order-2 ${
+              hasExtraHeaderBadges ? '2xl:order-3' : 'xl:order-3'
+            } flex items-center justify-end gap-2 shrink-0`}
+          >
             {totalCount > 0 && (
               <span className="text-xs font-mono font-bold text-slate-600 px-2 tabular-nums">
                 {currentIndex} / {totalCount}

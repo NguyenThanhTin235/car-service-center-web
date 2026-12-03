@@ -245,12 +245,17 @@ export class QuotationService {
       let sortIndex = 0;
 
       for (const woService of wo.services) {
+        const isWarrantyPackage =
+          wo.order_type === 'WARRANTY' ||
+          (Array.isArray(woService.jobs) &&
+            woService.jobs.length > 0 &&
+            woService.jobs.every((j: any) => Boolean(j.is_warranty)));
+
         // Mô hình 1: Gói cố định (FIXED)
         if (woService.pricing_type === 'FIXED') {
-          const isWarranty = wo.order_type === 'WARRANTY';
           const baseFixedPrice = Number(woService.service?.fixed_price || 0);
-          const packagePrice = isWarranty ? calcWarrantyPrice(baseFixedPrice, 'PACKAGE') : baseFixedPrice;
-          const desc = isWarranty && !woService.name.includes('[Bảo hành]')
+          const packagePrice = isWarrantyPackage ? calcWarrantyPrice(baseFixedPrice, 'PACKAGE') : baseFixedPrice;
+          const desc = isWarrantyPackage && !woService.name.includes('[Bảo hành]')
             ? `[Bảo hành] ${woService.name}`
             : woService.name;
 
@@ -269,9 +274,8 @@ export class QuotationService {
           const sizePriceObj = woService.service?.size_prices?.find(
             (sp) => sp.vehicle_size === vehicleSize
           );
-          const isWarranty = wo.order_type === 'WARRANTY';
           const baseSizePrice = Number(sizePriceObj?.price || 0);
-          const sizePrice = isWarranty ? calcWarrantyPrice(baseSizePrice, 'PACKAGE') : baseSizePrice;
+          const sizePrice = isWarrantyPackage ? calcWarrantyPrice(baseSizePrice, 'PACKAGE') : baseSizePrice;
 
           const sizeLabelsVi: Record<string, string> = {
             SMALL: 'Cỡ nhỏ',
@@ -281,7 +285,7 @@ export class QuotationService {
             TRUCK: 'Bán tải',
           };
           const sizeTextVi = sizeLabelsVi[vehicleSize] || vehicleSize;
-          const desc = isWarranty && !woService.name.includes('[Bảo hành]')
+          const desc = isWarrantyPackage && !woService.name.includes('[Bảo hành]')
             ? `[Bảo hành] ${woService.name} (Phân khúc xe: ${sizeTextVi})`
             : `${woService.name} (Phân khúc xe: ${sizeTextVi})`;
 

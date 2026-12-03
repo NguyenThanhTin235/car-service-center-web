@@ -352,7 +352,8 @@ export class WorkOrderService {
           pricing_type: srcSvc.pricing_type,
           status: 'PENDING',
           sort_order: sortOrder,
-          warranty_months: srcSvc.warranty_months ?? srcSvc.service?.warranty_months ?? 0,
+          // Hạng mục bảo hành 0đ không tự sinh thêm thời hạn bảo hành mới (Phương án A)
+          warranty_months: 0,
         },
       });
       createdServiceByParentSvcId.set(srcSvc.id, createdSvc);
@@ -411,7 +412,7 @@ export class WorkOrderService {
         for (const srcJob of srcSvc.jobs) {
           await ensureTargetWarrantyJob(targetSvc.id, srcJob, `Bảo hành: ${srcSvc.name}`);
         }
-      } else if (srcSvc.pricing_type === 'LABOUR_PARTS') {
+      } else {
         await ensureTargetWarrantyJob(targetSvc.id, null, `Bảo hành: ${srcSvc.name}`);
       }
     }
@@ -446,7 +447,8 @@ export class WorkOrderService {
             issued_quantity: 0,
             returned_quantity: 0,
             unit_price: 0,
-            warranty_months: srcPart.warranty_months ?? srcPart.item?.warranty_months ?? 0,
+            // Phụ tùng bảo hành 0đ không tự sinh thêm thời hạn bảo hành mới (Phương án A)
+            warranty_months: 0,
           },
         });
       }
