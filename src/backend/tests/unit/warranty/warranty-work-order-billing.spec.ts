@@ -294,7 +294,11 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
         is_active: true,
         warranty_months: 12,
         warranty_mileage: 10000,
-        part_category: { name: 'Thước lái điện', uom: { name: 'Cái' } },
+        part_category: {
+          name: 'Thước lái điện',
+          is_active: true,
+          uom: { name: 'Cái' },
+        },
         brand: { name: 'Toyota OEM' },
       });
 

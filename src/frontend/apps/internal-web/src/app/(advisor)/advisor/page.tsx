@@ -74,11 +74,11 @@ export default function SADashboardPage() {
 
     const queuedCount = intakeItems.filter((i) => i.status === 'QUEUED').length;
     const convertedCount = intakeItems.filter((i) => i.status === 'CONVERTED').length;
-    const totalIntake = intakeItems.length || 1;
-    const queuedPct = intakeItems.length > 0 ? Math.round((queuedCount / totalIntake) * 100) : 30;
-    const convertedPct = 100 - queuedPct;
+    const totalIntake = intakeItems.length;
+    const queuedPct = totalIntake > 0 ? Math.round((queuedCount / totalIntake) * 100) : 0;
+    const convertedPct = totalIntake > 0 ? 100 - queuedPct : 0;
 
-    const completionRate = totalWOs > 0 ? Math.round((completedOrReadyWOs / totalWOs) * 100) : 100;
+    const completionRate = totalWOs > 0 ? Math.round((completedOrReadyWOs / totalWOs) * 100) : 0;
 
     return {
       totalWOs,
@@ -115,13 +115,13 @@ export default function SADashboardPage() {
 
     const maxCount = Math.max(1, ...stages.map((s) => statusCounts[s.key] || 0));
 
-    return stages.map((s, idx) => {
+    return stages.map((s) => {
       const count = statusCounts[s.key] || 0;
       const solidHeightPct =
-        workOrders.length > 0
-          ? Math.max(22, Math.round((count / maxCount) * 75))
-          : [48, 72, 40, 56, 68, 36, 52, 44][idx % 8];
-      const hatchHeightPct = Math.min(25, 95 - solidHeightPct);
+        workOrders.length > 0 && count > 0
+          ? Math.max(18, Math.round((count / maxCount) * 75))
+          : 0;
+      const hatchHeightPct = solidHeightPct > 0 ? Math.min(25, 95 - solidHeightPct) : 0;
 
       return {
         ...s,
@@ -264,31 +264,45 @@ export default function SADashboardPage() {
                   {metrics.activeWOs} đang mở
                 </div>
 
-                <svg viewBox="0 0 240 60" className="w-full h-14 overflow-visible">
-                  {/* Subtle vertical grid lines */}
-                  {[20, 65, 110, 155, 195, 230].map((x) => (
-                    <line
-                      key={x}
-                      x1={x}
-                      y1="5"
-                      x2={x}
-                      y2="55"
-                      stroke="rgba(255,255,255,0.1)"
-                      strokeDasharray="2 2"
-                    />
-                  ))}
-                  {/* Highlighted active vertical marker */}
-                  <line x1="195" y1="0" x2="195" y2="55" stroke="#ffffff" strokeWidth="1.5" />
-                  {/* Smooth wave path */}
-                  <path
-                    d="M 5 35 C 40 20, 65 48, 105 36 C 145 24, 170 40, 195 14 C 210 6, 225 22, 235 28"
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="195" cy="14" r="3.5" fill="#0050cd" stroke="#ffffff" strokeWidth="2" />
-                </svg>
+                {(() => {
+                  const stageKeys = ['DRAFT', 'IN_PLANNING', 'IN_PROGRESS', 'FINANCIAL_CLEARED', 'CLOSED'];
+                  const xs = [20, 65, 120, 175, 225];
+                  const counts = stageKeys.map(
+                    (k) => stageBars.find((s) => s.key === k)?.count ?? 0
+                  );
+                  const maxVal = Math.max(1, ...counts);
+                  const ys = counts.map((c) => (c > 0 ? Math.round(48 - (c / maxVal) * 36) : 50));
+                  const pointsAttr = xs.map((x, i) => `${x},${ys[i]}`).join(' ');
+                  const activeIdx = 2; // Thi công
+                  return (
+                    <svg viewBox="0 0 240 60" className="w-full h-14 overflow-visible">
+                      {/* Subtle vertical grid lines */}
+                      {xs.map((x) => (
+                        <line
+                          key={x}
+                          x1={x}
+                          y1="5"
+                          x2={x}
+                          y2="55"
+                          stroke="rgba(255,255,255,0.1)"
+                          strokeDasharray="2 2"
+                        />
+                      ))}
+                      {/* Highlighted active vertical marker */}
+                      <line x1={xs[activeIdx]} y1="0" x2={xs[activeIdx]} y2="55" stroke="#ffffff" strokeWidth="1.5" />
+                      {/* Dynamic stage polyline from real data */}
+                      <polyline
+                        points={pointsAttr}
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle cx={xs[activeIdx]} cy={ys[activeIdx]} r="3.5" fill="#0050cd" stroke="#ffffff" strokeWidth="2" />
+                    </svg>
+                  );
+                })()}
 
                 <div className="flex items-center justify-between text-[11px] text-slate-300 font-mono mt-1">
                   <span>Tiếp nhận</span>

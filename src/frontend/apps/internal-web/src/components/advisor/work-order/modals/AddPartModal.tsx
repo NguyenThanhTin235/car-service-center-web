@@ -154,9 +154,11 @@ export default function AddPartModal({
   const loadInventoryItems = async (query: string) => {
     try {
       setLoadingItems(true);
-      const res = await inventoryApi.getItems({ search: query, limit: 15 });
+      const res = await inventoryApi.getItems({ search: query, limit: 15, activeOnly: true });
       if (res.success && res.data?.items) {
-        setInventoryItems(res.data.items.filter((item) => item.isActive));
+        setInventoryItems(
+          res.data.items.filter((item) => item.isActive && item.partCategory?.isActive !== false)
+        );
       }
     } catch (err: any) {
       console.error('Failed to load inventory items:', err);

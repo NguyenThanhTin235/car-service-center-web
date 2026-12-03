@@ -95,16 +95,57 @@ export class InventoryService {
     const category = await prisma.partCategory.findUnique({ where: { id } });
     if (!category) throw new Error('Không tìm thấy danh mục phụ tùng');
 
-    const variantCount = await prisma.inventoryItem.count({ where: { part_category_id: id } });
+    const updated = await prisma.partCategory.update({
+      where: { id },
+      data: { is_active: !category.is_active },
+      include: { uom: true, _count: { select: { inventory_items: true } } },
+    });
+
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'PART_CATEGORY',
+      entityId: id,
+      entityKey: category.code,
+      status: AuditStatus.SUCCESS,
+      summary: `${updated.is_active ? 'Kích hoạt' : 'Ngừng kinh doanh'} danh mục phụ tùng "${category.name}"`,
+      beforeData: { isActive: category.is_active },
+      afterData: { isActive: updated.is_active },
+    });
+
+    return {
+      isActive: updated.is_active,
+      category: this.mapCategoryToCamelCase(updated),
+    };
+  }
+
+  async deleteCategory(id: number) {
+    const category = await prisma.partCategory.findUnique({
+      where: { id },
+      include: { _count: { select: { inventory_items: true } } },
+    });
+    if (!category) throw new Error('Không tìm thấy danh mục phụ tùng');
+
+    const variantCount = category._count.inventory_items;
     if (variantCount > 0) {
-      const updated = await prisma.partCategory.update({
-        where: { id },
-        data: { is_active: !category.is_active },
-        include: { uom: true },
-      });
-      return { deactivated: true, category: this.mapCategoryToCamelCase(updated) };
+      throw new Error(
+        `Không thể xóa danh mục "${category.name}" vì đang có ${variantCount} mặt hàng phụ tùng liên kết. Bạn có thể chuyển sang trạng thái Ngừng hoạt động.`
+      );
     }
+
     await prisma.partCategory.delete({ where: { id } });
+
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.DELETE,
+      entityType: 'PART_CATEGORY',
+      entityId: id,
+      entityKey: category.code,
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa danh mục phụ tùng "${category.name}"`,
+      beforeData: { id, code: category.code, name: category.name },
+    });
+
     return { deleted: true };
   }
 
@@ -119,6 +160,7 @@ export class InventoryService {
     partCategoryId?: number,
     brandId?: number,
     stockStatus?: string,
+    activeOnly: boolean = false,
   ) {
     const skip = (page - 1) * limit;
     const where: Prisma.InventoryItemWhereInput = {};
@@ -130,7 +172,15 @@ export class InventoryService {
         { brand: { name: { contains: search } } },
       ];
     }
-    if (itemType) where.part_category = { item_type: itemType };
+    const partCategoryFilter: Prisma.PartCategoryWhereInput = {};
+    if (itemType) partCategoryFilter.item_type = itemType;
+    if (activeOnly) {
+      partCategoryFilter.is_active = true;
+      where.is_active = true;
+    }
+    if (Object.keys(partCategoryFilter).length > 0) {
+      where.part_category = partCategoryFilter;
+    }
     if (partCategoryId) where.part_category_id = partCategoryId;
     if (brandId) where.brand_id = brandId;
 
@@ -294,18 +344,66 @@ export class InventoryService {
     const item = await prisma.inventoryItem.findUnique({ where: { id } });
     if (!item) throw new Error('Không tìm thấy phụ tùng');
 
-    const jobPartsCount = await prisma.jobPart.count({ where: { item_id: id } });
-    const receiptItemsCount = await prisma.goodsReceiptItem.count({ where: { item_id: id } });
+    const updated = await prisma.inventoryItem.update({
+      where: { id },
+      data: { is_active: !item.is_active },
+      include: ITEM_INCLUDE,
+    });
 
-    if (jobPartsCount > 0 || receiptItemsCount > 0) {
-      const updated = await prisma.inventoryItem.update({
-        where: { id },
-        data: { is_active: !item.is_active },
-        include: ITEM_INCLUDE,
-      });
-      return { deactivated: true, item: this.mapItemToCamelCase(updated) };
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'INVENTORY_ITEM',
+      entityId: id,
+      entityKey: item.sku,
+      status: AuditStatus.SUCCESS,
+      summary: `${updated.is_active ? 'Kích hoạt' : 'Ngừng kinh doanh'} phụ tùng "${item.sku}"`,
+      beforeData: { isActive: item.is_active },
+      afterData: { isActive: updated.is_active },
+    });
+
+    return { isActive: updated.is_active, item: this.mapItemToCamelCase(updated) };
+  }
+
+  async deleteItem(id: number) {
+    const item = await prisma.inventoryItem.findUnique({ where: { id } });
+    if (!item) throw new Error('Không tìm thấy phụ tùng');
+
+    const [jobPartsCount, receiptItemsCount, templatePartsCount, movementsCount, adjustmentsCount] =
+      await Promise.all([
+        prisma.jobPart.count({ where: { item_id: id } }),
+        prisma.goodsReceiptItem.count({ where: { item_id: id } }),
+        prisma.jobTemplatePart.count({ where: { item_id: id } }),
+        prisma.stockMovement.count({ where: { item_id: id } }),
+        prisma.stockAdjustment.count({ where: { item_id: id } }),
+      ]);
+
+    const refs: string[] = [];
+    if (jobPartsCount > 0) refs.push(`${jobPartsCount} phiếu công việc`);
+    if (receiptItemsCount > 0) refs.push(`${receiptItemsCount} phiếu nhập kho`);
+    if (templatePartsCount > 0) refs.push(`${templatePartsCount} mẫu công việc`);
+    if (movementsCount > 0) refs.push(`${movementsCount} biến động kho`);
+    if (adjustmentsCount > 0) refs.push(`${adjustmentsCount} phiếu kiểm kê`);
+
+    if (refs.length > 0) {
+      throw new Error(
+        `Không thể xóa phụ tùng "${item.sku}" vì đã có dữ liệu liên kết (${refs.join(', ')}). Bạn có thể chuyển sang trạng thái Ngừng kinh doanh.`
+      );
     }
+
     await prisma.inventoryItem.delete({ where: { id } });
+
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.DELETE,
+      entityType: 'INVENTORY_ITEM',
+      entityId: id,
+      entityKey: item.sku,
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa phụ tùng "${item.sku}"`,
+      beforeData: { id, sku: item.sku },
+    });
+
     return { deleted: true };
   }
 
@@ -447,7 +545,10 @@ export class InventoryService {
       const unitCost = Number(rawLine.unitCost);
       const discountRate = Number(rawLine.discountRate || 0);
       if (qty <= 0) throw new Error('Số lượng nhập phải là số nguyên dương');
-      if (unitCost < 0) throw new Error('Đơn giá nhập không được âm');
+      if (data.receiptType === ReceiptType.PURCHASE && (Number.isNaN(unitCost) || unitCost <= 0)) {
+        throw new Error('Đơn giá nhập hàng từ nhà cung cấp phải lớn hơn 0 đồng.');
+      }
+      if (Number.isNaN(unitCost) || unitCost < 0) throw new Error('Đơn giá nhập không được âm');
 
       const existing = mergedMap.get(itemId);
       if (existing) {
@@ -482,6 +583,17 @@ export class InventoryService {
     const netSubtotal = subtotal - discountAmount;
     const taxAmount = Math.round(netSubtotal * (taxRate / 100));
     const grandTotal = Math.round(netSubtotal + taxAmount);
+
+    if (data.supplierId) {
+      const supplier = await prisma.supplier.findUnique({
+        where: { id: data.supplierId },
+        select: { id: true, is_active: true },
+      });
+      if (!supplier) throw new Error('Không tìm thấy nhà cung cấp');
+      if (!supplier.is_active) {
+        throw new Error('Nhà cung cấp này đã ngừng hợp tác, không thể lập phiếu nhập kho mới.');
+      }
+    }
 
     return prisma.$transaction(async (tx) => {
       const today = new Date();
@@ -951,6 +1063,20 @@ export class InventoryService {
     });
   }
 
+  private async assertSupplierTaxCodeUnique(taxCode: string | null, excludeId?: number) {
+    if (!taxCode) return;
+    const duplicate = await prisma.supplier.findFirst({
+      where: {
+        tax_code: taxCode,
+        ...(excludeId !== undefined ? { id: { not: excludeId } } : {}),
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw new Error('Mã số thuế này đã tồn tại trên hệ thống cho nhà cung cấp khác.');
+    }
+  }
+
   async createSupplier(data: any) {
     let code = data.code?.trim();
     if (!code) {
@@ -961,11 +1087,14 @@ export class InventoryService {
       if (existing) throw new Error('Mã nhà cung cấp đã tồn tại');
     }
 
+    const taxCode = data.taxCode?.trim() || null;
+    await this.assertSupplierTaxCodeUnique(taxCode);
+
     const supplier = await prisma.supplier.create({
       data: {
         code,
         name: data.name.trim(),
-        tax_code: data.taxCode?.trim() || null,
+        tax_code: taxCode,
         contact_person: data.contactPerson?.trim() || null,
         phone: data.phone?.trim() || null,
         email: data.email?.trim() || null,
@@ -997,12 +1126,16 @@ export class InventoryService {
       if (dup) throw new Error('Mã nhà cung cấp đã tồn tại');
     }
 
+    const nextTaxCode =
+      data.taxCode !== undefined ? data.taxCode?.trim() || null : existing.tax_code;
+    await this.assertSupplierTaxCodeUnique(nextTaxCode, id);
+
     const updated = await prisma.supplier.update({
       where: { id },
       data: {
         code: data.code !== undefined ? data.code : existing.code,
         name: data.name !== undefined ? data.name : existing.name,
-        tax_code: data.taxCode !== undefined ? data.taxCode : existing.tax_code,
+        tax_code: nextTaxCode,
         contact_person: data.contactPerson !== undefined ? data.contactPerson : existing.contact_person,
         phone: data.phone !== undefined ? data.phone : existing.phone,
         email: data.email !== undefined ? data.email : existing.email,
@@ -1022,6 +1155,74 @@ export class InventoryService {
       isActive: updated.is_active,
       createdAt: updated.created_at,
     };
+  }
+
+  async toggleSupplier(id: number) {
+    const existing = await prisma.supplier.findUnique({ where: { id } });
+    if (!existing) throw new Error('Không tìm thấy nhà cung cấp');
+
+    const updated = await prisma.supplier.update({
+      where: { id },
+      data: { is_active: !existing.is_active },
+    });
+
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'SUPPLIER',
+      entityId: id,
+      entityKey: updated.code || `NCC-${String(id).padStart(3, '0')}`,
+      status: AuditStatus.SUCCESS,
+      summary: `${updated.is_active ? 'Hợp tác lại' : 'Ngừng hợp tác'} với nhà cung cấp "${updated.name}"`,
+      beforeData: { isActive: existing.is_active },
+      afterData: { isActive: updated.is_active },
+    });
+
+    return {
+      isActive: updated.is_active,
+      supplier: {
+        id: updated.id,
+        code: updated.code || `NCC-${String(updated.id).padStart(3, '0')}`,
+        name: updated.name,
+        taxCode: updated.tax_code,
+        contactPerson: updated.contact_person,
+        phone: updated.phone,
+        email: updated.email,
+        address: updated.address,
+        isActive: updated.is_active,
+        createdAt: updated.created_at,
+      },
+    };
+  }
+
+  async deleteSupplier(id: number) {
+    const existing = await prisma.supplier.findUnique({
+      where: { id },
+      include: { _count: { select: { receipts: true } } },
+    });
+    if (!existing) throw new Error('Không tìm thấy nhà cung cấp');
+
+    const receiptCount = existing._count.receipts;
+    if (receiptCount > 0) {
+      throw new Error(
+        `Không thể xóa nhà cung cấp "${existing.name}" vì đã có ${receiptCount} phiếu nhập kho liên kết. Bạn có thể chuyển sang trạng thái Ngừng hợp tác.`
+      );
+    }
+
+    await prisma.supplier.delete({ where: { id } });
+
+    await auditLogService.recordSafe({
+      module: 'INVENTORY',
+      action: AuditAction.DELETE,
+      entityType: 'SUPPLIER',
+      entityId: id,
+      entityKey: existing.code || `NCC-${String(id).padStart(3, '0')}`,
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa nhà cung cấp "${existing.name}"`,
+      beforeData: { id, code: existing.code, name: existing.name },
+    });
+
+    return { deleted: true };
   }
 
   private mapReceiptToCamelCase(r: any) {
@@ -1130,7 +1331,7 @@ export class InventoryService {
       name: category ? (brandName ? `${category.name} - ${brandName}` : category.name) : item.sku,
       partCategoryId: item.part_category_id,
       partCategory: category
-        ? { id: category.id, code: category.code, name: category.name, itemType: category.item_type }
+        ? { id: category.id, code: category.code, name: category.name, itemType: category.item_type, isActive: category.is_active }
         : null,
       brandId: item.brand_id,
       brand: item.brand ? { id: item.brand.id, name: item.brand.name } : null,

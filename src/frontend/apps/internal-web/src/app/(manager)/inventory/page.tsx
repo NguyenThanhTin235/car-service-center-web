@@ -9,16 +9,20 @@ import {
   fetchInventoryItems,
   fetchAllInventoryItems,
   toggleInventoryItem,
+  deleteInventoryItem,
   fetchPartCategories,
   fetchBrands,
   fetchReceipts,
   fetchSuppliers,
+  toggleSupplier,
+  deleteSupplier,
   postDraftReceipt,
   InventoryItem,
   GoodsReceipt,
   Supplier,
 } from '@/store/slices/inventorySlice';
 import ConfirmModal from '@/components/shared/ConfirmModal';
+import ToggleActionIcon from '@/components/shared/ToggleActionIcon';
 
 const PartItemModal = dynamic(
   () => import('./components/PartItemModal').then((m) => m.PartItemModal),
@@ -78,6 +82,7 @@ export default function InventoryPage() {
     itemsSummary,
     pagination,
     loading,
+    actionLoading,
     error,
     categories,
     brands,
@@ -126,8 +131,11 @@ export default function InventoryPage() {
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
 
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [itemToToggle, setItemToToggle] = useState<InventoryItem | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'toggle' | 'delete'; item: InventoryItem }
+    | { type: 'toggleSupplier' | 'deleteSupplier'; supplier: Supplier }
+    | null
+  >(null);
   const receiptsLoadedRef = useRef(false);
   const suppliersLoadedRef = useRef(false);
 
@@ -143,11 +151,11 @@ export default function InventoryPage() {
       loadReceipts(1);
       if (!suppliersLoadedRef.current) {
         suppliersLoadedRef.current = true;
-        dispatch(fetchSuppliers());
+        dispatch(fetchSuppliers({ includeInactive: true }));
       }
     } else if (activeTab === 'suppliers' && !suppliersLoadedRef.current) {
       suppliersLoadedRef.current = true;
-      dispatch(fetchSuppliers());
+      dispatch(fetchSuppliers({ includeInactive: true }));
     }
   }, [activeTab]);
 
@@ -185,7 +193,7 @@ export default function InventoryPage() {
       loadReceipts(receiptPage);
     }
     if (suppliersLoadedRef.current || activeTab === 'suppliers') {
-      dispatch(fetchSuppliers());
+      dispatch(fetchSuppliers({ includeInactive: true }));
     }
   }, [activeTab, currentPage, receiptPage]);
 
@@ -290,21 +298,76 @@ export default function InventoryPage() {
   };
 
   const handleToggleClick = (item: InventoryItem) => {
-    setItemToToggle(item);
-    setIsConfirmOpen(true);
+    setConfirmAction({ type: 'toggle', item });
   };
 
-  const handleConfirmToggle = async () => {
-    if (!itemToToggle) return;
-    const res = await dispatch(toggleInventoryItem(itemToToggle.id));
-    if (res.meta.requestStatus === 'fulfilled') {
-      toast.success('Cập nhật trạng thái thành công');
-      loadData(currentPage);
-      dispatch(fetchAllInventoryItems());
-    } else {
-      toast.error('Lỗi khi cập nhật trạng thái');
+  const handleDeleteClick = (item: InventoryItem) => {
+    setConfirmAction({ type: 'delete', item });
+  };
+
+  const handleToggleSupplierClick = (supplier: Supplier) => {
+    setConfirmAction({ type: 'toggleSupplier', supplier });
+  };
+
+  const handleDeleteSupplierClick = (supplier: Supplier) => {
+    setConfirmAction({ type: 'deleteSupplier', supplier });
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    if (confirmAction.type === 'toggleSupplier') {
+      const { supplier } = confirmAction;
+      const res = await dispatch(toggleSupplier(supplier.id));
+      if (toggleSupplier.fulfilled.match(res)) {
+        const isNowActive = res.payload?.data?.isActive ?? !supplier.isActive;
+        toast.success(
+          isNowActive
+            ? `Đã hợp tác lại với nhà cung cấp "${supplier.name}"`
+            : `Đã ngừng hợp tác với nhà cung cấp "${supplier.name}"`
+        );
+        dispatch(fetchSuppliers({ includeInactive: true }));
+      } else {
+        toast.error((res.payload as string) || 'Lỗi khi cập nhật trạng thái nhà cung cấp');
+      }
+      setConfirmAction(null);
+      return;
     }
-    setIsConfirmOpen(false);
+
+    if (confirmAction.type === 'deleteSupplier') {
+      const { supplier } = confirmAction;
+      const res = await dispatch(deleteSupplier(supplier.id));
+      if (deleteSupplier.fulfilled.match(res)) {
+        toast.success(`Đã xóa nhà cung cấp "${supplier.name}"`);
+        dispatch(fetchSuppliers({ includeInactive: true }));
+      } else {
+        toast.error((res.payload as string) || 'Không thể xóa nhà cung cấp');
+      }
+      setConfirmAction(null);
+      return;
+    }
+
+    if (confirmAction.type === 'toggle') {
+      const { item } = confirmAction;
+      const res = await dispatch(toggleInventoryItem(item.id));
+      if (toggleInventoryItem.fulfilled.match(res)) {
+        toast.success('Cập nhật trạng thái thành công');
+        loadData(currentPage);
+        dispatch(fetchAllInventoryItems());
+      } else {
+        toast.error((res.payload as string) || 'Lỗi khi cập nhật trạng thái');
+      }
+    } else if (confirmAction.type === 'delete') {
+      const { item } = confirmAction;
+      const res = await dispatch(deleteInventoryItem(item.id));
+      if (deleteInventoryItem.fulfilled.match(res)) {
+        toast.success('Xóa phụ tùng thành công');
+        loadData(currentPage);
+        dispatch(fetchAllInventoryItems());
+      } else {
+        toast.error((res.payload as string) || 'Không thể xóa phụ tùng');
+      }
+    }
+    setConfirmAction(null);
   };
 
   return (
@@ -752,6 +815,15 @@ export default function InventoryPage() {
                                   {item.isActive ? 'block' : 'check_circle'}
                                 </span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteClick(item)}
+                                aria-label={`Xóa phụ tùng ${item.name}`}
+                                className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white border border-rose-200/80 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                                title="Xóa phụ tùng"
+                              >
+                                <span className="material-symbols-outlined text-[17px]">delete</span>
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -1071,19 +1143,20 @@ export default function InventoryPage() {
                     <th className="py-3 px-5">Đại diện liên hệ</th>
                     <th className="py-3 px-5 text-center">Số phiếu nhập</th>
                     <th className="py-3 px-5 text-right">Tổng giá trị đã nhập</th>
+                    <th className="py-3 px-5 text-center">Trạng thái</th>
                     <th className="py-3 px-5 text-center">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 text-xs">
                   {suppliersLoading ? (
                     <tr>
-                      <td colSpan={7} className="text-center py-12 text-slate-500 text-xs">
+                      <td colSpan={8} className="text-center py-12 text-slate-500 text-xs">
                         Đang tải danh sách nhà cung cấp...
                       </td>
                     </tr>
                   ) : filteredSuppliers.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="text-center py-12 text-slate-400 text-xs">
+                      <td colSpan={8} className="text-center py-12 text-slate-400 text-xs">
                         Không tìm thấy nhà cung cấp nào
                       </td>
                     </tr>
@@ -1095,7 +1168,15 @@ export default function InventoryPage() {
                         </td>
                         <td className="py-3.5 px-5">
                           <div className="font-semibold text-slate-900">{s.name}</div>
-                          <div className="text-xs text-slate-500">{s.address || s.email || '—'}</div>
+                          {s.email && (
+                            <div className="text-xs text-slate-600 mt-0.5">{s.email}</div>
+                          )}
+                          {s.address && (
+                            <div className="text-xs text-slate-500 mt-0.5">{s.address}</div>
+                          )}
+                          {!s.email && !s.address && (
+                            <div className="text-xs text-slate-400 mt-0.5">—</div>
+                          )}
                         </td>
                         <td className="py-3.5 px-5 font-mono text-xs text-slate-700">
                           {s.taxCode || '—'}
@@ -1113,18 +1194,54 @@ export default function InventoryPage() {
                           {(s.totalPurchaseValue || 0).toLocaleString('vi-VN')} ₫
                         </td>
                         <td className="py-3.5 px-5 text-center">
-                          <button
-                            type="button"
-                            aria-label={`Chỉnh sửa nhà cung cấp ${s.name}`}
-                            onClick={() => {
-                              setSelectedSupplier(s);
-                              setIsSupplierModalOpen(true);
-                            }}
-                            className="w-8 h-8 mx-auto rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
-                            title="Chỉnh sửa nhà cung cấp"
-                          >
-                            <span className="material-symbols-outlined text-[17px]">edit</span>
-                          </button>
+                          <StatusPill
+                            label={s.isActive ? 'Đang hợp tác' : 'Ngừng hợp tác'}
+                            tone={s.isActive ? 'success' : 'danger'}
+                          />
+                        </td>
+                        <td className="py-3.5 px-5 text-center">
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              aria-label={`Chỉnh sửa nhà cung cấp ${s.name}`}
+                              onClick={() => {
+                                setSelectedSupplier(s);
+                                setIsSupplierModalOpen(true);
+                              }}
+                              className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
+                              title="Chỉnh sửa nhà cung cấp"
+                            >
+                              <span className="material-symbols-outlined text-[17px]">edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={s.isActive}
+                              aria-label={
+                                s.isActive
+                                  ? `Ngừng hợp tác với ${s.name}`
+                                  : `Hợp tác lại với ${s.name}`
+                              }
+                              onClick={() => handleToggleSupplierClick(s)}
+                              className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                                s.isActive
+                                  ? 'bg-rose-50 hover:bg-rose-500 hover:text-white border-rose-200/80 text-rose-600'
+                                  : 'bg-emerald-50 hover:bg-emerald-500 hover:text-white border-emerald-200/80 text-emerald-600'
+                              }`}
+                              title={s.isActive ? 'Ngừng hợp tác' : 'Hợp tác lại'}
+                            >
+                              <ToggleActionIcon isActive={s.isActive} />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Xóa nhà cung cấp ${s.name}`}
+                              onClick={() => handleDeleteSupplierClick(s)}
+                              className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white border border-rose-200/80 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                              title="Xóa nhà cung cấp"
+                            >
+                              <span className="material-symbols-outlined text-[17px]">delete</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -1183,23 +1300,65 @@ export default function InventoryPage() {
           isOpen={isSupplierModalOpen}
           onClose={() => setIsSupplierModalOpen(false)}
           supplier={selectedSupplier}
-          onSuccess={() => dispatch(fetchSuppliers())}
+          onSuccess={() => dispatch(fetchSuppliers({ includeInactive: true }))}
         />
       )}
 
-      {isConfirmOpen && (
-        <ConfirmModal
-          isOpen={isConfirmOpen}
-          title={itemToToggle?.isActive ? 'Ngừng kinh doanh phụ tùng' : 'Kích hoạt phụ tùng'}
-          message={`Bạn có chắc chắn muốn ${
-            itemToToggle?.isActive ? 'ngừng' : 'kích hoạt lại'
-          } mã SKU ${itemToToggle?.sku}?`}
-          onConfirm={handleConfirmToggle}
-          onCancel={() => setIsConfirmOpen(false)}
-          confirmText="Đồng ý"
-          isDestructive={itemToToggle?.isActive ? true : false}
-        />
-      )}
+      {confirmAction && (() => {
+        const modalProps = (() => {
+          switch (confirmAction.type) {
+            case 'deleteSupplier':
+              return {
+                title: 'Xóa nhà cung cấp',
+                message: `Bạn có chắc chắn muốn xóa nhà cung cấp "${confirmAction.supplier.name}"? Hành động này không thể hoàn tác.`,
+                confirmText: 'Xóa',
+                isDestructive: true,
+              };
+            case 'toggleSupplier':
+              return {
+                title: confirmAction.supplier.isActive
+                  ? 'Ngừng hợp tác với nhà cung cấp'
+                  : 'Hợp tác lại với nhà cung cấp',
+                message: confirmAction.supplier.isActive
+                  ? `Bạn có chắc chắn muốn ngừng hợp tác với nhà cung cấp "${confirmAction.supplier.name}"? Nhà cung cấp này sẽ bị ẩn khỏi danh sách chọn khi lập phiếu nhập kho mới, lịch sử nhập hàng cũ vẫn được giữ nguyên.`
+                  : `Bạn có chắc chắn muốn hợp tác lại với nhà cung cấp "${confirmAction.supplier.name}"?`,
+                confirmText: confirmAction.supplier.isActive ? 'Ngừng hợp tác' : 'Hợp tác lại',
+                isDestructive: confirmAction.supplier.isActive,
+              };
+            case 'delete':
+              return {
+                title: 'Xóa phụ tùng',
+                message: `Bạn có chắc chắn muốn xóa phụ tùng ${confirmAction.item.name} (${confirmAction.item.sku})? Hành động này không thể hoàn tác.`,
+                confirmText: 'Xóa',
+                isDestructive: true,
+              };
+            case 'toggle':
+              return {
+                title: confirmAction.item.isActive
+                  ? 'Ngừng kinh doanh phụ tùng'
+                  : 'Kích hoạt phụ tùng',
+                message: `Bạn có chắc chắn muốn ${
+                  confirmAction.item.isActive ? 'ngừng' : 'kích hoạt lại'
+                } mã SKU ${confirmAction.item.sku}?`,
+                confirmText: 'Đồng ý',
+                isDestructive: confirmAction.item.isActive,
+              };
+          }
+        })();
+
+        return (
+          <ConfirmModal
+            isOpen={true}
+            title={modalProps.title}
+            message={modalProps.message}
+            onConfirm={handleConfirmAction}
+            onCancel={() => setConfirmAction(null)}
+            confirmText={modalProps.confirmText}
+            isDestructive={modalProps.isDestructive}
+            isLoading={actionLoading}
+          />
+        );
+      })()}
     </div>
   );
 }

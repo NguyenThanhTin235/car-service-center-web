@@ -12,7 +12,7 @@ export interface AvailableInventoryItem {
   itemType?: 'PART' | 'FLUID' | 'ACCESSORY';
   uom?: { id: number; name: string } | null;
   brand?: { id: number; name: string } | null;
-  partCategory?: { id: number; code: string; name: string; itemType: string } | null;
+  partCategory?: { id: number; code: string; name: string; itemType: string; isActive?: boolean } | null;
 }
 
 export interface InventoryItemsResponse {
@@ -33,6 +33,7 @@ export const inventoryApi = {
     limit?: number;
     partCategoryId?: number;
     brandId?: number;
+    activeOnly?: boolean;
   }) => {
     const response = await api.get<{ success: boolean; data: InventoryItemsResponse }>(
       '/api/inventory-items',

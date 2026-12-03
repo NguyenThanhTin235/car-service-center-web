@@ -17,6 +17,7 @@ export function SupplierModal({ isOpen, onClose, supplier, onSuccess }: Supplier
   const dispatch = useAppDispatch();
   const { actionLoading } = useAppSelector((state) => state.inventory);
 
+  const [formError, setFormError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     code: '',
     name: '',
@@ -29,6 +30,7 @@ export function SupplierModal({ isOpen, onClose, supplier, onSuccess }: Supplier
 
   useEffect(() => {
     if (isOpen) {
+      setFormError(null);
       if (supplier) {
         setFormData({
           code: supplier.code || '',
@@ -55,8 +57,11 @@ export function SupplierModal({ isOpen, onClose, supplier, onSuccess }: Supplier
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (!formData.name.trim()) {
-      toast.error('Vui lòng nhập tên Nhà cung cấp');
+      const msg = 'Vui lòng nhập tên Nhà cung cấp';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -69,7 +74,9 @@ export function SupplierModal({ isOpen, onClose, supplier, onSuccess }: Supplier
       onSuccess();
       onClose();
     } else {
-      toast.error((res.payload as string) || 'Lỗi khi lưu thông tin Nhà cung cấp');
+      const errMsg = (res.payload as string) || 'Lỗi khi lưu thông tin Nhà cung cấp';
+      setFormError(errMsg);
+      toast.error(errMsg);
     }
   };
 
@@ -82,6 +89,17 @@ export function SupplierModal({ isOpen, onClose, supplier, onSuccess }: Supplier
         size="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+                error
+              </span>
+              <span>{formError}</span>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
