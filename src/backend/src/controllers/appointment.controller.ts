@@ -206,6 +206,7 @@ export const arriveAppointment = async (req: Request, res: Response): Promise<vo
       parentWorkOrderId: req.body?.parentWorkOrderId ?? req.body?.parent_work_order_id,
       symptoms: req.body?.symptoms,
       evidenceUrls: req.body?.evidenceUrls ?? req.body?.evidence_urls,
+      warrantyItemIds: req.body?.warrantyItemIds ?? req.body?.warranty_item_ids,
     };
     const result = await appointmentService.arriveAppointment(Number(id), createdById, arrivalData);
     

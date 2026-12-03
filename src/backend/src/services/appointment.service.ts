@@ -9,6 +9,11 @@ import {
   renderAppointmentCancelledTemplate,
   renderAppointmentConfirmedTemplate
 } from '../utils/appointment-email.templates';
+import {
+  attachWarrantyContextToRecords,
+  normalizeWarrantyItemKey,
+  parseWarrantyMetadataFromNotes,
+} from '../utils/warranty-metadata.util';
 
 import prisma from '../utils/prisma';
 
@@ -108,13 +113,19 @@ export class AppointmentService {
     ]);
 
     // Parse data to frontend friendly format
-    const data = appointments.map((apt: any) => ({
+    const mapped = appointments.map((apt: any) => ({
       ...apt,
       // Provide an easy string for scheduled_time (originally stored as DateTime @db.Time)
       // Node.js Prisma returns time as a Date object set to 1970-01-01
       scheduled_time_str: apt.scheduled_time.toISOString().substring(11, 16),
       services: apt.services.map((s: any) => s.service)
     }));
+
+    const data = await attachWarrantyContextToRecords(
+      prisma,
+      mapped,
+      (apt: any) => Boolean(apt.is_warranty)
+    );
 
     return {
       data,
@@ -151,11 +162,17 @@ export class AppointmentService {
     }
 
     const aptAny = appointment as any;
-    return {
+    const formatted = {
       ...aptAny,
       scheduled_time_str: aptAny.scheduled_time.toISOString().substring(11, 16),
       services: aptAny.services.map((s: any) => s.service)
     };
+    const [enriched] = await attachWarrantyContextToRecords(
+      prisma,
+      [formatted],
+      (apt: any) => Boolean(apt.is_warranty)
+    );
+    return enriched;
   }
 
   /**
@@ -244,6 +261,8 @@ export class AppointmentService {
     const scheduledDateObj = new Date(`${rawDateStr}T00:00:00.000Z`);
 
     // UC-82: Kiểm tra lịch hẹn bảo hành
+    let normalizedWarrantyKeys: string[] = [];
+    let warrantyParentWoRef: string | null = null;
     if (data.is_warranty) {
       if (!data.warranty_item_ids || data.warranty_item_ids.length === 0) {
         throw new Error('Vui lòng chọn ít nhất một hạng mục dịch vụ hoặc phụ tùng còn bảo hành.');
@@ -258,32 +277,57 @@ export class AppointmentService {
         throw new Error('Phương tiện không có hạng mục nào còn trong thời hạn bảo hành để đặt lịch.');
       }
       if (Array.isArray(eligibility.items) && eligibility.items.length > 0) {
-        const eligibleIds = new Set(
-          eligibility.items
-            .filter((i) => i.status === 'VALID')
-            .map((i) => String(i.id))
-        );
+        const validItems = eligibility.items.filter((i) => i.status === 'VALID');
+        const eligibleIds = new Set(validItems.map((i) => String(i.id)));
         const compositeEligibleIds = new Set(
-          eligibility.items
-            .filter((i) => i.status === 'VALID')
-            .flatMap((i) => (i.type ? [`${i.type}-${i.id}`] : [`SERVICE-${i.id}`, `PART-${i.id}`]))
+          validItems.flatMap((i) => (i.type ? [`${i.type}-${i.id}`] : [`SERVICE-${i.id}`, `PART-${i.id}`]))
         );
         const hasInvalidSelection = data.warranty_item_ids.some((rawId) => {
-          const idStr = String(rawId);
-          return !eligibleIds.has(idStr) && !compositeEligibleIds.has(idStr);
+          const idStr = String(rawId).trim();
+          const upperIdStr = idStr.toUpperCase();
+          return !eligibleIds.has(idStr) && !compositeEligibleIds.has(upperIdStr);
         });
         if (hasInvalidSelection) {
           throw new Error('Một hoặc nhiều hạng mục đã chọn đã hết hạn bảo hành hoặc không thuộc phương tiện này.');
         }
+
+        const matchedItems = data.warranty_item_ids
+          .map((rawId) => {
+            const idStr = String(rawId).trim();
+            const upperIdStr = idStr.toUpperCase();
+            return validItems.find((i) => {
+              const composite = i.type ? `${i.type}-${i.id}`.toUpperCase() : '';
+              return composite === upperIdStr || String(i.id) === idStr;
+            });
+          })
+          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+        normalizedWarrantyKeys = data.warranty_item_ids.map((rawId, idx) => {
+          const matched = matchedItems[idx];
+          if (matched?.type) return `${matched.type}-${matched.id}`;
+          return normalizeWarrantyItemKey(rawId);
+        });
+
+        const itemWithWo = matchedItems.find((i) => i.woNumber || i.workOrderId);
+        if (itemWithWo) {
+          warrantyParentWoRef = itemWithWo.woNumber || String(itemWithWo.workOrderId);
+        }
+      } else {
+        normalizedWarrantyKeys = data.warranty_item_ids.map(normalizeWarrantyItemKey);
       }
     }
 
     let finalNotes = data.notes || '';
     if (data.is_warranty) {
+      const warrantyKeysToSave =
+        normalizedWarrantyKeys.length > 0
+          ? normalizedWarrantyKeys
+          : (data.warranty_item_ids || []).map(normalizeWarrantyItemKey);
       const warrantyLines = [
         `[ĐẶT LỊCH BẢO HÀNH]`,
+        warrantyParentWoRef ? `Phiếu dịch vụ gốc: #${warrantyParentWoRef}` : null,
         `Hiện tượng sự cố: ${data.symptoms_description?.trim()}`,
-        `Hạng mục bảo hành yêu cầu: ${data.warranty_item_ids?.join(', ')}`,
+        `Hạng mục bảo hành yêu cầu: ${warrantyKeysToSave.join(', ')}`,
         data.evidence_urls && data.evidence_urls.length > 0 ? `Minh chứng hiện trường: ${data.evidence_urls.join('; ')}` : null,
       ].filter(Boolean).join('\n');
       finalNotes = finalNotes ? `${finalNotes}\n\n${warrantyLines}` : warrantyLines;
@@ -789,6 +833,7 @@ export class AppointmentService {
       parentWorkOrderId?: number;
       symptoms?: string;
       evidenceUrls?: string[];
+      warrantyItemIds?: Array<string | number>;
     }
   ) {
     const appointment = await prisma.appointment.findUnique({
@@ -829,9 +874,52 @@ export class AppointmentService {
 
       let intakeNotes = appointment.notes || '';
       if (isWarrantyApt) {
+        const aptMeta = parseWarrantyMetadataFromNotes(appointment.notes);
+        let resolvedParentWoRef: string | null = null;
+
+        if (arrivalData?.parentWorkOrderId) {
+          let parentWo: { wo_number?: string } | null = null;
+          if ((tx as any)?.workOrder?.findUnique) {
+            parentWo = await tx.workOrder.findUnique({
+              where: { id: Number(arrivalData.parentWorkOrderId) },
+              select: { wo_number: true },
+            });
+          }
+          resolvedParentWoRef = parentWo?.wo_number || String(arrivalData.parentWorkOrderId);
+        } else if (aptMeta.parentWoRef) {
+          resolvedParentWoRef = aptMeta.parentWoRef;
+        } else if (aptMeta.warrantyItemKeys.length > 0) {
+          const [enrichedApt] = await attachWarrantyContextToRecords(
+            tx,
+            [{ notes: appointment.notes, is_warranty: true }],
+            () => true
+          );
+          resolvedParentWoRef =
+            enrichedApt?.warranty_context?.parentWoNumber ||
+            (enrichedApt?.warranty_context?.parentWorkOrderId
+              ? String(enrichedApt.warranty_context.parentWorkOrderId)
+              : null);
+        }
+
+        const effectiveWarrantyKeys =
+          arrivalData?.warrantyItemIds && arrivalData.warrantyItemIds.length > 0
+            ? arrivalData.warrantyItemIds.map(normalizeWarrantyItemKey)
+            : aptMeta.warrantyItemKeys;
+
+        const hasParentLineInNotes = Boolean(aptMeta.parentWoRef);
+        const hasItemsLineInNotes = aptMeta.warrantyItemKeys.length > 0;
+        const shouldOverrideItems =
+          Boolean(arrivalData?.warrantyItemIds && arrivalData.warrantyItemIds.length > 0) ||
+          (!hasItemsLineInNotes && effectiveWarrantyKeys.length > 0);
+
         const extraWarrantyLines = [
           `[TIẾP NHẬN BẢO HÀNH TỪ LỊCH HẸN #${appointment.id}]`,
-          arrivalData?.parentWorkOrderId ? `Phiếu dịch vụ gốc: #${arrivalData.parentWorkOrderId}` : null,
+          resolvedParentWoRef && (!hasParentLineInNotes || arrivalData?.parentWorkOrderId)
+            ? `Phiếu dịch vụ gốc: #${resolvedParentWoRef}`
+            : null,
+          shouldOverrideItems && effectiveWarrantyKeys.length > 0
+            ? `Hạng mục bảo hành yêu cầu: ${effectiveWarrantyKeys.join(', ')}`
+            : null,
           arrivalData?.symptoms ? `Hiện tượng sự cố thực tế: ${arrivalData.symptoms.trim()}` : null,
         ].filter(Boolean).join('\n');
         intakeNotes = intakeNotes ? `${intakeNotes}\n\n${extraWarrantyLines}` : extraWarrantyLines;
@@ -857,6 +945,7 @@ export class AppointmentService {
       });
 
       // Copy services từ Appointment sang IntakeRecord
+      let finalIntake: any = intakeRecord;
       if (updatedAppointment.services && updatedAppointment.services.length > 0) {
         await tx.intakeService.createMany({
           data: updatedAppointment.services.map((svc) => ({
@@ -866,7 +955,7 @@ export class AppointmentService {
         });
         
         // Cần fetch lại để include services cho chuẩn, hoặc mutate object
-        const finalIntakeRecord = await tx.intakeRecord.findUnique({
+        finalIntake = await tx.intakeRecord.findUnique({
           where: { id: intakeRecord.id },
           include: {
             customer: { select: { id: true, full_name: true, phone: true } },
@@ -875,10 +964,15 @@ export class AppointmentService {
             services: { include: { service: true } },
           }
         });
-        return { appointment: updatedAppointment, intakeRecord: finalIntakeRecord };
       }
 
-      return { appointment: updatedAppointment, intakeRecord };
+      const [enrichedIntake] = await attachWarrantyContextToRecords(
+        tx,
+        [finalIntake],
+        (rec: any) => rec?.intake_type === 'WARRANTY'
+      );
+
+      return { appointment: updatedAppointment, intakeRecord: enrichedIntake };
     });
 
     const plate = appointment.vehicle?.license_plate || '';

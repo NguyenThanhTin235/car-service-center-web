@@ -237,8 +237,19 @@ export class InvoiceService {
                 id: true,
                 quotation_number: true,
                 quotation_type: true,
+                status: true,
+                discount_amount: true,
                 grand_total: true,
                 approved_at: true,
+                created_at: true,
+                lines: {
+                  include: {
+                    job_part: true,
+                    wo_service: true,
+                    job: true,
+                  },
+                  orderBy: { sort_order: 'asc' },
+                },
               },
               orderBy: [{ approved_at: 'desc' }, { created_at: 'desc' }, { id: 'desc' }],
             },
@@ -248,8 +259,14 @@ export class InvoiceService {
       ]);
 
       const formattedPending = records.map((wo) => {
-        const latestQuote = wo.quotations[0];
-        const totalEstimated = latestQuote ? Number(latestQuote.grand_total || 0) : 0;
+        const latestQuote: any = wo.quotations[0];
+        let totalEstimated = latestQuote ? Number(latestQuote.grand_total || 0) : 0;
+        if (latestQuote?.lines && latestQuote.lines.length > 0) {
+          const reconciled = buildInvoiceLinesFromQuotations(
+            wo.quotations.map((q: any) => ({ ...q, status: q.status || 'APPROVED' }))
+          );
+          totalEstimated = reconciled.totalAmount;
+        }
         return {
           type: 'WORK_ORDER',
           id: wo.id,

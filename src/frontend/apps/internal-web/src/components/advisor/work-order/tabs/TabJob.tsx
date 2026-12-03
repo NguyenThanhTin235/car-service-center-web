@@ -244,10 +244,13 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       if (targetJob && activeParts.length > 0) {
         const usageMap: Record<number, number> = {};
         for (const p of activeParts) {
-          const issued =
+          const alreadyReturned =
+            (p as any).status === 'USED' ? Number((p as any).returned_quantity) || 0 : 0;
+          const baseIssued =
             Number(p.issued_quantity) > 0
               ? Number(p.issued_quantity)
               : Number(p.planned_quantity) || 0;
+          const issued = Math.max(0, Number((baseIssued - alreadyReturned).toFixed(2)));
           usageMap[p.id] = issued;
         }
         setCompleteJobModal({ job: targetJob, usageMap });

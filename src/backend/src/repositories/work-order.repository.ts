@@ -7,6 +7,7 @@ const workOrderInclude = {
   advisor: { select: { id: true, full_name: true, phone: true } },
   created_by: { select: { id: true, full_name: true } },
   closed_by: { select: { id: true, full_name: true } },
+  parent_work_order: { select: { id: true, wo_number: true } },
   intake_record: {
     select: {
       id: true,
@@ -111,6 +112,7 @@ const workOrderListInclude = {
   customer: { select: { id: true, full_name: true, phone: true, email: true } },
   vehicle: { select: { id: true, license_plate: true, make: true, model: true, year: true, color: true, vehicle_size: true } },
   advisor: { select: { id: true, full_name: true, phone: true } },
+  parent_work_order: { select: { id: true, wo_number: true } },
   check_in: {
     select: {
       id: true,

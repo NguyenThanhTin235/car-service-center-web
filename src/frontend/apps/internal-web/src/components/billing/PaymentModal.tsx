@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
 import { InvoiceDetail } from '@/lib/api/invoice.api';
+import { parseVndMoneyInput } from '@/lib/utils/number-input';
 import {
   recordManualPayment,
   createSepayPayment,
@@ -44,7 +45,8 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
   }, [onSuccess, onClose]);
 
   const formatMoney = (val: number) => (Number(val) || 0).toLocaleString('vi-VN') + ' đ';
-  const parsedTendered = tenderedInput.trim() === '' ? Number.NaN : Number(tenderedInput);
+  const parsedTenderedRaw = parseVndMoneyInput(tenderedInput);
+  const parsedTendered = parsedTenderedRaw === null ? Number.NaN : parsedTenderedRaw;
   const isCashInsufficient =
     tab === 'CASH' && (Number.isNaN(parsedTendered) || parsedTendered < invoice.amountDue);
   const effectiveTendered = Number.isNaN(parsedTendered) ? 0 : parsedTendered;
@@ -176,7 +178,6 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
     e.preventDefault();
 
     if (isCashInsufficient) {
-      toast.error('Số tiền khách đưa không được nhỏ hơn số tiền cần thanh toán!');
       return;
     }
 
@@ -470,7 +471,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                     </label>
                     <div className="relative">
                       <input
-                        type="number"
+                        type="text"
                         inputMode="numeric"
                         value={tenderedInput}
                         onChange={(e) => setTenderedInput(e.target.value)}

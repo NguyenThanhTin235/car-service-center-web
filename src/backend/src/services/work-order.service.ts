@@ -11,6 +11,11 @@ import { IntakeRepository } from '../repositories/intake.repository';
 import { notificationService } from './notification.service';
 import { generateHandoverPdfBuffer } from '../utils/pdf-handover.util';
 import { getFrontendBaseUrl } from '../utils/cors.util';
+import {
+  attachWarrantyContextToRecords,
+  parseWarrantyItemKey,
+  parseWarrantyMetadataFromNotes,
+} from '../utils/warranty-metadata.util';
 
 const workOrderRepo = new WorkOrderRepository();
 const intakeRepo = new IntakeRepository();
@@ -83,16 +88,26 @@ export class WorkOrderService {
       // 6. Xác định source_type và appointment_id
       const sourceType = mapIntakeToSourceType(intake.intake_type);
 
-      // Tìm appointment_id nếu intake có nguồn từ lịch hẹn
-      let appointmentId: number | null = null;
-      if (intake.intake_type === 'APPOINTMENT') {
+      // Tìm appointment_id nếu intake có nguồn từ lịch hẹn (bao gồm lịch hẹn bảo hành)
+      const warrantyMeta =
+        intake.intake_type === 'WARRANTY'
+          ? parseWarrantyMetadataFromNotes(intake.notes)
+          : { parentWoRef: null, warrantyItemKeys: [], symptoms: null, appointmentId: null };
+
+      let appointmentId: number | null = warrantyMeta.appointmentId ?? null;
+      if (
+        !appointmentId &&
+        (intake.intake_type === 'APPOINTMENT' || intake.intake_type === 'WARRANTY') &&
+        (tx as any).appointment?.findFirst
+      ) {
         const appointment = await tx.appointment.findFirst({
           where: {
             customer_id: intake.customer_id,
             vehicle_id: intake.vehicle_id,
             status: 'ARRIVED',
+            work_order: null,
           },
-          orderBy: { created_at: 'desc' },
+          orderBy: { updated_at: 'desc' },
           select: { id: true },
         });
         appointmentId = appointment?.id ?? null;
@@ -100,32 +115,31 @@ export class WorkOrderService {
 
       // UC-84: Kế thừa thông tin bảo hành từ IntakeRecord
       let parentWorkOrderId: number | null = null;
-      let warrantyReason: string | null = null;
+      let warrantyReason: string | null = warrantyMeta.symptoms;
       const claimApprovedById: number | null = null;
 
       if (intake.intake_type === 'WARRANTY') {
-        if (!parentWorkOrderId && intake.notes) {
-          const matchWoNum = intake.notes.match(/Phiếu dịch vụ gốc:\s*#?([A-Za-z0-9\-_]+)/);
-          if (matchWoNum) {
-            const rawRef = matchWoNum[1].trim();
-            const foundWo = await tx.workOrder.findFirst({
-              where: {
-                OR: [
-                  { wo_number: rawRef },
-                  !isNaN(Number(rawRef)) ? { id: Number(rawRef) } : {},
-                ],
-              },
-              select: { id: true },
-            });
-            if (foundWo) {
-              parentWorkOrderId = foundWo.id;
-            }
+        if (warrantyMeta.parentWoRef) {
+          const rawRef = warrantyMeta.parentWoRef;
+          const foundWo = await tx.workOrder.findFirst({
+            where: {
+              OR: [
+                { wo_number: rawRef },
+                !isNaN(Number(rawRef)) ? { id: Number(rawRef) } : {},
+              ],
+            },
+            select: { id: true },
+          });
+          if (foundWo) {
+            parentWorkOrderId = foundWo.id;
           }
+        }
 
-          const matchComplaint = intake.notes.match(/Hiện tượng sự cố:\s*([^\n\r]+)/);
-          if (matchComplaint && !warrantyReason) {
-            warrantyReason = matchComplaint[1].trim();
-          }
+        if (!parentWorkOrderId && warrantyMeta.warrantyItemKeys.length > 0) {
+          parentWorkOrderId = await this.inferParentWoIdFromWarrantyKeys(
+            tx,
+            warrantyMeta.warrantyItemKeys
+          );
         }
 
         if (!parentWorkOrderId) {
@@ -160,6 +174,18 @@ export class WorkOrderService {
         created_by_id: advisorId,
       });
 
+      // 7.4. Liên kết các dịch vụ/phụ tùng bảo hành đã chọn từ phiếu gốc sang Phiếu công việc mới (TC-WAR-16)
+      let nextSortOrder = 0;
+      if (intake.intake_type === 'WARRANTY' && warrantyMeta.warrantyItemKeys.length > 0) {
+        nextSortOrder = await this.linkWarrantyItemsToWorkOrder(
+          tx,
+          workOrder.id,
+          advisorId,
+          warrantyMeta.warrantyItemKeys,
+          parentWorkOrderId
+        );
+      }
+
       // 7.5. Copy dịch vụ yêu cầu từ Intake -> WoService (Snapshot warranty)
       if (intake.services && intake.services.length > 0) {
         const servicesData = intake.services
@@ -170,7 +196,7 @@ export class WorkOrderService {
             name: is.service!.name,
             pricing_type: is.service!.pricing_type,
             status: 'PENDING' as const,
-            sort_order: idx + 1,
+            sort_order: nextSortOrder + idx + 1,
             warranty_months: is.service!.warranty_months ?? 0,
           }));
         if (servicesData.length > 0) {
@@ -205,6 +231,230 @@ export class WorkOrderService {
     });
   }
 
+  private async inferParentWoIdFromWarrantyKeys(
+    tx: any,
+    keys: string[]
+  ): Promise<number | null> {
+    const svcIds: number[] = [];
+    const partIds: number[] = [];
+    for (const k of keys) {
+      const parsed = parseWarrantyItemKey(k);
+      if (!parsed.id) continue;
+      if (parsed.type === 'SERVICE') svcIds.push(parsed.id);
+      else if (parsed.type === 'PART') partIds.push(parsed.id);
+      else {
+        svcIds.push(parsed.id);
+        partIds.push(parsed.id);
+      }
+    }
+
+    if (svcIds.length > 0 && tx.woService?.findMany) {
+      const svcs = await tx.woService.findMany({
+        where: { id: { in: svcIds } },
+        select: { work_order_id: true },
+        take: 1,
+      });
+      if (svcs?.[0]?.work_order_id) return svcs[0].work_order_id;
+    }
+
+    if (partIds.length > 0 && tx.jobPart?.findMany) {
+      const parts = await tx.jobPart.findMany({
+        where: { id: { in: partIds } },
+        select: { job: { select: { wo_service: { select: { work_order_id: true } } } } },
+        take: 1,
+      });
+      if (parts?.[0]?.job?.wo_service?.work_order_id) {
+        return parts[0].job.wo_service.work_order_id;
+      }
+    }
+
+    return null;
+  }
+
+  private async linkWarrantyItemsToWorkOrder(
+    tx: any,
+    workOrderId: number,
+    advisorId: number,
+    warrantyItemKeys: string[],
+    parentWorkOrderId: number | null
+  ): Promise<number> {
+    if (!tx.woService?.create || !tx.job?.create) {
+      return 0;
+    }
+
+    const serviceIds = new Set<number>();
+    const partIds = new Set<number>();
+    for (const k of warrantyItemKeys) {
+      const parsed = parseWarrantyItemKey(k);
+      if (!parsed.id) continue;
+      if (parsed.type === 'SERVICE') serviceIds.add(parsed.id);
+      else if (parsed.type === 'PART') partIds.add(parsed.id);
+      else {
+        serviceIds.add(parsed.id);
+        partIds.add(parsed.id);
+      }
+    }
+
+    const srcServices: any[] =
+      serviceIds.size > 0 && tx.woService?.findMany
+        ? await tx.woService.findMany({
+            where: {
+              id: { in: Array.from(serviceIds) },
+              ...(parentWorkOrderId ? { work_order_id: parentWorkOrderId } : {}),
+            },
+            include: {
+              service: true,
+              jobs: {
+                include: { labours: true },
+                orderBy: { id: 'asc' },
+              },
+            },
+          })
+        : [];
+
+    const srcParts: any[] =
+      partIds.size > 0 && tx.jobPart?.findMany
+        ? await tx.jobPart.findMany({
+            where: {
+              id: { in: Array.from(partIds) },
+              ...(parentWorkOrderId
+                ? { job: { wo_service: { work_order_id: parentWorkOrderId } } }
+                : {}),
+            },
+            include: {
+              item: true,
+              job: {
+                include: {
+                  labours: true,
+                  wo_service: {
+                    include: { service: true },
+                  },
+                },
+              },
+            },
+          })
+        : [];
+
+    let sortOrder = 0;
+    const createdServiceByParentSvcId = new Map<number, any>();
+    const createdJobByParentJobId = new Map<number, any>();
+
+    const ensureTargetWoService = async (srcSvc: any) => {
+      if (createdServiceByParentSvcId.has(srcSvc.id)) {
+        return createdServiceByParentSvcId.get(srcSvc.id);
+      }
+      sortOrder += 1;
+      const createdSvc = await tx.woService.create({
+        data: {
+          work_order_id: workOrderId,
+          service_id: srcSvc.service_id ?? null,
+          name: srcSvc.name,
+          pricing_type: srcSvc.pricing_type,
+          status: 'PENDING',
+          sort_order: sortOrder,
+          warranty_months: srcSvc.warranty_months ?? srcSvc.service?.warranty_months ?? 0,
+        },
+      });
+      createdServiceByParentSvcId.set(srcSvc.id, createdSvc);
+      return createdSvc;
+    };
+
+    const ensureTargetWarrantyJob = async (
+      targetWoServiceId: number,
+      srcJob: any,
+      fallbackName: string
+    ) => {
+      if (srcJob && createdJobByParentJobId.has(srcJob.id)) {
+        return createdJobByParentJobId.get(srcJob.id);
+      }
+      const createdJob = await tx.job.create({
+        data: {
+          wo_service_id: targetWoServiceId,
+          job_type_id: srcJob?.job_type_id ?? null,
+          job_template_id: srcJob?.job_template_id ?? null,
+          name: srcJob?.name || fallbackName,
+          description: srcJob?.description ?? null,
+          estimated_hours: srcJob?.estimated_hours ?? null,
+          status: 'PLANNED',
+          is_warranty: true,
+          original_job_id: srcJob?.id ?? null,
+          created_by_id: advisorId,
+        },
+      });
+
+      if (srcJob?.labours?.length > 0 && tx.jobLabour?.create) {
+        for (const lab of srcJob.labours) {
+          if (!lab.job_type_id) continue;
+          await tx.jobLabour.create({
+            data: {
+              job_id: createdJob.id,
+              job_type_id: lab.job_type_id,
+              description: lab.description || createdJob.name,
+              employee_id: null,
+              estimated_hours: lab.estimated_hours ?? srcJob.estimated_hours ?? null,
+              price: 0,
+            },
+          });
+        }
+      }
+
+      if (srcJob) {
+        createdJobByParentJobId.set(srcJob.id, createdJob);
+      }
+      return createdJob;
+    };
+
+    // 1. Tạo các dịch vụ bảo hành được chọn (SERVICE-{id})
+    for (const srcSvc of srcServices) {
+      const targetSvc = await ensureTargetWoService(srcSvc);
+      if (srcSvc.jobs && srcSvc.jobs.length > 0) {
+        for (const srcJob of srcSvc.jobs) {
+          await ensureTargetWarrantyJob(targetSvc.id, srcJob, `Bảo hành: ${srcSvc.name}`);
+        }
+      } else if (srcSvc.pricing_type === 'LABOUR_PARTS') {
+        await ensureTargetWarrantyJob(targetSvc.id, null, `Bảo hành: ${srcSvc.name}`);
+      }
+    }
+
+    // 2. Tạo các phụ tùng bảo hành được chọn (PART-{id}) gắn vào WoService & Job tương ứng
+    for (const srcPart of srcParts) {
+      const parentSvc = srcPart.job?.wo_service;
+      if (!parentSvc) continue;
+      const targetSvc = await ensureTargetWoService(parentSvc);
+      const targetJob = await ensureTargetWarrantyJob(
+        targetSvc.id,
+        srcPart.job,
+        `Bảo hành phụ tùng: ${parentSvc.name}`
+      );
+
+      if (tx.jobPart?.create) {
+        const usedQty =
+          srcPart.status === 'USED' && Number(srcPart.issued_quantity) > 0
+            ? Math.max(
+                1,
+                Number(srcPart.issued_quantity) - (Number(srcPart.returned_quantity) || 0)
+              )
+            : Number(srcPart.planned_quantity) || 1;
+
+        await tx.jobPart.create({
+          data: {
+            job_id: targetJob.id,
+            item_id: srcPart.item_id,
+            status: 'PLANNED',
+            is_warranty: true,
+            planned_quantity: usedQty,
+            issued_quantity: 0,
+            returned_quantity: 0,
+            unit_price: 0,
+            warranty_months: srcPart.warranty_months ?? srcPart.item?.warranty_months ?? 0,
+          },
+        });
+      }
+    }
+
+    return sortOrder;
+  }
+
   /**
    * Lấy danh sách hàng đợi tiếp nhận cho Advisor
    */
@@ -214,12 +464,21 @@ export class WorkOrderService {
     page?: number;
     limit?: number;
   }) {
-    return intakeRepo.findAll({
+    const result = await intakeRepo.findAll({
       status: filters.status,
       search: filters.search,
       page: filters.page || 1,
       limit: filters.limit || 50,
     });
+    const enrichedData = await attachWarrantyContextToRecords(
+      prisma,
+      result.data,
+      (r: any) => r.intake_type === 'WARRANTY'
+    );
+    return {
+      ...result,
+      data: enrichedData,
+    };
   }
 
   /**
@@ -2659,22 +2918,32 @@ export class WorkOrderService {
       if (jobStatus === 'COMPLETED' || jobStatus === 'PASSED') {
         if (part.status === 'RETURNED') continue;
 
-        const issuedQty =
+        const alreadyReturned =
+          part.status === 'USED' ? Number(part.returned_quantity) || 0 : 0;
+        const baseIssued =
           Number(part.issued_quantity) > 0
             ? Number(part.issued_quantity)
             : Number(part.planned_quantity) || 0;
+        const availableQty = Math.max(
+          0,
+          Number((baseIssued - alreadyReturned).toFixed(2))
+        );
         const usageOverride = meta?.partsUsage?.find((u) => u.jobPartId === part.id);
         const usedQty =
-          usageOverride !== undefined ? Number(usageOverride.usedQuantity) : issuedQty;
+          usageOverride !== undefined ? Number(usageOverride.usedQuantity) : availableQty;
 
-        if (!Number.isFinite(usedQty) || usedQty < 0 || usedQty > issuedQty) {
+        if (!Number.isFinite(usedQty) || usedQty < 0 || usedQty > availableQty) {
           throw new Error(
-            `Số lượng thực dùng không hợp lệ (phải từ 0 đến ${issuedQty}).`
+            `Số lượng thực dùng không hợp lệ (phải từ 0 đến ${availableQty}).`
           );
         }
 
-        const returnedQty = Math.max(0, Number((issuedQty - usedQty).toFixed(2)));
-        const wasIssued = part.status === 'ISSUED' || Number(part.issued_quantity) > 0;
+        const returnedQty = Math.max(0, Number((availableQty - usedQty).toFixed(2)));
+        const totalReturned = Number((alreadyReturned + returnedQty).toFixed(2));
+        const wasIssued =
+          part.status === 'ISSUED' ||
+          part.status === 'USED' ||
+          Number(part.issued_quantity) > 0;
 
         if (usedQty === 0) {
           await tx.jobPart.update({
@@ -2682,39 +2951,18 @@ export class WorkOrderService {
             data: {
               status: 'RETURNED',
               issued_quantity: 0,
-              returned_quantity: returnedQty,
-            },
-          });
-        } else if (returnedQty === 0) {
-          await tx.jobPart.update({
-            where: { id: part.id },
-            data: {
-              status: 'USED',
-              issued_quantity: usedQty,
-              returned_quantity: 0,
+              returned_quantity: totalReturned,
             },
           });
         } else {
-          // Một phần đã sử dụng, phần dư thừa tách thành dòng RETURNED
+          // Giữ nguyên planned_quantity và bản ghi JobPart gốc để QuotationLine/Invoice đối soát chuẩn:
+          // số lượng thực dùng = issued_quantity - returned_quantity
           await tx.jobPart.update({
             where: { id: part.id },
             data: {
               status: 'USED',
-              planned_quantity: usedQty,
-              issued_quantity: usedQty,
-              returned_quantity: 0,
-            },
-          });
-          await tx.jobPart.create({
-            data: {
-              job_id: part.job_id,
-              item_id: part.item_id,
-              status: 'RETURNED',
-              is_warranty: part.is_warranty,
-              planned_quantity: returnedQty,
-              issued_quantity: 0,
-              returned_quantity: returnedQty,
-              unit_price: part.unit_price,
+              issued_quantity: baseIssued,
+              returned_quantity: totalReturned,
             },
           });
         }
@@ -2791,10 +3039,11 @@ export class WorkOrderService {
       await tx.notification.create({
         data: {
           user_id: meta.customerId,
-          type: 'INFO',
+          notification_type: 'GENERAL',
           title: 'Hoàn trả phụ tùng thừa về kho',
           message: `Công việc "${meta.jobName || `Job #${jobId}`}" (${meta.woNumber || ''}) đã hoàn tất và hoàn kho: ${partNames}.${reductionText}`,
-          link: meta.woId ? `/customer/tracking?woId=${meta.woId}` : '/customer/tracking',
+          entity_type: meta.woId ? 'WORK_ORDER' : null,
+          entity_id: meta.woId ?? null,
         },
       });
     }

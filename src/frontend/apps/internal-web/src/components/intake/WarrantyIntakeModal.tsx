@@ -1,7 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import warrantyApi, { WarrantyItem, CompletedWorkOrderOption } from '@/lib/api/warranty.api';
+import warrantyApi, {
+  WarrantyItem,
+  CompletedWorkOrderOption,
+  getWarrantyCompositeKey,
+} from '@/lib/api/warranty.api';
 import Modal from '@/components/shared/Modal';
 import toast from 'react-hot-toast';
 
@@ -23,6 +27,7 @@ export default function WarrantyIntakeModal({
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
   const [parentWoId, setParentWoId] = useState<string>('');
+  const [selectedItemKeys, setSelectedItemKeys] = useState<string[]>([]);
   const [notes, setNotes] = useState<string>('');
 
   const [historyOrders, setHistoryOrders] = useState<CompletedWorkOrderOption[]>([]);
@@ -46,6 +51,7 @@ export default function WarrantyIntakeModal({
       setSelectedCustomerId('');
       setSelectedVehicleId('');
       setParentWoId('');
+      setSelectedItemKeys([]);
       setNotes('');
       setHistoryOrders([]);
       setWarrantyEligibility({ tested: false, loading: false, hasValidItems: false, items: [] });
@@ -84,6 +90,7 @@ export default function WarrantyIntakeModal({
   // Check warranty eligibility by months when vehicle & parent WO are selected
   const checkEligibility = useCallback(async (vId: number, pWoId: number, signal?: AbortSignal) => {
     setWarrantyEligibility((prev) => ({ ...prev, loading: true }));
+    setSelectedItemKeys([]);
     try {
       const elig = await warrantyApi.getVehicleWarrantyEligibility(vId, signal);
       const woItems = (elig.items || []).filter((i) => i.workOrderId === pWoId);
@@ -109,9 +116,30 @@ export default function WarrantyIntakeModal({
       checkEligibility(Number(selectedVehicleId), Number(parentWoId), controller.signal);
       return () => controller.abort();
     } else {
+      setSelectedItemKeys([]);
       setWarrantyEligibility({ tested: false, loading: false, hasValidItems: false, items: [] });
     }
   }, [parentWoId, selectedVehicleId, checkEligibility]);
+
+  const validItems = useMemo(
+    () => warrantyEligibility.items.filter((i) => i.status === 'VALID'),
+    [warrantyEligibility.items]
+  );
+
+  const handleToggleItem = (key: string) => {
+    setSelectedItemKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const handleToggleSelectAllValid = () => {
+    const validKeys = validItems.map((i) => getWarrantyCompositeKey(i));
+    if (validKeys.length > 0 && validKeys.every((k) => selectedItemKeys.includes(k))) {
+      setSelectedItemKeys([]);
+    } else {
+      setSelectedItemKeys(validKeys);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,6 +156,10 @@ export default function WarrantyIntakeModal({
       toast.error('Phiếu dịch vụ gốc đã quá hạn bảo hành.');
       return;
     }
+    if (selectedItemKeys.length === 0) {
+      toast.error('Vui lòng chọn ít nhất một hạng mục dịch vụ hoặc phụ tùng cần bảo hành.');
+      return;
+    }
     if (!notes.trim()) {
       toast.error('Vui lòng nhập mô tả hiện tượng sự cố của xe.');
       return;
@@ -139,6 +171,8 @@ export default function WarrantyIntakeModal({
       intakeType: 'WARRANTY',
       arrivedAt: new Date().toISOString(),
       parentWorkOrderId: Number(parentWoId),
+      warrantyItemIds: selectedItemKeys,
+      symptoms: notes.trim(),
       notes: notes.trim(),
     };
 
@@ -271,32 +305,82 @@ export default function WarrantyIntakeModal({
                 </div>
 
                 {warrantyEligibility.items.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/80">
-                    {warrantyEligibility.items.map((item) => (
-                      <div
-                        key={`${item.type}-${item.id}`}
-                        className="p-2.5 rounded-lg bg-white border border-slate-200/80 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-800 truncate">{item.name}</p>
-                          <p className="text-[11px] text-slate-500 font-mono tabular-nums">
-                            {item.warrantyMonths} tháng • Hết hạn:{' '}
-                            {item.expirationDate
-                              ? new Date(item.expirationDate).toLocaleDateString('vi-VN')
-                              : '—'}
-                          </p>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                            item.status === 'VALID'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
+                  <div className="space-y-2 pt-2 border-t border-slate-200/80">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-700">
+                        Chọn hạng mục / phụ tùng cần bảo hành <span className="text-red-500">*</span>
+                        {validItems.length > 0 && (
+                          <span className="ml-1.5 text-[11px] font-mono text-emerald-700">
+                            (Đã chọn {selectedItemKeys.length}/{validItems.length})
+                          </span>
+                        )}
+                      </span>
+                      {validItems.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={handleToggleSelectAllValid}
+                          className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
                         >
-                          {item.status === 'VALID' ? 'Còn hạn' : 'Quá hạn'}
-                        </span>
-                      </div>
-                    ))}
+                          {validItems.every((i) => selectedItemKeys.includes(getWarrantyCompositeKey(i)))
+                            ? 'Bỏ chọn tất cả'
+                            : 'Chọn tất cả còn hạn'}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {warrantyEligibility.items.map((item) => {
+                        const key = getWarrantyCompositeKey(item);
+                        const isValid = item.status === 'VALID';
+                        const isChecked = isValid && selectedItemKeys.includes(key);
+                        return (
+                          <label
+                            key={key}
+                            className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 text-xs transition-colors ${
+                              !isValid
+                                ? 'bg-slate-100/70 border-slate-200/70 opacity-60 cursor-not-allowed'
+                                : isChecked
+                                  ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400/40 cursor-pointer'
+                                  : 'bg-white border-slate-200/80 hover:border-emerald-300 cursor-pointer'
+                            }`}
+                          >
+                            <div className="flex items-start gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                disabled={!isValid}
+                                checked={isChecked}
+                                onChange={() => isValid && handleToggleItem(key)}
+                                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-40"
+                              />
+                              <div className="min-w-0">
+                                <p className="font-semibold text-slate-800 truncate">{item.name}</p>
+                                <p className="text-[11px] text-slate-500 font-mono tabular-nums">
+                                  {item.type === 'PART' ? 'Phụ tùng' : 'Dịch vụ'} • {item.warrantyMonths} tháng • Hết hạn:{' '}
+                                  {item.expirationDate
+                                    ? new Date(item.expirationDate).toLocaleDateString('vi-VN')
+                                    : '—'}
+                                </p>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                isValid
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {isValid ? 'Còn hạn' : 'Quá hạn'}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    {warrantyEligibility.hasValidItems && selectedItemKeys.length === 0 && (
+                      <p className="text-[11px] font-medium text-amber-700">
+                        Vui lòng tick chọn ít nhất 1 hạng mục/phụ tùng còn hạn mà khách hàng yêu cầu bảo hành.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -333,6 +417,7 @@ export default function WarrantyIntakeModal({
                 externalLoading ||
                 warrantyEligibility.loading ||
                 (warrantyEligibility.tested && !warrantyEligibility.hasValidItems) ||
+                (warrantyEligibility.hasValidItems && selectedItemKeys.length === 0) ||
                 !selectedCustomerId ||
                 !selectedVehicleId ||
                 !parentWoId

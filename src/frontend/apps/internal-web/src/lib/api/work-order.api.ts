@@ -2,7 +2,21 @@ import api from '@/lib/axios';
 
 export interface IntakeQueueItem {
   id: number;
-  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT';
+  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT' | 'WARRANTY';
+  warranty_context?: {
+    isWarranty: boolean;
+    parentWorkOrderId: number | null;
+    parentWoNumber: string | null;
+    warrantyItemKeys: string[];
+    selectedItems: Array<{
+      key: string;
+      type: 'SERVICE' | 'PART';
+      id: number;
+      name: string;
+      woNumber?: string;
+    }>;
+    symptoms: string | null;
+  };
   status: 'QUEUED' | 'CONVERTED' | 'CANCELLED';
   arrived_at: string;
   notes: string | null;

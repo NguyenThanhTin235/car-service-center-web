@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { updateInvoiceDraft } from '@/lib/api/invoice.api';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
+import { parsePercentInput, parseVndMoneyInput } from '@/lib/utils/number-input';
 
 interface Props {
   isOpen: boolean;
@@ -46,15 +47,17 @@ export default function DiscountEditorModal({
 
   const formatMoney = (val: number) => (Number(val) || 0).toLocaleString('vi-VN') + ' đ';
 
-  // Kiểm tra tính hợp lệ thời gian thực (không dùng HTML5 native validation)
-  const trimmedAmount = amountInput.trim();
-  const parsedAmount = trimmedAmount === '' ? 0 : Number(trimmedAmount);
-  const trimmedPercent = percentInput.trim();
-  const parsedPercent = trimmedPercent === '' ? 0 : Number(trimmedPercent);
+  // Kiểm tra tính hợp lệ thời gian thực trên UI (hỗ trợ cả số thuần lẫn định dạng '1.600.000đ', '-5%', '105%')
+  const parsedAmountRaw = parseVndMoneyInput(amountInput);
+  const parsedAmount = parsedAmountRaw === null ? 0 : parsedAmountRaw;
+  const parsedPercentRaw = parsePercentInput(percentInput);
+  const parsedPercent = parsedPercentRaw === null ? 0 : parsedPercentRaw;
 
   let discountError: string | null = null;
   if (mode === 'AMOUNT') {
-    if (Number.isNaN(parsedAmount) || parsedAmount < 0) {
+    if (Number.isNaN(parsedAmount)) {
+      discountError = 'Số tiền chiết khấu không hợp lệ';
+    } else if (parsedAmount < 0) {
       discountError = 'Số tiền chiết khấu không được âm';
     } else if (parsedAmount > subtotal) {
       discountError = 'Số tiền chiết khấu không được vượt quá tổng tiền dịch vụ';
@@ -80,14 +83,11 @@ export default function DiscountEditorModal({
     e.preventDefault();
 
     if (discountError) {
-      toast.error(discountError);
       return;
     }
 
     if (effectiveDiscount > 0 && (!discountReason || discountReason.trim().length < 3)) {
-      const msg = 'Vui lòng nhập lý do chiết khấu (tối thiểu 3 ký tự)';
-      setReasonError(msg);
-      toast.error(msg);
+      setReasonError('Vui lòng nhập lý do chiết khấu (tối thiểu 3 ký tự)');
       return;
     }
 
@@ -195,7 +195,7 @@ export default function DiscountEditorModal({
               </label>
               <div className="relative">
                 <input
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
@@ -232,7 +232,7 @@ export default function DiscountEditorModal({
               </label>
               <div className="relative">
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
                   value={percentInput}
                   onChange={(e) => setPercentInput(e.target.value)}

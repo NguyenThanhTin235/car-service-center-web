@@ -22,13 +22,27 @@ export interface IntakeRecord {
   id: number;
   customer_id: number;
   vehicle_id: number;
-  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT';
+  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT' | 'WARRANTY';
   status: 'QUEUED' | 'CONVERTED' | 'CANCELLED';
   arrived_at: string;
   tow_company: string | null;
   notes: string | null;
   created_by_id: number;
   created_at: string;
+  warranty_context?: {
+    isWarranty: boolean;
+    parentWorkOrderId: number | null;
+    parentWoNumber: string | null;
+    warrantyItemKeys: string[];
+    selectedItems: Array<{
+      key: string;
+      type: 'SERVICE' | 'PART';
+      id: number;
+      name: string;
+      woNumber?: string;
+    }>;
+    symptoms: string | null;
+  };
   customer: IntakeCustomer;
   vehicle: IntakeVehicle;
   created_by: { id: number; full_name: string };
@@ -103,9 +117,28 @@ export const createIntakeRecord = createAsyncThunk(
 
 export const arriveAppointment = createAsyncThunk(
   'intake/arriveAppointment',
-  async (appointmentId: number, { rejectWithValue }) => {
+  async (
+    payload:
+      | number
+      | {
+          id: number;
+          parentWorkOrderId?: number;
+          symptoms?: string;
+          warrantyItemIds?: Array<string | number>;
+        },
+    { rejectWithValue }
+  ) => {
+    const appointmentId = typeof payload === 'number' ? payload : payload.id;
+    const body =
+      typeof payload === 'number'
+        ? undefined
+        : {
+            parentWorkOrderId: payload.parentWorkOrderId,
+            symptoms: payload.symptoms,
+            warrantyItemIds: payload.warrantyItemIds,
+          };
     try {
-      const response = await api.patch(`/api/appointments/${appointmentId}/arrive`);
+      const response = await api.patch(`/api/appointments/${appointmentId}/arrive`, body);
       return response.data;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Lỗi khi đánh dấu đã đến');
