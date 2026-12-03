@@ -83,6 +83,30 @@ export class MultiDashboardService {
   }
 
   /**
+   * Chuẩn hóa dữ liệu biểu đồ 8 giai đoạn quy trình xưởng (gộp RELEASED + CLOSED vào cột Hoàn tất)
+   */
+  private buildStagePipeline(statusCountMap: Record<string, number>) {
+    const stageOrder: WorkOrderStatus[] = [
+      WorkOrderStatus.DRAFT,
+      WorkOrderStatus.IN_PLANNING,
+      WorkOrderStatus.PENDING_APPROVAL,
+      WorkOrderStatus.APPROVED,
+      WorkOrderStatus.IN_PROGRESS,
+      WorkOrderStatus.BILLING_REQUESTED,
+      WorkOrderStatus.FINANCIAL_CLEARED,
+      WorkOrderStatus.CLOSED,
+    ];
+
+    return stageOrder.map((status) => ({
+      status,
+      count:
+        status === WorkOrderStatus.CLOSED
+          ? (statusCountMap[WorkOrderStatus.CLOSED] || 0) + (statusCountMap[WorkOrderStatus.RELEASED] || 0)
+          : statusCountMap[status] || 0,
+    }));
+  }
+
+  /**
    * 1. Dashboard Quản Trị Viên (Admin)
    */
   async getAdminDashboard(periodKey: DashboardPeriodKey = '7days', start?: string, end?: string): Promise<DashboardResponseData> {
@@ -253,12 +277,20 @@ export class MultiDashboardService {
       }),
       prisma.workOrder.groupBy({
         by: ['status'],
-        where: { status: { in: activeWoStatuses } },
+        where: { status: { not: WorkOrderStatus.CANCELLED } },
         _count: { id: true },
       }),
       prisma.workOrder.findMany({
-        where: { status: { in: activeWoStatuses } },
-        take: 10,
+        where: {
+          status: {
+            in: [
+              WorkOrderStatus.DRAFT,
+              ...activeWoStatuses,
+              WorkOrderStatus.RELEASED,
+              WorkOrderStatus.CLOSED,
+            ],
+          },
+        },
         orderBy: { updated_at: 'desc' },
         include: {
           customer: { select: { full_name: true } },
@@ -281,10 +313,19 @@ export class MultiDashboardService {
       trendMap[key].count += 1;
     }
 
-    const distribution = statusGroups.map((sg) => ({
-      category: sg.status,
-      count: sg._count.id,
-    }));
+    const statusCountMap: Record<string, number> = {};
+    for (const sg of statusGroups) {
+      statusCountMap[sg.status] = sg._count.id;
+    }
+
+    const distribution = activeWoStatuses
+      .map((status) => ({
+        category: status,
+        count: statusCountMap[status] || 0,
+      }))
+      .filter((item) => item.count > 0);
+
+    const stagePipeline = this.buildStagePipeline(statusCountMap);
 
     return {
       portal: 'manager',
@@ -316,6 +357,7 @@ export class MultiDashboardService {
       charts: {
         trend: Object.values(trendMap),
         distribution,
+        stagePipeline,
       },
       actionableList: actionableWos.map((wo) => ({
         id: wo.id,
@@ -403,15 +445,21 @@ export class MultiDashboardService {
       prisma.workOrder.count({
         where: {
           ...saWhere,
-          status: WorkOrderStatus.CLOSED,
-          closed_at: { gte: startDate, lte: endDate },
+          status: { in: [WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED] },
+          OR: [
+            { closed_at: { gte: startDate, lte: endDate } },
+            { closed_at: null, updated_at: { gte: startDate, lte: endDate } },
+          ],
         },
       }),
       prisma.workOrder.count({
         where: {
           ...saWhere,
-          status: WorkOrderStatus.CLOSED,
-          closed_at: { gte: prevStartDate, lte: prevEndDate },
+          status: { in: [WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED] },
+          OR: [
+            { closed_at: { gte: prevStartDate, lte: prevEndDate } },
+            { closed_at: null, updated_at: { gte: prevStartDate, lte: prevEndDate } },
+          ],
         },
       }),
       prisma.workOrder.groupBy({
@@ -439,9 +487,8 @@ export class MultiDashboardService {
       prisma.workOrder.findMany({
         where: {
           ...saWhere,
-          status: { in: [...activeWoStatuses, WorkOrderStatus.CLOSED] },
+          status: { in: [...activeWoStatuses, WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED] },
         },
-        take: 50,
         orderBy: { updated_at: 'desc' },
         include: {
           customer: { select: { full_name: true, phone: true } },
@@ -474,21 +521,7 @@ export class MultiDashboardService {
 
     const activeWosCount = activeWoStatuses.reduce((sum, st) => sum + (statusCountMap[st] || 0), 0);
 
-    const stageOrder: WorkOrderStatus[] = [
-      WorkOrderStatus.DRAFT,
-      WorkOrderStatus.IN_PLANNING,
-      WorkOrderStatus.PENDING_APPROVAL,
-      WorkOrderStatus.APPROVED,
-      WorkOrderStatus.IN_PROGRESS,
-      WorkOrderStatus.BILLING_REQUESTED,
-      WorkOrderStatus.FINANCIAL_CLEARED,
-      WorkOrderStatus.CLOSED,
-    ];
-
-    const stagePipeline = stageOrder.map((status) => ({
-      status,
-      count: statusCountMap[status] || 0,
-    }));
+    const stagePipeline = this.buildStagePipeline(statusCountMap);
 
     const distribution = activeWoStatuses
       .map((status) => ({
@@ -640,9 +673,11 @@ export class MultiDashboardService {
       prisma.job.findMany({
         where: {
           ...jobWhere,
-          status: { in: [JobStatus.PLANNED, JobStatus.IN_PROGRESS] },
+          OR: [
+            { status: { in: [JobStatus.PLANNED, JobStatus.IN_PROGRESS] } },
+            { status: JobStatus.COMPLETED, completed_at: { gte: startDate, lte: endDate } },
+          ],
         },
-        take: 10,
         orderBy: { updated_at: 'desc' },
         include: {
           wo_service: {

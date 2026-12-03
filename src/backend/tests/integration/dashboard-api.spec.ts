@@ -280,6 +280,8 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       (prisma.workOrder.groupBy as any).mockResolvedValue([
         { status: 'IN_PROGRESS', _count: { id: 10 } },
         { status: 'APPROVED', _count: { id: 8 } },
+        { status: 'RELEASED', _count: { id: 2 } },
+        { status: 'CLOSED', _count: { id: 3 } },
       ]);
       (prisma.workOrder.findMany as any).mockResolvedValue([]);
 
@@ -292,7 +294,12 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       expect(res.body.data.portal).toBe('manager');
       expect(res.body.data.kpis.length).toBeGreaterThan(0);
       expect(res.body.data.charts.trend).toBeDefined();
-      expect(res.body.data.charts.distribution).toBeDefined();
+      expect(res.body.data.charts.distribution).toEqual([
+        { category: 'APPROVED', count: 8 },
+        { category: 'IN_PROGRESS', count: 10 },
+      ]);
+      expect(res.body.data.charts.stagePipeline).toHaveLength(8);
+      expect(res.body.data.charts.stagePipeline).toContainEqual({ status: 'CLOSED', count: 5 });
     });
   });
 
@@ -323,6 +330,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
         .mockResolvedValueOnce([
           { status: 'IN_PLANNING', _count: { id: 2 } },
           { status: 'PENDING_APPROVAL', _count: { id: 1 } },
+          { status: 'RELEASED', _count: { id: 1 } },
           { status: 'CLOSED', _count: { id: 4 } },
         ])
         .mockResolvedValueOnce([
@@ -349,6 +357,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
         expect.objectContaining({ key: 'activeWosCount', value: 3 }),
       ]);
       expect(res.body.data.charts.stagePipeline).toHaveLength(8);
+      expect(res.body.data.charts.stagePipeline).toContainEqual({ status: 'CLOSED', count: 5 });
       expect(res.body.data.charts.sourceBreakdown).toEqual([
         { sourceType: 'APPOINTMENT', count: 3, pct: 75 },
         { sourceType: 'WALK_IN', count: 1, pct: 25 },

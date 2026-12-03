@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { formatVND, formatNumber } from '@/lib/utils/formatters';
@@ -63,12 +63,15 @@ const DashboardTrendChart = dynamic(
 );
 
 const WO_STATUS_CONFIG: Record<string, { label: string; badgeCls: string; dotColor: string }> = {
+  DRAFT: { label: 'Tiếp nhận', badgeCls: 'bg-slate-100 text-slate-700 border-slate-200', dotColor: '#64748b' },
   IN_PLANNING: { label: 'Lập kế hoạch', badgeCls: 'bg-slate-100 text-slate-700 border-slate-200', dotColor: '#64748b' },
   PENDING_APPROVAL: { label: 'Chờ duyệt báo giá', badgeCls: 'bg-amber-50 text-amber-700 border-amber-200/80', dotColor: '#f59e0b' },
   APPROVED: { label: 'Đã duyệt giá', badgeCls: 'bg-blue-50 text-[#0050cd] border-blue-200/80', dotColor: '#0866ff' },
   IN_PROGRESS: { label: 'Đang sửa chữa', badgeCls: 'bg-sky-50 text-sky-700 border-sky-200/80', dotColor: '#0ea5e9' },
   BILLING_REQUESTED: { label: 'Chờ thanh toán', badgeCls: 'bg-purple-50 text-purple-700 border-purple-200/80', dotColor: '#8b5cf6' },
-  FINANCIAL_CLEARED: { label: 'Đã thanh toán', badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200/80', dotColor: '#10b981' },
+  FINANCIAL_CLEARED: { label: 'Chờ giao xe', badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200/80', dotColor: '#10b981' },
+  RELEASED: { label: 'Đã giao xe', badgeCls: 'bg-teal-50 text-teal-700 border-teal-200/80', dotColor: '#14b8a6' },
+  CLOSED: { label: 'Đã đóng phiếu', badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200/80', dotColor: '#475569' },
 };
 
 const TELEMETRY_TABS = [
@@ -187,6 +190,9 @@ export default function ManagerDashboardPage() {
   });
 
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('');
+  const handleToggleStatusFilter = useCallback((status: string) => {
+    setSelectedStatusFilter((prev) => (prev === status ? '' : status));
+  }, []);
   const [telemetryTab, setTelemetryTab] = useState<'ALL' | 'ACTIVE' | 'WAITING'>('ALL');
   const [urlSearchQuery, setUrlSearchQuery] = useState<string>('');
   const [selectedWoId, setSelectedWoId] = useState<number | null>(null);
@@ -206,7 +212,9 @@ export default function ManagerDashboardPage() {
   // Cross-filtering applied to actionableList
   const filteredWorkOrders = useMemo(() => {
     let list = data?.actionableList || [];
-    if (selectedStatusFilter) {
+    if (selectedStatusFilter === 'CLOSED') {
+      list = list.filter((item: any) => item.status === 'CLOSED' || item.status === 'RELEASED');
+    } else if (selectedStatusFilter) {
       list = list.filter((item: any) => item.status === selectedStatusFilter);
     }
     if (urlSearchQuery) {
@@ -236,18 +244,27 @@ export default function ManagerDashboardPage() {
     [data?.charts?.distribution]
   );
 
-  // 8 giai đoạn phân bổ quy trình xưởng từ nguồn dữ liệu đơn nhất (không cộng trùng, không fallback số giả)
+  // 8 giai đoạn phân bổ quy trình xưởng từ nguồn dữ liệu đơn nhất (gộp RELEASED + CLOSED vào Hoàn tất)
   const managerStageBars = useMemo(() => {
     const countsByStatus: Record<string, number> = {};
-    const dist = data?.charts?.distribution || [];
-    if (dist.length > 0) {
-      dist.forEach((item: any) => {
-        countsByStatus[item.category] = Number(item.count) || 0;
+    const pipeline = data?.charts?.stagePipeline || [];
+    if (pipeline.length > 0) {
+      pipeline.forEach((item: any) => {
+        countsByStatus[item.status] = Number(item.count) || 0;
       });
     } else {
-      (data?.actionableList || []).forEach((wo: any) => {
-        countsByStatus[wo.status] = (countsByStatus[wo.status] || 0) + 1;
-      });
+      const dist = data?.charts?.distribution || [];
+      if (dist.length > 0) {
+        dist.forEach((item: any) => {
+          const key = item.category === 'RELEASED' ? 'CLOSED' : item.category;
+          countsByStatus[key] = (countsByStatus[key] || 0) + (Number(item.count) || 0);
+        });
+      } else {
+        (data?.actionableList || []).forEach((wo: any) => {
+          const key = wo.status === 'RELEASED' ? 'CLOSED' : wo.status;
+          countsByStatus[key] = (countsByStatus[key] || 0) + 1;
+        });
+      }
     }
 
     return [
@@ -260,7 +277,7 @@ export default function ManagerDashboardPage() {
       { key: 'FINANCIAL_CLEARED', label: 'Chờ giao', count: countsByStatus['FINANCIAL_CLEARED'] ?? 0 },
       { key: 'CLOSED', label: 'Hoàn tất', count: countsByStatus['CLOSED'] ?? 0 },
     ];
-  }, [data?.charts?.distribution, data?.actionableList]);
+  }, [data?.charts?.stagePipeline, data?.charts?.distribution, data?.actionableList]);
 
   // Tỷ trọng giai đoạn lệnh xe thực tế từ API (Telemetry Mini-Bars)
   const intakeTelemetry = useMemo(() => {
@@ -443,7 +460,7 @@ export default function ManagerDashboardPage() {
             title="Cơ cấu Lệnh xe Đang Mở"
             data={statusBreakdownData}
             selectedCategory={selectedStatusFilter}
-            onSelectCategory={setSelectedStatusFilter}
+            onSelectCategory={handleToggleStatusFilter}
             height={360}
             isLoading={isLoading}
           />
@@ -456,10 +473,11 @@ export default function ManagerDashboardPage() {
           <DashboardStageBars
             title="Phân bổ phiếu công việc theo 8 giai đoạn quy trình xưởng"
             stages={managerStageBars}
+            selectedStageKey={selectedStatusFilter}
             highlightTooltipTitle="Kế hoạch thi công"
             highlightTooltipPrimaryText={`Thực tế: ${managerStageBars.find((s) => s.highlight)?.count || 0} xe`}
             highlightTooltipSecondaryText="Ưu tiên bố trí khoang"
-            onSelectStage={(key) => setSelectedStatusFilter(key)}
+            onSelectStage={handleToggleStatusFilter}
             isLoading={isLoading}
           />
         </div>
@@ -479,7 +497,14 @@ export default function ManagerDashboardPage() {
       <div>
         {selectedStatusFilter && (
           <div className="mb-3 flex items-center justify-between text-xs font-medium text-slate-700 bg-blue-50 dark:bg-blue-950/40 p-3 rounded-xl border border-blue-200 dark:border-blue-800">
-            <span>Đang lọc theo trạng thái: <strong className="text-[#0050cd] dark:text-blue-400">{WO_STATUS_CONFIG[selectedStatusFilter]?.label || selectedStatusFilter}</strong></span>
+            <span>
+              Đang lọc theo trạng thái:{' '}
+              <strong className="text-[#0050cd] dark:text-blue-400">
+                {selectedStatusFilter === 'CLOSED'
+                  ? 'Hoàn tất (Đã giao xe & Đã đóng)'
+                  : WO_STATUS_CONFIG[selectedStatusFilter]?.label || selectedStatusFilter}
+              </strong>
+            </span>
             <button
               onClick={() => setSelectedStatusFilter('')}
               className="text-red-500 hover:text-red-700 font-bold px-2 py-0.5 rounded hover:bg-red-50 transition-colors"

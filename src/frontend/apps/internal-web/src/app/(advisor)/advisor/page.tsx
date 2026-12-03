@@ -442,6 +442,7 @@ export default function SADashboardPage() {
               label: b.label,
               count: b.count,
             }))}
+            selectedStageKey=""
             onSelectStage={() => router.push('/advisor/work-orders')}
           />
 

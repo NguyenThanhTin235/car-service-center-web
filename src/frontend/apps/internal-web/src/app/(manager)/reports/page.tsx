@@ -23,7 +23,7 @@ const WarrantyAnalysisBarChart = dynamic(
   { ssr: false, loading: ChartLoadingSkeleton }
 );
 
-type ReportType = 'revenue' | 'services' | 'inventory';
+type ReportType = 'revenue' | 'services' | 'inventory' | 'warranty';
 
 interface RevenueRow {
   date: string;
@@ -604,15 +604,18 @@ function WarrantySection({ data }: { data: WarrantyData }) {
 }
 
 // ============ Main Report Component ============
+const getDefaultStartDate = () => {
+  const d = new Date();
+  d.setDate(1);
+  return d.toISOString().slice(0, 10);
+};
+const getDefaultEndDate = () => new Date().toISOString().slice(0, 10);
+
 export default function ReportsPage() {
   const [reportType, setReportType] = useState<ReportType>('revenue');
 
-  const [startDate, setStartDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(1);
-    return d.toISOString().slice(0, 10);
-  });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState<string>(getDefaultStartDate);
+  const [endDate, setEndDate] = useState<string>(getDefaultEndDate);
   const [reportData, setReportData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -636,18 +639,32 @@ export default function ReportsPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const params: Record<string, string> = { type: reportType };
-      if (reportType !== 'inventory') {
-        params.start = startDate;
-        params.end = endDate;
-      }
-      const res = await api.get('/api/reports/operational', {
-        params,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      if (res.data?.success) {
-        setReportData(res.data.data);
+      if (reportType === 'warranty') {
+        const res = await api.get('/api/reports/warranty', {
+          params: { startDate, endDate },
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setReportData({
+          type: 'warranty',
+          period: res.data.data?.period ?? null,
+          data: res.data.data,
+          summary: {},
+        });
+      } else {
+        const params: Record<string, string> = { type: reportType };
+        if (reportType !== 'inventory') {
+          params.start = startDate;
+          params.end = endDate;
+        }
+        const res = await api.get('/api/reports/operational', {
+          params,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (res.data?.success) {
+          setReportData(res.data.data);
+        }
       }
     } catch (err: any) {
       if (controller.signal.aborted || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
@@ -665,6 +682,11 @@ export default function ReportsPage() {
   const handleTypeChange = (t: ReportType) => {
     setReportType(t);
     setReportData(null);
+  };
+
+  const handleResetFilters = () => {
+    setStartDate(getDefaultStartDate());
+    setEndDate(getDefaultEndDate());
   };
 
   useEffect(() => {
@@ -697,6 +719,12 @@ export default function ReportsPage() {
             icon="inventory_2"
             onClick={() => handleTypeChange('inventory')}
           />
+          <TypeBtn
+            active={reportType === 'warranty'}
+            label="Báo cáo Bảo hành"
+            icon="verified_user"
+            onClick={() => handleTypeChange('warranty')}
+          />
         </div>
 
         {reportType !== 'inventory' && (
@@ -720,6 +748,17 @@ export default function ReportsPage() {
                 className="bg-transparent text-xs font-mono font-medium text-slate-900 focus:outline-none cursor-pointer"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              disabled={loading}
+              className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/90 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60 cursor-pointer shrink-0"
+              title="Đưa khoảng thời gian về mặc định tháng hiện tại"
+            >
+              <span className="material-symbols-outlined text-[16px]">restart_alt</span>
+              <span>Đặt lại</span>
+            </button>
 
             <button
               type="button"
@@ -787,6 +826,9 @@ export default function ReportsPage() {
               data={reportData.data as InventoryRow[]}
               summary={reportData.summary}
             />
+          )}
+          {reportData.type === 'warranty' && (
+            <WarrantySection data={reportData.data as WarrantyData} />
           )}
         </>
       )}

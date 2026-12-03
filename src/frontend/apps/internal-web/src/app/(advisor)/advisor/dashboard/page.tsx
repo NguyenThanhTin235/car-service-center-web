@@ -53,6 +53,9 @@ export default function SADashboardAnalyticsPage() {
   const filteredList = useMemo(() => {
     const list = data?.actionableList || [];
     if (!selectedStatus) return list;
+    if (selectedStatus === 'CLOSED') {
+      return list.filter((item: any) => item.status === 'CLOSED' || item.status === 'RELEASED');
+    }
     return list.filter((item: any) => item.status === selectedStatus);
   }, [data?.actionableList, selectedStatus]);
 
@@ -451,7 +454,12 @@ export default function SADashboardAnalyticsPage() {
         {selectedStatus && (
           <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200">
             <span>
-              Đang lọc theo: <strong>{WO_STATUS_META[selectedStatus]?.label || selectedStatus}</strong>
+              Đang lọc theo:{' '}
+              <strong>
+                {selectedStatus === 'CLOSED'
+                  ? 'Hoàn tất (Đã giao xe & Đã đóng)'
+                  : WO_STATUS_META[selectedStatus]?.label || selectedStatus}
+              </strong>
             </span>
             <button
               type="button"
@@ -478,7 +486,9 @@ export default function SADashboardAnalyticsPage() {
               <option value="">Tất cả trạng thái</option>
               {Object.keys(STAGE_LABELS).map((statusKey) => (
                 <option key={statusKey} value={statusKey}>
-                  {WO_STATUS_META[statusKey]?.label || STAGE_LABELS[statusKey]}
+                  {statusKey === 'CLOSED'
+                    ? 'Hoàn tất (Đã giao & Đóng)'
+                    : WO_STATUS_META[statusKey]?.label || STAGE_LABELS[statusKey]}
                 </option>
               ))}
             </select>
