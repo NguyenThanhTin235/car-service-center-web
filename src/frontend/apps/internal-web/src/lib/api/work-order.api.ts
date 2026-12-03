@@ -290,6 +290,8 @@ export interface JobPartItem {
   sku: string;
   selling_price: number | string;
   on_hand: number;
+  reserved?: number;
+  available?: number;
   brand?: { id: number; name: string } | null;
   part_category?: {
     id: number;

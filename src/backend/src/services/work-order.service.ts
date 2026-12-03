@@ -9,6 +9,7 @@ import prisma from '../utils/prisma';
 import { WorkOrderRepository } from '../repositories/work-order.repository';
 import { IntakeRepository } from '../repositories/intake.repository';
 import { notificationService } from './notification.service';
+import { inventoryService } from './inventory.service';
 import { generateHandoverPdfBuffer } from '../utils/pdf-handover.util';
 import { getFrontendBaseUrl } from '../utils/cors.util';
 import {
@@ -497,11 +498,44 @@ export class WorkOrderService {
   }
 
   /**
+   * Gắn thông tin reserved và available (= on_hand - reserved) vào danh sách JobPart.item
+   */
+  private async attachStockAvailability(parts: any[]): Promise<void> {
+    if (!Array.isArray(parts) || parts.length === 0) return;
+    const itemIds = parts
+      .map((p) => Number(p?.item_id ?? p?.item?.id))
+      .filter((id) => Number.isFinite(id) && id > 0);
+    if (itemIds.length === 0) return;
+
+    const reservedMap = await inventoryService.getReservedQuantityMap(itemIds);
+    for (const part of parts) {
+      if (part?.item) {
+        const itemId = Number(part.item.id ?? part.item_id);
+        const onHand = Number(part.item.on_hand ?? 0);
+        const reserved = reservedMap.get(itemId) || 0;
+        part.item.reserved = reserved;
+        part.item.available = Math.max(0, Number((onHand - reserved).toFixed(2)));
+      }
+    }
+  }
+
+  /**
    * Lấy chi tiết Work Order
    */
   async getWorkOrderById(id: number) {
     const wo = await workOrderRepo.findById(id);
     if (!wo) throw new Error('Không tìm thấy phiếu công việc.');
+
+    const allParts: any[] = [];
+    for (const svc of (wo as any).services || []) {
+      for (const job of svc.jobs || []) {
+        for (const part of job.parts || []) {
+          allParts.push(part);
+        }
+      }
+    }
+    await this.attachStockAvailability(allParts);
+
     return wo;
   }
 
@@ -2130,6 +2164,7 @@ export class WorkOrderService {
       }
     }
 
+    await this.attachStockAvailability(parts);
     return parts;
   }
 
@@ -2822,6 +2857,65 @@ export class WorkOrderService {
   }
 
   /**
+   * Trừ tồn kho on_hand, ghi StockMovement(ISSUE) và gửi cảnh báo tồn kho thấp nếu chạm ngưỡng.
+   */
+  private async deductStockOnIssue(
+    tx: any,
+    part: any,
+    qtyToIssue: number,
+    jobLabel: string,
+    woNumber: string,
+    userId: number
+  ) {
+    if (qtyToIssue <= 0 || !tx.inventoryItem) return;
+    const invItem =
+      part.item ??
+      (await tx.inventoryItem.findUnique({
+        where: { id: part.item_id },
+      }));
+
+    if (!invItem) return;
+
+    const newOnHand = Math.max(0, Number(invItem.on_hand) - qtyToIssue);
+    await tx.inventoryItem.update({
+      where: { id: invItem.id },
+      data: { on_hand: newOnHand },
+    });
+    invItem.on_hand = newOnHand;
+
+    if (tx.stockMovement) {
+      await tx.stockMovement.create({
+        data: {
+          item_id: invItem.id,
+          movement_type: MovementType.ISSUE,
+          reference_type: ReferenceType.JOB,
+          reference_id: part.job_id,
+          job_id: part.job_id,
+          job_part_id: part.id,
+          quantity: -qtyToIssue,
+          unit_cost: invItem.average_cost ?? 0,
+          balance_after: newOnHand,
+          notes: `Xuất phụ tùng cho công việc [${jobLabel}] · Lệnh sửa chữa #${woNumber}`,
+          created_by_id: userId,
+        },
+      });
+    }
+
+    const reorderLevel = Number(invItem.reorder_level ?? 0);
+    if (newOnHand <= reorderLevel) {
+      notificationService
+        .sendInAppToRoles(['MANAGER'], {
+          type: 'LOW_STOCK_ALERT',
+          title: `Cảnh báo tồn kho thấp (${invItem.sku})`,
+          message: `Phụ tùng ${invItem.sku} chỉ còn ${newOnHand} trong kho (mức tối thiểu: ${reorderLevel}).`,
+          entityType: 'INVENTORY',
+          entityId: invItem.id,
+        })
+        .catch((err) => console.error('Failed to send low stock alert:', err));
+    }
+  }
+
+  /**
    * Xuất kho 1 dòng JobPart: cập nhật status = ISSUED, trừ on_hand và ghi StockMovement(ISSUE)
    */
   private async issueJobPartWithStock(
@@ -2840,52 +2934,7 @@ export class WorkOrderService {
       },
     });
 
-    if (qtyToIssue > 0 && tx.inventoryItem) {
-      const invItem =
-        part.item ??
-        (await tx.inventoryItem.findUnique({
-          where: { id: part.item_id },
-        }));
-
-      if (invItem) {
-        const newOnHand = Math.max(0, Number(invItem.on_hand) - qtyToIssue);
-        await tx.inventoryItem.update({
-          where: { id: invItem.id },
-          data: { on_hand: newOnHand },
-        });
-
-        if (tx.stockMovement) {
-          await tx.stockMovement.create({
-            data: {
-              item_id: invItem.id,
-              movement_type: MovementType.ISSUE,
-              reference_type: ReferenceType.JOB,
-              reference_id: part.job_id,
-              job_id: part.job_id,
-              job_part_id: part.id,
-              quantity: -qtyToIssue,
-              unit_cost: invItem.average_cost ?? 0,
-              balance_after: newOnHand,
-              notes: `Xuất phụ tùng cho công việc [${jobLabel}] · Lệnh sửa chữa #${woNumber}`,
-              created_by_id: userId,
-            },
-          });
-        }
-
-        const reorderLevel = Number(invItem.reorder_level ?? 0);
-        if (newOnHand <= reorderLevel) {
-          notificationService
-            .sendInAppToRoles(['MANAGER'], {
-              type: 'LOW_STOCK_ALERT',
-              title: `Cảnh báo tồn kho thấp (${invItem.sku})`,
-              message: `Phụ tùng ${invItem.sku} chỉ còn ${newOnHand} trong kho (mức tối thiểu: ${reorderLevel}).`,
-              entityType: 'INVENTORY',
-              entityId: invItem.id,
-            })
-            .catch((err) => console.error('Failed to send low stock alert:', err));
-        }
-      }
-    }
+    await this.deductStockOnIssue(tx, part, qtyToIssue, jobLabel, woNumber, userId);
   }
 
   /**
@@ -2967,6 +3016,18 @@ export class WorkOrderService {
               returned_quantity: totalReturned,
             },
           });
+
+          // Nếu nhảy thẳng PLANNED/RESERVED -> COMPLETED (chưa từng xuất kho trước đó), phải trừ on_hand theo usedQty
+          if (!wasIssued) {
+            await this.deductStockOnIssue(
+              tx,
+              part,
+              usedQty,
+              meta?.jobName || `Job #${jobId}`,
+              meta?.woNumber || '',
+              meta?.userId || 1
+            );
+          }
         }
 
         if (returnedQty > 0 && wasIssued && tx.inventoryItem) {
@@ -3052,10 +3113,11 @@ export class WorkOrderService {
   }
 
   /**
-   * Kiểm tra tồn kho đủ trước khi bắt đầu công việc (IN_PROGRESS)
+   * Kiểm tra tồn kho đủ trước khi bắt đầu công việc (IN_PROGRESS) hoặc hoàn thành thẳng từ PLANNED (COMPLETED)
    */
   private ensureSufficientPartsStock(
     jobParts: Array<{
+      id?: number;
       item_id: number;
       status: string;
       planned_quantity: any;
@@ -3064,7 +3126,8 @@ export class WorkOrderService {
         on_hand: number;
         part_category?: { name?: string } | null;
       } | null;
-    }>
+    }>,
+    partsUsage?: Array<{ jobPartId: number; usedQuantity: number }>
   ) {
     const neededByItem = new Map<
       number,
@@ -3072,10 +3135,13 @@ export class WorkOrderService {
     >();
 
     for (const part of jobParts) {
-      if (part.status === 'ISSUED' || part.status === 'USED') continue;
+      if (part.status === 'ISSUED' || part.status === 'USED' || part.status === 'RETURNED') continue;
       if (!part.item) continue;
 
-      const qty = Number(part.planned_quantity) || 0;
+      const override = part.id !== undefined ? partsUsage?.find((u) => u.jobPartId === part.id) : undefined;
+      const qty = override !== undefined
+        ? Number(override.usedQuantity) || 0
+        : Number(part.planned_quantity) || 0;
       if (qty <= 0) continue;
 
       const existing = neededByItem.get(part.item_id);
@@ -3161,7 +3227,7 @@ export class WorkOrderService {
         );
       }
 
-      if (status === 'IN_PROGRESS' && (tx as any).jobPart) {
+      if ((status === 'IN_PROGRESS' || status === 'COMPLETED') && (tx as any).jobPart) {
         const jobParts = await (tx as any).jobPart.findMany({
           where: { job_id: jobId },
           include: {
@@ -3172,7 +3238,10 @@ export class WorkOrderService {
             },
           },
         });
-        this.ensureSufficientPartsStock(jobParts);
+        this.ensureSufficientPartsStock(
+          jobParts,
+          status === 'COMPLETED' ? partsUsage : undefined
+        );
       }
 
       const updatedJob = await tx.job.update({

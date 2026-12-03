@@ -14,6 +14,7 @@ import {
   exportOrPrintQuotationPdf,
 } from '@/lib/api/quotation.api';
 import { WorkOrder } from '@/lib/api/work-order.api';
+import { getPartEffectiveAvailable } from '@/lib/api/inventory.api';
 import { formatVND } from '@/lib/utils/formatters';
 import toast from 'react-hot-toast';
 import dynamic from 'next/dynamic';
@@ -329,6 +330,35 @@ export default function TabQuotation({
       .replace(/Phân khúc xe:\s*TRUCK/gi, 'Phân khúc xe: Bán tải');
   };
 
+  const shortageParts = useMemo(() => {
+    const list: Array<{
+      name: string;
+      sku: string;
+      available: number;
+      onHand: number;
+      reserved: number;
+      planned: number;
+    }> = [];
+    for (const svc of workOrder?.services || []) {
+      for (const job of svc.jobs || []) {
+        for (const part of job.parts || []) {
+          const info = getPartEffectiveAvailable(part);
+          if (info.isShortage) {
+            list.push({
+              name: part.item?.part_category?.name || part.item?.sku || 'Phụ tùng',
+              sku: part.item?.sku || '',
+              available: info.effectiveAvailable,
+              onHand: info.onHand,
+              reserved: info.reserved,
+              planned: Number(part.planned_quantity) || 0,
+            });
+          }
+        }
+      }
+    }
+    return list;
+  }, [workOrder?.services]);
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -357,10 +387,47 @@ export default function TabQuotation({
     );
   }
 
+  const shortageWarningBanner =
+    shortageParts.length > 0 ? (
+      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="material-symbols-outlined text-[22px] text-amber-600 shrink-0 mt-0.5">warning</span>
+          <div className="text-xs sm:text-sm space-y-1">
+            <p className="font-bold">
+              Cảnh báo thiếu hụt tồn kho ({shortageParts.length} phụ tùng chưa đủ tồn khả dụng)
+            </p>
+            <p className="text-amber-800 dark:text-amber-300">
+              {shortageParts
+                .map(
+                  (p) =>
+                    `${p.name}${p.sku ? ` (${p.sku})` : ''}: Khả dụng ${p.available} / Cần ${p.planned}`
+                )
+                .join('; ')}
+              .
+            </p>
+            <p className="text-xs text-amber-800 dark:text-amber-300">
+              Gợi ý: Liên hệ bộ phận kho để đặt hàng phụ tùng từ nhà cung cấp hoặc chọn linh kiện tương đương thay thế. Bạn vẫn có thể tạo báo giá bình thường.
+            </p>
+          </div>
+        </div>
+        {setActiveTab && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('parts')}
+            className="px-3.5 py-2 rounded-xl bg-white dark:bg-amber-900/40 hover:bg-amber-100 text-amber-900 dark:text-amber-100 text-xs font-bold border border-amber-300 transition-colors shrink-0 self-start sm:self-center cursor-pointer"
+          >
+            Kiểm tra tab Phụ tùng
+          </button>
+        )}
+      </div>
+    ) : null;
+
   // Trường hợp chưa có bất kỳ Báo giá nào
   if (quotations.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-outline-variant rounded-2xl bg-surface-container-lowest">
+      <div className="space-y-4">
+        {shortageWarningBanner}
+        <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-outline-variant rounded-2xl bg-surface-container-lowest">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
           <span className="material-symbols-outlined text-[32px]">request_quote</span>
         </div>
@@ -379,6 +446,7 @@ export default function TabQuotation({
             {actionLoading ? 'Đang khởi tạo...' : 'Tạo Báo giá từ kế hoạch'}
           </button>
         )}
+        </div>
       </div>
     );
   }
@@ -601,6 +669,9 @@ export default function TabQuotation({
           </div>
         )
       )}
+
+      {/* Cảnh báo thiếu hụt tồn kho phụ tùng (áp dụng cho cả phiếu thường và bảo hành) */}
+      {shortageWarningBanner}
 
       {/* 2. Bảng bóc tách chi tiết (Itemized Table) */}
       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">

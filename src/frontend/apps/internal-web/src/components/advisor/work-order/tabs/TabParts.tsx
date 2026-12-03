@@ -8,6 +8,7 @@ import {
   deleteJobPart,
 } from '@/lib/api/work-order.api';
 import TablePagination from '@/components/shared/TablePagination';
+import { getPartEffectiveAvailable } from '@/lib/api/inventory.api';
 import toast from 'react-hot-toast';
 
 const AddPartModal = dynamic(() => import('../modals/AddPartModal'), { ssr: false });
@@ -167,12 +168,11 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
       const matchesJob = selectedJobFilter === 'ALL' || String(part.job_id) === selectedJobFilter;
 
       let matchesStock = true;
-      const onHand = part.item?.on_hand ?? 0;
-      const planned = Number(part.planned_quantity) || 0;
+      const { isShortage } = getPartEffectiveAvailable(part);
       if (stockFilter === 'IN_STOCK') {
-        matchesStock = onHand >= planned;
+        matchesStock = !isShortage;
       } else if (stockFilter === 'OUT_OF_STOCK') {
-        matchesStock = onHand < planned;
+        matchesStock = isShortage;
       }
 
       return matchesSearch && matchesJob && matchesStock;
@@ -203,11 +203,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
     const totalEstimatedCost = parts.reduce((sum, p) => {
       return sum + Number(p.planned_quantity) * Number(p.unit_price);
     }, 0);
-    const shortagesCount = parts.filter((p) => {
-      const onHand = p.item?.on_hand ?? 0;
-      const planned = Number(p.planned_quantity) || 0;
-      return onHand < planned;
-    }).length;
+    const shortagesCount = parts.filter((p) => getPartEffectiveAvailable(p).isShortage).length;
 
     return { totalItems, totalEstimatedCost, shortagesCount };
   }, [parts]);
@@ -277,6 +273,21 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
           </div>
         </div>
       </div>
+
+      {/* 1b. Stock Shortage Alert Banner (applies to both Warranty & Normal WO) */}
+      {stats.shortagesCount > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-start gap-3">
+          <span className="material-symbols-outlined text-[22px] text-amber-600 shrink-0 mt-0.5">warning</span>
+          <div className="text-xs sm:text-sm space-y-1">
+            <p className="font-bold">
+              Cảnh báo thiếu hụt tồn kho ({stats.shortagesCount} phụ tùng có tồn khả dụng = 0 hoặc không đủ định mức)
+            </p>
+            <p className="text-amber-800 dark:text-amber-300">
+              Vui lòng liên hệ bộ phận kho để đặt hàng phụ tùng từ nhà cung cấp hoặc bấm chỉnh sửa/chọn linh kiện tương đương thay thế trước khi thi công.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* 2. Toolbar: Search, Filters, Add Button */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-surface-container-lowest p-3.5 border border-outline-variant rounded-2xl shadow-sm">
@@ -392,7 +403,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                   <th className="py-3 px-4 hidden xl:table-cell whitespace-nowrap">Mã</th>
                   <th className="py-3 px-2.5 lg:px-4 min-w-[170px]">Tên phụ tùng & Hãng</th>
                   <th className="py-3 px-2.5 lg:px-4 min-w-[150px]">Công việc áp dụng</th>
-                  <th className="py-3 px-2 lg:px-4 text-center whitespace-nowrap">Tồn kho</th>
+                  <th className="py-3 px-2 lg:px-4 text-center whitespace-nowrap">Khả dụng / Tồn</th>
                   <th className="py-3 px-2 text-center lg:hidden whitespace-nowrap">DK / Xuất</th>
                   <th className="py-3 px-4 text-center hidden lg:table-cell whitespace-nowrap">SL Dự kiến</th>
                   <th className="py-3 px-4 text-center hidden lg:table-cell whitespace-nowrap">SL Xuất</th>
@@ -404,7 +415,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
               </thead>
               <tbody className="divide-y divide-outline-variant/40">
                 {paginatedParts.map((part) => {
-                  const onHand = part.item?.on_hand ?? 0;
+                  const { onHand, reserved, effectiveAvailable, isShortage } = getPartEffectiveAvailable(part);
                   const planned = Number(part.planned_quantity) || 0;
                   const effective = getEffectivePartStatus(part);
                   const issued = effective.issued;
@@ -417,7 +428,6 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                         : planned;
                   const unitPrice = Number(part.unit_price) || 0;
                   const total = billedQty * unitPrice;
-                  const isShortage = onHand < planned;
                   const statusInfo = effective;
 
                   return (
@@ -465,8 +475,13 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                           <span className="material-symbols-outlined text-[13px]">
                             {isShortage ? 'warning' : 'inventory_2'}
                           </span>
-                          {onHand}
+                          {effectiveAvailable}
                         </span>
+                        {reserved > 0 && (
+                          <div className="text-[10px] text-on-surface-variant mt-0.5 font-mono tabular-nums">
+                            Tồn: {onHand} · Giữ: {reserved}
+                          </div>
+                        )}
                       </td>
 
                       {/* Compact Planned / Issued Qty (<lg) */}
