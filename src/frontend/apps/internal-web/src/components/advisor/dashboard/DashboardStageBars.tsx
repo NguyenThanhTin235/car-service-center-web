@@ -9,6 +9,7 @@ export interface StageBarItem {
   highlight?: boolean;
   targetQuota?: number;
   subLabel?: string;
+  disabled?: boolean;
 }
 
 export interface DashboardStageBarsProps {
@@ -31,8 +32,13 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
   onSelectStage,
   isLoading = false,
 }) => {
+  const isInteractive = Boolean(onSelectStage);
   const [internalSelected, setInternalSelected] = useState<string>('');
-  const activeKey = selectedStageKey !== undefined ? selectedStageKey : internalSelected;
+  const activeKey = isInteractive
+    ? selectedStageKey !== undefined
+      ? selectedStageKey
+      : internalSelected
+    : '';
 
   if (isLoading) {
     return (
@@ -47,7 +53,8 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
   const totalCount = stages.reduce((acc, curr) => acc + curr.count, 0);
   const maxCount = Math.max(1, ...stages.map((s) => s.count));
 
-  const handleBarClick = (key: string) => {
+  const handleBarClick = (key: string, disabled?: boolean) => {
+    if (!isInteractive || disabled) return;
     if (selectedStageKey === undefined) {
       setInternalSelected((prev) => (prev === key ? '' : key));
     }
@@ -78,10 +85,12 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-[#0c2340] dark:bg-slate-300 inline-block shrink-0" />
             Thực tế ({totalCount})
           </span>
-          <span className="flex items-center gap-1.5 text-[#0050cd] dark:text-blue-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0050cd] inline-block shrink-0" />
-            Đang chọn
-          </span>
+          {isInteractive && (
+            <span className="flex items-center gap-1.5 text-[#0050cd] dark:text-blue-400">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0050cd] inline-block shrink-0" />
+              Đang chọn
+            </span>
+          )}
         </div>
       </div>
 
@@ -91,7 +100,8 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
         style={{ gridTemplateColumns: `repeat(${stages.length > 0 ? stages.length : 8}, minmax(0, 1fr))` }}
       >
         {stages.map((bar, idx) => {
-          const isSelected = activeKey === bar.key;
+          const isBarInteractive = isInteractive && !bar.disabled;
+          const isSelected = isBarInteractive && activeKey === bar.key;
           const heightPct =
             bar.count === 0 ? 10 : Math.max(24, Math.round((bar.count / maxCount) * 82));
           const pct = totalCount > 0 ? ((bar.count / totalCount) * 100).toFixed(1) : '0.0';
@@ -106,9 +116,11 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
             <button
               key={bar.key}
               type="button"
-              onClick={() => handleBarClick(bar.key)}
-              aria-pressed={isSelected}
-              className="flex flex-col items-center h-full justify-end cursor-pointer group focus-visible:outline-none relative"
+              onClick={() => handleBarClick(bar.key, bar.disabled)}
+              aria-pressed={isBarInteractive ? isSelected : undefined}
+              className={`flex flex-col items-center h-full justify-end group focus-visible:outline-none relative ${
+                isBarInteractive ? 'cursor-pointer' : 'cursor-default'
+              }`}
             >
               {/* Bar + Direct Top Number + Hover Dark Card */}
               <div className="flex-1 w-full flex flex-col items-center justify-end relative">
@@ -169,7 +181,7 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
       </div>
 
       {/* Click-to-Reveal Detail Panel or Subtle Hint */}
-      {selectedStage ? (
+      {isInteractive && selectedStage ? (
         <div className="sa-enter mt-4 rounded-2xl bg-[#0c2340] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             <span className="font-bold text-sm text-white">{selectedStage.label}</span>
@@ -190,12 +202,12 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
             ✕ Đóng
           </button>
         </div>
-      ) : (
+      ) : isInteractive ? (
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 pt-3 mt-1">
           <span className="material-symbols-outlined text-[15px] text-slate-400">touch_app</span>
           <span>Nhấp vào từng cột giai đoạn để xem chi tiết và lọc danh sách</span>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

@@ -245,6 +245,13 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       expect(wo.parent_work_order_id).toBe(50);
       // Không tạo trùng WoService / Job dù cả SERVICE-12 và PART-45 cùng thuộc 1 dịch vụ & job
       expect(prismaMock.woService.create).toHaveBeenCalledTimes(1);
+      expect(prismaMock.woService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            warranty_months: 0,
+          }),
+        })
+      );
       expect(prismaMock.job.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -270,10 +277,58 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
             is_warranty: true,
             planned_quantity: 1,
             unit_price: 0,
-            warranty_months: 6,
+            warranty_months: 0,
           }),
         })
       );
+    });
+
+    it('MIXED WO: dịch vụ trọn gói bảo hành (VEHICLE_SIZE/FIXED với job.is_warranty=true) giữ nguyên đơn giá 0đ khi lập lại báo giá trên phiếu MIXED', async () => {
+      prismaMock.workOrder.findUnique.mockResolvedValue({
+        id: 209,
+        wo_number: 'WO-209',
+        order_type: 'MIXED',
+        status: 'IN_PLANNING',
+        customer: { id: 10, full_name: 'Trác Khoa' },
+        vehicle: { id: 20, license_plate: '67A-16723', vehicle_size: 'MEDIUM' },
+        services: [
+          {
+            id: 39,
+            name: 'Bảo dưỡng 10.000 km',
+            pricing_type: 'VEHICLE_SIZE',
+            service: {
+              size_prices: [{ vehicle_size: 'MEDIUM', price: 1500000 }],
+            },
+            jobs: [{ id: 701, is_warranty: true, labours: [], parts: [] }],
+          },
+          {
+            id: 41,
+            name: 'Đại tu hộp số',
+            pricing_type: 'FIXED',
+            service: { fixed_price: 3000000 },
+            jobs: [{ id: 702, is_warranty: false, labours: [], parts: [] }],
+          },
+        ],
+      });
+
+      prismaMock.quotation.findMany.mockResolvedValue([]);
+      prismaMock.quotation.create.mockImplementation(({ data }: any) =>
+        Promise.resolve({
+          id: 309,
+          quotation_number: 'QTO-2026-00309',
+          ...data,
+          lines: data.lines.create,
+        })
+      );
+
+      const quote = await quotationService.createQuotation(209, 99);
+
+      expect(quote.lines).toHaveLength(2);
+      expect(quote.lines[0].description).toContain('[Bảo hành]');
+      expect(Number(quote.lines[0].snapshotUnitPrice)).toBe(0);
+      expect(quote.lines[1].description).toBe('Đại tu hộp số');
+      expect(Number(quote.lines[1].snapshotUnitPrice)).toBe(3000000);
+      expect(Number(quote.grandTotal)).toBe(3000000);
     });
 
     it('WAR-WO-02: Thêm phụ tùng vào công việc tự động thừa hưởng cờ is_warranty từ Job nếu không chỉ định', async () => {

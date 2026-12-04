@@ -163,57 +163,57 @@ export class WarrantyService {
     const now = new Date();
     const items: WarrantyItemEligibility[] = [];
 
-    // Chính sách bảo hành chỉ áp dụng 1 lần duy nhất cho mỗi phiếu:
-    // Nếu phiếu gốc đã có phiếu bảo hành hoàn tất (RELEASED/CLOSED), phiếu gốc chuyển sang Quá hạn (EXPIRED);
-    // quyền bảo hành mới được tính trên chính phiếu bảo hành vừa hoàn tất đó.
-    const claimedParentWoIds = new Set<number>(
-      completedWorkOrders
-        .filter((wo) => wo.order_type === 'WARRANTY' && wo.parent_work_order_id != null)
-        .map((wo) => wo.parent_work_order_id as number)
-    );
-
     // 4. Lặp qua các phiếu dịch vụ đã hoàn tất để trích xuất dịch vụ và phụ tùng bảo hành theo tháng
+    // Chính sách bảo hành (Phương án A):
+    // - Phiếu bảo hành thuần túy (order_type === 'WARRANTY') và các hạng mục bảo hành 0đ (is_warranty = true)
+    //   trong phiếu hỗn hợp (MIXED) KHÔNG tự sinh ra chu kỳ bảo hành mới.
+    // - Các hạng mục có thu phí trên phiếu gốc (NORMAL hoặc hạng mục tính phí trong MIXED) vẫn giữ nguyên
+    //   trạng thái Còn hạn (VALID) trong suốt thời hạn warrantyMonths kể từ ngày hoàn tất phiếu gốc,
+    //   kể cả sau khi đã thực hiện bảo hành 1 hoặc nhiều lần.
     for (const wo of completedWorkOrders) {
+      if (wo.order_type === 'WARRANTY') {
+        continue;
+      }
+
       const completedDate = wo.release?.released_at ?? wo.updated_at ?? wo.created_at;
-      const isAlreadyClaimed = claimedParentWoIds.has(wo.id);
 
       // 4.1. Hạng mục Dịch vụ (WoService)
       for (const svc of wo.services) {
+        const jobs = Array.isArray(svc.jobs) ? svc.jobs : [];
+        const isWarrantyService =
+          jobs.length > 0 && jobs.every((j: any) => Boolean(j.is_warranty));
+
         const warrantyMonths =
           svc.warranty_months > 0 ? svc.warranty_months : (svc.service?.warranty_months ?? 0);
 
-        if (warrantyMonths <= 0) {
-          continue;
+        if (!isWarrantyService && warrantyMonths > 0) {
+          const expirationDate = new Date(completedDate);
+          expirationDate.setMonth(expirationDate.getMonth() + warrantyMonths);
+          const diffMs = expirationDate.getTime() - now.getTime();
+          const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+          const isValid = daysRemaining >= 0;
+          const overdueDays = daysRemaining < 0 ? Math.abs(daysRemaining) : 0;
+
+          const status: WarrantyStatus = isValid ? 'VALID' : 'EXPIRED';
+          const statusLabel = isValid ? 'Còn hạn' : 'Quá hạn';
+
+          items.push({
+            type: 'SERVICE',
+            id: svc.id,
+            name: svc.name,
+            workOrderId: wo.id,
+            woNumber: wo.wo_number,
+            completedDate,
+            warrantyMonths,
+            expirationDate,
+            daysRemaining: isValid ? daysRemaining : 0,
+            isValid,
+            overdueDays,
+            status,
+            statusLabel,
+            terms: `Bảo hành tay nghề kỹ thuật và chất lượng dịch vụ trong ${warrantyMonths} tháng kể từ ngày hoàn tất.`,
+          });
         }
-
-        const expirationDate = new Date(completedDate);
-        expirationDate.setMonth(expirationDate.getMonth() + warrantyMonths);
-        const diffMs = expirationDate.getTime() - now.getTime();
-        const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-        const isValid = !isAlreadyClaimed && daysRemaining >= 0;
-        const overdueDays = !isAlreadyClaimed && daysRemaining < 0 ? Math.abs(daysRemaining) : 0;
-
-        const status: WarrantyStatus = isValid ? 'VALID' : 'EXPIRED';
-        const statusLabel = isValid ? 'Còn hạn' : 'Quá hạn';
-
-        items.push({
-          type: 'SERVICE',
-          id: svc.id,
-          name: svc.name,
-          workOrderId: wo.id,
-          woNumber: wo.wo_number,
-          completedDate,
-          warrantyMonths,
-          expirationDate,
-          daysRemaining: isValid ? daysRemaining : 0,
-          isValid,
-          overdueDays,
-          status,
-          statusLabel,
-          terms: isAlreadyClaimed
-            ? 'Đã sử dụng quyền bảo hành 1 lần duy nhất cho phiếu này; bảo hành mới áp dụng trên phiếu bảo hành kế tiếp.'
-            : `Bảo hành tay nghề kỹ thuật và chất lượng dịch vụ trong ${warrantyMonths} tháng kể từ ngày hoàn tất.`,
-        });
 
         // 4.2. Hạng mục Phụ tùng (JobPart)
         // Dịch vụ trọn gói (FIXED / VEHICLE_SIZE) chỉ bảo hành theo gói dịch vụ, không xét bảo hành phụ tùng riêng lẻ.
@@ -221,9 +221,9 @@ export class WarrantyService {
         if (isPackageService) {
           continue;
         }
-        for (const job of svc.jobs) {
-          for (const part of job.parts) {
-            if (part.status === 'RETURNED') {
+        for (const job of jobs) {
+          for (const part of job.parts ?? []) {
+            if (part.status === 'RETURNED' || Boolean(part.is_warranty)) {
               continue;
             }
 
@@ -238,9 +238,8 @@ export class WarrantyService {
             partExpDate.setMonth(partExpDate.getMonth() + partMonths);
             const partDiffMs = partExpDate.getTime() - now.getTime();
             const partDaysRemaining = Math.ceil(partDiffMs / (1000 * 60 * 60 * 24));
-            const isPartValid = !isAlreadyClaimed && partDaysRemaining >= 0;
-            const partOverdueDays =
-              !isAlreadyClaimed && partDaysRemaining < 0 ? Math.abs(partDaysRemaining) : 0;
+            const isPartValid = partDaysRemaining >= 0;
+            const partOverdueDays = partDaysRemaining < 0 ? Math.abs(partDaysRemaining) : 0;
 
             const partStatus: WarrantyStatus = isPartValid ? 'VALID' : 'EXPIRED';
             const partStatusLabel = isPartValid ? 'Còn hạn' : 'Quá hạn';
@@ -264,9 +263,7 @@ export class WarrantyService {
               overdueDays: partOverdueDays,
               status: partStatus,
               statusLabel: partStatusLabel,
-              terms: isAlreadyClaimed
-                ? 'Đã sử dụng quyền bảo hành 1 lần duy nhất cho phiếu này; bảo hành mới áp dụng trên phiếu bảo hành kế tiếp.'
-                : `Cam kết bảo hành chính hãng đối với linh kiện trong ${partMonths} tháng áp dụng cho lỗi nhà sản xuất hoặc lỗi lắp đặt.`,
+              terms: `Cam kết bảo hành chính hãng đối với linh kiện trong ${partMonths} tháng áp dụng cho lỗi nhà sản xuất hoặc lỗi lắp đặt.`,
             });
           }
         }
@@ -296,13 +293,15 @@ export class WarrantyService {
   }
 
   /**
-   * UC-83: Lấy danh sách phiếu dịch vụ đã hoàn thành của xe để nhân viên quầy chọn phiếu gốc
+   * UC-83: Lấy danh sách phiếu dịch vụ có phát sinh hạng mục tính phí đã hoàn thành của xe
+   * để nhân viên quầy chọn phiếu gốc (loại trừ phiếu bảo hành 0đ thuần túy).
    */
   async getCompletedWorkOrdersForVehicle(vehicleId: number) {
     const workOrders = await prisma.workOrder.findMany({
       where: {
         vehicle_id: vehicleId,
         status: { in: ['RELEASED', 'CLOSED'] },
+        order_type: { not: 'WARRANTY' },
       },
       include: {
         release: true,

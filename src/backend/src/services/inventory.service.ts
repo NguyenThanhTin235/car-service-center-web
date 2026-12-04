@@ -221,8 +221,10 @@ export class InventoryService {
           totalValue: items.reduce((sum, i) => sum + i.on_hand * Number(i.average_cost), 0),
         };
 
+    const reservedMap = await this.getReservedQuantityMap(items.map((i) => i.id));
+
     return {
-      items: items.map((i) => this.mapItemToCamelCase(i)),
+      items: items.map((i) => this.mapItemToCamelCase(i, reservedMap.get(i.id) || 0)),
       summary,
       pagination: { page, limit, totalRecords: total, totalPages: Math.ceil(total / limit) },
     };
@@ -231,7 +233,41 @@ export class InventoryService {
   async getItemById(id: number) {
     const item = await prisma.inventoryItem.findUnique({ where: { id }, include: ITEM_INCLUDE });
     if (!item) throw new Error('Không tìm thấy phụ tùng');
-    return this.mapItemToCamelCase(item);
+    const reservedMap = await this.getReservedQuantityMap([item.id]);
+    return this.mapItemToCamelCase(item, reservedMap.get(item.id) || 0);
+  }
+
+  /**
+   * Tổng hợp số lượng đang được giữ chỗ (RESERVED) theo từng InventoryItem
+   * trên các Work Order đang mở để tính tồn khả dụng (available = onHand - reserved).
+   */
+  async getReservedQuantityMap(itemIds: number[]): Promise<Map<number, number>> {
+    const map = new Map<number, number>();
+    const uniqueIds = Array.from(new Set(itemIds.filter((id) => Number.isFinite(id) && id > 0)));
+    if (uniqueIds.length === 0 || typeof (prisma as any).jobPart?.groupBy !== 'function') {
+      return map;
+    }
+
+    const grouped = await (prisma as any).jobPart.groupBy({
+      by: ['item_id'],
+      where: {
+        item_id: { in: uniqueIds },
+        status: 'RESERVED',
+        job: {
+          wo_service: {
+            work_order: {
+              status: { notIn: ['CANCELLED', 'CLOSED'] },
+            },
+          },
+        },
+      },
+      _sum: { planned_quantity: true },
+    });
+
+    for (const row of grouped || []) {
+      map.set(Number(row.item_id), Math.max(0, Number(row._sum?.planned_quantity || 0)));
+    }
+    return map;
   }
 
   async createItem(data: any) {
@@ -1320,10 +1356,13 @@ export class InventoryService {
     };
   }
 
-  private mapItemToCamelCase(item: any) {
+  private mapItemToCamelCase(item: any, reserved: number = 0) {
     if (!item) return null;
     const category = item.part_category;
     const brandName = item.brand?.name;
+    const onHand = Number(item.on_hand ?? 0);
+    const safeReserved = Math.max(0, Number(reserved) || 0);
+    const available = Math.max(0, Number((onHand - safeReserved).toFixed(2)));
     return {
       id: item.id,
       sku: item.sku,
@@ -1340,7 +1379,9 @@ export class InventoryService {
       uom: category?.uom,
       sellingPrice: Number(item.selling_price),
       averageCost: Number(item.average_cost),
-      onHand: item.on_hand,
+      onHand,
+      reserved: safeReserved,
+      available,
       reorderLevel: item.reorder_level,
       warrantyMonths: item.warranty_months ?? 0,
       isActive: item.is_active,

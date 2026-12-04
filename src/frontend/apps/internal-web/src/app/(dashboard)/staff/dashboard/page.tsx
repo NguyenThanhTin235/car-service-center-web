@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { KPICard, KPICardVariant } from '@/components/dashboard/KPICard';
@@ -99,20 +99,33 @@ export default function StaffCommandDashboardPage() {
   });
 
   const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const handleToggleStatus = useCallback((status: string) => {
+    setSelectedStatus((prev) => (prev === status ? '' : status));
+  }, []);
 
   const filteredJobs = useMemo(() => {
     const list = data?.actionableList || [];
     if (!selectedStatus) return list;
+    if (selectedStatus === 'ACTIVE_JOBS') {
+      return list.filter((j: any) => ['PLANNED', 'PENDING', 'IN_PROGRESS'].includes(j.status));
+    }
+    if (selectedStatus === 'PLANNED') {
+      return list.filter((j: any) => j.status === 'PLANNED' || j.status === 'PENDING');
+    }
     return list.filter((j: any) => j.status === selectedStatus);
   }, [data?.actionableList, selectedStatus]);
 
   const donutData = useMemo(
     () =>
-      (data?.charts?.jobStatus || []).map((item: any) => ({
-        category: item.category,
-        count: item.count,
-        color: item.category.includes('Hoàn thành') ? '#10b981' : '#0050cd',
-      })),
+      (data?.charts?.jobStatus || []).map((item: any) => {
+        const isCompleted = String(item.category || '').includes('Hoàn thành');
+        return {
+          category: isCompleted ? 'COMPLETED' : 'ACTIVE_JOBS',
+          label: item.category,
+          count: item.count,
+          color: isCompleted ? '#10b981' : '#0050cd',
+        };
+      }),
     [data?.charts?.jobStatus]
   );
 
@@ -129,9 +142,9 @@ export default function StaffCommandDashboardPage() {
     ).length;
 
     return [
-      { key: 'APPOINTMENTS', label: 'Lịch hẹn', count: appointments },
-      { key: 'INTAKE', label: 'Tiếp nhận', count: intakeQueue },
-      { key: 'ASSIGNED', label: 'Chờ làm', count: plannedFromList },
+      { key: 'APPOINTMENTS', label: 'Lịch hẹn', count: appointments, disabled: true },
+      { key: 'INTAKE', label: 'Tiếp nhận', count: intakeQueue, disabled: true },
+      { key: 'PLANNED', label: 'Chờ làm', count: plannedFromList },
       { key: 'IN_PROGRESS', label: 'Đang sửa', count: active, highlight: true },
       { key: 'COMPLETED', label: 'Hoàn thành', count: completed },
     ];
@@ -254,7 +267,7 @@ export default function StaffCommandDashboardPage() {
             subtitle="Tỷ lệ giữa công việc đang đảm nhiệm và công việc đã hoàn tất"
             data={donutData}
             selectedCategory={selectedStatus}
-            onSelectCategory={setSelectedStatus}
+            onSelectCategory={handleToggleStatus}
             height={300}
             isLoading={isLoading}
           />
@@ -291,6 +304,8 @@ export default function StaffCommandDashboardPage() {
             title="Tiến độ thực thi nhiệm vụ kỹ thuật qua các khâu"
             subtitle="Mật độ công việc tại từng giai đoạn xử lý từ tiếp nhận đến nghiệm thu kỹ thuật"
             stages={staffStageBars}
+            selectedStageKey={selectedStatus}
+            onSelectStage={handleToggleStatus}
             highlightTooltipTitle="Thi công sửa chữa"
             highlightTooltipPrimaryText={`Thực tế: ${staffStageBars.find((s) => s.highlight)?.count || 0} công việc`}
             highlightTooltipSecondaryText="Đang thao tác tại khoang"
@@ -317,10 +332,18 @@ export default function StaffCommandDashboardPage() {
       <div>
         {selectedStatus && (
           <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200">
-            <span>Đang lọc theo: <strong>{selectedStatus}</strong></span>
+            <span>
+              Đang lọc theo:{' '}
+              <strong>
+                {selectedStatus === 'ACTIVE_JOBS'
+                  ? 'Đang làm (Chờ làm & Đang sửa)'
+                  : JOB_STATUS_MAP[selectedStatus]?.label || selectedStatus}
+              </strong>
+            </span>
             <button
+              type="button"
               onClick={() => setSelectedStatus('')}
-              className="text-red-500 hover:text-red-700 ml-1 font-bold"
+              className="text-red-500 hover:text-red-700 ml-1 font-bold cursor-pointer"
             >
               ✕ Hủy lọc
             </button>

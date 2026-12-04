@@ -257,7 +257,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       expect(result.items[0].warrantyMonths).toBe(6);
     });
 
-    it('chính sách bảo hành 1 lần duy nhất: khi đơn bảo hành hoàn tất, đơn gốc chuyển sang EXPIRED và đơn bảo hành mới được áp dụng hạn mới', async () => {
+    it('Phương án A: phiếu WARRANTY hoàn tất không sinh chu kỳ bảo hành mới và phiếu gốc còn hạn vẫn giữ nguyên VALID', async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 17,
         customer_id: 100,
@@ -275,7 +275,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
         {
           id: 500,
           wo_number: 'WO-2026-500',
-          order_type: 'REGULAR',
+          order_type: 'NORMAL',
           parent_work_order_id: null,
           created_at: twoMonthsAgo,
           updated_at: twoMonthsAgo,
@@ -304,9 +304,9 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
               id: 52,
               name: 'Thay bugi',
               pricing_type: 'FIXED',
-              warranty_months: 6,
+              warranty_months: 0,
               service: { id: 15, name: 'Thay bugi', warranty_months: 6 },
-              jobs: [],
+              jobs: [{ id: 701, is_warranty: true, parts: [] }],
             },
           ],
         },
@@ -316,25 +316,130 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       const origItem = result.items.find((i) => i.workOrderId === 500);
       const warrantyItem = result.items.find((i) => i.workOrderId === 501);
 
-      expect(origItem?.status).toBe('EXPIRED');
-      expect(origItem?.statusLabel).toBe('Quá hạn');
-      expect(origItem?.daysRemaining).toBe(0);
+      expect(result.summary.totalItems).toBe(1);
+      expect(result.summary.validItems).toBe(1);
+      expect(result.summary.expiredItems).toBe(0);
 
-      expect(warrantyItem?.status).toBe('VALID');
-      expect(warrantyItem?.statusLabel).toBe('Còn hạn');
-      expect(warrantyItem?.daysRemaining).toBeGreaterThan(0);
+      expect(origItem?.status).toBe('VALID');
+      expect(origItem?.statusLabel).toBe('Còn hạn');
+      expect(origItem?.daysRemaining).toBeGreaterThan(0);
+
+      expect(warrantyItem).toBeUndefined();
+    });
+
+    it('Phương án A: phiếu MIXED chỉ cấp hạn bảo hành cho các hạng mục tính phí, loại trừ các hạng mục bảo hành 0đ (is_warranty = true)', async () => {
+      prismaMock.vehicle.findUnique.mockResolvedValue({
+        id: 18,
+        customer_id: 100,
+        license_plate: '67A-16723',
+        make: 'Toyota',
+        model: 'Vios',
+        customer: { id: 100, full_name: 'Trác Khoa', phone: '0909888999' },
+      });
+
+      const today = new Date();
+
+      prismaMock.workOrder.findMany.mockResolvedValue([
+        {
+          id: 600,
+          wo_number: 'WO-261203-005',
+          order_type: 'MIXED',
+          parent_work_order_id: 500,
+          created_at: today,
+          updated_at: today,
+          release: { released_at: today },
+          services: [
+            // 1. Gói bảo dưỡng trọn gói đi bảo hành 0đ -> KHÔNG sinh bảo hành mới
+            {
+              id: 39,
+              name: 'Bảo dưỡng 10.000 km',
+              pricing_type: 'VEHICLE_SIZE',
+              warranty_months: 6,
+              service: { id: 1, name: 'Bảo dưỡng 10.000 km', warranty_months: 6 },
+              jobs: [{ id: 801, is_warranty: true, parts: [] }],
+            },
+            // 2. Dịch vụ & phụ tùng đi bảo hành 0đ -> KHÔNG sinh bảo hành mới
+            {
+              id: 40,
+              name: 'Sửa trượt số',
+              pricing_type: 'LABOUR_PARTS',
+              warranty_months: 12,
+              service: { id: 2, name: 'Sửa trượt số', warranty_months: 12 },
+              jobs: [
+                {
+                  id: 802,
+                  is_warranty: true,
+                  parts: [
+                    {
+                      id: 44,
+                      item_id: 10,
+                      is_warranty: true,
+                      status: 'USED',
+                      warranty_months: 6,
+                      item: {
+                        sku: 'PERF-01',
+                        warranty_months: 6,
+                        part_category: { id: 1, name: 'Nước hoa ô tô', code: 'PERF' },
+                        brand: null,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            // 3. Dịch vụ & phụ tùng phát sinh có thu phí -> ĐƯỢC cấp bảo hành mới
+            {
+              id: 41,
+              name: 'Đại tu hộp số',
+              pricing_type: 'LABOUR_PARTS',
+              warranty_months: 12,
+              service: { id: 3, name: 'Đại tu hộp số', warranty_months: 12 },
+              jobs: [
+                {
+                  id: 803,
+                  is_warranty: false,
+                  parts: [
+                    {
+                      id: 45,
+                      item_id: 11,
+                      is_warranty: false,
+                      status: 'USED',
+                      warranty_months: 6,
+                      item: {
+                        sku: 'STEER-01',
+                        warranty_months: 6,
+                        part_category: { id: 2, name: 'Bọc vô lăng da', code: 'STEER' },
+                        brand: null,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      const result = await warrantyService.checkVehicleWarrantyEligibility({ vehicleId: 18 });
+
+      expect(result.summary.totalItems).toBe(2);
+      expect(result.summary.validItems).toBe(2);
+      expect(result.items.map((i) => `${i.type}:${i.id}:${i.name}`)).toEqual([
+        'SERVICE:41:Đại tu hộp số',
+        'PART:45:Bọc vô lăng da',
+      ]);
     });
   });
 
   describe('UC-83: getCompletedWorkOrdersForVehicle', () => {
-    it('trả về danh sách phiếu đã hoàn tất để nhân viên chọn phiếu gốc (không kèm ODO check)', async () => {
+    it('trả về danh sách phiếu có thu phí đã hoàn tất để nhân viên chọn phiếu gốc (loại trừ phiếu WARRANTY thuần túy và không kèm ODO check)', async () => {
       const releasedAt = new Date('2026-10-01T10:00:00.000Z');
       prismaMock.workOrder.findMany.mockResolvedValue([
         {
           id: 201,
           wo_number: 'WO-2026-201',
           status: 'RELEASED',
-          order_type: 'REGULAR',
+          order_type: 'NORMAL',
           updated_at: releasedAt,
           release: { released_at: releasedAt },
           services: [{ id: 1, name: 'Bảo dưỡng điều hòa', warranty_months: 6 }],
@@ -342,6 +447,15 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       ]);
 
       const orders = await warrantyService.getCompletedWorkOrdersForVehicle(10);
+      expect(prismaMock.workOrder.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            vehicle_id: 10,
+            status: { in: ['RELEASED', 'CLOSED'] },
+            order_type: { not: 'WARRANTY' },
+          },
+        })
+      );
       expect(orders).toHaveLength(1);
       expect(orders[0]).toMatchObject({
         id: 201,

@@ -192,4 +192,114 @@ describe('TC-BIL-09: Hoàn trả phụ tùng thừa khi hoàn tất công việc
       'Số lượng thực dùng là 1 (dự kiến 3, xuất 3, hoàn 2)'
     );
   });
+
+  it('Chuyển job thẳng từ PLANNED -> COMPLETED khi phụ tùng đang RESERVED/PLANNED vẫn kiểm tra và trừ tồn kho on_hand', async () => {
+    prismaMock.workOrder.findUnique.mockResolvedValue({
+      id: 23,
+      wo_number: 'WO-261203-010',
+      status: 'APPROVED',
+      customer_id: 52,
+      advisor_id: 10,
+      customer: { id: 52, full_name: 'Nguyễn Văn A' },
+      vehicle: { id: 5, license_plate: '51F-123.45' },
+      advisor: { id: 10, full_name: 'Lê Cố Vấn' },
+    });
+    prismaMock.workOrder.update.mockResolvedValue({ id: 23, status: 'IN_PROGRESS' });
+    prismaMock.job.findUnique.mockResolvedValue({
+      id: 101,
+      wo_service_id: 31,
+      name: 'Thay bơm nước',
+      status: 'PLANNED',
+      wo_service: { id: 31, work_order_id: 23 },
+    });
+    prismaMock.job.update.mockResolvedValue({
+      id: 101,
+      status: 'COMPLETED',
+      job_type: null,
+      labours: [],
+    });
+    prismaMock.job.findMany.mockResolvedValue([{ status: 'COMPLETED' }]);
+    prismaMock.woService.update.mockResolvedValue({ id: 31, status: 'COMPLETED' });
+
+    const reservedPart = {
+      id: 88,
+      job_id: 101,
+      item_id: 15,
+      status: 'RESERVED',
+      is_warranty: false,
+      planned_quantity: 2,
+      issued_quantity: 0,
+      returned_quantity: 0,
+      unit_price: 500000,
+      item: {
+        id: 15,
+        sku: 'BOM-15',
+        on_hand: 5,
+        reorder_level: 1,
+        average_cost: 300000,
+        part_category: { name: 'Bơm nước' },
+      },
+    };
+    prismaMock.jobPart.findMany.mockResolvedValue([reservedPart]);
+    prismaMock.jobPart.update.mockResolvedValue({ ...reservedPart, status: 'USED', issued_quantity: 2 });
+    prismaMock.inventoryItem.update.mockResolvedValue({ id: 15, on_hand: 3 });
+    prismaMock.stockMovement.create.mockResolvedValue({ id: 2 });
+
+    await workOrderService.updateJobStatus(23, 101, 'COMPLETED');
+
+    expect(prismaMock.inventoryItem.update).toHaveBeenCalledWith({
+      where: { id: 15 },
+      data: { on_hand: 3 },
+    });
+    expect(prismaMock.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          item_id: 15,
+          movement_type: 'ISSUE',
+          quantity: -2,
+          balance_after: 3,
+        }),
+      })
+    );
+  });
+
+  it('Chặn chuyển thẳng PLANNED -> COMPLETED nếu tồn kho on_hand không đủ số lượng cần xuất', async () => {
+    prismaMock.workOrder.findUnique.mockResolvedValue({
+      id: 24,
+      wo_number: 'WO-261203-011',
+      status: 'APPROVED',
+      customer_id: 52,
+      advisor_id: 10,
+    });
+    prismaMock.workOrder.update.mockResolvedValue({ id: 24, status: 'IN_PROGRESS' });
+    prismaMock.job.findUnique.mockResolvedValue({
+      id: 102,
+      wo_service_id: 32,
+      name: 'Thay bơm nước',
+      status: 'PLANNED',
+      wo_service: { id: 32, work_order_id: 24 },
+    });
+    prismaMock.jobPart.findMany.mockResolvedValue([
+      {
+        id: 89,
+        job_id: 102,
+        item_id: 16,
+        status: 'RESERVED',
+        planned_quantity: 2,
+        issued_quantity: 0,
+        item: {
+          id: 16,
+          sku: 'BOM-16',
+          on_hand: 0,
+          part_category: { name: 'Bơm nước làm mát' },
+        },
+      },
+    ]);
+
+    await expect(
+      workOrderService.updateJobStatus(24, 102, 'COMPLETED')
+    ).rejects.toThrow(/thiếu phụ tùng trong kho/i);
+    expect(prismaMock.job.update).not.toHaveBeenCalled();
+    expect(prismaMock.inventoryItem.update).not.toHaveBeenCalled();
+  });
 });

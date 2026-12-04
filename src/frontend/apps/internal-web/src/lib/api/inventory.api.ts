@@ -7,6 +7,8 @@ export interface AvailableInventoryItem {
   sellingPrice: number;
   averageCost?: number;
   onHand: number;
+  reserved?: number;
+  available?: number;
   reorderLevel?: number;
   isActive: boolean;
   itemType?: 'PART' | 'FLUID' | 'ACCESSORY';
@@ -14,6 +16,11 @@ export interface AvailableInventoryItem {
   brand?: { id: number; name: string } | null;
   partCategory?: { id: number; code: string; name: string; itemType: string; isActive?: boolean } | null;
 }
+
+export {
+  getInventoryItemAvailable,
+  getPartEffectiveAvailable,
+} from '@/utils/stockAvailability';
 
 export interface InventoryItemsResponse {
   items: AvailableInventoryItem[];

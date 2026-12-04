@@ -91,7 +91,12 @@ test.describe('Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81
     await expect(page.getByRole('button', { name: /Doanh thu/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Dịch vụ phổ biến/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Tồn kho phụ tùng/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Báo cáo Bảo hành/i })).toHaveCount(0);
+    const warrantyBtn = page.getByRole('button', { name: /Báo cáo Bảo hành/i });
+    await expect(warrantyBtn).toBeVisible();
+    await warrantyBtn.click();
+    await expect(page.getByText('Lượt xe tiếp nhận bảo hành')).toBeVisible();
+    await expect(page.getByText('Lốc lạnh điều hòa')).toBeVisible();
+    await expect(page.getByText('Denso Việt Nam')).toBeVisible();
   });
 
   test('E2E-INT-WAR-02: Staff Intake (/staff/intake) months-only WarrantyIntakeModal & Billing 0đ badge', async ({
