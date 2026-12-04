@@ -7,8 +7,13 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import {
   fetchPartCategories,
   fetchUoms,
+  togglePartCategory,
+  deletePartCategory,
   PartCategory,
 } from '@/store/slices/inventorySlice';
+import ConfirmModal from '@/components/shared/ConfirmModal';
+import StatusPill from '@/components/shared/StatusPill';
+import ToggleActionIcon from '@/components/shared/ToggleActionIcon';
 
 const PartCategoryModal = dynamic(
   () => import('./components/PartCategoryModal').then((m) => m.PartCategoryModal),
@@ -24,15 +29,20 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
 
 export default function PartCategoriesPage() {
   const dispatch = useAppDispatch();
-  const { categories, uoms, loading } = useAppSelector(state => state.inventory);
+  const { categories, uoms, loading, actionLoading } = useAppSelector(state => state.inventory);
 
   const [search, setSearch] = useState('');
   const [itemType, setItemType] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
   
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<PartCategory | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: 'toggle' | 'delete';
+    category: PartCategory;
+  } | null>(null);
 
   useEffect(() => {
     dispatch(fetchPartCategories());
@@ -41,18 +51,20 @@ export default function PartCategoriesPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, itemType]);
+  }, [search, itemType, statusFilter]);
 
   const filteredCategories = useMemo(() => {
     return categories.filter(c => {
       if (itemType !== 'all' && c.itemType !== itemType) return false;
+      if (statusFilter === 'active' && !c.isActive) return false;
+      if (statusFilter === 'inactive' && c.isActive) return false;
       if (search) {
         const query = search.toLowerCase();
         return (c.name.toLowerCase().includes(query) || c.code.toLowerCase().includes(query));
       }
       return true;
     });
-  }, [categories, search, itemType]);
+  }, [categories, search, itemType, statusFilter]);
 
   const totalPages = Math.ceil(filteredCategories.length / pageSize) || 1;
   const paginatedCategories = useMemo(() => {
@@ -69,6 +81,63 @@ export default function PartCategoriesPage() {
     setSelectedCategory(category);
     setIsCategoryModalOpen(true);
   };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    const { type, category } = confirmAction;
+    if (type === 'toggle') {
+      const res = await dispatch(togglePartCategory(category.id));
+      if (togglePartCategory.fulfilled.match(res)) {
+        const isNowActive = res.payload?.data?.isActive ?? !category.isActive;
+        toast.success(
+          isNowActive
+            ? 'Danh mục phụ tùng đã chuyển sang trạng thái Hoạt động.'
+            : 'Danh mục phụ tùng đã chuyển sang trạng thái Ngừng hoạt động.'
+        );
+        dispatch(fetchPartCategories());
+      } else {
+        toast.error((res.payload as string) || 'Lỗi khi chuyển trạng thái danh mục');
+      }
+    } else {
+      const res = await dispatch(deletePartCategory(category.id));
+      if (deletePartCategory.fulfilled.match(res)) {
+        toast.success('Xóa danh mục phụ tùng thành công.');
+        dispatch(fetchPartCategories());
+      } else {
+        toast.error((res.payload as string) || 'Không thể xóa danh mục phụ tùng');
+      }
+    }
+    setConfirmAction(null);
+  };
+
+  const confirmModalProps = useMemo(() => {
+    if (!confirmAction) {
+      return { title: '', message: '', confirmText: 'Xác nhận', isDestructive: false };
+    }
+    const { type, category } = confirmAction;
+    if (type === 'delete') {
+      return {
+        title: 'Xóa danh mục phụ tùng',
+        message: `Bạn có chắc chắn muốn xóa danh mục "${category.name}" (${category.code})? Hành động này không thể hoàn tác.`,
+        confirmText: 'Xóa',
+        isDestructive: true,
+      };
+    }
+    if (category.isActive) {
+      return {
+        title: 'Ngừng hoạt động danh mục phụ tùng',
+        message: `Bạn có chắc chắn muốn ngừng kinh doanh danh mục "${category.name}"? Các mặt hàng thuộc danh mục này sẽ không xuất hiện khi Cố vấn dịch vụ chọn phụ tùng cho xe.`,
+        confirmText: 'Ngừng hoạt động',
+        isDestructive: true,
+      };
+    }
+    return {
+      title: 'Kích hoạt lại danh mục phụ tùng',
+      message: `Bạn có chắc chắn muốn kích hoạt lại danh mục "${category.name}"?`,
+      confirmText: 'Hoạt động',
+      isDestructive: false,
+    };
+  }, [confirmAction]);
 
   const partCount = categories.filter((c) => c.itemType === 'PART').length;
   const consumableCount = categories.filter((c) => c.itemType === 'CONSUMABLE').length;
@@ -220,6 +289,17 @@ export default function PartCategoriesPage() {
               <option value="CHEMICAL">Hóa chất</option>
               <option value="ACCESSORY">Phụ kiện</option>
             </select>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+              aria-label="Lọc theo trạng thái"
+              className="h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-50/80 border border-slate-200/80 rounded-xl focus:border-[#0866ff] outline-none cursor-pointer"
+            >
+              <option value="all">Trạng thái: Tất cả</option>
+              <option value="active">Hoạt động</option>
+              <option value="inactive">Ngừng hoạt động</option>
+            </select>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -247,7 +327,8 @@ export default function PartCategoriesPage() {
                 <th className="py-3 px-5 min-w-[240px]">Tên danh mục</th>
                 <th className="py-3 px-5">Phân loại</th>
                 <th className="py-3 px-5">Đơn vị tính</th>
-                <th className="py-3 px-5 text-center w-28">Thao tác</th>
+                <th className="py-3 px-5 text-center">Trạng thái</th>
+                <th className="py-3 px-5 text-right pr-6 w-36">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/60 text-xs">
@@ -258,12 +339,13 @@ export default function PartCategoriesPage() {
                     <td className="py-3.5 px-5"><div className="h-4 w-48 bg-slate-200 rounded" /></td>
                     <td className="py-3.5 px-5"><div className="h-5 w-24 bg-slate-100 rounded-lg" /></td>
                     <td className="py-3.5 px-5"><div className="h-4 w-16 bg-slate-100 rounded" /></td>
-                    <td className="py-3.5 px-5"><div className="h-8 w-8 mx-auto bg-slate-100 rounded-xl" /></td>
+                    <td className="py-3.5 px-5"><div className="h-5 w-24 mx-auto bg-slate-100 rounded-full" /></td>
+                    <td className="py-3.5 px-5 pr-6"><div className="h-8 w-24 ml-auto bg-slate-100 rounded-xl" /></td>
                   </tr>
                 ))
               ) : filteredCategories.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="text-center py-12 text-slate-400 text-xs">
+                  <td colSpan={6} className="text-center py-12 text-slate-400 text-xs">
                     Không có dữ liệu danh mục phù hợp
                   </td>
                 </tr>
@@ -294,15 +376,49 @@ export default function PartCategoriesPage() {
                       {cat.uom?.name || '—'}
                     </td>
                     <td className="py-3.5 px-5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleEditCategory(cat)}
-                        aria-label={`Chỉnh sửa ${cat.name}`}
-                        className="w-8 h-8 mx-auto rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
-                        title="Chỉnh sửa"
-                      >
-                        <span className="material-symbols-outlined text-[17px]">edit</span>
-                      </button>
+                      <StatusPill
+                        label={cat.isActive ? 'Hoạt động' : 'Ngừng hoạt động'}
+                        tone={cat.isActive ? 'success' : 'danger'}
+                      />
+                    </td>
+                    <td className="py-3.5 px-5 pr-6">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleEditCategory(cat)}
+                          aria-label={`Chỉnh sửa ${cat.name}`}
+                          className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
+                          title="Chỉnh sửa"
+                        >
+                          <span className="material-symbols-outlined text-[17px]">edit</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={cat.isActive}
+                          onClick={() => setConfirmAction({ type: 'toggle', category: cat })}
+                          aria-label={cat.isActive ? `Ngừng hoạt động ${cat.name}` : `Kích hoạt ${cat.name}`}
+                          className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                            cat.isActive
+                              ? 'bg-rose-50 hover:bg-rose-500 hover:text-white border-rose-200/80 text-rose-600'
+                              : 'bg-emerald-50 hover:bg-emerald-500 hover:text-white border-emerald-200/80 text-emerald-600'
+                          }`}
+                          title={cat.isActive ? 'Ngừng hoạt động' : 'Hoạt động'}
+                        >
+                          <ToggleActionIcon isActive={cat.isActive} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setConfirmAction({ type: 'delete', category: cat })}
+                          aria-label={`Xóa danh mục ${cat.name}`}
+                          className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white border border-rose-200/80 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                          title="Xóa danh mục"
+                        >
+                          <span className="material-symbols-outlined text-[17px]">delete</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -365,6 +481,19 @@ export default function PartCategoriesPage() {
             toast.success(selectedCategory ? 'Cập nhật danh mục thành công' : 'Thêm danh mục thành công');
           }}
           uomOptions={uoms}
+        />
+      )}
+
+      {confirmAction && (
+        <ConfirmModal
+          isOpen={Boolean(confirmAction)}
+          title={confirmModalProps.title}
+          message={confirmModalProps.message}
+          confirmText={confirmModalProps.confirmText}
+          isDestructive={confirmModalProps.isDestructive}
+          isLoading={actionLoading}
+          onConfirm={handleConfirmAction}
+          onCancel={() => setConfirmAction(null)}
         />
       )}
     </div>

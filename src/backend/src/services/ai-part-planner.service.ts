@@ -308,7 +308,7 @@ export class AiPartPlannerService {
             const itemIds = cached.suggestions.map((s) => s.item_id).filter(Boolean);
             if (itemIds.length > 0) {
               const liveItems = await prisma.inventoryItem.findMany({
-                where: { id: { in: itemIds }, is_active: true },
+                where: { id: { in: itemIds }, is_active: true, part_category: { is_active: true } },
                 select: { id: true, selling_price: true, on_hand: true },
               });
               const liveMap = new Map(liveItems.map((it) => [it.id, it]));
@@ -345,7 +345,7 @@ export class AiPartPlannerService {
 
     // 3. FAST-PATH: JobTemplatePart với kiểm tra tương thích hãng xe & dung tích theo cỡ xe
     const rawTemplateParts = (targetJob.job_template?.parts || []).filter(
-      (p: any) => p.item && p.item.is_active !== false
+      (p: any) => p.item && p.item.is_active !== false && p.item.part_category?.is_active !== false
     );
 
     if (rawTemplateParts.length > 0) {
@@ -360,6 +360,7 @@ export class AiPartPlannerService {
           where: {
             part_category_id: { in: incompatibleCategoryIds },
             is_active: true,
+            part_category: { is_active: true },
           },
           include: { part_category: { include: { uom: true } }, brand: true },
           orderBy: { on_hand: 'desc' },

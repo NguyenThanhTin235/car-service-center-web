@@ -75,6 +75,16 @@ export const toggleCategory = async (req: Request, res: Response) => {
   }
 };
 
+export const deleteCategory = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string);
+    const result = await inventoryService.deleteCategory(id);
+    res.status(200).json({ success: true, data: result });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
 export const getBrands = async (_req: Request, res: Response) => {
   try {
     const result = await inventoryService.getBrands();
@@ -105,8 +115,9 @@ export const getItems = async (req: Request, res: Response) => {
     const partCategoryId = parseInt(req.query.partCategoryId as string) || undefined;
     const brandId = parseInt(req.query.brandId as string) || undefined;
     const stockStatus = req.query.stockStatus as string | undefined;
+    const activeOnly = req.query.activeOnly === 'true';
 
-    const result = await inventoryService.getItems(search, itemType, page, limit, partCategoryId, brandId, stockStatus);
+    const result = await inventoryService.getItems(search, itemType, page, limit, partCategoryId, brandId, stockStatus, activeOnly);
     res.status(200).json({ success: true, data: result });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });
@@ -154,6 +165,16 @@ export const toggleItem = async (req: Request, res: Response) => {
   try {
     const id = parseInt(req.params.id as string);
     const result = await inventoryService.toggleItem(id);
+    res.status(200).json({ success: true, data: result });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+export const deleteItem = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string);
+    const result = await inventoryService.deleteItem(id);
     res.status(200).json({ success: true, data: result });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });
@@ -273,6 +294,26 @@ export const updateSupplier = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: error.details[0].message });
     }
     const result = await inventoryService.updateSupplier(id, value);
+    res.status(200).json({ success: true, data: result });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+export const toggleSupplier = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string);
+    const result = await inventoryService.toggleSupplier(id);
+    res.status(200).json({ success: true, data: result });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+export const deleteSupplier = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string);
+    const result = await inventoryService.deleteSupplier(id);
     res.status(200).json({ success: true, data: result });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });

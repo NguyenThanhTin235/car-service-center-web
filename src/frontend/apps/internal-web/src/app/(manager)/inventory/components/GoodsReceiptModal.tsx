@@ -289,8 +289,12 @@ export function GoodsReceiptModal({
     for (let i = 0; i < validLines.length; i++) {
       const qty = parseFloat(validLines[i].quantity);
       const cost = parseFloat(validLines[i].unitCost);
-      if (!validLines[i].itemId || qty <= 0 || !Number.isInteger(qty) || cost < 0) {
+      if (!validLines[i].itemId || qty <= 0 || !Number.isInteger(qty) || Number.isNaN(cost) || cost < 0) {
         toast.error(`Dòng ${i + 1} không hợp lệ: Số lượng phải là số nguyên dương và đơn giá ≥ 0`);
+        return;
+      }
+      if (formData.receiptType === 'PURCHASE' && cost <= 0) {
+        toast.error('Đơn giá nhập hàng từ nhà cung cấp phải lớn hơn 0 đồng.');
         return;
       }
     }
@@ -379,12 +383,14 @@ export function GoodsReceiptModal({
                     className="w-full h-9 pl-9 pr-3 text-xs font-semibold text-slate-800 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white focus:bg-white focus:border-[#0866ff] outline-none transition-colors"
                   >
                     <option value="">-- Chọn Nhà cung cấp phân phối phụ tùng --</option>
-                    {suppliers.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code ? `[${s.code}] ` : ''}
-                        {s.name} {s.taxCode ? `(MST: ${s.taxCode})` : ''}
-                      </option>
-                    ))}
+                    {suppliers
+                      .filter((s) => s.isActive)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.code ? `[${s.code}] ` : ''}
+                          {s.name} {s.taxCode ? `(MST: ${s.taxCode})` : ''}
+                        </option>
+                      ))}
                   </select>
                 </div>
 

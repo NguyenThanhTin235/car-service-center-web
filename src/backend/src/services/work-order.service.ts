@@ -2172,6 +2172,9 @@ export class WorkOrderService {
     });
     if (!item) throw new Error('Phụ tùng / vật tư không tồn tại trong kho.');
     if (!item.is_active) throw new Error('Mặt hàng này hiện đang ngưng hoạt động trong kho.');
+    if (item.part_category && !item.part_category.is_active) {
+      throw new Error('Danh mục của mặt hàng này hiện đang ngừng hoạt động.');
+    }
 
     const unitPrice = data.unit_price !== undefined ? data.unit_price : Number(item.selling_price);
 

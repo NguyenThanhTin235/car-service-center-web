@@ -39,7 +39,7 @@ export default function CompleteJobPartsModal({
       usedQuantity: Number(qty),
     }));
     const partsList = modalState.job.parts || [];
-    const invalid = entries.some((entry) => {
+    for (const entry of entries) {
       const p: any = partsList.find((item: any) => item.id === entry.jobPartId);
       const alreadyReturned = p?.status === 'USED' ? Number(p?.returned_quantity) || 0 : 0;
       const baseIssued =
@@ -47,11 +47,16 @@ export default function CompleteJobPartsModal({
           ? Number(p?.issued_quantity)
           : Number(p?.planned_quantity) || 0;
       const issued = Math.max(0, Number((baseIssued - alreadyReturned).toFixed(2)));
-      return !Number.isFinite(entry.usedQuantity) || entry.usedQuantity < 0 || entry.usedQuantity > issued;
-    });
-    if (invalid) {
-      toast.error('Số lượng thực dùng phải từ 0 đến số lượng đã xuất');
-      return;
+      if (!Number.isFinite(entry.usedQuantity) || entry.usedQuantity < 0) {
+        toast.error('Số lượng thực dùng không hợp lệ (không được nhỏ hơn 0).');
+        return;
+      }
+      if (entry.usedQuantity > issued) {
+        toast.error(
+          `Số lượng phụ tùng hoàn trả không được vượt quá số lượng đã xuất kho cho công việc này (Đã xuất: ${issued}).`
+        );
+        return;
+      }
     }
     onConfirm(modalState.job.id, entries);
   };

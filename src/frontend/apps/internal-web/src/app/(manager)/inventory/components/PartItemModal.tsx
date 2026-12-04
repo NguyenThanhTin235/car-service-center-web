@@ -112,7 +112,7 @@ export function PartItemModal({
       brandId: formData.brandId ? parseInt(formData.brandId, 10) : null,
       sellingPrice: sellingPriceNum,
       reorderLevel: Math.max(0, parseInt(formData.reorderLevel || '0', 10) || 0),
-      warrantyMonths: formData.warrantyMonths ? Math.max(0, parseInt(formData.warrantyMonths, 10) || 0) : null,
+      warrantyMonths: formData.warrantyMonths ? Math.max(0, parseInt(formData.warrantyMonths, 10) || 0) : 0,
     };
 
     const resultAction = item
