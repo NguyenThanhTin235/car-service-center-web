@@ -43,7 +43,6 @@ export const checkLiveness = () => ({
   status: 'alive' as const,
   version: process.env.APP_VERSION || '1.0.0',
   uptimeSeconds: Math.floor(process.uptime()),
-  pid: process.pid,
   startedAt: PROCESS_STARTED_AT,
 });
 

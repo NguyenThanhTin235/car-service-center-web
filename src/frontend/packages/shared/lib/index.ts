@@ -71,15 +71,7 @@ export function createApiClient(options: CreateApiClientOptions): {
     }
   }
 
-  api.interceptors.request.use((config) => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('token');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  });
+  api.interceptors.request.use((config) => config);
 
   api.interceptors.response.use(
     (response) => response,
@@ -118,12 +110,9 @@ export function createApiClient(options: CreateApiClientOptions): {
       isRefreshing = true;
 
       try {
-        const storedRefreshToken =
-          typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
-
         const refreshRes = await axios.post(
           `${baseUrl}/api/auth/refresh`,
-          storedRefreshToken ? { refreshToken: storedRefreshToken } : {},
+          {},
           {
             withCredentials: true,
             headers: {

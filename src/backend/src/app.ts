@@ -72,6 +72,10 @@ app.use(cors({
   exposedHeaders: ['Set-Cookie']
 }));
 app.use(helmet());
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 app.use(
   morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev', {
     stream: httpLogStream,

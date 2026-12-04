@@ -151,7 +151,6 @@ export async function sendAiChatMessageStream(
     controller.abort();
   }, timeoutMs);
 
-  const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
   const baseUrl = String(api.defaults.baseURL || '').replace(/\/+$/, '');
   const endpoint = `${baseUrl}/api/v1/ai-chat/message`;
 
@@ -164,13 +163,13 @@ export async function sendAiChatMessageStream(
         'Content-Type': 'application/json',
         Accept: 'text/event-stream, application/json',
         'x-portal': 'customer',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(payload),
     });
 
     // If access token expired, delegate once to Axios so shared refreshQueue handles renewal.
-    if (res.status === 401 && token && !externalSignal?.aborted) {
+    const hasSession = typeof window !== 'undefined' && Boolean(localStorage.getItem('user'));
+    if (res.status === 401 && hasSession && !externalSignal?.aborted) {
       await res.body?.cancel().catch(() => {});
       return await sendAiChatMessage(payload);
     }

@@ -324,41 +324,21 @@ export const auditLogApi = {
       [],
     ];
 
-    const XLSX = await import('xlsx');
-    const worksheet = XLSX.utils.aoa_to_sheet(reportHeader);
-    XLSX.utils.sheet_add_json(worksheet, excelRows, { origin: 'A7' });
-
-    worksheet['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 13 } },
-    ];
-
-    worksheet['!cols'] = [
-      { wch: 6 },  // STT
-      { wch: 10 }, // Mã log
-      { wch: 20 }, // Thời gian
-      { wch: 22 }, // Người thực hiện
-      { wch: 26 }, // Email
-      { wch: 18 }, // Vai trò
-      { wch: 22 }, // Phân hệ
-      { wch: 20 }, // Hành động
-      { wch: 28 }, // Đối tượng
-      { wch: 44 }, // Mô tả sự kiện
-      { wch: 14 }, // Kết quả
-      { wch: 22 }, // Mã lỗi
-      { wch: 16 }, // Địa chỉ IP
-      { wch: 38 }, // Request ID
-    ];
-
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Nhật ký hệ thống');
     const now = new Date();
     const fileStamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
       now.getDate()
     ).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(
       now.getMinutes()
     ).padStart(2, '0')}`;
-    XLSX.writeFile(workbook, `NhatKyHeThong_${fileStamp}.xlsx`);
+    const { exportReportToExcel } = await import('@/utils/exportToXlsx');
+    await exportReportToExcel({
+      sheetName: 'Nhật ký hệ thống',
+      fileName: `NhatKyHeThong_${fileStamp}.xlsx`,
+      reportHeader,
+      rows: excelRows,
+      mergeHeaderToColIndex: 13,
+      colWidths: [6, 10, 20, 22, 26, 18, 22, 20, 28, 44, 14, 22, 16, 38],
+    });
 
     return { rowCount: meta.rowCount, truncated: meta.truncated };
   },
