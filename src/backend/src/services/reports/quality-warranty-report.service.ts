@@ -20,10 +20,6 @@ type WarrantyQuery = ReportQuery & {
   sku?: string;
 };
 
-function asNumber(value: unknown): number {
-  return Number(value ?? 0);
-}
-
 export function buildWarrantyWorkOrderFilter(startUtc: Date, endExclusiveUtc: Date) {
   return {
     created_at: { gte: startUtc, lt: endExclusiveUtc },

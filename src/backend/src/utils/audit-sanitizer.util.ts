@@ -85,10 +85,16 @@ function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): un
   return String(value);
 }
 
+export function stripControlChars(input: string): string {
+  return Array.from(input, (ch) => {
+    const code = ch.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f ? ' ' : ch;
+  }).join('');
+}
+
 export function sanitizeHeaderText(input: string | null | undefined, maxLen = 500): string {
   if (!input || typeof input !== 'string') return '';
-  return input
-    .replace(/[\r\n\0\x00-\x1f\x7f]/g, ' ')
+  return stripControlChars(input)
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
