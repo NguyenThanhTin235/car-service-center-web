@@ -102,7 +102,7 @@ function ManagerDashboardContent() {
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       <div className="flex flex-col gap-5 lg:col-span-7">
         <ManagerRevenuePanel data={data?.charts?.trend || []} isLoading={isLoading} />
-        <div className="flex-1">
+        <div className="flex-1 flex flex-col">
           <DashboardStageBars title="Luồng công việc tại xưởng" subtitle={`7 trạng thái đầu là WIP hiện tại · Hoàn tất trong kỳ: ${data?.operationalMetrics?.completedInPeriodCount ?? 0}${data?.operationalMetrics?.avgCycleTimeHours != null ? ` · Chu kỳ TB ${data.operationalMetrics.avgCycleTimeHours} giờ` : ''}`} stages={stageItems} selectedStageKey={selectedFilter} onSelectStage={(key) => { setSelectedFilter((current) => current === key ? '' : key); if (key === 'CLOSED') setIncludeCompleted(true); }} isLoading={isLoading} />
         </div>
       </div>

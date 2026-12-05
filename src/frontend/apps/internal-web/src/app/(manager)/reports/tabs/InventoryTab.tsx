@@ -8,7 +8,7 @@ import { exportWorkbookToExcel } from '@/utils/exportToXlsx';
 import { fetchReportExportPayload } from '../reportApi';
 import type { InventoryData, ReportFilters } from '../types';
 
-type InventorySheetKey = 'items' | 'periodLedgerSummary' | 'topConsumedItems';
+type InventorySheetKey = 'items' | 'topConsumedItems';
 
 const number = new Intl.NumberFormat('vi-VN');
 const money = (value: number) => `${number.format(Math.round(value))} ₫`;
@@ -73,8 +73,6 @@ export function InventoryTab({
     );
   };
 
-  const visibleItemIds = new Set(data.items.map((item) => item.id));
-  const ledgerRows = (data.periodLedgerSummary ?? []).filter((row) => visibleItemIds.has(row.itemId));
   return (
     <div className="space-y-5">
       {exportError && (
@@ -89,10 +87,10 @@ export function InventoryTab({
         <ReportKpiCard label="Giá vốn tồn kho ước tính" value={money(data.snapshot.estimatedCostValue)} icon="domain" highlight="obsidian" />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <ReportKpiCard label="Đã xuất" value={number.format(data.movementSummary.issuedQuantity)} icon="local_shipping" />
-        <ReportKpiCard label="Đã hoàn" value={number.format(data.movementSummary.returnedQuantity)} icon="history" />
-        <ReportKpiCard label="Xuất ròng" value={number.format(data.movementSummary.netIssuedQuantity)} icon="compare_arrows" tone="primary" />
-        <ReportKpiCard label="Giá vốn xuất ròng" value={money(data.movementSummary.netIssuedCost)} icon="payments" />
+        <ReportKpiCard label="Đã xuất" value={number.format(data.movementSummary.issuedQuantity)} icon="local_shipping" highlight="obsidian" />
+        <ReportKpiCard label="Đã hoàn" value={number.format(data.movementSummary.returnedQuantity)} icon="history" highlight="silver" />
+        <ReportKpiCard label="Xuất ròng" value={number.format(data.movementSummary.netIssuedQuantity)} icon="compare_arrows" tone="primary" highlight="blue" />
+        <ReportKpiCard label="Giá vốn xuất ròng" value={money(data.movementSummary.netIssuedCost)} icon="payments" highlight="navy" />
       </div>
 
       <section className={panel}>
@@ -118,17 +116,6 @@ export function InventoryTab({
             className="rounded-xl dark:border-slate-800 dark:bg-slate-900"
           />
         </div>
-      </section>
-
-      <section className={panel}>
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div><h2 className="font-semibold text-slate-900 dark:text-white">Nhập – Xuất – Tồn theo kỳ</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Hiển thị các phụ tùng trên trang hiện tại. Tồn đầu/cuối được tính từ lịch sử xuất nhập kho và tồn hiện thời.</p></div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Đối soát theo mã phụ tùng</span>
-            {renderExportButton('periodLedgerSummary', 'nhap-xuat-ton-theo-ky', (data.periodLedgerSummary ?? []).length === 0)}
-          </div>
-        </div>
-        <div className="mt-4 max-h-80 overflow-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="sticky top-0 bg-slate-50 dark:bg-slate-800 text-xs text-slate-500 dark:text-slate-400"><tr><th className="px-3 py-2.5">Phụ tùng</th><th className="px-3 py-2.5 text-right">Tồn đầu</th><th className="px-3 py-2.5 text-right">Nhập</th><th className="px-3 py-2.5 text-right">Xuất</th><th className="px-3 py-2.5 text-right">Hoàn</th><th className="px-3 py-2.5 text-right">Điều chỉnh</th><th className="px-3 py-2.5 text-right">Tồn cuối kỳ</th><th className="px-3 py-2.5">Đối soát</th></tr></thead><tbody className="divide-y divide-slate-200 dark:divide-slate-800">{ledgerRows.map((row) => <tr key={row.itemId}><td className="px-3 py-2.5"><span className="font-mono">{row.sku}</span><span className="ml-2 text-slate-500 dark:text-slate-400">{row.name}</span></td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{number.format(row.openingOnHand)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{number.format(row.receiptQty)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{number.format(row.issueQty)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{number.format(row.returnQty)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{number.format(row.adjustmentQty)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{number.format(row.closingOnHand)}</td><td className={`px-3 py-2.5 text-xs font-semibold ${row.reconciled ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>{row.reconciled ? 'Khớp' : 'Cần kiểm tra'}</td></tr>)}{ledgerRows.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500 dark:text-slate-400">Không có dữ liệu nhập – xuất – tồn cho các mã hàng trên trang này.</td></tr>}</tbody></table></div>
       </section>
 
       <section className={panel}>
