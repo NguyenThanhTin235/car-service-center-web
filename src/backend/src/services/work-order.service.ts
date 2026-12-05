@@ -3043,6 +3043,13 @@ export class WorkOrderService {
               where: { id: invItem.id },
               data: { on_hand: newOnHand },
             });
+            const sourceIssue = tx.stockMovement && typeof tx.stockMovement.findFirst === 'function'
+              ? await tx.stockMovement.findFirst({
+                  where: { job_part_id: part.id, movement_type: MovementType.ISSUE },
+                  orderBy: { id: 'desc' },
+                  select: { id: true, unit_cost: true },
+                })
+              : null;
             if (tx.stockMovement) {
               await tx.stockMovement.create({
                 data: {
@@ -3050,10 +3057,11 @@ export class WorkOrderService {
                   movement_type: MovementType.RETURN,
                   reference_type: ReferenceType.JOB,
                   reference_id: jobId,
+                  ...(sourceIssue ? { source_movement_id: sourceIssue.id } : {}),
                   job_id: jobId,
                   job_part_id: part.id,
                   quantity: returnedQty,
-                  unit_cost: invItem.average_cost ?? 0,
+                  unit_cost: sourceIssue?.unit_cost ?? invItem.average_cost ?? 0,
                   balance_after: newOnHand,
                   notes: `Hoàn trả vật tư thừa khi hoàn thành công việc [${meta?.jobName || `Job #${jobId}`}] · Lệnh sửa chữa #${meta?.woNumber || ''}`,
                   created_by_id: meta?.userId || 1,
@@ -3400,6 +3408,13 @@ export class WorkOrderService {
                     where: { id: invItem.id },
                     data: { on_hand: newOnHand },
                   });
+                  const sourceIssue = tx.stockMovement && typeof tx.stockMovement.findFirst === 'function'
+                    ? await tx.stockMovement.findFirst({
+                        where: { job_part_id: part.id, movement_type: MovementType.ISSUE },
+                        orderBy: { id: 'desc' },
+                        select: { id: true, unit_cost: true },
+                      })
+                    : null;
                   if (tx.stockMovement) {
                     await tx.stockMovement.create({
                       data: {
@@ -3407,10 +3422,11 @@ export class WorkOrderService {
                         movement_type: MovementType.RETURN,
                         reference_type: ReferenceType.JOB,
                         reference_id: job.id,
+                        ...(sourceIssue ? { source_movement_id: sourceIssue.id } : {}),
                         job_id: job.id,
                         job_part_id: part.id,
                         quantity: qtyToReturn,
-                        unit_cost: invItem.average_cost ?? 0,
+                        unit_cost: sourceIssue?.unit_cost ?? invItem.average_cost ?? 0,
                         balance_after: newOnHand,
                         notes: `Hoàn trả kho do khách hủy dịch vụ · Lệnh sửa chữa #${wo.wo_number}`,
                         created_by_id: userId,

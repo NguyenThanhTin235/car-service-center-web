@@ -883,6 +883,7 @@ model Job {
   quotation_lines QuotationLine[]
   invoice_lines   InvoiceLine[]
 
+  @@index([status, completed_at])
   @@map("jobs")
 }
 
@@ -1019,6 +1020,7 @@ model QcRecord {
   inspector  User                @relation(fields: [inspector_id], references: [id])
   items      QcItem[]
 
+  @@index([created_at])
   @@map("qc_records")
 }
 
@@ -1175,6 +1177,7 @@ model StockMovement {
   created_by      User            @relation(fields: [created_by_id], references: [id])
 
   @@index([item_id, created_at(sort: Desc), id(sort: Desc)])
+  @@index([created_at, movement_type, item_id])
   @@map("stock_movements")
 }
 

@@ -17,9 +17,8 @@ export function usePermission() {
   useEffect(() => {
     if (!isAuthenticated || permissionsLoaded || inFlightSync) return;
 
-    const controller = new AbortController();
     inFlightSync = rbacApi
-      .getMyPermissions(controller.signal)
+      .getMyPermissions()
       .then((data) => {
         dispatch(setPermissions({ roles: data.roles, permissions: data.permissions }));
       })
@@ -29,10 +28,6 @@ export function usePermission() {
       .finally(() => {
         inFlightSync = null;
       });
-
-    return () => {
-      controller.abort();
-    };
   }, [dispatch, isAuthenticated, permissionsLoaded]);
 
   const hasPermission = useCallback(

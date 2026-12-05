@@ -23,6 +23,7 @@ export const AUDIT_MODULES = [
   'CATALOG_SERVICE',
   'APPOINTMENT_INTAKE',
   'AI_AUTOMATION',
+  'ANALYTICS_AI',
   'GENERAL',
 ] as const;
 

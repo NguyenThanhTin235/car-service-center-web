@@ -61,6 +61,14 @@ const { prismaMock, sendEmailMock, sendInAppMock } = vi.hoisted(() => {
     },
     inventoryItem: {
       findUnique: vi.fn(),
+      update: vi.fn(),
+    },
+    stockMovement: {
+      findFirst: vi.fn(),
+      create: vi.fn(),
+    },
+    vehicleRelease: {
+      upsert: vi.fn(),
     },
     quotation: {
       findUnique: vi.fn(),
@@ -738,6 +746,101 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
 
       // Work Order KHÔNG được tự động chuyển sang FINANCIAL_CLEARED (phải chờ thu tiền qua UC-28)
       expect(prismaMock.workOrder.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Stock return cost reconciliation', () => {
+    const issuedPart = {
+      id: 99,
+      item_id: 9,
+      status: 'ISSUED',
+      issued_quantity: 5,
+      planned_quantity: 5,
+      returned_quantity: 0,
+      unit_price: 20,
+      item: { id: 9, on_hand: 3, average_cost: 99, part_category: { name: 'Lọc' } },
+    };
+
+    it('links completion returns to the latest ISSUE and reuses its unit cost', async () => {
+      prismaMock.jobPart.findMany.mockResolvedValue([issuedPart]);
+      prismaMock.stockMovement.findFirst.mockResolvedValue({ id: 701, unit_cost: 12 });
+
+      await workOrderService.syncJobPartsStatusFromJob(prismaMock, 71, 'COMPLETED', 'IN_PROGRESS', {
+        partsUsage: [{ jobPartId: 99, usedQuantity: 3 }],
+      });
+
+      expect(prismaMock.stockMovement.findFirst).toHaveBeenCalledWith({
+        where: { job_part_id: 99, movement_type: 'ISSUE' },
+        orderBy: { id: 'desc' },
+        select: { id: true, unit_cost: true },
+      });
+      expect(prismaMock.stockMovement.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          movement_type: 'RETURN', job_part_id: 99, source_movement_id: 701, unit_cost: 12,
+        }),
+      });
+    });
+
+    it('falls back to current average cost for completion return when no ISSUE is found', async () => {
+      prismaMock.jobPart.findMany.mockResolvedValue([issuedPart]);
+      prismaMock.stockMovement.findFirst.mockResolvedValue(null);
+
+      await workOrderService.syncJobPartsStatusFromJob(prismaMock, 71, 'COMPLETED', 'IN_PROGRESS', {
+        partsUsage: [{ jobPartId: 99, usedQuantity: 3 }],
+      });
+
+      expect(prismaMock.stockMovement.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ movement_type: 'RETURN', unit_cost: 99 }),
+      });
+      expect(prismaMock.stockMovement.create.mock.calls[0][0].data).not.toHaveProperty('source_movement_id');
+    });
+
+    it('links cancel-and-release returns to the latest ISSUE and reuses its unit cost', async () => {
+      prismaMock.workOrder.findUnique.mockResolvedValue({
+        id: 20, status: 'DRAFT', wo_number: 'WO-20', check_in: { mileage: null },
+        vehicle: { license_plate: '51H-123.45', make: 'Honda', model: 'Civic' },
+        customer: {}, advisor: {},
+        services: [{ jobs: [{ id: 71, parts: [{ id: 99, item_id: 9, status: 'ISSUED', issued_quantity: 4, planned_quantity: 4 }] }] }],
+      });
+      prismaMock.inventoryItem.findUnique.mockResolvedValue({ id: 9, on_hand: 6, average_cost: 99 });
+      prismaMock.stockMovement.findFirst.mockResolvedValue({ id: 702, unit_cost: 15 });
+      prismaMock.vehicleRelease.upsert.mockResolvedValue({ id: 1 });
+      prismaMock.workOrder.update.mockResolvedValue({ id: 20, status: 'RELEASED' });
+      vi.spyOn(workOrderService as any, 'tryAutoClose').mockResolvedValue(null);
+
+      await workOrderService.cancelAndReleaseWorkOrder(20, 7, {});
+
+      expect(prismaMock.stockMovement.findFirst).toHaveBeenCalledWith({
+        where: { job_part_id: 99, movement_type: 'ISSUE' },
+        orderBy: { id: 'desc' },
+        select: { id: true, unit_cost: true },
+      });
+      expect(prismaMock.stockMovement.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          movement_type: 'RETURN', job_part_id: 99, source_movement_id: 702, unit_cost: 15,
+        }),
+      });
+    });
+
+    it('falls back to current average cost for cancel-and-release return when no ISSUE is found', async () => {
+      prismaMock.workOrder.findUnique.mockResolvedValue({
+        id: 20, status: 'DRAFT', wo_number: 'WO-20', check_in: { mileage: null },
+        vehicle: { license_plate: '51H-123.45', make: 'Honda', model: 'Civic' },
+        customer: {}, advisor: {},
+        services: [{ jobs: [{ id: 71, parts: [{ id: 99, item_id: 9, status: 'ISSUED', issued_quantity: 4, planned_quantity: 4 }] }] }],
+      });
+      prismaMock.inventoryItem.findUnique.mockResolvedValue({ id: 9, on_hand: 6, average_cost: 99 });
+      prismaMock.stockMovement.findFirst.mockResolvedValue(null);
+      prismaMock.vehicleRelease.upsert.mockResolvedValue({ id: 1 });
+      prismaMock.workOrder.update.mockResolvedValue({ id: 20, status: 'RELEASED' });
+      vi.spyOn(workOrderService as any, 'tryAutoClose').mockResolvedValue(null);
+
+      await workOrderService.cancelAndReleaseWorkOrder(20, 7, {});
+
+      expect(prismaMock.stockMovement.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ movement_type: 'RETURN', unit_cost: 99 }),
+      });
+      expect(prismaMock.stockMovement.create.mock.calls[0][0].data).not.toHaveProperty('source_movement_id');
     });
   });
 });

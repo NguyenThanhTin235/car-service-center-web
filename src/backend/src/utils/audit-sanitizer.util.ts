@@ -177,9 +177,9 @@ function pickKeys(
 export function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '""';
   let str = value instanceof Date ? value.toISOString() : String(value);
-  str = str.replace(/[\r\n]+/g, ' ');
-  // Neutralize CSV Formula Injection
-  if (/^[=+\-@\t\r]/.test(str.trimStart())) {
+  str = str.replace(/\0/g, '').replace(/[\r\n]+/g, ' ');
+  // Neutralize spreadsheet formula and LibreOffice DDE prefixes.
+  if (/^[=+\-@|\t\r]/.test(str.trimStart())) {
     str = `'${str}`;
   }
   return `"${str.replace(/"/g, '""')}"`;

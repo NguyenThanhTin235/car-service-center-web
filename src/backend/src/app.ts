@@ -29,6 +29,7 @@ import invoiceRoutes from './routes/invoice.routes';
 import paymentRoutes from './routes/payment.routes';
 import dashboardRoutes from './routes/dashboard.routes';
 import reportRoutes from './routes/report.routes';
+import reportV2Routes from './routes/report-v2.routes';
 import quotationRoutes from './routes/quotation.routes';
 import warrantyRoutes from './routes/warranty.routes';
 import notificationRoutes from './routes/notification.routes';
@@ -69,7 +70,7 @@ app.use(cors({
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-portal', 'Cookie', 'Accept', 'X-Requested-With', 'Cache-Control', 'Pragma', 'x-secret-key', 'X-Secret-Key'],
-  exposedHeaders: ['Set-Cookie']
+  exposedHeaders: ['Set-Cookie', 'Content-Disposition', 'X-Report-Row-Count', 'X-Report-Truncated']
 }));
 app.use(helmet());
 app.use((_req: Request, res: Response, next: NextFunction) => {
@@ -178,6 +179,7 @@ app.use('/api/warranty', warrantyRoutes);
 
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/v2/reports', reportV2Routes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/v1/ai-chat', aiChatRoutes);
 app.use('/api/ai-chat', aiChatRoutes);

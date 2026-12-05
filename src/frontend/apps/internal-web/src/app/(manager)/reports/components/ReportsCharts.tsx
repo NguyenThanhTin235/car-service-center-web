@@ -26,7 +26,7 @@ export function RevenueBarChart({ data }: { data: RevenueChartRow[] }) {
       {/* Y-Axis labels */}
       <div className="w-14 shrink-0 flex flex-col justify-between text-right pr-3 text-[11px] font-mono tabular-nums text-slate-500 h-full">
         {ticks.map((t) => (
-          <span key={t}>{`${((maxVal * t) / 1_000_000).toFixed(1)}M`}</span>
+          <span key={t}>{`${((maxVal * t) / 1_000_000).toFixed(1)} tr`}</span>
         ))}
       </div>
 
@@ -174,7 +174,7 @@ export function WarrantyAnalysisBarChart({
               {isHovered && (
                 <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap bg-slate-900 text-white text-xs rounded-[10px] border border-slate-200/20 px-3 py-1.5 shadow-lg pointer-events-none">
                   <div className="text-[11px] text-slate-300">{label}</div>
-                  <div className="font-mono font-bold">{val} Số vụ bảo hành</div>
+                  <div className="font-mono font-bold">{val} ca bảo hành</div>
                 </div>
               )}
               <div
