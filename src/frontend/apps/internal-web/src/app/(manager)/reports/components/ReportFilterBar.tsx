@@ -1,16 +1,8 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import type { ReportFilters, ReportTab } from '../types';
+import type { ReportFilters } from '../types';
 import { ReportSelect } from './ReportSelect';
-
-const tabs: Array<{ id: ReportTab; label: string; icon: string }> = [
-  { id: 'executive', label: 'Tổng quan', icon: 'space_dashboard' },
-  { id: 'financial', label: 'Tài chính', icon: 'payments' },
-  { id: 'operations', label: 'Điều hành xưởng', icon: 'engineering' },
-  { id: 'inventory', label: 'Tồn kho', icon: 'inventory_2' },
-  { id: 'quality-warranty', label: 'Chất lượng & bảo hành', icon: 'verified' },
-];
 
 type DateRange = Pick<ReportFilters, 'startDate' | 'endDate'>;
 
@@ -47,28 +39,8 @@ export function ReportFilterBar({
 
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4" aria-label="Bộ lọc báo cáo">
-      <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div role="tablist" aria-label="Nhóm báo cáo" className="no-scrollbar flex min-w-0 gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={filters.tab === tab.id}
-              onClick={() => onChange({ tab: tab.id })}
-              className={`flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors ${filters.tab === tab.id
-                ? 'bg-white text-blue-700 shadow-sm dark:bg-slate-700 dark:text-blue-300'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'}`}
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{tab.icon}</span>
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        {actions && <div className="flex shrink-0 justify-start xl:justify-end">{actions}</div>}
-      </div>
-
-      <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex flex-1 flex-wrap items-end gap-2">
         <label className={fieldClass}>
           Từ ngày
           <input type="date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} className={controlClass} />
@@ -110,6 +82,8 @@ export function ReportFilterBar({
           <span aria-hidden="true" className="material-symbols-outlined text-[18px]">bar_chart</span>
           Thống kê
         </button>
+        </div>
+        {actions && <div className="flex shrink-0">{actions}</div>}
       </div>
       {invalidRange && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.</p>}
     </section>

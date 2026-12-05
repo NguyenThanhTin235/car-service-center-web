@@ -11,7 +11,7 @@ type Props = {
 
 export function ManagerRevenuePanel({ data, isLoading }: Props) {
   return (
-    <section className="flex h-full flex-col">
+    <section className="flex flex-col">
       <DashboardTrendChart
         title="Doanh thu thực thu"
         subtitle="Theo ngày thanh toán trong kỳ đã chọn · GMT+7"

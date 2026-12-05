@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import type { DashboardPeriod } from '@/hooks/useDashboardData';
 
 const PERIODS: Array<{ key: DashboardPeriod; label: string }> = [
@@ -67,15 +66,6 @@ export function ManagerFilterBar({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
-        <Link href="/inventory" className="relative inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-          <span className="material-symbols-outlined text-base" aria-hidden="true">inventory_2</span>
-          Kho vật tư
-          {actionCount > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] text-amber-800 dark:bg-amber-950 dark:text-amber-200">{actionCount}</span>}
-        </Link>
-        <Link href="/reports" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-          <span className="material-symbols-outlined text-base" aria-hidden="true">monitoring</span>
-          Báo cáo chi tiết
-        </Link>
         <span className="hidden text-[11px] tabular-nums text-slate-400 xl:inline">{lastUpdated ? `Đồng bộ ${lastUpdated.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : 'Chưa đồng bộ'}</span>
         <button type="button" onClick={onRefresh} disabled={isRefreshing} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
           <span className={`material-symbols-outlined text-base ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true">sync</span>

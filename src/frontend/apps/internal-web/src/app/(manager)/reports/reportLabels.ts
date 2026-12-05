@@ -46,7 +46,7 @@ export const REPORT_SCOPE_LABELS: Record<string, string> = {
   inventory: 'Tồn kho',
   workshop: 'Luồng công việc',
   workforce: 'Nhân sự',
-  'quality-warranty': 'Chất lượng & bảo hành',
+  'quality-warranty': 'Bảo hành',
   quality: 'Chất lượng',
   warranty: 'Bảo hành',
 };

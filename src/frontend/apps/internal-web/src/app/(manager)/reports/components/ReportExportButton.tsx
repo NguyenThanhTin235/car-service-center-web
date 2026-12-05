@@ -38,7 +38,6 @@ function csvTables(tab: ReportTab) {
   ];
   if (tab === 'inventory') return [
     { value: 'items', label: 'Tồn kho' },
-    { value: 'periodLedgerSummary', label: 'Nhập – Xuất – Tồn theo kỳ' },
     { value: 'topConsumedItems', label: 'Phụ tùng sử dụng' },
   ];
   return [];

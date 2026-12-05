@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useAppSelector } from '@/store';
 import LogoutButton from '@/components/shared/LogoutButton';
 import UserAvatarMenu from '@/components/layout/UserAvatarMenu';
@@ -79,6 +79,7 @@ export default function SaaSDashboardShell({
   children,
 }: SaaSDashboardShellProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user } = useAppSelector((state) => state.auth);
   const { brandLogoUrl, brandName } = useSystemMaintenanceWatch();
   const { hasPermission, isLoading: permLoading } = usePermission();
@@ -145,11 +146,37 @@ export default function SaaSDashboardShell({
 
   const isHrefActive = (href?: string) => {
     if (!href) return false;
+    const qIndex = href.indexOf('?');
+    if (qIndex !== -1) {
+      const targetPath = href.slice(0, qIndex);
+      if (pathname !== targetPath) return false;
+      const targetParams = new URLSearchParams(href.slice(qIndex + 1));
+      return Array.from(targetParams.entries()).every(([key, val]) => {
+        const currentVal = searchParams.get(key);
+        if (currentVal !== null) return currentVal === val;
+        return targetPath === '/reports' && key === 'tab' && val === 'executive';
+      });
+    }
     if (href === '/staff' || href === '/dashboard' || href === '/admin') {
       return pathname === href;
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  useEffect(() => {
+    setOpenGroups((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      navItems.forEach((item) => {
+        if (item.children?.some((c) => isHrefActive(c.href)) && !next[item.label]) {
+          next[item.label] = true;
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, searchParams]);
 
   // Determine current active page title and icon for Top Context Bar
   const activePageMeta = useMemo(() => {
@@ -172,7 +199,7 @@ export default function SaaSDashboardShell({
       }
     }
     return { label: navItems[0]?.label || 'Tổng quan', icon: navItems[0]?.icon || 'grid_view' };
-  }, [navItems, pathname]);
+  }, [navItems, pathname, searchParams]);
 
   // Filter nav items by permission (only after mount to prevent SSR/client hydration mismatch) and sidebar quick search
   const filteredNavItems = useMemo(() => {
@@ -827,7 +854,14 @@ export default function SaaSDashboardShell({
                 {activePageMeta.icon}
               </span>
               <span className="font-semibold text-slate-900 truncate">
-                {activePageMeta.label}
+                {activePageMeta.parentLabel ? (
+                  <>
+                    <span className="text-slate-500 font-medium">{activePageMeta.parentLabel} / </span>
+                    <span>{activePageMeta.label}</span>
+                  </>
+                ) : (
+                  activePageMeta.label
+                )}
               </span>
             </div>
           </div>

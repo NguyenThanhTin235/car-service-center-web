@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { ReportExportButton } from './components/ReportExportButton';
 import { ReportFilterBar } from './components/ReportFilterBar';
 import { ReportStateView } from './components/ReportStateView';
 import { useReportData } from './hooks/useReportData';
@@ -35,7 +34,6 @@ function ReportPageContent() {
   const { filters, updateFilters } = useReportFilters();
   const [inventoryPage, setInventoryPage] = useState(1);
   const [inventoryPageSize, setInventoryPageSize] = useState(25);
-  const [hasPendingDateChange, setHasPendingDateChange] = useState(false);
   const { state, retry } = useReportData(filters.tab, filters, inventoryPage, inventoryPageSize);
 
   const handleFilterChange = (partial: Partial<ReportFilters>) => {
@@ -63,9 +61,7 @@ function ReportPageContent() {
         filters={filters}
         onChange={handleFilterChange}
         onStatistics={handleFilterChange}
-        onPendingDateChange={setHasPendingDateChange}
         isLoading={state.status === 'loading'}
-        actions={<ReportExportButton filters={filters} hasPendingDateChange={hasPendingDateChange} />}
       />
       <ReportStateView state={state} onRetry={retry}>{content}</ReportStateView>
     </main>
