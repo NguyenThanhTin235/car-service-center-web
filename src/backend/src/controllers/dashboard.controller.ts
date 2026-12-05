@@ -61,7 +61,12 @@ export const getMultiPortalDashboard = async (req: Request, res: Response) => {
         result = await multiDashboardService.getAdminDashboard(period, startDate, endDate);
         break;
       case 'manager':
-        result = await multiDashboardService.getManagerDashboard(period, startDate, endDate);
+        result = await multiDashboardService.getManagerDashboard(
+          period,
+          startDate,
+          endDate,
+          req.query.include_completed === 'true'
+        );
         break;
       case 'sa':
         // Zero-trust isolation: SA portal always scopes strictly to req.user.id

@@ -46,9 +46,6 @@ export function useNotificationSocket(): void {
     subscriberCount += 1;
 
     if (!sharedSocket) {
-      const token =
-        typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
-
       const socket = io(getSocketBaseUrl(), {
         withCredentials: true,
         extraHeaders: {
@@ -56,7 +53,6 @@ export function useNotificationSocket(): void {
         },
         auth: {
           portal: 'internal',
-          ...(token ? { token } : {}),
         },
         transports: ['websocket', 'polling'],
         reconnection: true,

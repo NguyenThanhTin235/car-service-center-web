@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { paymentService } from '../services/payment.service';
 import { recordManualPaymentSchema } from '../dtos/invoice.dto';
+import logger from '../loggers/logger';
 
 /**
  * POST /api/invoices/:id/payments
@@ -147,6 +148,17 @@ export const cancelPendingPayment = async (req: Request, res: Response): Promise
  */
 export const simulateQrSuccess = async (req: Request, res: Response): Promise<void> => {
   try {
+    if (process.env.NODE_ENV === 'production' || process.env.SEPAY_ENV === 'production') {
+      res.status(403).json({
+        success: false,
+        code: 403,
+        message: 'Tính năng giả lập thanh toán bị vô hiệu hóa trên môi trường production',
+        data: null,
+        timestamp: Math.floor(Date.now() / 1000),
+      });
+      return;
+    }
+
     const userId = (req as any).user.id;
     const paymentId = Number(req.params.id);
 
@@ -241,15 +253,14 @@ export const handleSepayIpn = async (req: Request, res: Response): Promise<void>
     const secretKeyHeader = req.headers['x-secret-key'];
     const authHeader = req.headers['authorization'];
 
-    console.log('[SePay Webhook Body]:', JSON.stringify(req.body, null, 2));
-    console.log('[SePay Webhook Headers]:', {
+    logger.info('[SePay Webhook] Received IPN', {
       hasSecretKey: Boolean(secretKeyHeader),
       hasAuthHeader: Boolean(authHeader),
+      orderInvoiceNumber: req.body?.order?.order_invoice_number || req.body?.order_invoice_number || null,
+      notificationType: req.body?.notification_type || req.body?.transferType || null,
     });
 
     const result = await paymentService.handleSepayIpn(req.body, secretKeyHeader, authHeader);
-
-    console.log('[SePay Webhook Success Result]:', result);
 
     res.status(200).json({
       success: true,
@@ -259,12 +270,15 @@ export const handleSepayIpn = async (req: Request, res: Response): Promise<void>
       timestamp: Math.floor(Date.now() / 1000),
     });
   } catch (error: any) {
-    console.error('[SePay Webhook Error Caught]:', error.message, error.stack);
+    logger.error('[SePay Webhook] Processing failed', {
+      statusCode: error.statusCode || 500,
+      message: error.message,
+    });
     const statusCode = error.statusCode || 500;
     res.status(statusCode).json({
       success: false,
       code: statusCode,
-      message: error.message || 'Lỗi khi xử lý SePay IPN',
+      message: statusCode >= 500 ? 'Lỗi khi xử lý SePay IPN' : error.message || 'Lỗi khi xử lý SePay IPN',
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });

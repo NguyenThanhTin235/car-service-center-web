@@ -100,7 +100,7 @@ export const DashboardStageBars: React.FC<DashboardStageBarsProps> = ({
 
       {/* Uniform Bar Chart Area */}
       <div
-        className="grid gap-2 sm:gap-4 items-end h-52 pt-14 px-1 sm:px-3 border-b border-slate-100 dark:border-slate-800 pb-3 relative"
+        className="grid gap-2 sm:gap-4 items-end flex-1 min-h-52 pt-14 px-1 sm:px-3 border-b border-slate-100 dark:border-slate-800 pb-3 relative"
         style={{ gridTemplateColumns: `repeat(${stages.length > 0 ? stages.length : 8}, minmax(0, 1fr))` }}
       >
         {stages.map((bar, idx) => {

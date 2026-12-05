@@ -52,6 +52,19 @@ vi.mock('../../../src/utils/prisma', () => {
         count: vi.fn(),
         findMany: vi.fn(),
       },
+      qcRecord: {
+        groupBy: vi.fn(),
+      },
+      qcItem: {
+        groupBy: vi.fn(),
+      },
+      stockAdjustment: {
+        count: vi.fn(),
+        findMany: vi.fn(),
+      },
+      jobLabour: {
+        findMany: vi.fn(),
+      },
       invoice: {
         aggregate: vi.fn(),
         findMany: vi.fn(),
@@ -105,6 +118,16 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
 
   beforeEach(() => {
     vi.clearAllMocks();
+    (prisma.job.findMany as any).mockResolvedValue([]);
+    (prisma.qcRecord.groupBy as any).mockResolvedValue([]);
+    (prisma.qcItem.groupBy as any).mockResolvedValue([]);
+    (prisma.stockAdjustment.count as any).mockResolvedValue(0);
+    (prisma.stockAdjustment.findMany as any).mockResolvedValue([]);
+    (prisma.jobLabour.findMany as any).mockResolvedValue([]);
+    (prisma.employee.findMany as any).mockResolvedValue([]);
+    (prisma.user.findMany as any).mockResolvedValue([]);
+    (prisma.inventoryItem.findMany as any).mockResolvedValue([]);
+    (prisma.quotation.groupBy as any).mockResolvedValue([]);
   });
 
   describe('GET /api/dashboard/admin', () => {
@@ -277,17 +300,27 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       });
       (prisma.workOrder.count as any).mockResolvedValue(18);
       (prisma.job.count as any).mockResolvedValue(2);
-      (prisma.invoice.findMany as any).mockResolvedValue([
-        { issued_at: new Date('2026-11-10T10:00:00Z'), total_amount: 25000000 },
-        { issued_at: new Date('2026-11-11T10:00:00Z'), total_amount: 35000000 },
-      ]);
+      (prisma.invoice.findMany as any)
+        .mockResolvedValueOnce([
+          { paid_at: new Date('2026-11-10T10:00:00Z'), issued_at: new Date('2026-11-10T10:00:00Z'), total_amount: 25000000 },
+          { paid_at: new Date('2026-11-11T10:00:00Z'), issued_at: new Date('2026-11-11T10:00:00Z'), total_amount: 35000000 },
+        ])
+        .mockResolvedValueOnce([]);
       (prisma.workOrder.groupBy as any).mockResolvedValue([
         { status: 'IN_PROGRESS', _count: { id: 10 } },
         { status: 'APPROVED', _count: { id: 8 } },
         { status: 'RELEASED', _count: { id: 2 } },
         { status: 'CLOSED', _count: { id: 3 } },
       ]);
-      (prisma.workOrder.findMany as any).mockResolvedValue([]);
+      (prisma.workOrder.findMany as any)
+        .mockResolvedValueOnce(Array.from({ length: 5 }, (_, idx) => ({
+          id: idx + 1,
+          status: idx < 2 ? 'RELEASED' : 'CLOSED',
+          created_at: new Date('2026-11-10T08:00:00Z'),
+          closed_at: new Date('2026-11-10T12:00:00Z'),
+          updated_at: new Date('2026-11-10T12:00:00Z'),
+        })))
+        .mockResolvedValueOnce([]);
 
       const res = await request(app)
         .get('/api/dashboard/manager?period=7days')
@@ -304,6 +337,111 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       ]);
       expect(res.body.data.charts.stagePipeline).toHaveLength(8);
       expect(res.body.data.charts.stagePipeline).toContainEqual({ status: 'CLOSED', count: 5 });
+    });
+
+    it('DASH-MGR-REDESIGN: returns management insights and bounds active work orders', async () => {
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: 2,
+        is_active: true,
+        roles: [{ role: { name: 'MANAGER' } }],
+      });
+      (prisma.invoice.aggregate as any).mockResolvedValue({ _sum: { total_amount: 0 } });
+      (prisma.invoice.findMany as any).mockResolvedValue([]);
+      (prisma.quotation.groupBy as any).mockResolvedValue([]);
+      (prisma.workOrder.count as any).mockResolvedValue(0);
+      (prisma.workOrder.groupBy as any).mockResolvedValue([]);
+      (prisma.workOrder.findMany as any).mockResolvedValue([]);
+      (prisma.job.findMany as any).mockResolvedValue([]);
+      (prisma.qcRecord.groupBy as any).mockResolvedValue([]);
+      (prisma.qcItem.groupBy as any).mockResolvedValue([]);
+      (prisma.employee.findMany as any).mockResolvedValue([]);
+      (prisma.jobLabour.findMany as any).mockResolvedValue([]);
+      (prisma.user.findMany as any).mockResolvedValue([]);
+      (prisma.stockAdjustment.count as any).mockResolvedValue(0);
+    (prisma.stockAdjustment.findMany as any).mockResolvedValue([]);
+      (prisma.inventoryItem.findMany as any).mockResolvedValue([]);
+
+      const res = await request(app)
+        .get('/api/dashboard/manager?period=7days')
+        .set('Authorization', `Bearer ${managerToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.kpis.map((kpi: { key: string }) => kpi.key)).toEqual([
+        'totalRevenue', 'activeWorkOrders', 'qcPassRate', 'criticalAlerts',
+      ]);
+      expect(res.body.data.financialSummary).toBeDefined();
+      expect(res.body.data.alerts.summary).toBeDefined();
+      expect(res.body.data.workforce).toBeDefined();
+      expect(res.body.data.quality).toBeDefined();
+      expect(res.body.data.operationalMetrics).toBeDefined();
+      expect(prisma.workOrder.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 })
+      );
+    });
+
+    it('DASH-MGR-CUSTOM: fills date buckets and returns QC, SLA, stock adjustment and low-stock alerts', async () => {
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: 2,
+        is_active: true,
+        roles: [{ role: { name: 'MANAGER' } }],
+      });
+      (prisma.invoice.aggregate as any).mockResolvedValue({ _sum: { total_amount: 0 } });
+      (prisma.invoice.findMany as any).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+      (prisma.quotation.groupBy as any).mockResolvedValue([]);
+      (prisma.workOrder.count as any).mockResolvedValueOnce(0).mockResolvedValueOnce(4).mockResolvedValueOnce(1);
+      (prisma.workOrder.groupBy as any).mockResolvedValue([]);
+      (prisma.workOrder.findMany as any).mockResolvedValue([]);
+      (prisma.job.findMany as any).mockResolvedValue([
+        {
+          id: 77,
+          name: 'Kiểm tra hệ thống phanh',
+          status: 'IN_PROGRESS',
+          started_at: new Date(Date.now() - 4 * 60 * 60 * 1000),
+          estimated_hours: 1,
+          is_rework: false,
+          wo_service: {
+            work_order: { id: 501, wo_number: 'WO-501', vehicle: { license_plate: '51A-12345' } },
+          },
+          labours: [],
+        },
+      ]);
+      (prisma.qcRecord.groupBy as any).mockResolvedValue([
+        { overall_result: 'PASS', _count: { id: 3 } },
+        { overall_result: 'FAIL', _count: { id: 1 } },
+      ]);
+      (prisma.qcItem.groupBy as any).mockResolvedValue([
+        { item_name: 'Phanh', _count: { id: 1 } },
+      ]);
+      (prisma.employee.findMany as any).mockResolvedValue([]);
+      (prisma.jobLabour.findMany as any).mockResolvedValue([]);
+      (prisma.user.findMany as any).mockResolvedValue([]);
+      (prisma.stockAdjustment.count as any).mockResolvedValue(12);
+      (prisma.stockAdjustment.findMany as any).mockResolvedValue([
+        {
+          id: 19,
+          created_at: new Date(),
+          adjustment_quantity: -1,
+          reason: 'Kiểm kê',
+          item: { sku: 'BRK-01', part_category: { name: 'Má phanh' } },
+        },
+      ]);
+      (prisma.inventoryItem.findMany as any).mockResolvedValue([
+        { id: 44, sku: 'BRK-02', on_hand: 0, reorder_level: 2, part_category: { name: 'Má phanh' } },
+      ]);
+
+      const res = await request(app)
+        .get('/api/dashboard/manager?period=custom&start_date=2026-11-01&end_date=2026-11-03')
+        .set('Authorization', `Bearer ${managerToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.charts.trend).toHaveLength(3);
+      expect(res.body.data.quality.qcPassRate).toBe(75);
+      expect(res.body.data.alerts.summary).toMatchObject({
+        overdueJobs: 1,
+        pendingStockAdjustments: 12,
+        outOfStockItems: 1,
+      });
+      expect(res.body.data.alerts.items.some((item: { type: string }) => item.type === 'OVERDUE_JOB')).toBe(true);
     });
   });
 

@@ -465,30 +465,15 @@ export default function AppointmentsPage() {
         [],
       ];
 
-      const XLSX = await import('xlsx');
-      const worksheet = XLSX.utils.aoa_to_sheet(reportHeader);
-      XLSX.utils.sheet_add_json(worksheet, excelData, { origin: 'A7' });
-
-      worksheet['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
-      ];
-
-      worksheet['!cols'] = [
-        { wch: 6 },  // STT
-        { wch: 13 }, // Ngày hẹn
-        { wch: 10 }, // Giờ hẹn
-        { wch: 24 }, // Khách hàng
-        { wch: 15 }, // SĐT
-        { wch: 15 }, // Biển số
-        { wch: 22 }, // Dòng xe
-        { wch: 16 }, // Trạng thái
-        { wch: 30 }, // Ghi chú
-      ];
-
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Lịch hẹn');
-      XLSX.writeFile(workbook, `LichHen_${formatDateStr(startOfWeek).replace(/\//g, '-')}.xlsx`);
+      const { exportReportToExcel } = await import('@/utils/exportToXlsx');
+      await exportReportToExcel({
+        sheetName: 'Lịch hẹn',
+        fileName: `LichHen_${formatDateStr(startOfWeek).replace(/\//g, '-')}.xlsx`,
+        reportHeader,
+        rows: excelData,
+        mergeHeaderToColIndex: 8,
+        colWidths: [6, 13, 10, 24, 15, 15, 22, 16, 30],
+      });
       toast.success('Đã xuất danh sách lịch hẹn thành công!');
     } catch (error) {
       console.error('Lỗi xuất Excel lịch hẹn:', error);

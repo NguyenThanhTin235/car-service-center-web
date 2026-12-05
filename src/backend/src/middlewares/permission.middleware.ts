@@ -84,6 +84,27 @@ export const requirePermissions = (...required: string[]) => {
   };
 };
 
+export const requirePermissionSets = (...permissionSets: Array<readonly string[]>) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        code: 401,
+        message: 'Chưa xác thực.',
+        error: { code: 'UNAUTHORIZED' },
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+    const ok = permissionSets.some((set) => set.every((code) => hasEffectivePermission(req.user, code)));
+    if (!ok) {
+      sendForbidden(req, res, Array.from(new Set(permissionSets.flatMap((set) => [...set]))));
+      return;
+    }
+    next();
+  };
+};
+
 export const requireAnyPermission = (...required: string[]) => {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.user) {

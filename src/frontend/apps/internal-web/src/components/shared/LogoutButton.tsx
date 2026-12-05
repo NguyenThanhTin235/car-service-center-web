@@ -19,9 +19,7 @@ export default function LogoutButton({ className = '', iconOnly = false }: Logou
   const handleLogout = async () => {
     setLoading(true);
     try {
-      const refreshToken =
-        typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
-      await api.post('/api/auth/logout', refreshToken ? { refreshToken } : {});
+      await api.post('/api/auth/logout', {});
     } catch {
     } finally {
       dispatch(logout());
