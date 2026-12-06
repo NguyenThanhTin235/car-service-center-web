@@ -43,7 +43,17 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
           },
         ],
       },
-      { label: 'Báo cáo vận hành', href: '/reports', icon: 'monitoring' },
+      {
+        label: 'Báo cáo vận hành',
+        icon: 'monitoring',
+        children: [
+          { label: 'Tổng quan', href: '/reports?tab=executive' },
+          { label: 'Tài chính', href: '/reports?tab=financial' },
+          { label: 'Điều hành xưởng', href: '/reports?tab=operations' },
+          { label: 'Tồn kho', href: '/reports?tab=inventory' },
+          { label: 'Bảo hành', href: '/reports?tab=quality-warranty' },
+        ],
+      },
     ],
     [lowStockCount, inventoryItemsCount, partCategoriesCount]
   );

@@ -40,9 +40,6 @@ export function useNotificationSocket() {
       return;
     }
 
-    const token =
-      storeToken || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-
     const socket = io(getSocketBaseUrl(), {
       withCredentials: true,
       extraHeaders: {
@@ -50,7 +47,7 @@ export function useNotificationSocket() {
       },
       auth: {
         portal: 'customer',
-        ...(token ? { token } : {}),
+        ...(storeToken ? { token: storeToken } : {}),
       },
       transports: ['websocket', 'polling'],
       reconnection: true,

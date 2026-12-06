@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { calculatePricingTotals, PricingLineItemInput } from '../../../src/utils/pricing-calculator.util';
-import { signSepayFields, initSepayOneTimePaymentFields, getSepayCheckoutUrl, verifySepayIpnSecretKey, extractInvoiceNumberFromContent } from '../../../src/utils/sepay.util';
+import { signSepayFields, initSepayOneTimePaymentFields, getSepayCheckoutUrl, getSepayConfig, verifySepayIpnSecretKey, extractInvoiceNumberFromContent } from '../../../src/utils/sepay.util';
 import * as crypto from 'crypto';
 
 // ============================================================================
@@ -259,5 +259,25 @@ describe('Unit Test - SePay Payment Gateway Utility (SPEC-SEPAY)', () => {
     expect(extractInvoiceNumberFromContent('No invoice here')).toBeNull();
     expect(extractInvoiceNumberFromContent('')).toBeNull();
     expect(extractInvoiceNumberFromContent(undefined)).toBeNull();
+  });
+
+  it('SEPAY-06: getSepayConfig() throws in production when SEPAY_SECRET_KEY is missing and blocks webhook bypass', () => {
+    const origNodeEnv = process.env.NODE_ENV;
+    const origSecret = process.env.SEPAY_SECRET_KEY;
+    const origBypass = process.env.SEPAY_BYPASS_WEBHOOK_AUTH;
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.SEPAY_SECRET_KEY;
+      expect(() => getSepayConfig()).toThrow(/SEPAY_SECRET_KEY/);
+
+      process.env.SEPAY_SECRET_KEY = 'prod_secret_123';
+      process.env.SEPAY_BYPASS_WEBHOOK_AUTH = 'true';
+      expect(verifySepayIpnSecretKey(undefined, undefined)).toBe(false);
+    } finally {
+      process.env.NODE_ENV = origNodeEnv;
+      process.env.SEPAY_SECRET_KEY = origSecret;
+      if (origBypass === undefined) delete process.env.SEPAY_BYPASS_WEBHOOK_AUTH;
+      else process.env.SEPAY_BYPASS_WEBHOOK_AUTH = origBypass;
+    }
   });
 });

@@ -1,0 +1,66 @@
+{
+  "loc": {
+    "backend": {
+      "files": 187,
+      "total_lines": 48189,
+      "blank_lines": 4346,
+      "comment_lines": 2152,
+      "code_lines": 41691
+    },
+    "customer-web": {
+      "files": 83,
+      "total_lines": 20543,
+      "blank_lines": 1412,
+      "comment_lines": 189,
+      "code_lines": 18942
+    },
+    "internal-web": {
+      "files": 253,
+      "total_lines": 67398,
+      "blank_lines": 4574,
+      "comment_lines": 642,
+      "code_lines": 62182
+    },
+    "shared": {
+      "files": 2,
+      "total_lines": 269,
+      "blank_lines": 33,
+      "comment_lines": 14,
+      "code_lines": 222
+    },
+    "infra": {
+      "files": 6,
+      "total_lines": 637,
+      "blank_lines": 77,
+      "comment_lines": 1,
+      "code_lines": 559
+    }
+  },
+  "style": {
+    "indent_2": 18186,
+    "indent_4": 17776,
+    "single_quotes": 49216,
+    "double_quotes": 32005,
+    "semi_lines": 30573,
+    "nosemi_lines": 37821,
+    "lines_over_100": 7204,
+    "lines_over_120": 3919,
+    "total_code_lines_checked": 123596
+  },
+  "git": {
+    "sampled_commits": 50,
+    "conventional_commits": 37,
+    "conventional_pct": 74.0,
+    "prefix_breakdown": {
+      "fix": 11,
+      "refactor": 4,
+      "feat": 12,
+      "Merge": 12,
+      "other": 1,
+      "docs": 3,
+      "chore": 5,
+      "ci": 1,
+      "perf": 1
+    }
+  }
+}

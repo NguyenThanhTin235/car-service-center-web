@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { runWithRequestContext } from '../utils/request-context.util';
+import { stripControlChars } from '../utils/audit-sanitizer.util';
 
 export function normalizeIpAddress(rawIp: string | undefined): string | undefined {
   if (!rawIp || typeof rawIp !== 'string') return undefined;
@@ -13,7 +14,7 @@ export function normalizeIpAddress(rawIp: string | undefined): string | undefine
 export function sanitizeUserAgent(rawUa: string | string[] | undefined): string | undefined {
   const value = Array.isArray(rawUa) ? rawUa[0] : rawUa;
   if (!value || typeof value !== 'string') return undefined;
-  const cleaned = value.replace(/[\r\n\0\x00-\x1f\x7f]/g, ' ').trim();
+  const cleaned = stripControlChars(value).trim();
   return cleaned ? cleaned.slice(0, 500) : undefined;
 }
 

@@ -204,11 +204,12 @@ export default function IntakeQueueTable({ items, onWorkOrderCreated }: IntakeQu
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span
+                            aria-hidden="true"
                             className={`material-symbols-outlined text-[17px] ${
                               isUrgent ? 'text-rose-600' : 'text-slate-400'
                             }`}
                           >
-                            {isUrgent ? 'alarm' : 'schedule'}
+                            {isUrgent ? 'warning' : 'schedule'}
                           </span>
                           <span
                             className={`font-mono font-extrabold tabular-nums ${

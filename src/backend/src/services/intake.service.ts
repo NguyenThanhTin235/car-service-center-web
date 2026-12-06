@@ -67,7 +67,8 @@ export class IntakeService {
         }
 
         const bcrypt = require('bcrypt');
-        const hashedPassword = await bcrypt.hash(dto.newCustomer.phone, 10);
+        const crypto = require('node:crypto');
+        const hashedPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
 
         const newUser = await tx.user.create({
           data: {

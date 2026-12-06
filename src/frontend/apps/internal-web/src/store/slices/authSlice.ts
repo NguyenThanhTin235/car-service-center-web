@@ -30,28 +30,12 @@ const getInitialUser = (): User | null => {
   return null;
 };
 
-const getInitialToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('token');
-  }
-  return null;
-};
-
-const getInitialRefreshToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('refreshToken');
-  }
-  return null;
-};
-
 const initialUser = getInitialUser();
-const initialToken = getInitialToken();
-const initialRefreshToken = getInitialRefreshToken();
 
 const initialState: AuthState = {
   user: initialUser,
-  token: initialToken,
-  refreshToken: initialRefreshToken,
+  token: null,
+  refreshToken: null,
   isAuthenticated: !!initialUser,
   permissions: [],
   permissionsLoaded: false,
@@ -76,12 +60,8 @@ const authSlice = createSlice({
       state.permissionsLoaded = false;
       if (typeof window !== 'undefined') {
         localStorage.setItem('user', JSON.stringify(action.payload.user));
-        if (action.payload.token) {
-          localStorage.setItem('token', action.payload.token);
-        }
-        if (action.payload.refreshToken) {
-          localStorage.setItem('refreshToken', action.payload.refreshToken);
-        }
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
         document.cookie = 'csc_staff_session=1; path=/; SameSite=Lax';
       }
     },

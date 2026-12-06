@@ -410,6 +410,11 @@ export class PaymentService {
    * Giả lập thanh toán QR thành công (chỉ dùng cho môi trường Test / Dev)
    */
   async simulateQrSuccess(paymentId: number, userId: number) {
+    if (process.env.NODE_ENV === 'production' || process.env.SEPAY_ENV === 'production') {
+      const err: any = new Error('Tính năng giả lập thanh toán bị vô hiệu hóa trên môi trường production');
+      err.statusCode = 403;
+      throw err;
+    }
     return await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findUnique({
         where: { id: paymentId },

@@ -15,6 +15,7 @@ export interface KPIMetric {
   format?: 'currency' | 'number' | 'percent';
   trendInverted?: boolean;
   unit?: string;
+  meta?: Record<string, any>;
 }
 
 export interface DashboardData {
@@ -27,6 +28,11 @@ export interface DashboardData {
   kpis: KPIMetric[];
   charts: Record<string, any>;
   actionableList: any[];
+  financialSummary?: Record<string, any>;
+  alerts?: { summary: Record<string, number>; items: any[] };
+  workforce?: { technicians: any[]; advisors: any[]; unassignedJobsCount: number };
+  quality?: Record<string, any>;
+  operationalMetrics?: Record<string, any>;
 }
 
 interface UseDashboardDataOptions {
@@ -43,6 +49,9 @@ export function useDashboardData({
   autoRefreshInterval = 60000,
 }: UseDashboardDataOptions) {
   const [period, setPeriod] = useState<DashboardPeriod>(initialPeriod);
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
+  const [includeCompleted, setIncludeCompleted] = useState(false);
   const [scope, setScope] = useState<DashboardScope>(initialScope);
   const [data, setData] = useState<DashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -58,13 +67,31 @@ export function useDashboardData({
       const controller = new AbortController();
       abortRef.current = controller;
 
+      const customRangeValid =
+        period !== 'custom' ||
+        Boolean(customStartDate && customEndDate && customStartDate <= customEndDate);
+      if (!customRangeValid) {
+        hasDataRef.current = false;
+        setData(null);
+        setIsLoading(false);
+        setIsRefreshing(false);
+        return;
+      }
+
       try {
         if (!isBackground && !hasDataRef.current) setIsLoading(true);
         setIsRefreshing(true);
         setError(null);
 
+        const params: Record<string, string> = { period };
+        if (portal === 'staff' || portal === 'sa') params.scope = scope;
+        if (period === 'custom') {
+          params.start_date = customStartDate;
+          params.end_date = customEndDate;
+        }
+        if (portal === 'manager' && includeCompleted) params.include_completed = 'true';
         const res = await api.get(`/api/dashboard/${portal}`, {
-          params: { period, scope },
+          params,
           signal: controller.signal,
         });
 
@@ -89,7 +116,7 @@ export function useDashboardData({
         }
       }
     },
-    [portal, period, scope]
+    [portal, period, scope, customStartDate, customEndDate, includeCompleted]
   );
 
   useEffect(() => {
@@ -116,6 +143,12 @@ export function useDashboardData({
   return {
     period,
     setPeriod,
+    customStartDate,
+    setCustomStartDate,
+    customEndDate,
+    setCustomEndDate,
+    includeCompleted,
+    setIncludeCompleted,
     scope,
     setScope,
     data,

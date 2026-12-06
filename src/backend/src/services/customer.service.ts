@@ -179,9 +179,10 @@ export class CustomerService {
       }
     }
 
-    // Default password for customer
+    // Cryptographically random placeholder password for walk-in customer (must use OTP/reset-password to activate online login)
     const bcrypt = require('bcrypt');
-    const hashedPassword = await bcrypt.hash(data.phone || '123456', 10);
+    const crypto = require('node:crypto');
+    const hashedPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
 
     const newUser = await prisma.$transaction(async (tx) => {
       // Create user with CUSTOMER role

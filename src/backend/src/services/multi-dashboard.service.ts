@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { getCache, setCache } from '../utils/redis.util';
 import { WorkOrderStatus, JobStatus, InvoiceStatus } from '@prisma/client';
+import { managerDashboardService } from './manager-dashboard.service';
 
 const MULTI_DASHBOARD_CACHE_TTL = 20;
 
@@ -15,6 +16,7 @@ export interface DashboardKPIMetric {
   format?: 'currency' | 'number' | 'percent';
   trendInverted?: boolean;
   unit?: string;
+  meta?: Record<string, unknown>;
 }
 
 export interface DashboardResponseData {
@@ -27,6 +29,11 @@ export interface DashboardResponseData {
   kpis: DashboardKPIMetric[];
   charts: Record<string, any>;
   actionableList: any[];
+  financialSummary?: Record<string, unknown>;
+  alerts?: Record<string, any>;
+  workforce?: Record<string, any>;
+  quality?: Record<string, any>;
+  operationalMetrics?: Record<string, unknown>;
 }
 
 export class MultiDashboardService {
@@ -229,149 +236,16 @@ export class MultiDashboardService {
 
   /**
    * 2. Dashboard Giám Đốc Dịch Vụ (Manager)
+   * Dedicated implementation keeps manager-specific data isolated from other portals.
    */
-  async getManagerDashboard(periodKey: DashboardPeriodKey = '7days', start?: string, end?: string): Promise<DashboardResponseData> {
-    const cacheKey = `multi_dash:manager:${periodKey}:${start || ''}:${end || ''}`;
-    return this.withDashboardCache(cacheKey, async () => {
-      const { startDate, endDate, prevStartDate, prevEndDate } = this.resolvePeriodDates(periodKey, start, end);
-
-    const now = new Date();
-    const overdueThreshold = new Date(now.getTime() - 8 * 60 * 60 * 1000);
-    const activeWoStatuses = [
-      WorkOrderStatus.IN_PLANNING,
-      WorkOrderStatus.PENDING_APPROVAL,
-      WorkOrderStatus.APPROVED,
-      WorkOrderStatus.IN_PROGRESS,
-      WorkOrderStatus.BILLING_REQUESTED,
-      WorkOrderStatus.FINANCIAL_CLEARED,
-    ];
-
-    const [
-      currRevenueAgg,
-      prevRevenueAgg,
-      activeWorkOrders,
-      overdueJobs,
-      invoices,
-      statusGroups,
-      actionableWos,
-    ] = await Promise.all([
-      prisma.invoice.aggregate({
-        _sum: { total_amount: true },
-        where: { status: InvoiceStatus.PAID, issued_at: { gte: startDate, lte: endDate } },
-      }),
-      prisma.invoice.aggregate({
-        _sum: { total_amount: true },
-        where: { status: InvoiceStatus.PAID, issued_at: { gte: prevStartDate, lte: prevEndDate } },
-      }),
-      prisma.workOrder.count({ where: { status: { in: activeWoStatuses } } }),
-      prisma.job.count({
-        where: {
-          status: { in: [JobStatus.PLANNED, JobStatus.IN_PROGRESS] },
-          started_at: { not: null, lt: overdueThreshold },
-        },
-      }),
-      prisma.invoice.findMany({
-        where: { status: InvoiceStatus.PAID, issued_at: { gte: startDate, lte: endDate } },
-        select: { issued_at: true, total_amount: true },
-        orderBy: { issued_at: 'asc' },
-      }),
-      prisma.workOrder.groupBy({
-        by: ['status'],
-        where: { status: { not: WorkOrderStatus.CANCELLED } },
-        _count: { id: true },
-      }),
-      prisma.workOrder.findMany({
-        where: {
-          status: {
-            in: [
-              WorkOrderStatus.DRAFT,
-              ...activeWoStatuses,
-              WorkOrderStatus.RELEASED,
-              WorkOrderStatus.CLOSED,
-            ],
-          },
-        },
-        orderBy: { updated_at: 'desc' },
-        include: {
-          customer: { select: { full_name: true } },
-          vehicle: { select: { license_plate: true, make: true, model: true } },
-          advisor: { select: { full_name: true } },
-        },
-      }),
-    ]);
-
-    const totalRevenue = Number(currRevenueAgg._sum.total_amount || 0);
-    const prevRevenue = Number(prevRevenueAgg._sum.total_amount || 0);
-
-    // Gom nhóm trend doanh thu theo ngày
-    const trendMap: Record<string, { label: string; value: number; count: number }> = {};
-    for (const inv of invoices) {
-      if (!inv.issued_at) continue;
-      const key = inv.issued_at.toISOString().slice(5, 10); // MM-DD
-      if (!trendMap[key]) trendMap[key] = { label: key, value: 0, count: 0 };
-      trendMap[key].value += Number(inv.total_amount);
-      trendMap[key].count += 1;
-    }
-
-    const statusCountMap: Record<string, number> = {};
-    for (const sg of statusGroups) {
-      statusCountMap[sg.status] = sg._count.id;
-    }
-
-    const distribution = activeWoStatuses
-      .map((status) => ({
-        category: status,
-        count: statusCountMap[status] || 0,
-      }))
-      .filter((item) => item.count > 0);
-
-    const stagePipeline = this.buildStagePipeline(statusCountMap);
-
-    return {
-      portal: 'manager',
-      period: { key: periodKey, startDate: startDate.toISOString(), endDate: endDate.toISOString() },
-      kpis: [
-        {
-          key: 'totalRevenue',
-          label: 'Doanh thu quyết toán',
-          value: totalRevenue,
-          prevValue: prevRevenue,
-          format: 'currency',
-        },
-        {
-          key: 'activeWorkOrders',
-          label: 'Lệnh xe đang xử lý',
-          value: activeWorkOrders,
-          format: 'number',
-          unit: 'lệnh',
-        },
-        {
-          key: 'overdueJobs',
-          label: 'Công việc quá hạn SLA',
-          value: overdueJobs,
-          format: 'number',
-          trendInverted: true,
-          unit: 'vi phạm',
-        },
-      ],
-      charts: {
-        trend: Object.values(trendMap),
-        distribution,
-        stagePipeline,
-      },
-      actionableList: actionableWos.map((wo) => ({
-        id: wo.id,
-        woNumber: wo.wo_number,
-        customerName: wo.customer.full_name,
-        vehiclePlate: wo.vehicle.license_plate,
-        advisorName: wo.advisor.full_name,
-        status: wo.status,
-        updatedAt: wo.updated_at,
-      })),
-    };
-    });
+  async getManagerDashboard(
+    periodKey: DashboardPeriodKey = '7days',
+    start?: string,
+    end?: string,
+    includeCompleted = false
+  ): Promise<DashboardResponseData> {
+    return managerDashboardService.getManagerDashboard(periodKey, start, end, includeCompleted);
   }
-
   /**
    * 3. Dashboard Cố Vấn Dịch Vụ (Service Advisor) - Cá nhân hóa tuyệt đối theo userId
    */

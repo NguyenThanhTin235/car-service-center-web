@@ -69,14 +69,33 @@ export interface SepayIpnPayload {
 }
 
 /**
- * Returns configuration from environment variables with fallback defaults
+ * Constant-time string comparison to prevent timing side-channel attacks on secrets.
+ */
+function safeCompareSecret(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) {
+    // Perform dummy comparison to keep timing uniform
+    crypto.timingSafeEqual(b, b);
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Returns configuration from environment variables with fallback defaults (non-production only)
  */
 export function getSepayConfig(): Required<SepayConfig> {
   const env = (process.env.SEPAY_ENV as 'sandbox' | 'production') || 'sandbox';
+  const secretKey = process.env.SEPAY_SECRET_KEY?.trim();
+  if (!secretKey && process.env.NODE_ENV === 'production') {
+    throw new Error('FATAL: SEPAY_SECRET_KEY environment variable must be set in production.');
+  }
+
   return {
     env,
     merchant_id: process.env.SEPAY_MERCHANT_ID || 'SB_MERCHANT_CAR_SERVICE',
-    secret_key: process.env.SEPAY_SECRET_KEY || 'sepay_secret_key_car_service_2026',
+    secret_key: secretKey || 'sepay_secret_key_car_service_2026',
     api_version: (process.env.SEPAY_API_VERSION as 'v1') || 'v1',
     checkout_version: (process.env.SEPAY_CHECKOUT_VERSION as 'v1') || 'v1',
     success_url: process.env.SEPAY_SUCCESS_URL || 'http://localhost:3000/customer/invoices?status=success',
@@ -196,7 +215,7 @@ export function verifySepayIpnSecretKey(
   // 1. Kiểm tra qua X-Secret-Key (SePay Payment Gateway)
   if (headerKey && configuredSecret) {
     const key = Array.isArray(headerKey) ? headerKey[0] : headerKey;
-    if (key.trim() === configuredSecret) return true;
+    if (safeCompareSecret(key.trim(), configuredSecret)) return true;
   }
 
   // 2. Kiểm tra qua Authorization: Apikey <api_key> (SePay Bank Hub Webhook)
@@ -204,15 +223,20 @@ export function verifySepayIpnSecretKey(
     const auth = Array.isArray(authHeader) ? authHeader[0] : authHeader;
     const token = auth.replace(/^Apikey\s+/i, '').replace(/^Bearer\s+/i, '').trim();
     if (
-      (configuredSecret && token === configuredSecret) ||
-      (configuredApiKey && token === configuredApiKey)
+      (configuredSecret && safeCompareSecret(token, configuredSecret)) ||
+      (configuredApiKey && safeCompareSecret(token, configuredApiKey))
     ) {
       return true;
     }
   }
 
-  // 3. Nếu người dùng cấu hình không chứng thực cho Webhook Bank Hub trong môi trường dev/local
-  if (!headerKey && !authHeader && process.env.SEPAY_BYPASS_WEBHOOK_AUTH === 'true') {
+  // 3. Chỉ cho phép bypass trong môi trường non-production khi bật cờ rõ ràng
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    !headerKey &&
+    !authHeader &&
+    process.env.SEPAY_BYPASS_WEBHOOK_AUTH === 'true'
+  ) {
     return true;
   }
 

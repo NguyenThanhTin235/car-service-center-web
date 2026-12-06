@@ -191,47 +191,17 @@ export default function CustomersPage() {
         [] // Dòng trống trước bảng
       ];
 
-      // Khởi tạo worksheet từ AoA (Array of Arrays) cho Header (Dynamic import để giảm bundle ban đầu)
-      const XLSX = await import('xlsx');
-      const worksheet = XLSX.utils.aoa_to_sheet(reportHeader);
-
-      // Thêm data dạng JSON vào worksheet, bắt đầu từ dòng thứ 7 (A7)
-      XLSX.utils.sheet_add_json(worksheet, excelData, { origin: "A7" });
-
-      // Định dạng số tiền VNĐ cho cột Tổng chi tiêu (cột F, từ dòng 8)
-      for (let r = 7; r < 7 + excelData.length; r++) {
-        const cellRef = XLSX.utils.encode_cell({ r, c: 5 });
-        if (worksheet[cellRef]) {
-          worksheet[cellRef].z = '#,##0';
-        }
-      }
-
-      // Merge các ô title để đẹp hơn (gộp từ cột A đến K, tương đương index 0-10)
-      worksheet['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, // Dòng 1
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } }  // Dòng 2
-      ];
-
-      // Adjust column widths
-      worksheet['!cols'] = [
-        { wch: 6 },  // STT
-        { wch: 8 },  // Mã KH
-        { wch: 25 }, // Tên KH
-        { wch: 15 }, // SĐT
-        { wch: 25 }, // Email
-        { wch: 20 }, // Tổng chi tiêu
-        { wch: 15 }, // Lượt dịch vụ
-        { wch: 15 }, // Biển số
-        { wch: 15 }, // Hãng
-        { wch: 15 }, // Dòng
-        { wch: 15 }  // Cỡ xe
-      ];
-
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Khách hàng");
-
       const fileDateStr = new Date().toISOString().split('T')[0];
-      XLSX.writeFile(workbook, `Bao_Cao_Khach_Hang_${fileDateStr}.xlsx`);
+      const { exportReportToExcel } = await import("@/utils/exportToXlsx");
+      await exportReportToExcel({
+        sheetName: "Khách hàng",
+        fileName: `Bao_Cao_Khach_Hang_${fileDateStr}.xlsx`,
+        reportHeader,
+        rows: excelData,
+        mergeHeaderToColIndex: 10,
+        colWidths: [6, 8, 25, 15, 25, 20, 15, 15, 15, 15, 15],
+        numericColIndices: [5],
+      });
       toast.success('Đã xuất báo cáo khách hàng thành công!');
     } catch (error) {
       console.error('Lỗi khi xuất báo cáo', error);
