@@ -328,7 +328,7 @@ function collectKpis(scope: ReportScope, data: Record<string, unknown>): ReportE
     add('Chi phí phụ tùng bảo hành', warrantyMetrics?.netWarrantyPartCost);
   } else {
     const metrics = data.metrics as Record<string, unknown> | undefined;
-    for (const [key, label] of Object.entries(metrics ?? {})) add(labelFor(key), metrics?.[key]);
+    for (const [key, value] of Object.entries(metrics ?? {})) add(labelFor(key), value);
   }
   return kpis;
 }
