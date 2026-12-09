@@ -1,152 +1,144 @@
 # CÀI ĐẶT VÀ KIỂM THỬ
 
-## Cài đặt & Kiểm thử
+## 1. Kế hoạch kiểm thử
 
-### Kế hoạch kiểm thử
+Kế hoạch kiểm thử được xây dựng nhằm định hướng toàn bộ hoạt động đảm bảo chất lượng cho hệ thống **Quản lý Trung tâm Dịch vụ Ô tô (Car Service Center)** trước khi nghiệm thu và bàn giao. Tài liệu xác định rõ phạm vi kiểm thử theo các yêu cầu chức năng và phi chức năng, các loại kiểm thử áp dụng, cấu hình môi trường thực thi (CI và Staging), tiêu chí bắt đầu – kết thúc, phân công vai trò của từng thành viên và phương án quản lý rủi ro.
 
-#### Phạm vi kiểm thử
+### 1.1. Phạm vi kiểm thử
 
-|     |     |     |
+Phạm vi kiểm thử được xác định căn cứ vào tài liệu Đặc tả yêu cầu hệ thống và hồ sơ phân tích nghiệp vụ, bao gồm **21 chức năng cốt lõi** và **09 yêu cầu phi chức năng**.
+
+#### 1.1.1. Phạm vi kiểm thử chức năng cốt lõi (21 chức năng)
+
+Hoạt động kiểm thử chức năng nhằm xác minh tính chính xác của toàn bộ quy trình nghiệp vụ khép kín trên cả Cổng Khách hàng và Cổng Nội bộ, được tổng hợp theo 11 nhóm phân hệ tại Bảng 1.
+
+| STT | Phân hệ nghiệp vụ | Vai trò áp dụng | Nội dung kiểm thử trọng tâm |
+| :---: | :--- | :--- | :--- |
+| 1 | Cổng thông tin công khai | Khách vãng lai | Xem trang chủ, danh mục dịch vụ đang hoạt động, bảng giá tham khảo, quy trình dịch vụ và câu hỏi thường gặp không yêu cầu đăng nhập. |
+| 2 | Xác thực và quản lý tài khoản | Tất cả vai trò | Đăng ký tài khoản kèm xác thực mã OTP qua email, đăng nhập phân quyền theo vai trò, khóa tạm thời khi nhập sai mật khẩu nhiều lần, cập nhật hồ sơ cá nhân, đổi hoặc khôi phục mật khẩu qua OTP và màn hình chế độ bảo trì. |
+| 3 | Hồ sơ khách hàng, phương tiện và sổ bảo dưỡng | Khách hàng, Nhân viên quầy | Quản lý hồ sơ khách hàng và phương tiện, kiểm tra trùng biển số/số điện thoại, kiểm soát quyền sở hữu dữ liệu, tìm kiếm và xuất tệp Excel tại quầy, tra cứu Sổ bảo dưỡng điện tử và tải chứng từ PDF. |
+| 4 | Đặt lịch hẹn, tiếp nhận xe và nhắc hẹn tự động | Khách hàng, Nhân viên quầy, Hệ thống | Đặt, xác nhận, dời hoặc hủy lịch hẹn trực tuyến và tại quầy; kiểm soát khung giờ làm việc và chống đặt trùng; tiếp nhận xe (đặt trước, vãng lai, cứu hộ) vào hàng đợi; tiến trình nền tự động gửi email nhắc hẹn trước 24 giờ. |
+| 5 | Trợ lý AI Chatbot hỗ trợ trực tuyến | Khách vãng lai, Khách hàng | Tư vấn triệu chứng xe, bảng giá tham khảo và quy trình dịch vụ; tra cứu thông tin cá nhân hóa theo ngữ cảnh tài khoản đang đăng nhập và hỗ trợ đặt lịch nhanh. |
+| 6 | Phiếu công việc, khám xe 2D, lập kế hoạch và báo giá | Cố vấn dịch vụ, Khách hàng | Khởi tạo phiếu công việc, ghi nhận hiện trạng tiếp nhận xe, khám xe đánh dấu hư hỏng trên sơ đồ 2D, lập kế hoạch công việc và khai báo nhân công/phụ tùng (thủ công hoặc AI gợi ý), định giá theo 3 mô hình (gói cố định, theo cỡ xe, công và phụ tùng) với chính sách thuế 0%, lập/chiết khấu/duyệt/từ chối/hủy báo giá và đóng băng đơn giá sau khi duyệt. |
+| 7 | Thi công, kiểm định chất lượng và bàn giao xe | Cố vấn dịch vụ, Quản lý dịch vụ | Bắt đầu thi công sau khi duyệt báo giá, xuất kho và nhập trả phụ tùng theo công việc, nghiệm thu chất lượng (Đạt chuyển sang yêu cầu thanh toán; Không đạt tự động tạo công việc sửa lại), kiểm tra điều kiện cổng bàn giao xe, lập biên bản xuất xưởng và đóng hồ sơ vĩnh viễn. |
+| 8 | Hóa đơn và thanh toán | Nhân viên quầy, Khách hàng | Lập hóa đơn nháp đối soát thực dùng theo chính sách thuế 0%, áp dụng chiết khấu hợp lệ, phát hành hóa đơn chính thức, ghi nhận thanh toán (tiền mặt, thẻ POS, chuyển khoản VietQR, thanh toán từng phần), hủy hóa đơn chưa thanh toán và xuất bản in PDF. |
+| 9 | Quản lý bảo hành sau sửa chữa | Khách hàng, Nhân viên quầy, Cố vấn dịch vụ, Quản lý dịch vụ | Tra cứu thời hạn bảo hành tính theo tháng (Còn hạn / Quá hạn), đặt lịch và tiếp nhận bảo hành đối chiếu phiếu dịch vụ gốc, xử lý phiếu/hóa đơn bảo hành 0 đồng hoặc kết hợp dịch vụ tính phí và xem báo cáo phân tích chi phí bảo hành nội bộ. |
+| 10 | Quản lý kho phụ tùng, điều hành xưởng và báo cáo | Quản lý dịch vụ | Quản lý danh mục phụ tùng, mã phụ tùng theo hãng và nhà cung cấp; lập phiếu nhập kho (lưu nháp, ghi sổ, hủy phiếu) tính giá vốn bình quân di động, theo dõi thẻ kho, điều chỉnh kiểm kê, bảng điều hành xưởng và báo cáo vận hành tổng hợp kèm xuất Excel. |
+| 11 | Quản trị hệ thống và dữ liệu danh mục chủ | Quản trị viên | Quản lý tài khoản người dùng, phân quyền theo vai trò và hồ sơ nhân viên; quản lý danh mục dùng chung, nhóm dịch vụ, dịch vụ, loại công việc, tiêu chí kiểm định chất lượng; cấu hình đặt lịch, chế độ bảo trì, nhật ký hệ thống và bảng tổng quan Quản trị. |
+
+_Bảng 1. Phạm vi kiểm thử 21 chức năng cốt lõi của hệ thống_
+
+#### 1.1.2. Phạm vi kiểm thử yêu cầu phi chức năng (09 yêu cầu phi chức năng)
+
+Các yêu cầu phi chức năng được xác định và kiểm chứng bám sát theo danh mục yêu cầu chất lượng hệ thống (Bảng 2).
+
+| STT | Yêu cầu phi chức năng | Nội dung kiểm chứng |
+| :---: | :--- | :--- |
+| 1 | Tính tiện dụng (Usability) | Giao diện Cổng Khách hàng sử dụng ngôn ngữ trạng thái thân thiện, dễ hiểu, có dòng thời gian trực quan; giao diện nhân viên tối ưu hóa thao tác nghiệp vụ; biểu mẫu nhập liệu có kiểm tra hợp lệ tức thời và thông báo lỗi rõ ràng. |
+| 2 | Khả năng đáp ứng (Responsive) | Hệ thống vận hành tương thích trên các trình duyệt hiện đại (Chrome, Edge, Safari); màn hình tiếp nhận xe và nghiệm thu chất lượng hiển thị tối ưu cho máy tính bảng (Tablet) cầm tay tại xưởng. |
+| 3 | Bảo mật (Security) | Mật khẩu người dùng được băm bằng thuật toán bcrypt; phân quyền theo vai trò (RBAC) chặt chẽ ở cả tầng API và giao diện; ẩn tuyệt đối giá vốn và ghi chú nội bộ đối với Khách hàng; giới hạn nghiêm ngặt quyền truy cập Báo cáo bảo hành nội bộ chỉ dành cho Quản lý dịch vụ và Quản trị viên. |
+| 4 | Toàn vẹn dữ liệu (Data Integrity) | Sử dụng giao dịch cơ sở dữ liệu (Database Transaction) cho các chuỗi thao tác phức tạp gồm: duyệt báo giá và giữ chỗ kho, xuất/nhập trả kho phụ tùng, thanh toán hóa đơn và xác nhận tài chính, và đóng hồ sơ phiếu công việc. |
+| 5 | Khả năng truy vết (Traceability) | Đảm bảo tính liên kết xuyên suốt của chuỗi dữ liệu cốt lõi: Phát hiện hư hỏng → Công việc → Phụ tùng → Kiểm định chất lượng → Báo giá → Hóa đơn → Bàn giao xe → Lịch sử dịch vụ và Bảo hành. |
+| 6 | Hiệu năng hệ thống (Performance) | Các bảng dữ liệu danh sách hỗ trợ phân trang, tìm kiếm và lọc theo chỉ mục; thời gian phản hồi trung bình của các API thao tác nghiệp vụ đạt dưới 2,5 giây trong môi trường thử nghiệm. |
+| 7 | Khả năng bảo trì (Maintainability) | Mã nguồn được tổ chức theo kiến trúc phân tách rõ ràng theo từng phân hệ nghiệp vụ; tách bạch giữa tầng điều khiển (Controller), tầng xử lý nghiệp vụ (Service) và tầng truy cập dữ liệu (Repository/Prisma). |
+| 8 | Độ tin cậy & Kiểm thử (Reliability) | Các quy tắc tính giá (chính sách thuế 0%, 3 mô hình định giá), cân bằng tồn kho phụ tùng không âm và các cổng kiểm soát logic (cổng bàn giao xe, cổng đóng hồ sơ) được bao phủ bởi các bài kiểm thử tự động. |
+| 9 | Khả năng triển khai (Deployability) | Hệ thống có khả năng đóng gói và triển khai thông qua container Docker hoặc môi trường Node.js/MySQL chuẩn hóa, cấu hình linh hoạt qua biến môi trường. |
+
+_Bảng 2. Phạm vi kiểm thử 09 yêu cầu phi chức năng_
+
+#### 1.1.3. Các hạng mục ngoài phạm vi kiểm thử
+
+Trong giới hạn của đề tài Tiểu luận chuyên ngành, các nội dung sau không thuộc phạm vi kiểm thử:
+- Ứng dụng di động nguyên bản (iOS/Android).
+- Thiết bị phần cứng đọc cổng OBD-II/GPS thời gian thực.
+- Kiểm thử hiệu năng chịu tải quy mô lớn (Load / Stress Testing).
+- Kiểm thử bảo mật xâm nhập chuyên sâu (Penetration Testing).
+- Giao dịch tài chính thật trên cổng thanh toán thương mại chính thức (chỉ kiểm thử qua môi trường giả lập / SePay Sandbox).
+
+---
+
+### 1.2. Loại kiểm thử
+
+Dự án áp dụng chuẩn 4 loại kiểm thử theo các tầng kiểm thử phần mềm:
+
+1. **Unit test (Kiểm thử đơn vị):** Kiểm thử độc lập các hàm xử lý nghiệp vụ thuần túy phía máy chủ bằng Vitest (tính giá dịch vụ, giá vốn bình quân di động, xác thực và băm mật khẩu, tạo mã OTP, kiểm duyệt gợi ý AI, xét điều kiện bảo hành theo tháng), các hàm xử lý dữ liệu phía giao diện bằng Node Test Runner và cấu trúc hạ tầng AWS CDK bằng Vitest.
+2. **Integration test (Kiểm thử tích hợp):** Kết hợp các phân hệ phía máy chủ bằng Vitest và Supertest để kiểm thử tính toàn vẹn của các RESTful API, xác thực JWT, phân quyền theo vai trò và máy trạng thái phiếu công việc/báo giá/hóa đơn.
+3. **System test (Kiểm thử hệ thống):** Kiểm thử toàn bộ hệ thống sau khi tích hợp theo chuỗi nghiệp vụ đầu–cuối Đặt lịch → Tiếp nhận → Khám xe → Báo giá → Thi công → Nghiệm thu QC → Thanh toán → Bàn giao xe → Đóng hồ sơ và Bảo hành (bao gồm kiểm thử tự động trình duyệt Playwright và kiểm thử chức năng thủ công trên Staging).
+4. **Usability test (Kiểm thử tính khả dụng):** Xác minh mức độ dễ sử dụng, thông báo lỗi/phản hồi rõ ràng trên biểu mẫu và khả năng hiển thị đáp ứng trên các trình duyệt, đặc biệt đối với màn hình sử dụng trên máy tính bảng tại xưởng.
+
+---
+
+### 1.3. Môi trường kiểm thử
+
+Hệ thống được kiểm thử trên hai môi trường chính đang được dự án triển khai vận hành thực tế là **Môi trường Tích hợp liên tục (CI)** và **Môi trường Tiền sản xuất (Staging)** (Bảng 3).
+
+| Thành phần | Môi trường Tích hợp liên tục (CI) | Môi trường Tiền sản xuất (Staging) |
 | --- | --- | --- |
-| **Tên Module** | **Vai trò áp dụng** | **Mô tả** |
-| Xác thực và tài khoản | Tất cả vai trò | Đăng ký tài khoản qua OTP email, đăng nhập phân quyền theo vai trò, khóa tạm thời khi sai mật khẩu, chỉnh sửa thông tin cá nhân, đổi/khôi phục mật khẩu và màn hình chế độ bảo trì. |
-| Hồ sơ khách hàng và phương tiện | Khách hàng, Nhân viên quầy | Quản lý thông tin khách hàng, thêm/sửa/vô hiệu hóa phương tiện, kiểm tra trùng biển số, tìm kiếm/xuất Excel hồ sơ khách hàng tại quầy và tra cứu sổ bảo dưỡng điện tử (`UC-80`). |
-| Đặt lịch hẹn và tiếp nhận xe | Khách hàng, Nhân viên quầy | Khách hàng đặt, dời hoặc hủy lịch hẹn trực tuyến; nhân viên quầy xác nhận lịch, tạo lịch hẹn tại quầy, tiếp nhận xe (hẹn trước, vãng lai, cứu hộ) vào hàng đợi và nhắc hẹn tự động trước 24 giờ (`UC-79`). |
-| Trợ lý AI Chatbot (`UC-87`) | Khách vãng lai, Khách hàng | Tư vấn triệu chứng xe, bảng giá tham khảo và quy trình 8 bước; tra cứu ngữ cảnh cá nhân (xe, lịch hẹn, tiến độ, báo giá, hóa đơn, bảo hành) và đặt lịch nhanh cho khách hàng đã đăng nhập. |
-| Phiếu công việc, khám xe và báo giá | Cố vấn dịch vụ, Khách hàng | Khởi tạo phiếu công việc, ghi nhận hiện trạng xe, khám xe trên sơ đồ 2D, lập kế hoạch công việc (thủ công, AI đề xuất toàn phiếu/hạng mục, gợi ý phụ tùng), lập báo giá (kèm bảo hành 0đ hoặc kết hợp dịch vụ tính phí) và phê duyệt/từ chối báo giá. |
-| Thi công, kiểm định chất lượng và bàn giao xe | Cố vấn dịch vụ, Quản lý dịch vụ | Phân công thợ, tự động xuất/trả phụ tùng theo công việc, nghiệm thu chất lượng (Kiểm tra chất lượng Đạt/Không đạt sinh việc sửa lại), gửi yêu cầu lập hóa đơn, kiểm tra điều kiện bàn giao xe và đóng hồ sơ vĩnh viễn. |
-| Hóa đơn và thanh toán | Nhân viên quầy, Khách hàng | Lập và phát hành hóa đơn từ báo giá đã duyệt, áp dụng chiết khấu, thu tiền thanh toán (tiền mặt, thẻ POS, chuyển khoản VietQR), thanh toán từng phần, hủy hóa đơn bản nháp/chờ thanh toán và tải bản in PDF hóa đơn. |
-| Quản lý bảo hành | Khách hàng, Nhân viên quầy, Cố vấn dịch vụ, Quản lý dịch vụ | Tra cứu thời hạn bảo hành theo tháng (`Còn hạn` / `Quá hạn`), đặt lịch và tiếp nhận bảo hành theo phiếu dịch vụ gốc, xử lý phiếu/hóa đơn bảo hành 0đ hoặc kết hợp dịch vụ tính phí và xem báo cáo bảo hành nội bộ (`UC-86`). |
-| Quản lý kho phụ tùng và điều hành xưởng | Quản lý dịch vụ | Quản lý danh mục, mã phụ tùng và nhà cung cấp; lập phiếu nhập kho (lưu nháp/ghi sổ/hủy) tính giá vốn bình quân di động, kiểm kê kho, theo dõi thẻ kho, bảng điều hành xưởng và 5 mục báo cáo vận hành (kèm tải Excel tồn kho). |
-| Quản trị hệ thống và danh mục chủ | Quản trị viên | Quản lý tài khoản, vai trò/phân quyền theo vai trò và hồ sơ nhân viên, khóa/mở khóa tài khoản; cấu hình danh mục hệ thống, nhóm dịch vụ, dịch vụ, loại công việc, lịch đặt hẹn, chế độ bảo trì, nhật ký hệ thống và bảng tổng quan Quản trị. |
+| **Nền tảng & Cơ chế kích hoạt** | GitHub Actions, chạy tự động khi có Pull Request vào nhánh `develop` hoặc `main` (hoặc kích hoạt thủ công). | Triển khai tự động trên hạ tầng AWS khi cập nhật mã nguồn vào nhánh `develop`, có hỗ trợ khôi phục phiên bản cũ (Rollback). |
+| **Hạ tầng & Runtime** | Máy ảo `ubuntu-latest`; sử dụng Node.js 20 cho Backend và Node.js 22 cho Frontend cùng hạ tầng AWS CDK. | Máy chủ Amazon EC2 `t3.small` (Amazon Linux 2023, ổ đĩa 30GB GP3); 3 container ứng dụng (Backend, Cổng Khách hàng, Cổng Nội bộ) lưu trên Amazon ECR, vận hành qua Docker Compose sau Nginx Reverse Proxy (HTTPS). |
+| **Cơ sở dữ liệu & Bộ nhớ đệm** | Cô lập hoàn toàn trong môi trường kiểm thử: giả lập tầng truy cập dữ liệu (Prisma Client) và Redis trong bộ nhớ, không phụ thuộc CSDL thật hay mạng ngoài. | Amazon RDS MySQL 8.4 (`db.t4g.micro`, cơ sở dữ liệu `car_service_center`), Redis container (`redis:7-alpine`) và Amazon S3 lưu tệp/sao lưu; biến cấu hình quản lý qua AWS SSM. |
+| **Quy trình / Điểm truy cập** | Thực thi 4 chặng tự động: (1) Build Backend & Frontend → (2) Kiểm tra tĩnh (lược đồ CSDL, kiểu dữ liệu TypeScript, chuẩn mã nguồn ESLint) → (3) Chạy kiểm thử tự động (Backend Unit/Integration, Frontend Unit, AWS CDK) → (4) Quét bảo mật (npm audit, Trivy, Gitleaks). | - Cổng Khách hàng: `https://staging.carservice.id.vn`<br>- Cổng Nội bộ: `https://staging-ops.carservice.id.vn`<br>- Backend API & kiểm tra sức khỏe: `https://staging-api.carservice.id.vn/health`<br>- Kiểm tra tự động sau triển khai qua HTTPS và Socket.IO smoke test. |
+| **Mục đích sử dụng** | Kiểm soát chất lượng mã nguồn, chạy kiểm thử đơn vị/tích hợp/hạ tầng tự động và ngăn lỗi hồi quy trước khi hợp nhất mã nguồn. | Kiểm thử chức năng thủ công, kiểm thử hệ thống đầu–cuối trên dữ liệu MySQL/Redis thực tế, kiểm tra tính khả dụng và nghiệm thu trước khi đưa lên nhánh `main`. |
 
-_Bảng. Phạm vi kiểm thử_
+_Bảng 3. Cấu hình môi trường kiểm thử CI và Staging thực tế của dự án_
 
-Các tính năng không được kiểm thử:
+---
 
-- Ứng dụng di động.
-- Kiểm thử hiệu năng chịu tải quy mô lớn.
-- Kiểm thử bảo mật chuyên sâu.
+### 1.4. Tiêu chí bắt đầu và tiêu chí kết thúc
 
-#### Loại kiểm thử
+#### 1.4.1. Tiêu chí bắt đầu (Entry Criteria)
 
-Các loại kiểm thử được sử dụng trong dự án:
+Quá trình kiểm thử chính thức được bắt đầu khi thỏa mãn toàn bộ các điều kiện sau:
+- Tài liệu Đặc tả yêu cầu, kịch bản nghiệp vụ, bộ tiêu chí chấp nhận và danh mục kịch bản kiểm thử thủ công/tự động đã được xác định và rà soát thống nhất.
+- Mã nguồn trên nhánh kiểm thử đã vượt qua chặng Build và kiểm tra phân tích tĩnh trên môi trường CI.
+- Môi trường Staging đã được triển khai thành công từ nhánh `develop`; cổng kiểm tra sức khỏe hệ thống phản hồi trạng thái hoạt động ổn định; cơ sở dữ liệu MySQL RDS đã cập nhật lược đồ mới nhất và nạp đủ dữ liệu mẫu phục vụ kiểm thử.
+- Hai thành viên đã thống nhất phân công vai trò và có đầy đủ tài khoản phân quyền truy cập các phân hệ trên Staging.
 
-- Unit test: kiểm thử tự động các hàm xử lý nghiệp vụ độc lập (tính giá dịch vụ, tính giá vốn Moving WAC, xác thực và băm mật khẩu, tạo mã OTP, kiểm duyệt gợi ý của AI, tính thời hạn bảo hành theo tháng), các hàm xử lý dữ liệu phía giao diện (Node Test Runner) và cấu trúc hạ tầng AWS CDK (Vitest).
-- Integration test: kết hợp các module để kiểm thử tự động tính toàn vẹn của API, phân quyền theo vai trò (RBAC) và máy trạng thái phiếu công việc.
-- System test: kiểm thử toàn bộ hệ thống sau khi tích hợp theo luồng Đặt lịch → Tiếp nhận → Khám xe → Báo giá → Thi công → QC → Thanh toán → Bàn giao xe nhằm xác nhận hệ thống thỏa mãn các yêu cầu đã đặt ra.
-- Usability test: xác minh tính dễ sử dụng, tính rõ ràng của phản hồi giao diện và khả năng hiển thị đáp ứng (responsive) trên Cổng Khách hàng và Cổng Nội bộ.
+#### 1.4.2. Tiêu chí kết thúc (Exit Criteria)
 
-#### Rủi ro và các vấn đề
+Chu kỳ kiểm thử được xác nhận hoàn tất và đủ điều kiện nghiệm thu khi đáp ứng đầy đủ các điều kiện sau:
+- Hoàn thành thực thi **100%** bộ kịch bản kiểm thử thủ công trong phạm vi kế hoạch và toàn bộ các bộ kiểm thử tự động (Unit test, Integration test, System test E2E và kiểm thử hạ tầng).
+- **100%** bài kiểm thử tự động trên CI đạt trạng thái Thành công (Pass), không còn lỗi biên dịch, lỗi kiểu dữ liệu hay cảnh báo rò rỉ thông tin mật nghiêm trọng.
+- Tỷ lệ đạt (Pass) của bộ kịch bản kiểm thử chức năng thủ công đạt từ **95% trở lên**; **không còn lỗi mức Nghiêm trọng / Ngăn chặn (Critical / Blocker)** làm gián đoạn luồng nghiệp vụ cốt lõi hoặc gây sai lệch số liệu tài chính, tồn kho và chốt chặn bàn giao xe.
+- Toàn bộ **21 chức năng cốt lõi** và **09 yêu cầu phi chức năng** đều được kiểm chứng và ánh xạ đầy đủ trong bảng truy vết kiểm thử.
+- Hoàn thiện báo cáo kết quả kiểm thử, thống kê danh sách lỗi tồn đọng (nếu có) và đánh giá độ phủ kiểm thử.
 
-|     |     |
-| --- | --- |
-| **Rủi ro** | **Kế hoạch giảm nhẹ** |
-| Thành viên nhóm thiếu kinh nghiệm thiết kế test case và viết kiểm thử tự động. | Nghiên cứu tài liệu về các kỹ thuật phân vùng tương đương, phân tích giá trị biên và sử dụng công cụ Vitest, Playwright; kiểm thử chéo giữa các thành viên. |
-| Thay đổi yêu cầu hoặc sửa mã nguồn ở giai đoạn cuối làm sai lệch các kịch bản đã viết. | Chốt phạm vi yêu cầu; thực hiện kiểm thử hồi quy bằng bộ test tự động mỗi khi có thay đổi và cập nhật test case tương ứng. |
-| Thiếu dữ liệu kiểm thử cho các kịch bản có trạng thái trung gian phức tạp (phiếu công việc, hóa đơn, bảo hành). | Xây dựng bộ dữ liệu mẫu (seed data) đầy đủ tài khoản các vai trò, danh mục xe, phụ tùng và phiếu ở nhiều trạng thái. |
-| Tiến độ lập trình bị trễ làm giảm thời gian kiểm thử. | Phân bổ thời gian dự phòng; kiểm thử chéo ngay khi từng chức năng hoàn thành. |
-| Các phân hệ tài chính và bảo hành có nhiều điều kiện chuyển trạng thái nhạy cảm, dễ sai lệch số liệu. | Xây dựng bộ kịch bản riêng cho hóa đơn và bảo hành, kết hợp kiểm thử đơn vị và tích hợp trên các quy tắc tính tiền và cổng bàn giao xe. |
+---
 
-#### Logistics kiểm thử
+### 1.5. Vai trò của từng thành viên
 
-Dự án sử dụng các thành viên trong nhóm làm tester. Quá trình kiểm thử bắt đầu khi các điều kiện sau được thỏa mãn:
+Dự án có **02 thành viên** cùng phối hợp đảm bảo chất lượng hệ thống với sự phân công trách nhiệm rõ ràng giữa mảng kiểm thử thủ công/nghiệp vụ và mảng kiểm thử tự động/hạ tầng (Bảng 4).
 
-- Phần mềm sẵn sàng để kiểm thử (backend và frontend vận hành ổn định trên môi trường kiểm thử).
-- Đặc tả kiểm thử và danh mục kịch bản kiểm thử đã được xác định.
-- Môi trường kiểm thử được xây dựng: cơ sở dữ liệu MySQL đã nạp dữ liệu mẫu, máy chủ backend (cổng 5000), Cổng Khách hàng (cổng 3000) và Cổng Nội bộ (cổng 3001) hoạt động bình thường.
-- Đủ nhân lực cho quá trình kiểm thử.
+| STT | Họ và tên | Vai trò kiểm thử | Trách nhiệm chính |
+| :---: | :--- | :--- | :--- |
+| 1 | **Trác Ngọc Đăng Khoa** | **Test Lead, Phụ trách Dữ liệu mẫu, Kiểm thử Chức năng Nghiệp vụ & Kiểm thử Thủ công** | - Lập kế hoạch kiểm thử, quản lý tiến độ, rà soát bộ tiêu chí chấp nhận và bảng truy vết kiểm thử.<br>- Chuẩn bị dữ liệu mẫu (Seed Data) bao phủ các trạng thái nghiệp vụ phức tạp phục vụ kiểm thử.<br>- Thiết kế, chuẩn hóa và thực thi toàn bộ kịch bản kiểm thử thủ công (System test & Usability test) trên môi trường Staging theo 9 phân hệ nghiệp vụ.<br>- Ghi nhận lỗi, theo dõi tiến độ khắc phục, thực hiện kiểm thử lại (Re-test), đánh giá tiêu chí kết thúc và tổng hợp báo cáo kết quả kiểm thử. |
+| 2 | **Nguyễn Thành Tin** | **Phụ trách Kiểm thử Tự động & Hạ tầng (CI/CD, Staging)** | - Xây dựng, duy trì và vận hành toàn bộ bộ kiểm thử tự động đa tầng (Backend Unit & Integration bằng Vitest/Supertest, Frontend Unit bằng Node Test Runner, E2E bằng Playwright và kiểm thử hạ tầng AWS CDK).<br>- Thực hiện kiểm thử hộp trắng cho các đơn vị xử lý logic nghiệp vụ trọng tâm.<br>- Thiết lập, vận hành và giám sát môi trường CI (GitHub Actions) cùng môi trường Staging trên AWS (EC2, RDS MySQL, Redis, Docker Compose, Nginx, Amazon ECR, SSM), đảm bảo hệ thống triển khai ổn định để phục vụ kiểm thử. |
 
-### Quy trình kiểm thử
+_Bảng 4. Phân công vai trò kiểm thử của từng thành viên_
 
-Quy trình kiểm thử gồm 6 bước:
+---
 
-**1\. Requirement analysis** - Phân tích yêu cầu: nghiên cứu tài liệu đặc tả yêu cầu, Use Case, máy trạng thái phiếu công việc và các quy tắc nghiệp vụ.
+### 1.6. Rủi ro và các vấn đề
 
-**2\. Test planning** - Lập kế hoạch kiểm thử:
+| STT | Rủi ro | Biện pháp giảm thiểu |
+| :---: | :--- | :--- |
+| 1 | Nhân lực nhóm chỉ có 02 thành viên trong khi số lượng phân hệ và kịch bản nghiệp vụ lớn, dễ gây quá tải khi kiểm thử cuối kỳ. | Tự động hóa các phần logic tính toán, API và kiểm tra tĩnh trên CI để giảm tải kiểm thử hồi quy; phân chia lịch kiểm thử thủ công cuốn chiếu theo từng phân hệ ngay khi tính năng lên Staging. |
+| 2 | Thay đổi yêu cầu hoặc chỉnh sửa mã nguồn vào giai đoạn cuối làm sai lệch kịch bản thủ công và làm lỗi bộ kiểm thử tự động. | Chốt sớm phạm vi chức năng; chạy kiểm thử tự động trên CI sau mỗi Pull Request để phát hiện sớm sai lệch và cập nhật đồng bộ kịch bản kiểm thử tương ứng. |
+| 3 | Thiếu dữ liệu mẫu trên Staging cho các kịch bản có nhiều trạng thái trung gian phức tạp (bảo hành quá hạn, phiếu chờ kiểm định, nợ hóa đơn từng phần). | Chuẩn bị sẵn kịch bản khởi tạo dữ liệu mẫu đầy đủ tài khoản theo vai trò, danh mục phụ tùng, phương tiện và các phiếu ở nhiều trạng thái khác nhau trước mỗi đợt kiểm thử. |
+| 4 | Các phân hệ tài chính (thuế 0%, chiết khấu), kho (giá vốn bình quân di động) và bảo hành có nhiều điều kiện ràng buộc phức tạp, dễ sai lệch số liệu. | Kết hợp kiểm thử tự động (Unit test và Integration test) cho toàn bộ công thức tính toán và cổng kiểm soát trạng thái cùng kiểm thử thủ công chi tiết trên Staging. |
+| 5 | Máy chủ Staging dùng chung cấu hình `t3.small` có giới hạn bộ nhớ (2 GB RAM) nên có thể chậm nếu chạy kiểm thử E2E nặng song song với thao tác thủ công. | Chạy Playwright E2E tuần tự hoặc cô lập bằng giả lập API khi phát triển, và điều phối thời điểm chạy kiểm thử nghiệm thu hợp lý trên Staging. |
 
-- Xác định phạm vi kiểm thử.
-- Xác định phương pháp tiếp cận.
-- Xác định nguồn lực.
-- Lên kế hoạch thiết kế công việc kiểm thử.
+_Bảng 5. Nhận diện rủi ro và kế hoạch giảm thiểu_
 
-**3\. Test case development** - Thiết kế test case:
+---
 
-- Review tài liệu.
-- Viết test case / checklist.
-- Chuẩn bị dữ liệu kiểm thử.
-- Review test case / checklist.
+## 2. Quy trình kiểm thử
 
-**4\. Test environment setup** - Thiết lập môi trường kiểm thử: cài đặt và kiểm tra cơ sở dữ liệu, máy chủ backend, hai cổng frontend và nạp dữ liệu mẫu.
+Quy trình kiểm thử của nhóm được thực hiện tuần tự qua 6 bước chuẩn:
 
-**5\. Test execution** - Thực hiện kiểm thử:
-
-- Thực hiện kiểm thử thủ công và kiểm thử tự động.
-- So sánh kết quả thực tế với kết quả mong đợi, ghi nhận lỗi.
-- Thực hiện re-test các lỗi đã sửa và regression test khi có thay đổi liên quan.
-- Đo lường, phân tích tiến độ và báo cáo thường xuyên cho trưởng nhóm.
-
-**6\. Test cycle closure** - Đóng chu trình kiểm thử:
-
-- Tổng kết kết quả thực thi test case.
-- Đánh giá các tiêu chí hoàn thành: phạm vi kiểm thử, chất lượng, thời gian, tiêu chuẩn nghiệm thu.
-- Thảo luận và rút ra bài học kinh nghiệm.
-
-### Kết quả kiểm thử
-
-#### Kết quả kiểm thử chức năng phía Người dùng
-
-|     |     |     |     |     |     |
-| --- | --- | --- | --- | --- | --- |
-| **STT** | **Mô tả** | **Các bước thực hiện** | **Kết quả mong muốn** | **Kết quả thực tế** | **Trạng thái** |
-| 1   | Kiểm thử chức năng đăng ký tài khoản | \- Nhập đầy đủ thông tin đăng ký (họ tên, email, số điện thoại, mật khẩu).  <br>\- Nhấn nút Đăng ký.  <br>\- Nhập mã OTP nhận được từ email.  <br>\- Nhấn nút Xác nhận. | Thông báo đăng ký thành công và chuyển sang màn hình đăng nhập. | Thông báo đăng ký thành công và chuyển sang màn hình đăng nhập. | Đạt |
-| 2   | Kiểm thử chức năng đăng nhập | \- Nhập email đăng nhập.  <br>\- Nhập mật khẩu.  <br>\- Nhấn nút Đăng nhập. | Đăng nhập thành công và chuyển sang trang chủ khách hàng. | Đăng nhập thành công và chuyển sang trang chủ khách hàng. | Đạt |
-| 3   | Kiểm thử chức năng khôi phục mật khẩu | \- Nhấn Quên mật khẩu, nhập email.  <br>\- Nhập mã OTP nhận từ email.  <br>\- Nhập mật khẩu mới và xác nhận mật khẩu.  <br>\- Nhấn nút Đặt lại mật khẩu. | Thông báo thành công và chuyển sang trang đăng nhập. | Thông báo thành công và chuyển sang trang đăng nhập. | Đạt |
-| 4   | Kiểm thử chức năng chỉnh sửa thông tin tài khoản | \- Nhập thông tin cá nhân cần sửa.  <br>\- Nhấn nút Lưu thay đổi. | Thông tin cá nhân được cập nhật thành công. | Thông tin cá nhân được cập nhật thành công. | Đạt |
-| 5   | Kiểm thử chức năng đổi mật khẩu | \- Nhập mật khẩu hiện tại.  <br>\- Nhập mật khẩu mới và xác nhận mật khẩu.  <br>\- Nhấn nút Đổi mật khẩu. | Thông báo đổi mật khẩu thành công. | Thông báo đổi mật khẩu thành công. | Đạt |
-| 6   | Kiểm thử chức năng thêm phương tiện mới | \- Nhập thông tin xe (biển số, hãng xe, dòng xe, cỡ xe và các thông tin tùy chọn).  <br>\- Nhấn nút Lưu. | Xe mới được tạo và hiển thị trong danh sách xe của khách hàng. | Xe mới được tạo và hiển thị trong danh sách xe của khách hàng. | Đạt |
-| 7   | Kiểm thử chặn thêm trùng biển số xe | \- Nhập biển số xe đã tồn tại trong hệ thống.  <br>\- Điền các thông tin còn lại.  <br>\- Nhấn nút Lưu. | Hệ thống báo biển số đã tồn tại và không lưu dữ liệu. | Hệ thống báo biển số đã tồn tại và không lưu dữ liệu. | Đạt |
-| 8   | Kiểm thử chức năng đặt lịch hẹn | \- Chọn xe cần làm dịch vụ.  <br>\- Chọn dịch vụ yêu cầu và mô tả tình trạng xe.  <br>\- Chọn ngày và khung giờ hẹn.  <br>\- Nhấn nút Lưu lịch hẹn. | Lịch hẹn mới được tạo ở trạng thái **Chờ xác nhận** và hiển thị trên lịch. | Lịch hẹn mới được tạo ở trạng thái **Chờ xác nhận** và hiển thị trên lịch. | Đạt |
-| 9   | Kiểm thử chặn đặt lịch trong quá khứ hoặc trùng ngày | \- Chọn ngày đã qua hoặc ngày xe đã có lịch hẹn.  <br>\- Quan sát màn hình chọn ngày. | Hệ thống vô hiệu hóa ngày không hợp lệ và không cho phép gửi yêu cầu. | Hệ thống vô hiệu hóa ngày không hợp lệ và không cho phép gửi yêu cầu. | Đạt |
-| 10  | Kiểm thử chức năng dời lịch hẹn | \- Chọn lịch hẹn đang ở trạng thái **Chờ xác nhận**.  <br>\- Nhấn Dời ngày/giờ.  <br>\- Chọn ngày giờ mới và xác nhận. | Lịch hẹn cập nhật ngày giờ mới và chuyển sang trạng thái **Đã dời lịch**. | Lịch hẹn cập nhật ngày giờ mới và chuyển sang trạng thái **Đã dời lịch**. | Đạt |
-| 11  | Kiểm thử chức năng hủy lịch hẹn | \- Chọn lịch hẹn đang ở trạng thái **Chờ xác nhận**.  <br>\- Nhấn Hủy lịch hẹn, nhập lý do hủy.  <br>\- Nhấn Xác nhận. | Lịch hẹn chuyển sang trạng thái **Đã hủy** và hệ thống gửi email thông báo. | Lịch hẹn chuyển sang trạng thái **Đã hủy** và hệ thống gửi email thông báo. | Đạt |
-| 12  | Kiểm thử chức năng theo dõi tiến độ sửa chữa | \- Chọn xe đang sửa chữa tại xưởng.  <br>\- Xem thanh tiến độ sửa chữa. | Màn hình hiển thị đúng trạng thái hiện tại của xe và thông tin Cố vấn phụ trách. | Màn hình hiển thị đúng trạng thái hiện tại của xe và thông tin Cố vấn phụ trách. | Đạt |
-| 13  | Kiểm thử chức năng phê duyệt báo giá | \- Mở chi tiết báo giá đang **Chờ khách duyệt**.  <br>\- Kiểm tra danh sách dịch vụ, phụ tùng và tổng tiền.  <br>\- Nhấn nút Đồng ý báo giá. | Báo giá chuyển sang trạng thái **Đã phê duyệt**, đóng băng đơn giá, tự động chuyển phụ tùng sang **Đang giữ chỗ** trong kho và cho phép bắt đầu thi công. | Báo giá chuyển sang trạng thái **Đã phê duyệt**, đóng băng đơn giá, tự động chuyển phụ tùng sang **Đang giữ chỗ** trong kho và cho phép bắt đầu thi công. | Đạt |
-| 14  | Kiểm thử chức năng từ chối báo giá | \- Mở chi tiết báo giá đang **Chờ khách duyệt**.  <br>\- Nhấn Từ chối báo giá, nhập lý do.  <br>\- Nhấn Gửi. | Báo giá chuyển sang trạng thái **Khách từ chối** kèm lý do từ chối. | Báo giá chuyển sang trạng thái **Khách từ chối** kèm lý do từ chối. | Đạt |
-| 15  | Kiểm thử chức năng tra cứu hạn bảo hành | \- Vào mục Bảo hành trong Hồ sơ cá nhân.  <br>\- Chọn xe và kiểm tra các hạng mục. | Hiển thị danh sách dịch vụ, phụ tùng có thu phí đã hoàn tất cùng ngày hết hạn và 2 trạng thái **Còn hạn** hoặc **Quá hạn** tính theo tháng. | Hiển thị danh sách dịch vụ, phụ tùng có thu phí đã hoàn tất cùng ngày hết hạn và 2 trạng thái **Còn hạn** hoặc **Quá hạn** tính theo tháng. | Đạt |
-| 16  | Kiểm thử chức năng đặt lịch hẹn bảo hành | \- Nhấn Đặt lịch bảo hành tại mục Bảo hành.  <br>\- Chọn hạng mục còn hạn và nhập mô tả sự cố.  <br>\- Chọn ngày giờ và lưu. | Hệ thống chuyển sang đặt lịch chế độ Bảo hành, tạo lịch hẹn bảo hành kèm hạng mục và mô tả sự cố. | Hệ thống chuyển sang đặt lịch chế độ Bảo hành, tạo lịch hẹn bảo hành kèm hạng mục và mô tả sự cố. | Đạt |
-| 17  | Kiểm thử chức năng xem lịch sử hóa đơn | \- Vào mục Hóa đơn dịch vụ.  <br>\- Chọn một hóa đơn để xem chi tiết và tải bản in PDF. | Hiển thị đầy đủ các khoản tiền theo chính sách thuế 0%, trạng thái thanh toán, chi tiết hạng mục và cho phép tải tệp PDF hóa đơn. | Hiển thị đầy đủ các khoản tiền theo chính sách thuế 0%, trạng thái thanh toán, chi tiết hạng mục và cho phép tải tệp PDF hóa đơn. | Đạt |
-| 18  | Kiểm thử xem Sổ bảo dưỡng điện tử và tải chứng từ PDF (`UC-80`) | \- Vào mục Lịch sử sửa chữa.  <br>\- Chọn một lượt dịch vụ đã hoàn tất để xem Sổ bảo dưỡng 4 phần.  <br>\- Nhấn tải Biên bản bàn giao xe PDF. | Hiển thị đầy đủ 4 khối thông tin (Tiếp nhận & Hiện trạng, Hạng mục & Phụ tùng, Nghiệm thu QC, Bàn giao & Bảo hành) và tải được Biên bản bàn giao PDF hợp lệ. | Hiển thị đầy đủ 4 khối thông tin (Tiếp nhận & Hiện trạng, Hạng mục & Phụ tùng, Nghiệm thu QC, Bàn giao & Bảo hành) và tải được Biên bản bàn giao PDF hợp lệ. | Đạt |
-| 19  | Kiểm thử tương tác Trợ lý AI Chatbot (`UC-87`) | \- Mở khung Hỏi Trợ lý AI trên Cổng Khách hàng.  <br>\- Đặt câu hỏi về dịch vụ/triệu chứng (khi chưa đăng nhập) và tra cứu tiến độ/đặt lịch (khi đã đăng nhập). | Trợ lý AI phản hồi theo thời gian thực kèm nút thao tác gợi ý; dữ liệu cá nhân chỉ truy xuất đúng cho khách hàng đang đăng nhập. | Trợ lý AI phản hồi theo thời gian thực kèm nút thao tác gợi ý; dữ liệu cá nhân chỉ truy xuất đúng cho khách hàng đang đăng nhập. | Đạt |
-
-_Bảng. Kết quả kiểm thử chức năng phía Người dùng_
-
-#### Kết quả kiểm thử chức năng phía Nhân viên nội bộ và Quản trị viên
-
-|     |     |     |     |     |     |
-| --- | --- | --- | --- | --- | --- |
-| **STT** | **Mô tả** | **Các bước thực hiện** | **Kết quả mong muốn** | **Kết quả thực tế** | **Trạng thái** |
-| 1   | Kiểm thử chức năng xác nhận lịch hẹn | \- Tại màn hình Lịch hẹn, chọn lịch ở trạng thái **Chờ xác nhận**.  <br>\- Nhấn nút Xác nhận. | Lịch hẹn chuyển sang trạng thái **Đã xác nhận** và hệ thống gửi email xác nhận. | Lịch hẹn chuyển sang trạng thái **Đã xác nhận** và hệ thống gửi email xác nhận. | Đạt |
-| 2   | Kiểm thử chức năng tạo lịch hẹn tại quầy | \- Nhấn Thêm lịch hẹn mới.  <br>\- Chọn khách hàng, xe và dịch vụ (hoặc chọn hình thức bảo hành).  <br>\- Chọn ngày giờ và xác nhận. | Lịch hẹn được tạo cho khách hàng và hiển thị trên lịch xưởng; lịch bảo hành có nhãn Bảo hành (0đ). | Lịch hẹn được tạo cho khách hàng và hiển thị trên lịch xưởng; lịch bảo hành có nhãn Bảo hành (0đ). | Đạt |
-| 3   | Kiểm thử chức năng tiếp nhận xe tại quầy | \- Chọn lịch hẹn **Đã xác nhận** của xe vừa đến xưởng.  <br>\- Nhập số km hiện tại, mức nhiên liệu, tư trang trên xe.  <br>\- Nhấn Hoàn tất tiếp nhận. | Tạo phiếu tiếp nhận ở trạng thái **Chờ xử lý**, lịch hẹn chuyển sang **Đã đến xưởng**. | Tạo phiếu tiếp nhận ở trạng thái **Chờ xử lý**, lịch hẹn chuyển sang **Đã đến xưởng**. | Đạt |
-| 4   | Kiểm thử chức năng tiếp nhận xe bảo hành | \- Chọn Tiếp nhận bảo hành, chọn xe và phiếu dịch vụ gốc đã hoàn tất.  <br>\- Lần 1: chọn phiếu gốc có toàn bộ hạng mục đã **Quá hạn**.  <br>\- Lần 2: chọn phiếu gốc còn hạng mục **Còn hạn** và nhấn Hoàn tất tiếp nhận bảo hành. | Lần 1: hệ thống chặn tiếp nhận và báo toàn bộ hạng mục trong phiếu gốc đã quá hạn bảo hành.  <br>Lần 2: tiếp nhận thành công vào hàng đợi **Chờ xử lý** diện bảo hành. | Lần 1: hệ thống chặn tiếp nhận và báo toàn bộ hạng mục trong phiếu gốc đã quá hạn bảo hành.  <br>Lần 2: tiếp nhận thành công vào hàng đợi **Chờ xử lý** diện bảo hành. | Đạt |
-| 5   | Kiểm thử chức năng khởi tạo phiếu công việc | \- Chọn phiếu tiếp nhận ở trạng thái **Chờ xử lý**.  <br>\- Nhấn Tạo phiếu sửa chữa. | Hệ thống sinh mã phiếu công việc duy nhất và chuyển phiếu tiếp nhận sang **Đã lập lệnh**. | Hệ thống sinh mã phiếu công việc duy nhất và chuyển phiếu tiếp nhận sang **Đã lập lệnh**. | Đạt |
-| 6   | Kiểm thử chức năng khám xe trên sơ đồ 2D | \- Mở tab Sơ đồ 2D của phiếu công việc.  <br>\- Đánh dấu điểm hư hỏng trên thân xe.  <br>\- Nhấn Thêm công việc từ điểm hư hỏng. | Điểm hư hỏng được lưu trên sơ đồ và tạo hạng mục công việc tương ứng. | Điểm hư hỏng được lưu trên sơ đồ và tạo hạng mục công việc tương ứng. | Đạt |
-| 7   | Kiểm thử chức năng AI gợi ý công việc | \- Mở mục Hạng mục sửa chữa, nhấn `Đề xuất bằng AI` (hoặc `AI gợi ý việc` trên từng hạng mục).  <br>\- Kiểm tra danh sách gợi ý, các mục gắn nhãn `Đã có trên phiếu` và nhấn `Áp dụng vào Phiếu`. | Hệ thống trả về danh sách công việc đã lọc chống trùng (tự bỏ chọn việc đã có), cho phép chỉnh sửa và áp dụng vào phiếu. | Hệ thống trả về danh sách công việc đã lọc chống trùng (tự bỏ chọn việc đã có), cho phép chỉnh sửa và áp dụng vào phiếu. | Đạt |
-| 8   | Kiểm thử chức năng lập báo giá và kiểm tra thuế | \- Vào mục Báo giá của phiếu công việc.  <br>\- Tổng hợp tiền công và tiền phụ tùng.  <br>\- Kiểm tra thuế suất và tổng tiền. | Thuế suất 0%, tiền thuế bằng 0, tổng tiền tính đúng theo công thức. | Thuế suất 0%, tiền thuế bằng 0, tổng tiền tính đúng theo công thức. | Đạt |
-| 9   | Kiểm thử chặn bắt đầu thi công khi chưa duyệt báo giá | \- Khi phiếu ở trạng thái chưa được duyệt báo giá.  <br>\- Nhấn Bắt đầu thi công. | Hệ thống chặn thao tác và thông báo báo giá chưa được khách hàng phê duyệt. | Hệ thống chặn thao tác và thông báo báo giá chưa được khách hàng phê duyệt. | Đạt |
-| 10  | Kiểm thử chặn xuất kho vượt tồn thực tế | \- Lên kế hoạch phụ tùng cho công việc với số lượng vượt quá tồn kho thực tế.  <br>\- Tiến hành bắt đầu thi công / xuất kho cho công việc. | Hệ thống báo tồn kho không đủ và không cho phép xuất âm kho. | Hệ thống báo tồn kho không đủ và không cho phép xuất âm kho. | Đạt |
-| 11  | Kiểm thử chức năng kiểm tra chất lượng Đạt và gửi yêu cầu lập hóa đơn | \- Sau khi hoàn thành 100% các công việc thi công (**Đã hoàn thành**), mở mục Kiểm tra chất lượng.  <br>\- Đánh giá Đạt tất cả tiêu chí và lưu kết quả, sau đó nhấn `Gửi yêu cầu lập hóa đơn`. | Các công việc chuyển sang **Đạt KĐ**, hạng mục dịch vụ sang **Hoàn thành thi công**, và sau khi gửi yêu cầu lập hóa đơn phiếu công việc chuyển sang trạng thái **Chờ thanh toán**. | Các công việc chuyển sang **Đạt KĐ**, hạng mục dịch vụ sang **Hoàn thành thi công**, và sau khi gửi yêu cầu lập hóa đơn phiếu công việc chuyển sang trạng thái **Chờ thanh toán**. | Đạt |
-| 12  | Kiểm thử chức năng kiểm tra chất lượng Không đạt | \- Tại bước kiểm tra chất lượng khi phiếu đang ở trạng thái **Đang sửa chữa**, nhấn `LỖI / SỬA LẠI`.  <br>\- Nhập mô tả yêu cầu sửa lại và lưu đánh giá. | Hệ thống tự sinh công việc **Cần làm lại**, giữ phiếu ở trạng thái **Đang sửa chữa** và khóa nút gửi yêu cầu lập hóa đơn. | Hệ thống tự sinh công việc **Cần làm lại**, giữ phiếu ở trạng thái **Đang sửa chữa** và khóa nút gửi yêu cầu lập hóa đơn. | Đạt |
-| 13  | Kiểm thử chức năng lập và phát hành hóa đơn | \- Chọn phiếu công việc ở trạng thái **Chờ thanh toán**.  <br>\- Nhấn Lập hóa đơn nháp.  <br>\- Nhấn Phát hành hóa đơn. | Hóa đơn khớp báo giá và chuyển sang trạng thái **Chờ thanh toán**. | Hóa đơn khớp báo giá và chuyển sang trạng thái **Chờ thanh toán**. | Đạt |
-| 14  | Kiểm thử chức năng thu tiền thanh toán tại quầy | \- Chọn hóa đơn đang ở trạng thái **Chờ thanh toán**.  <br>\- Chọn hình thức thanh toán và nhập số tiền thu.  <br>\- Nhấn Xác nhận thanh toán. | Hóa đơn chuyển sang trạng thái **Đã thanh toán**, phiếu công việc chuyển sang **Chờ giao xe**. | Hóa đơn chuyển sang trạng thái **Đã thanh toán**, phiếu công việc chuyển sang **Chờ giao xe**. | Đạt |
-| 15  | Kiểm thử chốt chặn bàn giao xe xuất xưởng | \- Thực hiện bàn giao khi hóa đơn chưa thanh toán.  <br>\- Thanh toán đủ rồi thực hiện lại bàn giao. | Lần 1: hệ thống chặn bàn giao.  <br>Lần 2: cho phép nhập số km xuất xưởng và chuyển phiếu sang **Đã giao xe**. | Lần 1: hệ thống chặn bàn giao.  <br>Lần 2: cho phép nhập số km xuất xưởng và chuyển phiếu sang **Đã giao xe**. | Đạt |
-| 16  | Kiểm thử hóa đơn bảo hành 0 đồng | \- Hoàn thành phiếu công việc bảo hành đã đạt kiểm tra chất lượng (trạng thái **Chờ thanh toán**).  <br>\- Mở hóa đơn của phiếu và nhấn Phát hành & Quyết toán 0đ. | Hóa đơn có tổng tiền 0đ, tự động chuyển **Đã thanh toán** và chuyển phiếu sang **Chờ giao xe** để bàn giao. | Hóa đơn có tổng tiền 0đ, tự động chuyển **Đã thanh toán** và chuyển phiếu sang **Chờ giao xe** để bàn giao. | Đạt |
-| 17  | Kiểm thử lập phiếu công việc bảo hành 0đ và kết hợp dịch vụ tính phí | \- Khởi tạo phiếu công việc từ hồ sơ tiếp nhận bảo hành.  <br>\- Gắn cờ bảo hành cho hạng mục bảo hành (0đ) và thêm hạng mục dịch vụ ngoài bảo hành (tính phí) rồi lập báo giá. | Hạng mục gắn cờ bảo hành có đơn giá 0đ (không sinh thêm chu kỳ bảo hành mới); hạng mục ngoài bảo hành tính đúng đơn giá niêm yết trên phiếu kết hợp. | Hạng mục gắn cờ bảo hành có đơn giá 0đ (không sinh thêm chu kỳ bảo hành mới); hạng mục ngoài bảo hành tính đúng đơn giá niêm yết trên phiếu kết hợp. | Đạt |
-| 18  | Kiểm thử chức năng nhập kho và tính giá vốn bình quân di động | \- Lập phiếu nhập kho cho phụ tùng đã có tồn và đơn giá cũ (thử Lưu bản nháp và Xác nhận Ghi sổ).  <br>\- Nhập số lượng và đơn giá mới (kiểm tra cảnh báo `Giá vốn ≥ Giá bán!` nếu vượt giá bán).  <br>\- Nhấn Xác nhận & Ghi sổ Nhập kho. | Lưu bản nháp giữ nguyên tồn; khi Ghi sổ số lượng tồn tăng và giá vốn bình quân di động được tính lại chính xác. | Lưu bản nháp giữ nguyên tồn; khi Ghi sổ số lượng tồn tăng và giá vốn bình quân di động được tính lại chính xác. | Đạt |
-| 19  | Kiểm thử chức năng xem báo cáo bảo hành | \- Vào nhóm `Báo cáo vận hành`, chọn mục `Bảo hành`.  <br>\- Chọn khoảng thời gian (`Từ ngày` – `Đến ngày`) và bấm `Thống kê`. | Hiển thị lượt kiểm tra chất lượng, tỷ lệ đạt, tỷ lệ làm lại, số lệnh bảo hành, hạng mục không đạt nhiều nhất, giá vốn ròng phụ tùng bảo hành, phân bổ theo nhóm phụ tùng và kỹ thuật viên công việc gốc. | Hiển thị lượt kiểm tra chất lượng, tỷ lệ đạt, tỷ lệ làm lại, số lệnh bảo hành, hạng mục không đạt nhiều nhất, giá vốn ròng phụ tùng bảo hành, phân bổ theo nhóm phụ tùng và kỹ thuật viên công việc gốc. | Đạt |
-| 20  | Kiểm thử chức năng tạo mới tài khoản nhân viên | \- Tại trang Quản lý tài khoản, nhấn Tạo tài khoản.  <br>\- Nhập thông tin và chọn vai trò.  <br>\- Nhấn Lưu. | Tài khoản nhân viên được tạo và xuất hiện trong danh sách. | Tài khoản nhân viên được tạo và xuất hiện trong danh sách. | Đạt |
-| 21  | Kiểm thử chức năng khóa tài khoản người dùng | \- Chọn tài khoản cần khóa trong danh sách.  <br>\- Nhấn Khóa tài khoản.  <br>\- Đăng nhập lại bằng tài khoản đó. | Hệ thống chặn đăng nhập và thông báo tài khoản đã bị khóa. | Hệ thống chặn đăng nhập và thông báo tài khoản đã bị khóa. | Đạt |
-| 22  | Kiểm thử chức năng quản lý dịch vụ | \- Nhập tên dịch vụ, nhóm dịch vụ và chế độ tính giá.  <br>\- Nhấn Lưu. | Dịch vụ mới được tạo và hiển thị trong danh mục dịch vụ. | Dịch vụ mới được tạo và hiển thị trong danh mục dịch vụ. | Đạt |
-| 23  | Kiểm thử chức năng xem thống kê hệ thống Quản trị viên | \- Tại trang Tổng quan Quản trị viên, quan sát 5 thẻ chỉ số, biểu đồ phân bổ vai trò và bảng nhật ký tài khoản mới nhất.  <br>\- Thay đổi khoảng thời gian trên thanh lọc. | Hiển thị đúng 5 thẻ chỉ số (`Tổng tài khoản IAM`, `Tài khoản hoạt động`, `Nhân sự kỹ thuật`, `Số phương tiện đã đăng ký`, `Dịch vụ niêm yết`), biểu đồ phân bổ 6 vai trò và nhật ký tài khoản mới nhất. | Hiển thị đúng 5 thẻ chỉ số (`Tổng tài khoản IAM`, `Tài khoản hoạt động`, `Nhân sự kỹ thuật`, `Số phương tiện đã đăng ký`, `Dịch vụ niêm yết`), biểu đồ phân bổ 6 vai trò và nhật ký tài khoản mới nhất. | Đạt |
-| 24  | Kiểm thử đóng hồ sơ phiếu công việc vĩnh viễn | \- Mở phiếu công việc đã giao xe (**Đã giao xe**), không còn công việc đang mở hay cần làm lại và hóa đơn ở trạng thái **Đã thanh toán**.  <br>\- Quản lý nhấn Đóng hồ sơ và xác nhận. | Phiếu công việc chuyển sang trạng thái **Đã đóng**, bị khóa bất biến ở chế độ chỉ đọc và đồng bộ vào lịch sử bảo dưỡng của xe. | Phiếu công việc chuyển sang trạng thái **Đã đóng**, bị khóa bất biến ở chế độ chỉ đọc và đồng bộ vào lịch sử bảo dưỡng của xe. | Đạt |
+1. **Phân tích yêu cầu (Requirement Analysis):** Nghiên cứu tài liệu Đặc tả yêu cầu hệ thống, hồ sơ nghiệp vụ, sơ đồ chuyển đổi trạng thái phiếu công việc và các quy tắc nghiệp vụ để xác định phạm vi **21 chức năng cốt lõi** cùng **09 yêu cầu phi chức năng**.
+2. **Lập kế hoạch kiểm thử (Test Planning):** Xác định phạm vi, chuẩn 4 loại kiểm thử áp dụng, cấu hình môi trường CI/Staging, tiêu chí bắt đầu – kết thúc, phân công vai trò của 2 thành viên và đánh giá rủi ro.
+3. **Thiết kế kịch bản kiểm thử (Test Case Development):** Rà soát bộ tiêu chí chấp nhận; biên soạn danh mục kịch bản kiểm thử thủ công theo 9 phân hệ; xây dựng bộ kiểm thử tự động (Unit, Integration, System E2E) và lập bảng truy vết giữa nghiệp vụ, tiêu chí chấp nhận và kịch bản kiểm thử.
+4. **Thiết lập môi trường kiểm thử (Test Environment Setup):** Kiểm tra hoạt động của quy trình tự động trên môi trường CI; triển khai bản dựng mới nhất từ nhánh `develop` lên môi trường Staging, kiểm tra tình trạng máy chủ API, Cổng Khách hàng, Cổng Nội bộ, kết nối MySQL RDS/Redis và nạp dữ liệu mẫu.
+5. **Thực hiện kiểm thử (Test Execution):** Thành viên phụ trách tự động hóa chạy và giám sát bộ kiểm thử trên CI/E2E; thành viên phụ trách kiểm thử thủ công thực thi kịch bản trên môi trường Staging, đối chiếu kết quả thực tế với kết quả mong đợi, ghi nhận lỗi phát sinh, thực hiện kiểm thử lại (Re-test) và kiểm thử hồi quy sau khi khắc phục.
+6. **Đóng chu trình kiểm thử (Test Cycle Closure):** Tổng hợp kết quả thực thi kiểm thử thủ công và tự động, đối chiếu **Tiêu chí kết thúc (Exit Criteria)**, hoàn thiện báo cáo kết quả kiểm thử và rút ra bài học kinh nghiệm.

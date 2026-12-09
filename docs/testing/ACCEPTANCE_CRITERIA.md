@@ -74,7 +74,7 @@
 | `AC-24.1` | UC-24 | Cập nhật hồ sơ khách hàng (Update Customer Profile) | AC-01 | Lễ tân cập nhật thông tin liên lạc, thêm/sửa phương tiện của khách hàng hiện có và chặn trùng SĐT/email/biển số. | Manual + Auto |
 | `AC-25.1` | UC-25 | Xóa hồ sơ khách hàng (Delete Customer Profile) | AC-01 | Cho phép vô hiệu hóa (xóa mềm) và khôi phục khách hàng không vướng dịch vụ dở dang; hỗ trợ xóa cứng theo quyền Admin khi không có ràng buộc. | Manual + Auto |
 | `AC-25.2` | UC-25 | Xóa hồ sơ khách hàng (Delete Customer Profile) | AC-01 | Chặn vô hiệu hóa khách hàng đang có Phiếu công việc mở, Hóa đơn chưa thanh toán hoặc Lịch hẹn chưa hoàn tất. | Manual + Auto |
-| `AC-79.1` | UC-79 | Gửi email nhắc hẹn tự động (Auto Reminder) | AC-09 | Tiến trình nền tự động quét lịch hẹn diễn ra trong 24 giờ tới, gửi email nhắc hẹn HTML và bỏ qua an toàn khi không có lịch hoặc khách thiếu email. | Chỉ Auto |
+| `AC-79.1` | UC-79 | Gửi email nhắc hẹn tự động (Auto Reminder) | AC-09 | Tiến trình nền tự động quét lịch hẹn diễn ra trong 24 giờ tới, gửi email nhắc hẹn HTML và bỏ qua an toàn khi không có lịch hoặc khách thiếu email. | Manual + Auto |
 
 ### 2.3. Theo dõi tiến độ, Phiếu công việc, Khám xe, Báo giá, QC & Bàn giao (32 AC)
 
@@ -131,8 +131,8 @@
 | `AC-44.1` | UC-44 | Theo dõi hoạt động xưởng (Monitor Workshop) | AC-06, AC-10 | Hiển thị Bảng điều hành và Dashboard theo vai trò (Quản lý, Cố vấn, Lễ tân, Quản trị viên, Khách hàng) đúng số liệu thời gian thực và lọc trạng thái/kỳ. | Manual + Auto |
 | `AC-44.2` | UC-44 | Theo dõi hoạt động xưởng (Monitor Workshop) | AC-06, AC-10 | Cảnh báo công việc quá hạn thời gian định mức, xe chờ lâu, tồn kho thấp và bảo vệ cách ly dữ liệu theo quyền vai trò. | Manual + Auto |
 | `AC-45.1` | UC-45 | Thêm danh mục phụ tùng (Create Part Category) | AC-05 | Tạo mới danh mục phụ tùng vào Master Data và chặn trùng mã nhóm danh mục trong kho. | Chỉ Manual |
-| `AC-46.1` | UC-46 | Xem danh mục phụ tùng (View Part Category) | AC-05 | Tra cứu, tìm kiếm, lọc trạng thái và xem danh sách danh mục phụ tùng trong kho (hiển thị trạng thái rỗng khi không khớp). | Chỉ Auto |
-| `AC-46.2` | UC-46 | Xem danh mục phụ tùng (View Part Category) | AC-05 | Lọc ẩn các phụ tùng thuộc danh mục Ngừng hoạt động khỏi lựa chọn của Cố vấn dịch vụ trên Phiếu công việc. | Chỉ Auto |
+| `AC-46.1` | UC-46 | Xem danh mục phụ tùng (View Part Category) | AC-05 | Tra cứu, tìm kiếm, lọc trạng thái và xem danh sách danh mục phụ tùng trong kho (hiển thị trạng thái rỗng khi không khớp). | Manual + Auto |
+| `AC-46.2` | UC-46 | Xem danh mục phụ tùng (View Part Category) | AC-05 | Lọc ẩn các phụ tùng thuộc danh mục Ngừng hoạt động khỏi lựa chọn của Cố vấn dịch vụ trên Phiếu công việc. | Manual + Auto |
 | `AC-47.1` | UC-47 | Cập nhật danh mục phụ tùng (Update Part Category) | AC-05 | Cập nhật thông tin danh mục phụ tùng hiện có trong kho. | Chỉ Manual |
 | `AC-48.1` | UC-48 | Xóa danh mục phụ tùng (Delete Part Category) | AC-05 | Tạm ngừng/kích hoạt lại hoặc xóa danh mục phụ tùng rỗng; chặn xóa danh mục đang chứa mặt hàng phụ tùng con. | Manual + Auto |
 | `AC-49.1` | UC-49 | Thêm phụ tùng (Create Inventory Item) | AC-05 | Khai báo mã phụ tùng theo hãng mới (tự cấp mã duy nhất, tồn & giá vốn ban đầu = 0, mức cảnh báo an toàn >= 0) và chặn giá bán <= 0. | Chỉ Manual |
@@ -162,21 +162,21 @@
 | `AC-62.1` | UC-62 | Xóa nhân viên (Delete Employee) | AC-01 | Vô hiệu hóa và kích hoạt lại hồ sơ nhân viên; chặn vô hiệu hóa KTV/SA đang có công việc hoặc phiếu công việc mở. | Manual + Auto |
 | `AC-63.1` | UC-63 | Thêm dịch vụ (Create Service) | AC-04 | Tạo dịch vụ mới hỗ trợ cả 3 mô hình giá (FIXED bội số 1000 >= 1000, VEHICLE_SIZE 4 cỡ xe, LABOUR_PARTS) và thời hạn bảo hành theo tháng. | Manual + Auto |
 | `AC-63.2` | UC-63 | Thêm dịch vụ (Create Service) | AC-04 | Chặn đơn giá <= 0, số thập phân hoặc không tròn nghìn đồng. | Manual + Auto |
-| `AC-64.1` | UC-64 | Xem dịch vụ (View Service) | AC-04 | Xem danh sách, tìm kiếm, lọc theo nhóm dịch vụ/trạng thái kích hoạt và lọc dịch vụ đang mở cho Cố vấn/Khách hàng. | Chỉ Auto |
+| `AC-64.1` | UC-64 | Xem dịch vụ (View Service) | AC-04 | Xem danh sách, tìm kiếm, lọc theo nhóm dịch vụ/trạng thái kích hoạt và lọc dịch vụ đang mở cho Cố vấn/Khách hàng. | Manual + Auto |
 | `AC-65.1` | UC-65 | Cập nhật dịch vụ (Update Service) | AC-04 | Cập nhật thông tin, bảng giá phân khúc xe, thời hạn bảo hành và bật/tắt trạng thái kinh doanh của dịch vụ. | Manual + Auto |
 | `AC-66.1` | UC-66 | Xóa dịch vụ (Delete Service) | AC-04 | Xóa vĩnh viễn dịch vụ chưa phát sinh giao dịch; chặn xóa cứng và chuyển sang Ngừng cung cấp nếu đã có trong lịch hẹn/tiếp nhận/phiếu công việc. | Manual + Auto |
 | `AC-67.1` | UC-67 | Thêm danh mục dịch vụ (Create Service Category) | AC-04 | Tạo mới nhóm danh mục dịch vụ và kiểm tra bắt buộc nhập tên nhóm. | Manual + Auto |
-| `AC-68.1` | UC-68 | Xem danh mục dịch vụ (View Service Category) | AC-04 | Xem danh sách nhóm danh mục dịch vụ kèm số lượng dịch vụ con và tìm kiếm/phân trang. | Chỉ Auto |
+| `AC-68.1` | UC-68 | Xem danh mục dịch vụ (View Service Category) | AC-04 | Xem danh sách nhóm danh mục dịch vụ kèm số lượng dịch vụ con và tìm kiếm/phân trang. | Manual + Auto |
 | `AC-69.1` | UC-69 | Cập nhật danh mục dịch vụ (Update Service Category) | AC-04 | Cập nhật tên, mô tả, trạng thái và thứ tự hiển thị của nhóm danh mục dịch vụ. | Manual + Auto |
 | `AC-70.1` | UC-70 | Xóa danh mục dịch vụ (Delete Service Category) | AC-04 | Xóa vĩnh viễn nhóm danh mục dịch vụ rỗng; chặn xóa cứng và chuyển sang Vô hiệu hóa khi còn dịch vụ con phụ thuộc. | Manual + Auto |
 | `AC-71.1` | UC-71 | Thêm loại công việc (Create Job Type) | AC-02, AC-04 | Tạo mới loại công việc kỹ thuật chuẩn và chặn trùng tên loại công việc. | Manual + Auto |
-| `AC-72.1` | UC-72 | Xem loại công việc (View Job Type) | AC-02, AC-04 | Xem danh sách, tìm kiếm, phân trang và lọc loại công việc đang hoạt động khi lập kế hoạch. | Chỉ Auto |
+| `AC-72.1` | UC-72 | Xem loại công việc (View Job Type) | AC-02, AC-04 | Xem danh sách, tìm kiếm, phân trang và lọc loại công việc đang hoạt động khi lập kế hoạch. | Manual + Auto |
 | `AC-73.1` | UC-73 | Cập nhật loại công việc (Update Job Type) | AC-02, AC-04 | Cập nhật tên, mô tả và bật/tắt trạng thái hoạt động của loại công việc. | Manual + Auto |
 | `AC-74.1` | UC-74 | Xóa loại công việc (Delete Job Type) | AC-02, AC-04 | Xóa vĩnh viễn loại công việc chưa tham chiếu; chặn xóa khi đang được dùng trong JobTemplate, Job hoặc JobLabour. | Manual + Auto |
 | `AC-75.1` | UC-75 | Thêm danh mục chung (Create System Catalog) | AC-04 | Tạo mới danh mục chung (UoM, Thương hiệu, Lý do hủy/điều chỉnh...) chặn trùng tên trong cùng nhóm nhưng cho phép trùng tên khác nhóm. | Manual + Auto |
-| `AC-76.1` | UC-76 | Xem danh mục chung (View System Catalog) | AC-04 | Xem danh sách danh mục chung theo bộ lọc loại danh mục, tìm kiếm và bộ đếm theo từng nhóm. | Chỉ Auto |
+| `AC-76.1` | UC-76 | Xem danh mục chung (View System Catalog) | AC-04 | Xem danh sách danh mục chung theo bộ lọc loại danh mục, tìm kiếm và bộ đếm theo từng nhóm. | Manual + Auto |
 | `AC-77.1` | UC-77 | Cập nhật danh mục chung (Update System Catalog) | AC-04 | Cập nhật tên, mô tả, trạng thái, thứ tự hiển thị (khóa đổi loại danh mục khi sửa) và bật/tắt trạng thái danh mục chung. | Manual + Auto |
-| `AC-78.1` | UC-78 | Xóa danh mục chung (Delete System Catalog) | AC-04 | Xóa vĩnh viễn danh mục chung chưa tham chiếu; chặn xóa khi còn liên kết với danh mục hoặc mặt hàng phụ tùng. | Chỉ Auto |
+| `AC-78.1` | UC-78 | Xóa danh mục chung (Delete System Catalog) | AC-04 | Xóa vĩnh viễn danh mục chung chưa tham chiếu; chặn xóa khi còn liên kết với danh mục hoặc mặt hàng phụ tùng. | Manual + Auto |
 
 ### 2.7. Quản lý Bảo hành sau sửa chữa (7 AC)
 
@@ -188,7 +188,7 @@
 | `AC-84.1` | UC-84 | Tạo phiếu công việc bảo hành | AC-07 | Cố vấn tạo phiếu công việc bảo hành liên kết phiếu gốc, lập báo giá bảo hành 0 đồng và duyệt giữ chỗ kho phụ tùng. | Manual + Auto |
 | `AC-84.2` | UC-84 | Tạo phiếu công việc bảo hành | AC-07 | Hỗ trợ phiếu kết hợp (MIXED) giữ nguyên 0đ cho hạng mục bảo hành và tính đúng giá hạng mục ngoài bảo hành; cảnh báo thiếu kho khi tồn = 0. | Manual + Auto |
 | `AC-85.1` | UC-85 | Xử lý hóa đơn bảo hành | AC-07 | Thu ngân phát hành hóa đơn bảo hành 0 đồng tự động hoàn tất thanh toán (Financial Cleared) mở khóa bàn giao xe; giữ nguyên Chờ thanh toán nếu có phát sinh phí > 0đ. | Manual + Auto |
-| `AC-86.1` | UC-86 | Xem báo cáo bảo hành | AC-07 | Quản lý/Admin xem báo cáo bảo hành mật (tỷ lệ bảo hành, chi phí vốn MWA phụ tùng bảo hành, lỗi lặp lại theo KTV/dịch vụ) và chặn vai trò không có quyền (403). | Chỉ Auto |
+| `AC-86.1` | UC-86 | Xem báo cáo bảo hành | AC-07 | Quản lý/Admin xem báo cáo bảo hành mật (tỷ lệ bảo hành, chi phí vốn MWA phụ tùng bảo hành, lỗi lặp lại theo KTV/dịch vụ) và chặn vai trò không có quyền (403). | Manual + Auto |
 
 ### 2.8. Trợ lý AI Chatbot & Yêu cầu Phi chức năng / Hạ tầng (5 AC)
 

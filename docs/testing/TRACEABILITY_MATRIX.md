@@ -1,17 +1,17 @@
 # MA TRẬN TRUY VẾT USE CASE — ACCEPTANCE CRITERIA — TEST CASE
 ## HỆ THỐNG QUẢN LÝ TRUNG TÂM DỊCH VỤ Ô TÔ (CAR SERVICE CENTER)
 
-- **Ngày cập nhật:** 2026-12-08
+- **Ngày cập nhật:** 2026-12-09
 - **Tài liệu nguồn:**
   - Đặc tả Use Case & AC: [`UseCase V2.md`](../requirements/UseCase%20V2.md) (`UC-01` → `UC-87`), [`Requirement v3.md`](../requirements/Requirement%20v3.md) (`AC-01` → `AC-10`) & [`ACCEPTANCE_CRITERIA.md`](./ACCEPTANCE_CRITERIA.md) (**133** tiêu chí chi tiết)
-  - Bộ Test Case Thủ công: [`Test_Cases_V2.xlsx`](./Test_Cases_V2.xlsx) (**334** kịch bản `TC-*`)
+  - Bộ Test Case Thủ công: [`Test_Cases_V2.xlsx`](./Test_Cases_V2.xlsx) (**355** kịch bản `TC-*`, đã bổ sung `21` kịch bản mới từ [`TC_Manual_Expansion_Cases.md`](./manual/TC_Manual_Expansion_Cases.md); bộ 9 file `.md` manual hiện có **359** kịch bản)
   - Bộ Test Case Tự động: [`AUTOMATED_TEST_CASES.md`](./automatic/AUTOMATED_TEST_CASES.md) (**854** block `AT-*` / `869` kịch bản thực thi)
 - **Độ phủ truy vết:**
   - Tổng Use Case / Nhóm NFR: **88** (`87` Use Cases + `NFR-SYS` hạ tầng & giám sát)
-  - Có cả Manual & Automated: **75/88**
-  - Chỉ có Manual Test Case: **5** (`UC-32, UC-35, UC-45, UC-47, UC-49`) — xem [`MANUAL_TEST_EXPANSION_PLAN.md`](./manual/MANUAL_TEST_EXPANSION_PLAN.md) & [`AUTOMATED_TEST_EXPANSION_PLAN.md`](./automatic/AUTOMATED_TEST_EXPANSION_PLAN.md)
-  - Chỉ có Automated Test Case: **8** (`UC-46, UC-64, UC-68, UC-72, UC-76, UC-78, UC-79, UC-86`)
-  - Tổng số Test Case đã ánh xạ: **100%** Manual (`334/334`) và **100%** Automated (`854/854`).
+  - Có cả Manual & Automated: **83/88** (sau khi bổ sung `21` Manual TC vào bộ `.md`)
+  - Chỉ có Manual Test Case: **5** (`UC-32, UC-35, UC-45, UC-47, UC-49`) — xem [`AUTOMATED_TEST_EXPANSION_PLAN.md`](./automatic/AUTOMATED_TEST_EXPANSION_PLAN.md)
+  - Chỉ có Automated Test Case: **0** (đã lấp đầy `UC-46, UC-64, UC-68, UC-72, UC-76, UC-78, UC-79, UC-86` bằng [`TC_Manual_Expansion_Cases.md`](./manual/TC_Manual_Expansion_Cases.md))
+  - Tổng số Test Case đã ánh xạ: **100%** Manual (`355/355` trong `Test_Cases_V2.xlsx`, `359` trong bộ `.md`) và **100%** Automated (`854/854`).
 
 ### Quy ước ký hiệu Test Case
 - `TC-*`: Kịch bản kiểm thử thủ công trong [`Test_Cases_V2.xlsx`](./Test_Cases_V2.xlsx) (`TC-AUTH`, `TC-CUS`, `TC-ADM`, `TC-APT`, `TC-INT`, `TC-WO`, `TC-MGR`, `TC-WAR`, `TC-BIL`, `TC-DSH`).
@@ -34,7 +34,7 @@
 | UC-05 | AC-05.1, AC-05.2 | TC-AUTH-14, TC-AUTH-15, TC-AUTH-28, AT-UT-387, AT-UT-388, AT-UT-389, AT-UT-390, AT-UT-391, AT-UT-392, AT-E2E-052 |
 | UC-06 | AC-06.1, AC-06.2 | TC-CUS-01, TC-CUS-02, TC-CUS-03, TC-CUS-04, TC-CUS-05, TC-CUS-06, AT-UT-368, AT-UT-369, AT-UT-370, AT-UT-381, AT-UT-382, AT-UT-383, AT-UT-384, AT-UT-385, AT-UT-386, AT-E2E-055 |
 | UC-07 | AC-07.1, AC-07.2 | TC-CUS-08, TC-CUS-09, TC-CUS-10, AT-UT-287, AT-E2E-056 |
-| UC-08 | AC-08.1, AC-08.2 | TC-CUS-07, AT-E2E-056 |
+| UC-08 | AC-08.1, AC-08.2 | TC-CUS-07, TC-CUS-40, AT-E2E-056 |
 | UC-09 | AC-09.1, AC-09.2 | TC-CUS-11, TC-CUS-39, AT-E2E-056 |
 | UC-10 | AC-10.1 | TC-CUS-12, TC-CUS-13, TC-WO-12, AT-UT-288, AT-UT-289, AT-E2E-056 |
 | UC-11 | AC-11.1, AC-11.2 | TC-APT-01, TC-APT-02, TC-APT-03, TC-APT-04, TC-APT-06, TC-APT-07, TC-APT-08, TC-APT-31, AT-UT-423, AT-UT-424, AT-UT-425, AT-UT-426, AT-UT-427, AT-UT-428, AT-UT-429, AT-FE-CUST-015, AT-API-170, AT-API-171, AT-API-172, AT-API-173, AT-E2E-057, AT-E2E-058 |
@@ -42,7 +42,7 @@
 | UC-13 | AC-13.1, AC-13.2 | TC-APT-21, TC-APT-22, AT-API-174, AT-E2E-057 |
 | UC-14 | AC-14.1 | TC-APT-26, AT-UT-433, AT-API-176, AT-API-177, AT-E2E-057 |
 | UC-15 | AC-15.1, AC-15.2 | TC-WO-09, TC-WO-10, TC-WO-11, TC-WO-48, TC-WO-53, TC-DSH-01, TC-DSH-02, AT-UT-393, AT-UT-394, AT-UT-395, AT-UT-396, AT-UT-397, AT-UT-398, AT-UT-399, AT-UT-400, AT-FE-CUST-004, AT-FE-CUST-005, AT-FE-CUST-006, AT-FE-CUST-007, AT-FE-CUST-008, AT-FE-CUST-009, AT-FE-CUST-010, AT-FE-CUST-011, AT-FE-CUST-012, AT-FE-CUST-013, AT-FE-CUST-014, AT-API-113, AT-API-114, AT-API-115, AT-API-116, AT-API-117, AT-API-118, AT-API-119, AT-API-120, AT-API-121, AT-API-122, AT-API-150, AT-API-151, AT-API-152, AT-API-153, AT-API-154, AT-API-155, AT-API-156, AT-API-157, AT-API-158, AT-API-159, AT-API-160, AT-E2E-059, AT-E2E-060, AT-E2E-063 |
-| UC-16 | AC-16.1, AC-16.2 | TC-WO-56, AT-API-194, AT-API-195, AT-API-196, AT-API-197, AT-API-198, AT-API-199, AT-API-200, AT-API-201, AT-E2E-061 |
+| UC-16 | AC-16.1, AC-16.2 | TC-WO-56, TC-BIL-31, AT-API-194, AT-API-195, AT-API-196, AT-API-197, AT-API-198, AT-API-199, AT-API-200, AT-API-201, AT-E2E-061 |
 | UC-17 | AC-17.1, AC-17.2 | TC-APT-09, TC-APT-10, TC-APT-11, TC-APT-12, TC-APT-13, TC-APT-14, TC-APT-19, TC-APT-20, AT-UT-422, AT-UT-423, AT-UT-424, AT-UT-425, AT-UT-426, AT-UT-427, AT-UT-428, AT-UT-429, AT-UT-430, AT-UT-431, AT-UT-432, AT-UT-434, AT-API-170, AT-API-171, AT-API-172, AT-API-173, AT-API-175, AT-API-178, AT-E2E-094, AT-E2E-095, AT-E2E-096 |
 | UC-18 | AC-18.1 | TC-APT-16, TC-APT-17, TC-APT-18, AT-API-167, AT-E2E-094, AT-E2E-095, AT-E2E-096 |
 | UC-19 | AC-19.1 | TC-APT-23, TC-APT-24, TC-APT-25, AT-API-174, AT-E2E-094, AT-E2E-095, AT-E2E-096 |
@@ -72,7 +72,7 @@
 | UC-43 | AC-43.1, AC-43.2 | TC-WO-57, TC-WO-58, TC-WO-59, TC-MGR-44, TC-MGR-45, TC-MGR-46, TC-MGR-47, TC-MGR-48, AT-UT-162, AT-UT-163, AT-UT-164, AT-UT-165, AT-UT-166, AT-UT-167, AT-UT-168, AT-UT-169, AT-UT-170, AT-UT-199, AT-UT-200, AT-UT-201, AT-UT-202, AT-UT-207, AT-UT-208, AT-UT-209, AT-UT-210, AT-API-093, AT-API-097, AT-API-098, AT-E2E-033 |
 | UC-44 | AC-44.1, AC-44.2 | TC-WO-61, TC-MGR-39, TC-MGR-40, TC-MGR-41, TC-MGR-42, TC-MGR-43, TC-DSH-03, TC-DSH-04, TC-DSH-05, TC-DSH-06, TC-DSH-07, TC-DSH-08, TC-DSH-09, TC-DSH-10, TC-DSH-11, TC-DSH-12, TC-DSH-13, TC-DSH-14, TC-DSH-15, TC-DSH-16, TC-DSH-17, TC-DSH-18, AT-UT-414, AT-UT-415, AT-UT-416, AT-UT-417, AT-UT-418, AT-API-139, AT-API-140, AT-API-141, AT-API-142, AT-API-143, AT-API-144, AT-API-145, AT-API-146, AT-API-147, AT-API-148, AT-API-149, AT-E2E-007, AT-E2E-008, AT-E2E-009, AT-E2E-010, AT-E2E-026, AT-E2E-027, AT-E2E-034, AT-E2E-073, AT-E2E-074, AT-E2E-075, AT-E2E-076, AT-E2E-077, AT-E2E-078, AT-E2E-079, AT-E2E-080, AT-E2E-081, AT-E2E-091, AT-E2E-092, AT-E2E-093 |
 | UC-45 | AC-45.1 | TC-MGR-01, TC-MGR-02 |
-| UC-46 | AC-46.1, AC-46.2 | AT-UT-302, AT-UT-303 |
+| UC-46 | AC-46.1, AC-46.2 | TC-MGR-52, TC-MGR-53, AT-UT-302, AT-UT-303 |
 | UC-47 | AC-47.1 | TC-MGR-03 |
 | UC-48 | AC-48.1 | TC-MGR-04, TC-MGR-05, TC-MGR-06, AT-UT-297, AT-UT-298, AT-UT-299, AT-UT-300, AT-UT-301 |
 | UC-49 | AC-49.1 | TC-MGR-07, TC-MGR-08, TC-MGR-10, TC-MGR-11 |
@@ -83,38 +83,38 @@
 | UC-54 | AC-54.1, AC-54.2 | TC-DSH-19, TC-DSH-20, AT-UT-290, AT-UT-319, AT-UT-320, AT-UT-321, AT-UT-322, AT-UT-323, AT-UT-324, AT-UT-325, AT-UT-326, AT-UT-327, AT-UT-328, AT-UT-329, AT-UT-330, AT-UT-331, AT-UT-332, AT-UT-333, AT-UT-334, AT-UT-335, AT-UT-336, AT-UT-337, AT-UT-338, AT-UT-339, AT-UT-340, AT-UT-341, AT-UT-342, AT-UT-343, AT-UT-344, AT-UT-345, AT-UT-346, AT-UT-347, AT-API-100 |
 | UC-55 | AC-55.1, AC-55.2 | TC-ADM-01, TC-ADM-02, TC-ADM-09, TC-ADM-10, TC-ADM-11, AT-UT-069, AT-UT-070, AT-UT-071, AT-UT-072, AT-UT-073, AT-UT-074, AT-UT-075, AT-UT-076, AT-UT-077, AT-UT-078, AT-UT-079, AT-UT-080, AT-UT-081, AT-UT-082, AT-UT-083, AT-UT-084, AT-UT-123, AT-API-084, AT-API-085, AT-E2E-013 |
 | UC-56 | AC-56.1 | TC-ADM-12, TC-ADM-46, TC-ADM-47, AT-UT-064, AT-UT-065, AT-UT-066, AT-UT-067, AT-UT-068, AT-UT-119, AT-UT-120, AT-UT-121, AT-UT-122, AT-API-080, AT-API-081, AT-API-082, AT-API-083, AT-API-162, AT-API-164, AT-E2E-012 |
-| UC-57 | AC-57.1, AC-57.2 | TC-ADM-03, TC-ADM-07, TC-ADM-08, TC-ADM-48, TC-ADM-49, AT-UT-110, AT-UT-111, AT-UT-112, AT-UT-113, AT-UT-114, AT-UT-115, AT-UT-116, AT-UT-117, AT-UT-118, AT-UT-124, AT-UT-127, AT-API-077, AT-API-078, AT-API-079, AT-API-086, AT-API-087, AT-API-091, AT-E2E-011, AT-E2E-013, AT-E2E-014 |
+| UC-57 | AC-57.1, AC-57.2 | TC-ADM-03, TC-ADM-07, TC-ADM-08, TC-ADM-48, TC-ADM-49, TC-ADM-59, AT-UT-110, AT-UT-111, AT-UT-112, AT-UT-113, AT-UT-114, AT-UT-115, AT-UT-116, AT-UT-117, AT-UT-118, AT-UT-124, AT-UT-127, AT-API-077, AT-API-078, AT-API-079, AT-API-086, AT-API-087, AT-API-091, AT-E2E-011, AT-E2E-013, AT-E2E-014 |
 | UC-58 | AC-58.1 | TC-ADM-04, TC-ADM-06, TC-ADM-13, AT-UT-125, AT-UT-126, AT-API-088, AT-API-089, AT-API-090, AT-E2E-015 |
 | UC-59 | AC-59.1, AC-59.2 | TC-ADM-14, TC-ADM-15, TC-ADM-16, AT-UT-020, AT-UT-021, AT-UT-022, AT-UT-023, AT-UT-024, AT-API-038, AT-API-039, AT-API-040, AT-E2E-018 |
 | UC-60 | AC-60.1 | TC-ADM-20, AT-UT-016, AT-UT-017, AT-UT-018, AT-UT-019, AT-UT-040, AT-API-033, AT-API-034, AT-API-035, AT-API-036, AT-API-037, AT-E2E-016, AT-E2E-017 |
 | UC-61 | AC-61.1 | TC-ADM-17, AT-UT-025, AT-UT-026, AT-UT-027, AT-UT-028, AT-UT-029, AT-API-041, AT-API-042, AT-API-043, AT-E2E-018 |
 | UC-62 | AC-62.1 | TC-ADM-18, TC-ADM-19, AT-UT-030, AT-UT-031, AT-UT-032, AT-UT-033, AT-UT-034, AT-UT-035, AT-UT-036, AT-UT-037, AT-UT-038, AT-UT-039, AT-API-044, AT-API-045, AT-API-046, AT-API-047, AT-API-048, AT-API-049, AT-E2E-019 |
 | UC-63 | AC-63.1, AC-63.2 | TC-ADM-21, TC-ADM-22, TC-ADM-23, TC-ADM-24, AT-UT-087, AT-UT-088, AT-UT-089, AT-UT-090, AT-UT-091, AT-API-058, AT-API-059, AT-E2E-021 |
-| UC-64 | AC-64.1 | AT-UT-085, AT-UT-086, AT-UT-101, AT-API-055, AT-API-056, AT-API-057, AT-E2E-020 |
+| UC-64 | AC-64.1 | TC-ADM-51, TC-ADM-52, AT-UT-085, AT-UT-086, AT-UT-101, AT-API-055, AT-API-056, AT-API-057, AT-E2E-020 |
 | UC-65 | AC-65.1 | TC-ADM-25, TC-ADM-28, TC-ADM-45, AT-UT-092, AT-UT-093, AT-UT-094, AT-UT-099, AT-UT-100, AT-API-060, AT-API-061, AT-API-062, AT-API-063, AT-API-064, AT-E2E-021, AT-E2E-022 |
 | UC-66 | AC-66.1 | TC-ADM-26, TC-ADM-27, AT-UT-095, AT-UT-096, AT-UT-097, AT-UT-098, AT-API-065, AT-API-066, AT-API-067, AT-E2E-022 |
 | UC-67 | AC-67.1 | TC-ADM-29, TC-ADM-30, AT-UT-104, AT-UT-105, AT-API-070, AT-API-071, AT-E2E-024 |
-| UC-68 | AC-68.1 | AT-UT-102, AT-UT-103, AT-API-068, AT-API-069, AT-E2E-023 |
+| UC-68 | AC-68.1 | TC-ADM-53, AT-UT-102, AT-UT-103, AT-API-068, AT-API-069, AT-E2E-023 |
 | UC-69 | AC-69.1 | TC-ADM-31, AT-UT-106, AT-UT-107, AT-API-072, AT-API-073, AT-E2E-024 |
 | UC-70 | AC-70.1 | TC-ADM-32, TC-ADM-33, AT-UT-108, AT-UT-109, AT-API-074, AT-API-075, AT-API-076, AT-E2E-025 |
 | UC-71 | AC-71.1 | TC-ADM-34, TC-ADM-35, AT-UT-041, AT-UT-042, AT-API-010, AT-API-011, AT-E2E-002 |
-| UC-72 | AC-72.1 | AT-UT-049, AT-UT-052, AT-API-007, AT-API-008, AT-API-009, AT-E2E-001 |
+| UC-72 | AC-72.1 | TC-ADM-54, AT-UT-049, AT-UT-052, AT-API-007, AT-API-008, AT-API-009, AT-E2E-001 |
 | UC-73 | AC-73.1 | TC-ADM-36, TC-ADM-39, AT-UT-043, AT-UT-044, AT-UT-045, AT-UT-050, AT-UT-051, AT-API-012, AT-API-013, AT-API-014, AT-API-015, AT-API-016, AT-E2E-002, AT-E2E-003 |
 | UC-74 | AC-74.1 | TC-ADM-37, TC-ADM-38, AT-UT-046, AT-UT-047, AT-UT-048, AT-API-017, AT-API-018, AT-API-019, AT-E2E-003 |
 | UC-75 | AC-75.1 | TC-ADM-40, TC-ADM-41, TC-ADM-42, TC-ADM-43, AT-UT-054, AT-UT-055, AT-API-023, AT-API-024, AT-E2E-005 |
-| UC-76 | AC-76.1 | AT-UT-053, AT-API-020, AT-API-021, AT-API-022, AT-E2E-004 |
+| UC-76 | AC-76.1 | TC-ADM-55, TC-ADM-56, AT-UT-053, AT-API-020, AT-API-021, AT-API-022, AT-E2E-004 |
 | UC-77 | AC-77.1 | TC-ADM-44, AT-UT-056, AT-UT-057, AT-UT-058, AT-UT-059, AT-UT-060, AT-API-025, AT-API-026, AT-API-027, AT-API-028, AT-API-029, AT-E2E-005, AT-E2E-006 |
-| UC-78 | AC-78.1 | AT-UT-061, AT-UT-062, AT-UT-063, AT-API-030, AT-API-031, AT-API-032, AT-E2E-006 |
-| UC-79 | AC-79.1 | AT-UT-419, AT-UT-420, AT-UT-421 |
+| UC-78 | AC-78.1 | TC-ADM-57, TC-ADM-58, AT-UT-061, AT-UT-062, AT-UT-063, AT-API-030, AT-API-031, AT-API-032, AT-E2E-006 |
+| UC-79 | AC-79.1 | TC-APT-32, TC-APT-33, AT-UT-419, AT-UT-420, AT-UT-421 |
 | UC-80 | AC-80.1 | TC-WO-60, AT-E2E-062 |
 | UC-81 | AC-81.1 | TC-WAR-01, TC-WAR-02, AT-FE-CUST-025, AT-FE-CUST-026, AT-FE-CUST-027, AT-FE-CUST-028, AT-E2E-064, AT-E2E-065, AT-E2E-066, AT-E2E-085 |
 | UC-82 | AC-82.1 | TC-WAR-05, TC-WAR-06, TC-WAR-07, AT-UT-485, AT-UT-486, AT-UT-487, AT-UT-488, AT-UT-489, AT-UT-490, AT-UT-491, AT-UT-492, AT-UT-493, AT-UT-494, AT-UT-495, AT-UT-496, AT-UT-497, AT-UT-498, AT-UT-499 |
 | UC-83 | AC-83.1 | TC-WAR-08, TC-WAR-09, TC-WAR-10, AT-UT-171, AT-UT-172, AT-UT-173, AT-UT-174, AT-UT-175, AT-UT-176, AT-UT-177, AT-UT-178, AT-UT-179, AT-E2E-084, AT-E2E-085 |
-| UC-84 | AC-84.1, AC-84.2 | TC-WAR-16, TC-WAR-17, TC-WAR-18, TC-WAR-19, TC-WAR-20, AT-UT-180, AT-UT-181, AT-UT-182, AT-UT-183, AT-UT-184, AT-UT-185, AT-UT-186, AT-UT-187 |
+| UC-84 | AC-84.1, AC-84.2 | TC-WAR-16, TC-WAR-17, TC-WAR-18, TC-WAR-19, TC-WAR-20, TC-WAR-29, AT-UT-180, AT-UT-181, AT-UT-182, AT-UT-183, AT-UT-184, AT-UT-185, AT-UT-186, AT-UT-187 |
 | UC-85 | AC-85.1 | TC-WAR-21, TC-WAR-22, TC-BIL-30, AT-UT-188, AT-UT-189, AT-E2E-084 |
-| UC-86 | AC-86.1 | AT-UT-348, AT-UT-349, AT-UT-350, AT-UT-351, AT-UT-352, AT-UT-353, AT-UT-354, AT-UT-355, AT-UT-356, AT-UT-357, AT-UT-358, AT-UT-359, AT-E2E-083, AT-E2E-085 |
+| UC-86 | AC-86.1 | TC-WAR-25, TC-WAR-26, TC-WAR-27, TC-WAR-28, AT-UT-348, AT-UT-349, AT-UT-350, AT-UT-351, AT-UT-352, AT-UT-353, AT-UT-354, AT-UT-355, AT-UT-356, AT-UT-357, AT-UT-358, AT-UT-359, AT-E2E-083, AT-E2E-085 |
 | UC-87 | AC-87.1, AC-87.2 | TC-CUS-38, AT-UT-140, AT-UT-141, AT-UT-227, AT-UT-228, AT-UT-229, AT-UT-230, AT-UT-231, AT-UT-232, AT-UT-233, AT-UT-234, AT-UT-235, AT-UT-236, AT-UT-237, AT-UT-238, AT-UT-239, AT-UT-240, AT-UT-241, AT-UT-242, AT-UT-243, AT-UT-244, AT-UT-245, AT-UT-246, AT-UT-247, AT-UT-248, AT-UT-249, AT-UT-250, AT-UT-251, AT-UT-252, AT-UT-253, AT-UT-254, AT-UT-255, AT-UT-256, AT-UT-257, AT-UT-258, AT-UT-259, AT-UT-260, AT-UT-261, AT-UT-262, AT-UT-263, AT-UT-264, AT-UT-265, AT-UT-266, AT-UT-267, AT-UT-268, AT-UT-269, AT-UT-270, AT-UT-271, AT-UT-272, AT-UT-273, AT-UT-274, AT-UT-275, AT-UT-276, AT-UT-277, AT-UT-278, AT-UT-279, AT-UT-280, AT-UT-281, AT-UT-282, AT-UT-283, AT-UT-284, AT-UT-285, AT-UT-286, AT-FE-CUST-016, AT-FE-CUST-017, AT-FE-CUST-018, AT-FE-CUST-019, AT-FE-CUST-020, AT-FE-CUST-021, AT-FE-CUST-022, AT-FE-CUST-023, AT-FE-CUST-024, AT-API-123, AT-API-124, AT-API-125, AT-API-126, AT-API-127, AT-API-128, AT-API-129, AT-E2E-038, AT-E2E-039, AT-E2E-040, AT-E2E-041, AT-E2E-042, AT-E2E-043, AT-E2E-044, AT-E2E-045 |
-| NFR-SYS | AC-NFR.1, AC-NFR.2, AC-NFR.3 | TC-ADM-50, AT-UT-001, AT-UT-002, AT-UT-003, AT-UT-004, AT-UT-005, AT-UT-006, AT-UT-007, AT-UT-008, AT-UT-009, AT-UT-010, AT-UT-011, AT-UT-012, AT-UT-013, AT-UT-014, AT-UT-015, AT-UT-401, AT-UT-402, AT-UT-403, AT-UT-404, AT-UT-405, AT-UT-406, AT-UT-407, AT-UT-408, AT-UT-409, AT-UT-410, AT-UT-411, AT-UT-412, AT-UT-413, AT-INFRA-001, AT-INFRA-002, AT-INFRA-003, AT-INFRA-004, AT-INFRA-005, AT-INFRA-006, AT-API-001, AT-API-002, AT-API-003, AT-API-004, AT-API-005, AT-API-006, AT-API-050, AT-API-051, AT-API-052, AT-API-053, AT-API-054 |
+| NFR-SYS | AC-NFR.1, AC-NFR.2, AC-NFR.3 | TC-ADM-50, TC-ADM-60, AT-UT-001, AT-UT-002, AT-UT-003, AT-UT-004, AT-UT-005, AT-UT-006, AT-UT-007, AT-UT-008, AT-UT-009, AT-UT-010, AT-UT-011, AT-UT-012, AT-UT-013, AT-UT-014, AT-UT-015, AT-UT-401, AT-UT-402, AT-UT-403, AT-UT-404, AT-UT-405, AT-UT-406, AT-UT-407, AT-UT-408, AT-UT-409, AT-UT-410, AT-UT-411, AT-UT-412, AT-UT-413, AT-INFRA-001, AT-INFRA-002, AT-INFRA-003, AT-INFRA-004, AT-INFRA-005, AT-INFRA-006, AT-API-001, AT-API-002, AT-API-003, AT-API-004, AT-API-005, AT-API-006, AT-API-050, AT-API-051, AT-API-052, AT-API-053, AT-API-054 |
 
 ---
 
@@ -268,14 +268,17 @@
    - **UC-45 (Thêm danh mục phụ tùng (Create Part Category)):** Hiện có `2` kịch bản thủ công (`TC-MGR-01, TC-MGR-02`), chưa có unit/integration test tự động riêng.
    - **UC-47 (Cập nhật danh mục phụ tùng (Update Part Category)):** Hiện có `1` kịch bản thủ công (`TC-MGR-03`), chưa có unit/integration test tự động riêng.
    - **UC-49 (Thêm phụ tùng (Create Inventory Item)):** Hiện có `4` kịch bản thủ công (`TC-MGR-07, TC-MGR-08, TC-MGR-10, TC-MGR-11`), chưa có unit/integration test tự động riêng.
-2. **Các Use Case hiện chỉ có Automated Test Case (chưa tách Manual Test Case riêng):**
-   - **UC-46 (Xem danh mục phụ tùng (View Part Category)):** Hiện có `2` kịch bản tự động (`AT-UT-302, AT-UT-303`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-   - **UC-64 (Xem dịch vụ (View Service)):** Hiện có `7` kịch bản tự động (`AT-UT-085, AT-UT-086, AT-UT-101, AT-API-055, AT-API-056, AT-API-057, AT-E2E-020`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-   - **UC-68 (Xem danh mục dịch vụ (View Service Category)):** Hiện có `5` kịch bản tự động (`AT-UT-102, AT-UT-103, AT-API-068, AT-API-069, AT-E2E-023`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-   - **UC-72 (Xem loại công việc (View Job Type)):** Hiện có `6` kịch bản tự động (`AT-UT-049, AT-UT-052, AT-API-007, AT-API-008, AT-API-009, AT-E2E-001`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-   - **UC-76 (Xem danh mục chung (View System Catalog)):** Hiện có `5` kịch bản tự động (`AT-UT-053, AT-API-020, AT-API-021, AT-API-022, AT-E2E-004`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-   - **UC-78 (Xóa danh mục chung (Delete System Catalog)):** Hiện có `7` kịch bản tự động (`AT-UT-061, AT-UT-062, AT-UT-063, AT-API-030, AT-API-031, AT-API-032, AT-E2E-006`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-   - **UC-79 (Gửi email nhắc hẹn tự động (Auto Reminder)):** Hiện có `3` kịch bản tự động (`AT-UT-419, AT-UT-420, AT-UT-421`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-   - **UC-86 (Xem báo cáo bảo hành):** Hiện có `14` kịch bản tự động (`AT-UT-348, AT-UT-349, AT-UT-350, AT-UT-351, AT-UT-352, AT-UT-353, AT-UT-354, AT-UT-355, AT-UT-356, AT-UT-357, AT-UT-358, AT-UT-359, AT-E2E-083, AT-E2E-085`), chưa có mã `TC-*` riêng trong `Test_Cases_V2.xlsx`.
-3. **Lưu ý về phân hệ Manager (Inventory & Reports v2):**
-   - Các Use Case `UC-45` → `UC-54` và `UC-86` đã có độ phủ tốt ở tầng **Backend Unit** (`AT-UT-*`), **Manual** (`TC-MGR-*`, `TC-DSH-19..20`), và một phần **E2E** (`AT-E2E-074`, `AT-E2E-079`, `AT-E2E-082`, `AT-E2E-083`), nhưng chưa có suite **Backend Integration (`AT-API-*`)** riêng cho kho phụ tùng và báo cáo.
+2. **Các Use Case đã được lấp khoảng trống Manual Test Case (đạt `88/88` Use Case & `NFR-SYS` trong bộ `.md` manual — xem [`TC_Manual_Expansion_Cases.md`](./manual/TC_Manual_Expansion_Cases.md)):**
+   - **UC-46 (Xem danh mục phụ tùng (View Part Category)):** Đã bổ sung `TC-MGR-52, TC-MGR-53` (+ `AT-UT-302, AT-UT-303`).
+   - **UC-64 (Xem dịch vụ (View Service)):** Đã bổ sung `TC-ADM-51, TC-ADM-52` (+ `AT-UT-085, AT-UT-086, AT-UT-101, AT-API-055, AT-API-056, AT-API-057, AT-E2E-020`).
+   - **UC-68 (Xem danh mục dịch vụ (View Service Category)):** Đã bổ sung `TC-ADM-53` (+ `AT-UT-102, AT-UT-103, AT-API-068, AT-API-069, AT-E2E-023`).
+   - **UC-72 (Xem loại công việc (View Job Type)):** Đã bổ sung `TC-ADM-54` (+ `AT-UT-049, AT-UT-052, AT-API-007, AT-API-008, AT-API-009, AT-E2E-001`).
+   - **UC-76 (Xem danh mục chung (View System Catalog)):** Đã bổ sung `TC-ADM-55, TC-ADM-56` (+ `AT-UT-053, AT-API-020, AT-API-021, AT-API-022, AT-E2E-004`).
+   - **UC-78 (Xóa danh mục chung (Delete System Catalog)):** Đã bổ sung `TC-ADM-57, TC-ADM-58` (+ `AT-UT-061, AT-UT-062, AT-UT-063, AT-API-030, AT-API-031, AT-API-032, AT-E2E-006`).
+   - **UC-79 (Gửi email nhắc hẹn tự động (Auto Reminder)):** Đã bổ sung `TC-APT-32, TC-APT-33` (+ `AT-UT-419, AT-UT-420, AT-UT-421`).
+   - **UC-86 (Xem báo cáo bảo hành):** Đã bổ sung `TC-WAR-25, TC-WAR-26, TC-WAR-27, TC-WAR-28` (+ `14` test tự động).
+   - **Các AC tách mới được bổ sung thêm:** `AC-08.2` (`TC-CUS-40`), `AC-16.2` (`TC-BIL-31`), `AC-57.2` (`TC-ADM-59`), `AC-84.2` (`TC-WAR-29`), `AC-NFR.2` (`TC-ADM-60`). Đã cập nhật đủ `21` dòng mới vào [`Test_Cases_V2.xlsx`](./Test_Cases_V2.xlsx) (`334` → `355` TCs).
+3. **Khoảng trống tầng kiểm thử Automated (chỉ có E2E mock hoặc thiếu Backend Integration `AT-API-*`):**
+   - **Phân hệ Manager (Kho & Báo cáo v1/v2 — `UC-45..UC-54`, `UC-86`):** Đã có **Backend Unit** (`AT-UT-*`), **Manual** (`TC-MGR-*`, `TC-DSH-*`, `TC-WAR-*`) và một phần **E2E** (`AT-E2E-082`, `AT-E2E-083`), nhưng chưa có suite **Backend Integration (`AT-API-*`)** cho `/api/part-categories`, `/api/inventory-items`, `/api/inventory/receipts`, `/api/reports/*` và `/api/v2/reports/*`.
+   - **Phân hệ Bảo hành (`UC-81..UC-85`):** Đã có **Backend Unit** (`AT-UT-*`) và **E2E** (`AT-E2E-064..066, 084, 085`), nhưng chưa có suite **Backend Integration (`AT-API-*`)** riêng cho `/api/warranty/*` và luồng bảo hành 0đ / kết hợp `MIXED`.
+   - **Các Use Case hiện mới có `AT-E2E-*` (cần bổ sung API Integration trong [`AUTOMATED_TEST_EXPANSION_PLAN.md`](./automatic/AUTOMATED_TEST_EXPANSION_PLAN.md) Phase 2.4):** `UC-01` (`/api/public/*`), `UC-08` & `UC-09` (`/api/vehicles*`), `UC-31` (`POST /api/work-orders/:id/services`), `UC-80` (`GET /api/work-orders/my-history*`).
