@@ -135,6 +135,7 @@ export class CustomerService {
           licensePlate: v.license_plate,
           make: v.make,
           model: v.model,
+          year: v.year,
           color: v.color,
           vehicleSize: v.vehicle_size,
         })),

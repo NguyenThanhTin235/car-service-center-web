@@ -25,6 +25,7 @@ const INITIAL_FORM = {
   licensePlate: '',
   make: '',
   model: '',
+  year: '',
   color: '',
   vehicleSize: 'MEDIUM' as 'SMALL' | 'MEDIUM' | 'LARGE',
 };
@@ -59,11 +60,24 @@ export default function QuickAddVehicleModal({
 
     setSaving(true);
     setErrors({});
+    const yearRaw = form.year.trim();
+    const maxYear = new Date().getFullYear() + 1;
+    let parsedYear: number | undefined;
+    if (yearRaw) {
+      const y = Number(yearRaw);
+      if (!Number.isInteger(y) || y < 1900 || y > maxYear) {
+        toast.error(`Năm sản xuất phải là số nguyên từ 1900 đến ${maxYear}.`);
+        return;
+      }
+      parsedYear = y;
+    }
+
     try {
       const res = await api.post(`/api/customers/${customerId}/vehicles`, {
         licensePlate: form.licensePlate.trim().toUpperCase(),
         make: form.make.trim(),
         model: form.model.trim(),
+        year: parsedYear,
         color: form.color.trim() || undefined,
         vehicleSize: form.vehicleSize,
       });
@@ -171,7 +185,19 @@ export default function QuickAddVehicleModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Năm sản xuất</label>
+              <input
+                type="number"
+                min={1900}
+                max={new Date().getFullYear() + 1}
+                value={form.year}
+                onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
+                placeholder="VD: 2022"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              />
+            </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Màu sắc</label>
               <input

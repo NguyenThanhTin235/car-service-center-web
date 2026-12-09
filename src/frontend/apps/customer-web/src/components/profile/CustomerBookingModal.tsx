@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   SharedBookingCalendarGrid,
   SharedBookingServiceCard,
@@ -9,6 +9,7 @@ import {
   SharedCheckIcon,
   useBookingSlots,
 } from '@car-service-center/ui';
+import api from '@/lib/axios';
 import { useAppDispatch } from '@/store';
 import { Vehicle, fetchVehicles } from '@/store/slices/vehicleSlice';
 import { Appointment, createAppointment, fetchAppointments } from '@/store/slices/appointmentSlice';
@@ -21,50 +22,23 @@ import {
   isDateClosedForBooking,
 } from '@/lib/api/booking-config.api';
 
-const AVAILABLE_SERVICES = [
-  {
-    id: 1,
-    title: 'Bảo dưỡng định kỳ theo số km',
-    badge: 'Phổ biến',
-    desc: 'Cấp 40.000 km: Bao gồm kiểm tra toàn diện 48 hạng mục tiêu chuẩn.',
-    icon: 'verified',
-  },
-  {
-    id: 2,
-    title: 'Kiểm tra hệ thống phanh & láng đĩa phanh',
-    badge: null,
-    desc: 'Đo độ mòn má phanh, kiểm tra dầu phanh và loại bỏ tiếng rít cọ xát.',
-    icon: 'car_repair',
-  },
-  {
-    id: 3,
-    title: 'Thay dầu máy & lọc dầu cao cấp',
-    badge: null,
-    desc: 'Dầu động cơ tổng hợp toàn phần nhập khẩu và lọc dầu chính hãng.',
-    icon: 'oil_barrel',
-  },
-  {
-    id: 4,
-    title: 'Kiểm tra hệ thống điều hòa & nạp gas',
-    badge: null,
-    desc: 'Đo áp suất gas R134a/R1234yf, vệ sinh giàn lạnh bằng nội soi công nghệ cao.',
-    icon: 'ac_unit',
-  },
-  {
-    id: 5,
-    title: 'Vệ sinh buồng đốt & kim phun điện tử',
-    badge: null,
-    desc: 'Khử muội carbon, tối ưu mức tiêu hao nhiên liệu và phục hồi công suất động cơ.',
-    icon: 'cleaning_services',
-  },
-  {
-    id: 6,
-    title: 'Đảo lốp & cân bằng động bánh xe',
-    badge: null,
-    desc: 'Chống mòn vẹt lốp không đều và khử rung lắc vô lăng khi chạy tốc độ cao.',
-    icon: 'tire_repair',
-  },
-];
+interface PublicBookingService {
+  id: number;
+  name: string;
+  description?: string | null;
+  category?: { id: number; name: string } | null;
+}
+
+const getServiceIcon = (name: string) => {
+  const lower = name.toLowerCase();
+  if (lower.includes('bảo dưỡng') || lower.includes('định kỳ')) return 'verified';
+  if (lower.includes('phanh') || lower.includes('thắng')) return 'directions_car';
+  if (lower.includes('dầu') || lower.includes('nhớt')) return 'oil_barrel';
+  if (lower.includes('điều hòa') || lower.includes('lạnh') || lower.includes('gas')) return 'ac_unit';
+  if (lower.includes('buồng đốt') || lower.includes('kim phun') || lower.includes('vệ sinh')) return 'cleaning_services';
+  if (lower.includes('lốp') || lower.includes('bánh')) return 'tire_repair';
+  return 'build_circle';
+};
 
 const CheckIcon = SharedCheckIcon;
 
@@ -125,6 +99,39 @@ export default function CustomerBookingModal({
   );
   const [symptomsDescription, setSymptomsDescription] = useState<string>('');
   const [warrantyDescError, setWarrantyDescError] = useState<string>('');
+  const [services, setServices] = useState<PublicBookingService[]>([]);
+  const [servicesLoading, setServicesLoading] = useState<boolean>(true);
+  const [servicesError, setServicesError] = useState<string | null>(null);
+
+  const fetchPublicServices = useCallback(async (signal?: AbortSignal) => {
+    setServicesLoading(true);
+    setServicesError(null);
+    try {
+      const res = await api.get('/api/public/services', { signal });
+      if (signal?.aborted) return;
+      const list = Array.isArray(res.data?.data) ? (res.data.data as PublicBookingService[]) : [];
+      setServices(list);
+    } catch (err: unknown) {
+      const e = err as { name?: string; code?: string };
+      if (signal?.aborted || e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED') {
+        return;
+      }
+      setServicesError('Không thể tải danh sách dịch vụ từ hệ thống. Vui lòng thử lại.');
+      setServices([]);
+    } finally {
+      if (!signal?.aborted) {
+        setServicesLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      void fetchPublicServices(controller.signal);
+    });
+    return () => controller.abort();
+  }, [fetchPublicServices]);
 
   const bookingConfigRef = React.useRef(bookingConfig);
   const bookingDateRef = React.useRef(bookingDate);
@@ -698,12 +705,39 @@ export default function CustomerBookingModal({
                   )}
                 </div>
               </div>
+            ) : servicesLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5" aria-label="Đang tải danh sách dịch vụ">
+                {[0, 1, 2, 3].map((item) => (
+                  <div key={item} className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+                ))}
+              </div>
+            ) : servicesError ? (
+              <div role="alert" className="p-4 rounded-2xl border border-rose-200 bg-rose-50 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-700">
+                <span>{servicesError}</span>
+                <button
+                  type="button"
+                  onClick={() => void fetchPublicServices()}
+                  className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 transition-colors cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : services.length === 0 ? (
+              <div className="p-6 text-center bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-xs text-slate-500">
+                Hiện chưa có dịch vụ nào đang hoạt động trong danh mục hệ thống. Quý khách vẫn có thể nhập mô tả tình trạng xe bên dưới để đặt lịch.
+              </div>
             ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {AVAILABLE_SERVICES.map((srv) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-h-[280px] overflow-y-auto pr-1">
+              {services.map((srv, idx) => (
                 <SharedBookingServiceCard
                   key={srv.id}
-                  service={{ ...srv, badge: srv.badge ?? undefined }}
+                  service={{
+                    id: srv.id,
+                    title: srv.name,
+                    badge: idx === 0 ? 'Phổ biến' : srv.category?.name ?? undefined,
+                    desc: srv.description || 'Kiểm tra và thực hiện theo tiêu chuẩn kỹ thuật của xưởng.',
+                    icon: getServiceIcon(srv.name || ''),
+                  }}
                   isChecked={selectedServiceIds.includes(srv.id)}
                   onToggle={() => handleToggleService(srv.id)}
                 />
