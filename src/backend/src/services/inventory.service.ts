@@ -271,6 +271,15 @@ export class InventoryService {
   }
 
   async createItem(data: any) {
+    if (!Number.isFinite(Number(data.sellingPrice)) || Number(data.sellingPrice) <= 0) {
+      throw new Error('Giá bán phải lớn hơn 0');
+    }
+    if (
+      data.reorderLevel !== undefined &&
+      (!Number.isFinite(Number(data.reorderLevel)) || Number(data.reorderLevel) < 0)
+    ) {
+      throw new Error('Mức tồn tối thiểu không được nhỏ hơn 0');
+    }
     const category = await this.assertCategoryExists(data.partCategoryId);
     if (data.brandId) await this.assertBrandExists(data.brandId);
 
