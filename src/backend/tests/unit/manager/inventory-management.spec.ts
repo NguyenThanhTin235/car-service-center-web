@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { InventoryService } from '../../../src/services/inventory.service';
 import prisma from '../../../src/utils/prisma';
 import { auditLogService } from '../../../src/services/audit-log.service';
+import { createInventoryItemSchema } from '../../../src/dtos/inventory.dto';
 
 // ============================================================================
 // Merged from: tests/unit/inventory/inventory-item-toggle-delete.spec.ts
@@ -575,5 +576,166 @@ describe('InventoryService - Supplier Toggle & Inactive Guard', () => {
       'Không thể xóa nhà cung cấp "NCC Đã Nhập" vì đã có 3 phiếu nhập kho liên kết'
     );
     expect(deleteSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ============================================================================
+// Phase 1: UC-45, UC-47, UC-49 (PartCategory Create/Update & InventoryItem Create)
+// ============================================================================
+describe('InventoryService — UC-45, UC-47, UC-49 Master Data Unit Tests', () => {
+  const service = new InventoryService();
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(auditLogService, 'recordSafe').mockResolvedValue(undefined as any);
+  });
+
+  it('CAT-CRT-01: Tạo mới PartCategory thành công với code, name, itemType, uomId', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique').mockResolvedValue(null);
+    const createSpy = vi.spyOn(prisma.partCategory, 'create').mockResolvedValue({
+      id: 11,
+      code: 'PC-OIL-01',
+      name: 'Dầu nhớt tổng hợp',
+      item_type: 'CHEMICAL',
+      uom_id: 2,
+      description: 'Nhớt 5W30',
+      is_active: true,
+      uom: { id: 2, name: 'Lít' },
+      created_at: new Date(),
+    } as any);
+
+    const res = await service.createCategory({
+      code: 'PC-OIL-01',
+      name: 'Dầu nhớt tổng hợp',
+      itemType: 'CHEMICAL',
+      uomId: 2,
+      description: 'Nhớt 5W30',
+    });
+
+    expect(createSpy).toHaveBeenCalled();
+    expect(res.code).toBe('PC-OIL-01');
+    expect(res.isActive).toBe(true);
+  });
+
+  it('CAT-CRT-02: Chặn tạo PartCategory khi trùng mã code', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique').mockResolvedValue({ id: 1, code: 'PC-OIL-01' } as any);
+
+    await expect(
+      service.createCategory({ code: 'PC-OIL-01', name: 'Trùng mã', itemType: 'PART', uomId: 1 })
+    ).rejects.toThrow('Mã danh mục đã tồn tại');
+  });
+
+  it('CAT-UPD-01: Cập nhật PartCategory thành công và trả đúng dữ liệu mới', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique')
+      .mockResolvedValueOnce({ id: 11, code: 'PC-OIL-01', name: 'Cũ' } as any)
+      .mockResolvedValueOnce(null);
+    vi.spyOn(prisma.partCategory, 'update').mockResolvedValue({
+      id: 11,
+      code: 'PC-OIL-02',
+      name: 'Dầu nhớt cao cấp',
+      item_type: 'CHEMICAL',
+      uom_id: 2,
+      is_active: true,
+      uom: { id: 2, name: 'Lít' },
+      created_at: new Date(),
+    } as any);
+
+    const res = await service.updateCategory(11, { code: 'PC-OIL-02', name: 'Dầu nhớt cao cấp' });
+    expect(res.code).toBe('PC-OIL-02');
+    expect(res.name).toBe('Dầu nhớt cao cấp');
+  });
+
+  it('CAT-UPD-02: Ném lỗi khi cập nhật PartCategory không tồn tại hoặc trùng code khác', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique').mockResolvedValueOnce(null);
+    await expect(service.updateCategory(999, { name: 'X' })).rejects.toThrow('Không tìm thấy danh mục phụ tùng');
+
+    vi.spyOn(prisma.partCategory, 'findUnique')
+      .mockResolvedValueOnce({ id: 11, code: 'PC-OIL-01' } as any)
+      .mockResolvedValueOnce({ id: 12, code: 'PC-DUP' } as any);
+    await expect(service.updateCategory(11, { code: 'PC-DUP' })).rejects.toThrow('Mã danh mục đã tồn tại');
+  });
+
+  it('ITEM-CRT-01: Tự động sinh mã SKU duy nhất (bỏ qua mã đã tồn tại) và khởi tạo onHand=0, averageCost=0', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique').mockResolvedValue({ id: 5, code: 'PC-LOC' } as any);
+    vi.spyOn(prisma.systemCatalog, 'findFirst').mockResolvedValue({ id: 3, catalog_type: 'BRAND' } as any);
+    vi.spyOn(prisma.inventoryItem, 'count').mockResolvedValue(0);
+    vi.spyOn(prisma.inventoryItem, 'findUnique')
+      .mockResolvedValueOnce({ id: 99, sku: 'VT-LOC-A' } as any)
+      .mockResolvedValueOnce(null);
+    const createSpy = vi.spyOn(prisma.inventoryItem, 'create').mockResolvedValue({
+      id: 100,
+      sku: 'VT-LOC-B',
+      part_category_id: 5,
+      brand_id: 3,
+      selling_price: 180000,
+      average_cost: 0,
+      on_hand: 0,
+      reorder_level: 5,
+      warranty_months: 6,
+      is_active: true,
+      part_category: { id: 5, code: 'PC-LOC', name: 'Lọc nhớt', item_type: 'PART', uom: { id: 1, name: 'Cái' } },
+      brand: { id: 3, name: 'Denso' },
+      created_at: new Date(),
+    } as any);
+
+    const item = await service.createItem({ partCategoryId: 5, brandId: 3, sellingPrice: 180000, reorderLevel: 5, warrantyMonths: 6 });
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ sku: 'VT-LOC-B', selling_price: 180000, reorder_level: 5 }),
+      })
+    );
+    expect(item.onHand).toBe(0);
+    expect(item.averageCost).toBe(0);
+  });
+
+  it('ITEM-CRT-02: Chặn trùng SKU khi nhập tay mã SKU đã tồn tại', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique').mockResolvedValue({ id: 5, code: 'PC-LOC' } as any);
+    vi.spyOn(prisma.inventoryItem, 'findUnique').mockResolvedValue({ id: 1, sku: 'VT-CUSTOM-01' } as any);
+
+    await expect(
+      service.createItem({ sku: 'VT-CUSTOM-01', partCategoryId: 5, sellingPrice: 120000 })
+    ).rejects.toThrow('Mã SKU đã tồn tại');
+  });
+
+  it('ITEM-CRT-03: Chặn giá bán <= 0 (0 hoặc số âm) ở cả DTO createInventoryItemSchema và Service', async () => {
+    const zeroDto = createInventoryItemSchema.validate({ partCategoryId: 5, sellingPrice: 0 });
+    expect(zeroDto.error?.message).toContain('lớn hơn 0');
+
+    const negDto = createInventoryItemSchema.validate({ partCategoryId: 5, sellingPrice: -10000 });
+    expect(negDto.error?.message).toContain('lớn hơn 0');
+
+    await expect(service.createItem({ partCategoryId: 5, sellingPrice: 0 })).rejects.toThrow('Giá bán phải lớn hơn 0');
+    await expect(service.createItem({ partCategoryId: 5, sellingPrice: -500 })).rejects.toThrow('Giá bán phải lớn hơn 0');
+  });
+
+  it('ITEM-CRT-04: Chấp nhận reorderLevel = 0 (biên hợp lệ) và chặn reorderLevel < 0 hoặc số thập phân', async () => {
+    const validZero = createInventoryItemSchema.validate({ partCategoryId: 5, sellingPrice: 150000, reorderLevel: 0 });
+    expect(validZero.error).toBeUndefined();
+
+    const negReorder = createInventoryItemSchema.validate({ partCategoryId: 5, sellingPrice: 150000, reorderLevel: -1 });
+    expect(negReorder.error?.message).toContain('không được nhỏ hơn 0');
+
+    const decimalReorder = createInventoryItemSchema.validate({ partCategoryId: 5, sellingPrice: 150000, reorderLevel: 2.5 });
+    expect(decimalReorder.error?.message).toContain('số nguyên');
+
+    await expect(
+      service.createItem({ partCategoryId: 5, sellingPrice: 150000, reorderLevel: -1 })
+    ).rejects.toThrow('Mức tồn tối thiểu không được nhỏ hơn 0');
+  });
+
+  it('ITEM-CRT-05: Chặn tạo phụ tùng khi PartCategory không tồn tại', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique').mockResolvedValue(null);
+    await expect(service.createItem({ partCategoryId: 999, sellingPrice: 150000 })).rejects.toThrow(
+      'Không tìm thấy danh mục phụ tùng'
+    );
+  });
+
+  it('ITEM-CRT-06: Chặn tạo phụ tùng khi Brand không tồn tại hoặc không thuộc catalog BRAND', async () => {
+    vi.spyOn(prisma.partCategory, 'findUnique').mockResolvedValue({ id: 5, code: 'PC-LOC' } as any);
+    vi.spyOn(prisma.systemCatalog, 'findFirst').mockResolvedValue(null);
+
+    await expect(
+      service.createItem({ partCategoryId: 5, brandId: 8, sellingPrice: 150000 })
+    ).rejects.toThrow('Không tìm thấy thương hiệu');
   });
 });

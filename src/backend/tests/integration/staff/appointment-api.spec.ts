@@ -79,7 +79,23 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
           full_name: 'Trần Văn Khách',
           phone: '0901234567',
           is_active: true,
-          roles: [{ role: { name: 'CUSTOMER' } }],
+          roles: [
+            {
+              role: {
+                name: 'CUSTOMER',
+                code: 'CUSTOMER',
+                portal_scope: 'CUSTOMER',
+                is_active: true,
+                is_assignable_permissions: true,
+                permissions: [
+                  { permission: { code: 'booking.appointment.view' } },
+                  { permission: { code: 'booking.appointment.create' } },
+                  { permission: { code: 'booking.appointment.update' } },
+                  { permission: { code: 'booking.appointment.cancel' } },
+                ],
+              },
+            },
+          ],
         });
       }
       if (where.id === 15) {
@@ -88,7 +104,25 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
           email: 'receptionist@carservice.vn',
           full_name: 'Nguyễn Lễ Tân',
           is_active: true,
-          roles: [{ role: { name: 'DESK STAFF' } }],
+          roles: [
+            {
+              role: {
+                name: 'DESK STAFF',
+                code: 'DESK_STAFF',
+                portal_scope: 'INTERNAL',
+                is_active: true,
+                is_assignable_permissions: true,
+                permissions: [
+                  { permission: { code: 'booking.appointment.view' } },
+                  { permission: { code: 'booking.appointment.create' } },
+                  { permission: { code: 'booking.appointment.update' } },
+                  { permission: { code: 'booking.appointment.confirm' } },
+                  { permission: { code: 'booking.appointment.cancel' } },
+                  { permission: { code: 'booking.appointment.arrive' } },
+                ],
+              },
+            },
+          ],
         });
       }
       return Promise.resolve(null);
@@ -241,7 +275,10 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         return callback(tx);
       });
 
-      const futureDateIso = new Date(Date.now() + 7 * 86400000).toISOString().substring(0, 10) + 'T00:00:00.000Z';
+      // Choose a deterministic future Mon-Sat date (never Sunday)
+      const target = new Date(Date.now() + 7 * 86400000);
+      if (target.getUTCDay() === 0) target.setUTCDate(target.getUTCDate() + 1);
+      const futureDateIso = target.toISOString().substring(0, 10) + 'T00:00:00.000Z';
 
       const res = await request(app)
         .post('/api/appointments')
@@ -283,7 +320,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
           vehicle_id: 201,
-          scheduled_date: '2026-12-01T00:00:00.000Z',
+          scheduled_date: '2027-12-01T00:00:00.000Z',
           scheduled_time: '20:30', // Ngoài giờ làm việc
         });
 
@@ -309,7 +346,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
           vehicle_id: 201,
-          scheduled_date: '2026-12-01T00:00:00.000Z',
+          scheduled_date: '2027-12-01T00:00:00.000Z',
           scheduled_time: '10:00',
         });
 
@@ -339,7 +376,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         customer_id: 101,
         vehicle_id: 201,
         status: 'RESCHEDULED',
-        scheduled_date: new Date('2026-11-12T00:00:00.000Z'),
+        scheduled_date: new Date('2027-12-02T00:00:00.000Z'),
         scheduled_time: new Date('1970-01-01T14:00:00.000Z'),
         notes: 'Dời sang chiều ngày 12',
       });
@@ -348,7 +385,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .put('/api/appointments/1')
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
-          scheduled_date: '2026-11-12T00:00:00.000Z',
+          scheduled_date: '2027-12-02T00:00:00.000Z',
           scheduled_time: '14:00',
           notes: 'Dời sang chiều ngày 12',
         });

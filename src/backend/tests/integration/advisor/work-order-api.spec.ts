@@ -27,9 +27,32 @@ vi.mock('../../../src/utils/prisma', () => {
       woService: {
         create: vi.fn(),
         updateMany: vi.fn(),
+        findUnique: vi.fn(),
+        findFirst: vi.fn(),
+        delete: vi.fn(),
+        aggregate: vi.fn(),
+      },
+      quotation: {
+        findFirst: vi.fn(),
+      },
+      inspection: {
+        findFirst: vi.fn(),
+      },
+      employee: {
+        findUnique: vi.fn(),
+      },
+      jobType: {
+        findFirst: vi.fn(),
+      },
+      jobLabour: {
+        create: vi.fn(),
+        update: vi.fn(),
       },
       job: {
+        findUnique: vi.fn(),
         updateMany: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
       },
       jobPart: {
         findMany: vi.fn(),
@@ -378,6 +401,153 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
 
       expect(response.status).toBe(403);
       expect(response.body.status).toBe('error');
+    });
+  });
+
+  describe('DELETE /api/work-orders/:id/services/:serviceId & /jobs (UC-32 & UC-35)', () => {
+    it('WO-SVC-DEL-API-01: Xóa hạng mục dịch vụ trả 200 khi hợp lệ và 422 khi báo giá đã duyệt hoặc đang thi công', async () => {
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: 33,
+        is_active: true,
+        roles: [{ role: { name: 'SA' } }],
+      });
+
+      // Valid delete -> 200
+      (prisma.workOrder.findUnique as any).mockResolvedValueOnce({ id: 50, status: 'IN_PLANNING' });
+      (prisma.woService.findUnique as any).mockResolvedValueOnce({
+        id: 201,
+        work_order_id: 50,
+        name: 'Bảo dưỡng phanh',
+        status: 'PENDING',
+        jobs: [],
+        inspections: [],
+        quotation_lines: [],
+      });
+      (prisma.quotation.findFirst as any).mockResolvedValueOnce(null);
+      (prisma.inspection.findFirst as any).mockResolvedValueOnce({ id: 1, findings: [] });
+      (prisma.$transaction as any).mockImplementationOnce(async (cb: any) =>
+        cb({
+          woService: { delete: vi.fn().mockResolvedValue({ id: 201 }) },
+        })
+      );
+
+      const okRes = await request(app)
+        .delete('/api/work-orders/50/services/201')
+        .set('Authorization', `Bearer ${saToken}`);
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.success).toBe(true);
+
+      // Blocked when APPROVED -> 422
+      (prisma.workOrder.findUnique as any).mockResolvedValueOnce({ id: 50, status: 'APPROVED' });
+      (prisma.woService.findUnique as any).mockResolvedValueOnce({
+        id: 202,
+        work_order_id: 50,
+        name: 'Thay nhớt',
+        status: 'PENDING',
+        jobs: [],
+        inspections: [],
+        quotation_lines: [],
+      });
+      (prisma.quotation.findFirst as any).mockResolvedValueOnce({ id: 77 });
+
+      const blockedRes = await request(app)
+        .delete('/api/work-orders/50/services/202')
+        .set('Authorization', `Bearer ${saToken}`);
+      expect(blockedRes.status).toBe(422);
+      expect(blockedRes.body.message).toContain('Không thể xóa dịch vụ');
+    });
+
+    it('WO-SVC-DEL-API-02: Chặn CUSTOMER và DESK STAFF xóa hạng mục dịch vụ -> 403', async () => {
+      (prisma.user.findUnique as any).mockResolvedValueOnce({
+        id: 88,
+        is_active: true,
+        roles: [{ role: { name: 'CUSTOMER' } }],
+      });
+      const custRes = await request(app)
+        .delete('/api/work-orders/50/services/201')
+        .set('Authorization', `Bearer ${customerToken}`);
+      expect(custRes.status).toBe(403);
+
+      const deskToken = generateToken({
+        id: 15,
+        email: 'desk@carservice.vn',
+        fullName: 'Lễ Tân',
+        roles: ['DESK STAFF'],
+      });
+      (prisma.user.findUnique as any).mockResolvedValueOnce({
+        id: 15,
+        is_active: true,
+        roles: [{ role: { name: 'DESK STAFF' } }],
+      });
+      const deskRes = await request(app)
+        .delete('/api/work-orders/50/services/201')
+        .set('Authorization', `Bearer ${deskToken}`);
+      expect(deskRes.status).toBe(403);
+    });
+
+    it('JOB-LAB-API-01: Tạo và cập nhật công việc + nhân công trọn gói (201/200 hợp lệ, 400 khi số <= 0 hoặc đã duyệt báo giá)', async () => {
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: 33,
+        is_active: true,
+        roles: [{ role: { name: 'SA' } }],
+      });
+
+      // Valid POST /api/work-orders/50/jobs -> 201
+      (prisma.workOrder.findUnique as any).mockResolvedValueOnce({ id: 50, wo_number: 'WO-50', status: 'IN_PLANNING', services: [] });
+      (prisma.quotation.findFirst as any).mockResolvedValueOnce(null);
+      (prisma.$transaction as any).mockImplementationOnce(async (cb: any) =>
+        cb({
+          woService: { findFirst: vi.fn().mockResolvedValue({ id: 10, work_order_id: 50 }), findMany: vi.fn().mockResolvedValue([{ status: 'PENDING' }]), update: vi.fn() },
+          jobType: { findFirst: vi.fn().mockResolvedValue({ id: 1 }) },
+          job: {
+            create: vi.fn().mockResolvedValue({ id: 90, name: 'Cân chỉnh góc lái' }),
+            findUnique: vi.fn().mockResolvedValue({ id: 90, name: 'Cân chỉnh góc lái', labours: [{ estimated_hours: 2, price: 450000 }] }),
+            findMany: vi.fn().mockResolvedValue([{ status: 'PLANNED' }]),
+          },
+          jobLabour: { create: vi.fn().mockResolvedValue({ id: 1 }) },
+        })
+      );
+
+      const createRes = await request(app)
+        .post('/api/work-orders/50/jobs')
+        .set('Authorization', `Bearer ${saToken}`)
+        .send({
+          wo_service_id: 10,
+          name: 'Cân chỉnh góc lái',
+          labours: [{ estimated_hours: 2, price: 450000 }],
+        });
+      expect(createRes.status).toBe(201);
+      expect(createRes.body.data.job.id).toBe(90);
+
+      // Invalid price <= 0 -> 400
+      (prisma.job.findUnique as any).mockResolvedValueOnce({
+        id: 90,
+        status: 'PLANNED',
+        wo_service: { work_order_id: 50 },
+        labours: [],
+      });
+      const badPatchRes = await request(app)
+        .patch('/api/work-orders/50/jobs/90')
+        .set('Authorization', `Bearer ${saToken}`)
+        .send({ price: 0 });
+      expect(badPatchRes.status).toBe(400);
+      expect(badPatchRes.body.message).toContain('lớn hơn 0');
+
+      // Approved quotation guard -> 400
+      (prisma.job.findUnique as any).mockResolvedValueOnce({
+        id: 90,
+        status: 'PLANNED',
+        wo_service: { work_order_id: 50 },
+        labours: [],
+      });
+      (prisma.workOrder.findUnique as any).mockResolvedValueOnce({ id: 50, status: 'APPROVED' });
+      (prisma.quotation.findFirst as any).mockResolvedValueOnce({ id: 88 });
+      const lockedRes = await request(app)
+        .patch('/api/work-orders/50/jobs/90')
+        .set('Authorization', `Bearer ${saToken}`)
+        .send({ estimated_hours: 3, price: 500000 });
+      expect(lockedRes.status).toBe(400);
+      expect(lockedRes.body.message).toContain('báo giá đã được phê duyệt');
     });
   });
 });

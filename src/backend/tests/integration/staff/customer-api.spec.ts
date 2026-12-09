@@ -1,6 +1,41 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../../../src/app';
+import { generateToken } from '../../../src/utils/jwt.util';
+
+// Isolate authz lookup from customer prismaMock.user.findUnique once-queues
+vi.mock('../../../src/rbac/permission.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../src/rbac/permission.service')>();
+  return {
+    ...actual,
+    resolveUserAuthz: vi.fn(async (userId: number) => {
+      if (userId === 9001) {
+        return {
+          isActive: true,
+          roles: ['DESK STAFF'],
+          portalScopes: ['INTERNAL'],
+          permissions: [
+            'crm.customer.view',
+            'crm.customer.create',
+            'crm.customer.update',
+            'crm.customer.delete',
+            'crm.customer.restore',
+            'crm.vehicle.create',
+          ],
+        };
+      }
+      if (userId === 9002) {
+        return {
+          isActive: true,
+          roles: ['ADMIN'],
+          portalScopes: ['INTERNAL'],
+          permissions: ['crm.customer.delete'],
+        };
+      }
+      return actual.resolveUserAuthz(userId);
+    }),
+  };
+});
 
 // Mock from tests/integration/customer-api.spec.ts
 vi.mock('../../../src/utils/prisma', () => ({
@@ -55,6 +90,19 @@ const { prismaMock } = vi.hoisted(() => {
 
 
 describe('Customer API Integration Tests (/api/customers)', () => {
+  const staffToken = generateToken({
+    id: 9001,
+    email: 'staff@carservice.vn',
+    fullName: 'Desk Staff',
+    roles: ['DESK STAFF'],
+  });
+  const adminToken = generateToken({
+    id: 9002,
+    email: 'admin@carservice.vn',
+    fullName: 'Admin',
+    roles: ['ADMIN'],
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     prismaMock.$transaction.mockImplementation(async (cb: (tx: any) => Promise<any>) => cb(prismaMock));
@@ -83,7 +131,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
       },
     ]);
 
-    const res = await request(app).get('/api/customers?search=51F&page=1&limit=10&status=active');
+    const res = await request(app)
+      .get('/api/customers?search=51F&page=1&limit=10&status=active')
+      .set('Authorization', `Bearer ${staffToken}`);
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('success');
     expect(res.body.data).toHaveLength(1);
@@ -91,7 +141,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(res.body.pagination).toMatchObject({ totalRecords: 1, currentPage: 1, limit: 10 });
 
     prismaMock.user.count.mockRejectedValueOnce(new Error('DB connection lost'));
-    const errRes = await request(app).get('/api/customers');
+    const errRes = await request(app)
+      .get('/api/customers')
+      .set('Authorization', `Bearer ${staffToken}`);
     expect(errRes.status).toBe(500);
     expect(errRes.body.status).toBe('error');
   });
@@ -106,7 +158,10 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     });
     prismaMock.vehicle.findUnique.mockResolvedValueOnce(null);
 
-    const createRes = await request(app).post('/api/customers').send({
+    const createRes = await request(app)
+      .post('/api/customers')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({
       fullName: 'Tran Thi Mai',
       phone: '0987654321',
       vehicles: [
@@ -124,7 +179,10 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(createRes.body.data.id).toBe(2);
 
     prismaMock.user.findFirst.mockResolvedValueOnce({ id: 2, phone: '0987654321' });
-    const dupRes = await request(app).post('/api/customers').send({
+    const dupRes = await request(app)
+      .post('/api/customers')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({
       fullName: 'Duplicate',
       phone: '0987654321',
     });
@@ -146,15 +204,21 @@ describe('Customer API Integration Tests (/api/customers)', () => {
       phone: '0987654321',
     });
 
-    const updateRes = await request(app).put('/api/customers/2').send({
-      fullName: 'Tran Thi Mai Updated',
-    });
+    const updateRes = await request(app)
+      .put('/api/customers/2')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({
+        fullName: 'Tran Thi Mai Updated',
+      });
     expect(updateRes.status).toBe(200);
     expect(updateRes.body.status).toBe('success');
     expect(updateRes.body.data.full_name).toBe('Tran Thi Mai Updated');
 
     prismaMock.user.findUnique.mockResolvedValueOnce(null);
-    const notFoundRes = await request(app).put('/api/customers/999').send({ fullName: 'X' });
+    const notFoundRes = await request(app)
+      .put('/api/customers/999')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ fullName: 'X' });
     expect(notFoundRes.status).toBe(400);
     expect(notFoundRes.body.status).toBe('error');
     expect(notFoundRes.body.message).toBe('Không tìm thấy khách hàng.');
@@ -165,7 +229,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({ id: 5, is_active: true });
     prismaMock.workOrder.findFirst.mockResolvedValueOnce({ wo_number: 'WO-2026-111' });
 
-    const blockedRes = await request(app).delete('/api/customers/5');
+    const blockedRes = await request(app)
+      .delete('/api/customers/5')
+      .set('Authorization', `Bearer ${staffToken}`);
     expect(blockedRes.status).toBe(400);
     expect(blockedRes.body.message).toContain('WO-2026-111');
 
@@ -176,7 +242,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     prismaMock.appointment.findFirst.mockResolvedValueOnce(null);
     prismaMock.user.update.mockResolvedValueOnce({ id: 5, is_active: false });
 
-    const deleteRes = await request(app).delete('/api/customers/5');
+    const deleteRes = await request(app)
+      .delete('/api/customers/5')
+      .set('Authorization', `Bearer ${staffToken}`);
     expect(deleteRes.status).toBe(200);
     expect(deleteRes.body.status).toBe('success');
 
@@ -184,7 +252,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({ id: 5, is_active: false });
     prismaMock.user.update.mockResolvedValueOnce({ id: 5, is_active: true });
 
-    const restoreRes = await request(app).patch('/api/customers/5/restore');
+    const restoreRes = await request(app)
+      .patch('/api/customers/5/restore')
+      .set('Authorization', `Bearer ${staffToken}`);
     expect(restoreRes.status).toBe(200);
     expect(restoreRes.body.status).toBe('success');
 
@@ -192,7 +262,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({ id: 5, is_active: false });
     prismaMock.user.delete.mockResolvedValueOnce({ id: 5 });
 
-    const hardRes = await request(app).delete('/api/customers/5/hard');
+    const hardRes = await request(app)
+      .delete('/api/customers/5/hard')
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(hardRes.status).toBe(200);
     expect(hardRes.body.status).toBe('success');
   });
@@ -217,7 +289,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
       },
     ]);
 
-    const okRes = await request(app).get('/api/customers/21/service-history');
+    const okRes = await request(app)
+      .get('/api/customers/21/service-history')
+      .set('Authorization', `Bearer ${staffToken}`);
     expect(okRes.status).toBe(200);
     expect(okRes.body.status).toBe('success');
     expect(okRes.body.data.summary).toEqual({
@@ -229,7 +303,9 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(okRes.body.data.records[0].woNumber).toBe('WO-2026-700');
 
     prismaMock.user.findUnique.mockResolvedValueOnce(null);
-    const missingRes = await request(app).get('/api/customers/999/service-history');
+    const missingRes = await request(app)
+      .get('/api/customers/999/service-history')
+      .set('Authorization', `Bearer ${staffToken}`);
     expect(missingRes.status).toBe(400);
     expect(missingRes.body.status).toBe('error');
     expect(missingRes.body.message).toBe('Không tìm thấy khách hàng');
