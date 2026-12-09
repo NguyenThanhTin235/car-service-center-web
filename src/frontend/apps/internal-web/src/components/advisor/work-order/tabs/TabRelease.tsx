@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { WorkOrder, downloadHandoverPdfBlob } from '@/lib/api/work-order.api';
 import { WO_STATUS_META, FUEL_LEVEL_LABELS } from '../work-order.constants';
@@ -25,10 +26,38 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
   const isReleased = workOrder.status === 'RELEASED' || workOrder.status === 'CLOSED';
   const isBillingRequested = workOrder.status === 'BILLING_REQUESTED';
   const isFinancialCleared = workOrder.status === 'FINANCIAL_CLEARED';
-  const releaseInfo = (workOrder as any).release;
+  const woExtras = workOrder as unknown as {
+    release?: {
+      release_notes?: string;
+      released_at?: string;
+      released_by?: { full_name?: string };
+      return_mileage?: number;
+      return_fuel_level?: string;
+      handover_type?: string;
+      diagnostic_fee?: number;
+      customer_signature?: string;
+      [key: string]: unknown;
+    };
+    closed_at?: string;
+    close_type?: string;
+    closed_by?: { full_name?: string };
+    close_notes?: string;
+  };
+  const releaseInfo = woExtras.release;
 
   // Trích xuất metadata từ release_notes nếu là JSON
-  let parsedNotes: any = null;
+  let parsedNotes: {
+    returnMileage?: number | string;
+    returnFuel?: string;
+    carWashCompleted?: boolean;
+    belongingsReturned?: boolean;
+    oldPartsAction?: string;
+    warrantyTerms?: string;
+    notes?: string;
+    diagnosticFee?: number;
+    customerSignature?: string;
+    [key: string]: unknown;
+  } | null = null;
   if (releaseInfo?.release_notes) {
     try {
       if (releaseInfo.release_notes.startsWith('{')) {
@@ -52,8 +81,9 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       toast.success('Đã tải xuống Biên bản bàn giao xe');
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi tải biên bản bàn giao PDF');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi tải biên bản bàn giao PDF');
     } finally {
       setDownloadingPdf(false);
     }
@@ -129,18 +159,18 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
               </div>
             )}
 
-            {workOrder.status === 'CLOSED' && (workOrder as any).closed_at && (
+            {workOrder.status === 'CLOSED' && woExtras.closed_at && (
               <div className="flex items-center gap-2.5 px-4 py-3 bg-emerald-100/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800/80 rounded-xl text-xs sm:text-sm text-emerald-950 dark:text-emerald-100">
                 <span className="material-symbols-outlined text-emerald-700 dark:text-emerald-400 text-[20px] shrink-0">verified_user</span>
                 <div className="space-y-0.5">
                   <p className="font-bold">
-                    Hồ sơ đã được đóng và lưu trữ vĩnh viễn lúc {new Date((workOrder as any).closed_at).toLocaleString('vi-VN')}
-                    {(workOrder as any).close_type === 'AUTO' ? ' (Tự động sau bàn giao)' : ''}
-                    {(workOrder as any).closed_by?.full_name ? ` bởi ${(workOrder as any).closed_by.full_name}` : ''}
+                    Hồ sơ đã được đóng và lưu trữ vĩnh viễn lúc {new Date(woExtras.closed_at).toLocaleString('vi-VN')}
+                    {woExtras.close_type === 'AUTO' ? ' (Tự động sau bàn giao)' : ''}
+                    {woExtras.closed_by?.full_name ? ` bởi ${woExtras.closed_by.full_name}` : ''}
                   </p>
-                  {(workOrder as any).close_notes && (
+                  {woExtras.close_notes && (
                     <p className="text-xs text-emerald-800 dark:text-emerald-300/90 font-normal">
-                      Ghi chú: &ldquo;{(workOrder as any).close_notes}&rdquo;
+                      Ghi chú: &ldquo;{woExtras.close_notes}&rdquo;
                     </p>
                   )}
                 </div>
@@ -158,7 +188,7 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
                     <div>
                       <span className="text-[11px] text-on-surface-variant block font-medium">Thời gian xuất xưởng</span>
                       <span className="font-mono font-bold text-on-surface text-xs sm:text-sm">
-                        {new Date(releaseInfo.released_at).toLocaleString('vi-VN')}
+                        {releaseInfo.released_at ? new Date(releaseInfo.released_at).toLocaleString('vi-VN') : '—'}
                       </span>
                     </div>
                   </div>
@@ -209,7 +239,7 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
                           <span>Mức nhiên liệu</span>
                         </div>
                         <div className="text-xs sm:text-sm font-bold text-on-surface">
-                          {FUEL_LEVEL_LABELS[parsedNotes.returnFuel] || parsedNotes.returnFuel || '-'}
+                          {(parsedNotes.returnFuel && FUEL_LEVEL_LABELS[parsedNotes.returnFuel]) || parsedNotes.returnFuel || '-'}
                         </div>
                       </div>
 
@@ -250,7 +280,7 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
                           <span className="text-on-surface-variant font-medium block">Phụ tùng cũ thay ra:</span>
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-200 dark:border-emerald-700">
                             <span className="material-symbols-outlined text-[14px]">
-                              {parsedNotes.oldPartsAction === 'DISPOSED_BY_GARAGE' ? 'delete_sweep' : 'shopping_bag'}
+                              {parsedNotes.oldPartsAction === 'DISPOSED_BY_GARAGE' ? 'delete' : 'inventory_2'}
                             </span>
                             {parsedNotes.oldPartsAction === 'DISPOSED_BY_GARAGE'
                               ? 'Khách gửi xưởng tiêu hủy an toàn'
@@ -285,12 +315,13 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
                           </p>
                         </div>
                         <div className="border border-outline-variant rounded-xl bg-surface-container-lowest p-2 self-start sm:self-auto flex items-center gap-2">
-                          <img
+                          <Image
+                            unoptimized
                             src={parsedNotes.customerSignature}
                             alt="Chữ ký khách hàng"
-                            loading="lazy"
-                            decoding="async"
-                            className="h-12 max-w-[200px] object-contain"
+                            width={200}
+                            height={48}
+                            className="h-12 w-auto max-w-[200px] object-contain"
                           />
                           <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-bold border-l pl-2 border-outline-variant/60">
                             XÁC THỰC

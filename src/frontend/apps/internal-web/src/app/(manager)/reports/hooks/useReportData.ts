@@ -42,14 +42,16 @@ export function useReportData(tab: ReportTab, filters: ReportFilters, inventoryP
   const [state, setState] = useState<ReportLoadState>({ status: 'loading' });
   const [revision, setRevision] = useState(0);
 
+  const { startDate, endDate, basis, granularity } = filters;
+
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: 'loading' });
-    if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
-      setState({ status: 'error', message: 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.' });
+    queueMicrotask(() => setState({ status: 'loading' }));
+    if (startDate && endDate && startDate > endDate) {
+      queueMicrotask(() => setState({ status: 'error', message: 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.' }));
       return () => controller.abort();
     }
-    fetchReportTab(tab, filters, controller.signal, inventoryPage, inventoryLimit)
+    fetchReportTab(tab, { tab, startDate, endDate, basis, granularity }, controller.signal, inventoryPage, inventoryLimit)
       .then((data) => {
         if (controller.signal.aborted) return;
         setState(isEmptyReport(tab, data) ? { status: 'empty', tab, data } : { status: 'data', tab, data });
@@ -61,7 +63,7 @@ export function useReportData(tab: ReportTab, filters: ReportFilters, inventoryP
         if (!canceled) setState({ status: 'error', message: errorMessage(error) });
       });
     return () => controller.abort();
-  }, [tab, filters.startDate, filters.endDate, filters.basis, filters.granularity, inventoryPage, inventoryLimit, revision]);
+  }, [tab, startDate, endDate, basis, granularity, inventoryPage, inventoryLimit, revision]);
 
   const effectiveState: ReportLoadState = (state.status === 'data' || state.status === 'empty') && state.tab !== tab
     ? { status: 'loading' }

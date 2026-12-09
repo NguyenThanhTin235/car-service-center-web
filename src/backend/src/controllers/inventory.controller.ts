@@ -10,312 +10,167 @@ import {
   createPartCategorySchema,
   updatePartCategorySchema,
 } from '../dtos/inventory.dto';
+import { extractRequestUser } from '../utils/http-response.util';
+
+type CategoryItemType = Parameters<typeof inventoryService.getCategories>[1];
+type ReceiptFilters = NonNullable<Parameters<typeof inventoryService.getReceipts>[2]>;
+
+async function runInventoryHandler<T>(
+  res: Response,
+  fn: () => Promise<T>,
+  successStatus = 200,
+  errorStatus = 400
+): Promise<void> {
+  try {
+    const data = await fn();
+    res.status(successStatus).json({ success: true, data });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Lỗi xử lý kho';
+    res.status(errorStatus).json({ success: false, message });
+  }
+}
 
 // ==========================================
 // PART CATEGORIES
 // ==========================================
-export const getCategories = async (req: Request, res: Response) => {
-  try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const search = req.query.search as string;
-    const itemType = req.query.itemType as any;
-
-    const result = await inventoryService.getCategories(search, itemType, page, limit);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const getCategories = (req: Request, res: Response) => {
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 10;
+  const search = req.query.search as string;
+  const itemType = req.query.itemType as CategoryItemType;
+  return runInventoryHandler(res, () => inventoryService.getCategories(search, itemType, page, limit));
 };
 
-export const getCategoryById = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.getCategoryById(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(404).json({ success: false, message: error.message });
-  }
+export const getCategoryById = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.getCategoryById(parseInt(req.params.id as string, 10)), 200, 404);
+
+export const createCategory = (req: Request, res: Response) => {
+  const { error, value } = createPartCategorySchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  return runInventoryHandler(res, () => inventoryService.createCategory(value), 201);
 };
 
-export const createCategory = async (req: Request, res: Response) => {
-  try {
-    const { error, value } = createPartCategorySchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const result = await inventoryService.createCategory(value);
-    res.status(201).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const updateCategory = (req: Request, res: Response) => {
+  const { error, value } = updatePartCategorySchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  return runInventoryHandler(res, () => inventoryService.updateCategory(parseInt(req.params.id as string, 10), value));
 };
 
-export const updateCategory = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const { error, value } = updatePartCategorySchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const result = await inventoryService.updateCategory(id, value);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
+export const toggleCategory = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.toggleCategory(parseInt(req.params.id as string, 10)));
 
-export const toggleCategory = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.toggleCategory(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
+export const deleteCategory = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.deleteCategory(parseInt(req.params.id as string, 10)));
 
-export const deleteCategory = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.deleteCategory(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
+export const getBrands = (_req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.getBrands());
 
-export const getBrands = async (_req: Request, res: Response) => {
-  try {
-    const result = await inventoryService.getBrands();
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-
-export const getUoms = async (_req: Request, res: Response) => {
-  try {
-    const result = await inventoryService.getUoms();
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
+export const getUoms = (_req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.getUoms());
 
 // ==========================================
 // INVENTORY ITEMS (Variants)
 // ==========================================
-export const getItems = async (req: Request, res: Response) => {
-  try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const search = req.query.search as string;
-    const itemType = req.query.itemType as any;
-    const partCategoryId = parseInt(req.query.partCategoryId as string) || undefined;
-    const brandId = parseInt(req.query.brandId as string) || undefined;
-    const stockStatus = req.query.stockStatus as string | undefined;
-    const activeOnly = req.query.activeOnly === 'true';
-
-    const result = await inventoryService.getItems(search, itemType, page, limit, partCategoryId, brandId, stockStatus, activeOnly);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const getItems = (req: Request, res: Response) => {
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 10;
+  const search = req.query.search as string;
+  const itemType = req.query.itemType as CategoryItemType;
+  const partCategoryId = parseInt(req.query.partCategoryId as string, 10) || undefined;
+  const brandId = parseInt(req.query.brandId as string, 10) || undefined;
+  const stockStatus = req.query.stockStatus as string | undefined;
+  const activeOnly = req.query.activeOnly === 'true';
+  return runInventoryHandler(res, () =>
+    inventoryService.getItems(search, itemType, page, limit, partCategoryId, brandId, stockStatus, activeOnly)
+  );
 };
 
-export const getItemById = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.getItemById(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(404).json({ success: false, message: error.message });
-  }
+export const getItemById = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.getItemById(parseInt(req.params.id as string, 10)), 200, 404);
+
+export const createItem = (req: Request, res: Response) => {
+  const { error, value } = createInventoryItemSchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  return runInventoryHandler(res, () => inventoryService.createItem(value), 201);
 };
 
-export const createItem = async (req: Request, res: Response) => {
-  try {
-    const { error, value } = createInventoryItemSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const result = await inventoryService.createItem(value);
-    res.status(201).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const updateItem = (req: Request, res: Response) => {
+  const { error, value } = updateInventoryItemSchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  return runInventoryHandler(res, () => inventoryService.updateItem(parseInt(req.params.id as string, 10), value));
 };
 
-export const updateItem = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const { error, value } = updateInventoryItemSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const result = await inventoryService.updateItem(id, value);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const toggleItem = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.toggleItem(parseInt(req.params.id as string, 10)));
+
+export const deleteItem = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.deleteItem(parseInt(req.params.id as string, 10)));
+
+export const getItemMovements = (req: Request, res: Response) => {
+  const id = parseInt(req.params.id as string, 10);
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 15;
+  return runInventoryHandler(res, () => inventoryService.getItemMovements(id, page, limit));
 };
 
-export const toggleItem = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.toggleItem(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const getReceipts = (req: Request, res: Response) => {
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 10;
+  const filters: ReceiptFilters = {
+    search: req.query.search as string | undefined,
+    supplierId: req.query.supplierId ? parseInt(req.query.supplierId as string, 10) : undefined,
+    receiptType: req.query.receiptType as ReceiptFilters['receiptType'],
+    status: req.query.status as ReceiptFilters['status'],
+    fromDate: req.query.fromDate as string | undefined,
+    toDate: req.query.toDate as string | undefined,
+  };
+  return runInventoryHandler(res, () => inventoryService.getReceipts(page, limit, filters));
 };
 
-export const deleteItem = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.deleteItem(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const getReceiptById = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.getReceiptById(parseInt(req.params.id as string, 10)), 200, 404);
+
+export const createReceipt = (req: Request, res: Response) => {
+  const { error, value } = createGoodsReceiptSchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  const { userId } = extractRequestUser(req);
+  return runInventoryHandler(res, () => inventoryService.createReceipt(value, userId || 1), 201);
 };
 
-export const getItemMovements = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 15;
-    const result = await inventoryService.getItemMovements(id, page, limit);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const postDraftReceipt = (req: Request, res: Response) => {
+  const id = parseInt(req.params.id as string, 10);
+  const { userId } = extractRequestUser(req);
+  return runInventoryHandler(res, () => inventoryService.postDraftReceipt(id, userId || 1));
 };
 
-export const getReceipts = async (req: Request, res: Response) => {
-  try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const filters = {
-      search: req.query.search as string | undefined,
-      supplierId: req.query.supplierId ? parseInt(req.query.supplierId as string) : undefined,
-      receiptType: req.query.receiptType as any,
-      status: req.query.status as any,
-      fromDate: req.query.fromDate as string | undefined,
-      toDate: req.query.toDate as string | undefined,
-    };
-    const result = await inventoryService.getReceipts(page, limit, filters);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const cancelReceipt = (req: Request, res: Response) => {
+  const id = parseInt(req.params.id as string, 10);
+  const { error, value } = cancelGoodsReceiptSchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  const { userId } = extractRequestUser(req);
+  return runInventoryHandler(res, () => inventoryService.cancelReceipt(id, value.cancelReason, userId || 1));
 };
 
-export const getReceiptById = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.getReceiptById(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(404).json({ success: false, message: error.message });
-  }
+export const getSuppliers = (req: Request, res: Response) => {
+  const search = req.query.search as string | undefined;
+  const includeInactive = req.query.includeInactive === 'true';
+  return runInventoryHandler(res, () => inventoryService.getSuppliers(search, includeInactive));
 };
 
-export const createReceipt = async (req: Request, res: Response) => {
-  try {
-    const { error, value } = createGoodsReceiptSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const createdById = (req as any).user?.id || 1;
-    const result = await inventoryService.createReceipt(value, createdById);
-    res.status(201).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const createSupplier = (req: Request, res: Response) => {
+  const { error, value } = createSupplierSchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  return runInventoryHandler(res, () => inventoryService.createSupplier(value), 201);
 };
 
-export const postDraftReceipt = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const userId = (req as any).user?.id || 1;
-    const result = await inventoryService.postDraftReceipt(id, userId);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
+export const updateSupplier = (req: Request, res: Response) => {
+  const { error, value } = updateSupplierSchema.validate(req.body);
+  if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+  return runInventoryHandler(res, () => inventoryService.updateSupplier(parseInt(req.params.id as string, 10), value));
 };
 
-export const cancelReceipt = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const { error, value } = cancelGoodsReceiptSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const userId = (req as any).user?.id || 1;
-    const result = await inventoryService.cancelReceipt(id, value.cancelReason, userId);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
+export const toggleSupplier = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.toggleSupplier(parseInt(req.params.id as string, 10)));
 
-export const getSuppliers = async (req: Request, res: Response) => {
-  try {
-    const search = req.query.search as string | undefined;
-    const includeInactive = req.query.includeInactive === 'true';
-    const result = await inventoryService.getSuppliers(search, includeInactive);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-
-export const createSupplier = async (req: Request, res: Response) => {
-  try {
-    const { error, value } = createSupplierSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const result = await inventoryService.createSupplier(value);
-    res.status(201).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-
-export const updateSupplier = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const { error, value } = updateSupplierSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
-    }
-    const result = await inventoryService.updateSupplier(id, value);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-
-export const toggleSupplier = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.toggleSupplier(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-
-export const deleteSupplier = async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(req.params.id as string);
-    const result = await inventoryService.deleteSupplier(id);
-    res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
+export const deleteSupplier = (req: Request, res: Response) =>
+  runInventoryHandler(res, () => inventoryService.deleteSupplier(parseInt(req.params.id as string, 10)));

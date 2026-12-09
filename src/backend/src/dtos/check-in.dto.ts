@@ -27,8 +27,3 @@ export const createCheckInSchema = Joi.object({
     'array.includes': 'URL hình ảnh minh chứng không hợp lệ',
   }),
 });
-
-export const updateCheckInSchema = createCheckInSchema.fork(
-  ['mileage', 'fuel_level', 'complaint', 'exterior_condition'],
-  (schema) => schema.optional()
-);

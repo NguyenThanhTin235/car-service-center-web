@@ -35,11 +35,13 @@ export default function DiscountEditorModal({
 
   useEffect(() => {
     if (isOpen) {
-      setAmountInput(String(currentDiscount || 0));
-      setDiscountReason(currentReason || '');
-      setReasonError(null);
-      setMode('AMOUNT');
-      setPercentInput('0');
+      queueMicrotask(() => {
+        setAmountInput(String(currentDiscount || 0));
+        setDiscountReason(currentReason || '');
+        setReasonError(null);
+        setMode('AMOUNT');
+        setPercentInput('0');
+      });
     }
   }, [isOpen, currentDiscount, currentReason]);
 
@@ -94,7 +96,11 @@ export default function DiscountEditorModal({
     try {
       setSubmitting(true);
       setReasonError(null);
-      const payload: any = {
+      const payload: {
+        discountReason: string;
+        discountAmount?: number;
+        discountPercent?: number;
+      } = {
         discountReason: discountReason.trim(),
       };
 
@@ -108,8 +114,9 @@ export default function DiscountEditorModal({
       toast.success('Cập nhật mức chiết khấu thành công');
       onSuccess();
       onClose();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi cập nhật chiết khấu');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi cập nhật chiết khấu');
     } finally {
       setSubmitting(false);
     }

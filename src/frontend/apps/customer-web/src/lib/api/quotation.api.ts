@@ -5,14 +5,14 @@ export interface ApproveQuotationResponse {
   success: boolean;
   code: string;
   message: string;
-  data: any;
+  data: Record<string, unknown> | null;
 }
 
 export interface RejectQuotationResponse {
   success: boolean;
   code: string;
   message: string;
-  data: any;
+  data: Record<string, unknown> | null;
 }
 
 /**

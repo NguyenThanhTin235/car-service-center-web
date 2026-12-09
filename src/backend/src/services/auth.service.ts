@@ -28,16 +28,12 @@ export {
   REFRESH_FAMILY_KEY,
 } from '../constants/auth-cache.constant';
 
-// Redis key prefix for pending registrations
 const REGISTER_KEY = (email: string) => `register:${email}`;
-// Redis key prefix for password reset
 const RESET_KEY = (email: string) => `reset:${email}`;
-// OTP TTL in seconds (5 minutes)
 const OTP_TTL = 300;
 
-// Brute-force protection for login
 export const MAX_LOGIN_ATTEMPTS = 5;
-export const LOGIN_LOCK_SECONDS = 15 * 60; // 15 phút
+export const LOGIN_LOCK_SECONDS = 15 * 60;
 const LOGIN_FAIL_KEY = (email: string) => `login_fail:${email.toLowerCase()}`;
 const LOGIN_LOCK_KEY = (email: string) => `login_lock:${email.toLowerCase()}`;
 export const LOGIN_LOCKED_MESSAGE =
@@ -156,7 +152,7 @@ export class AuthService {
     // Đăng nhập thành công → reset bộ đếm
     await deleteCache(LOGIN_FAIL_KEY(email));
 
-    const roles = user.roles.map((r: any) => r.role.name);
+    const roles = user.roles.map((r: { role: { name: string } }) => r.role.name);
     const payload: JwtPayload = {
       id: user.id,
       email: user.email,
@@ -477,7 +473,7 @@ export class AuthService {
 
     // UC-05: Chỉ cho phép tài khoản Khách hàng tự khôi phục mật khẩu;
     // tài khoản nhân viên nội bộ do Quản trị viên đặt lại thông qua UC-57.
-    const roleNames = (user.roles ?? []).map((r: any) =>
+    const roleNames = (user.roles ?? []).map((r: { role?: { name?: string } }) =>
       String(r.role?.name || '').toUpperCase().trim()
     );
     const hasCustomerRole = roleNames.includes('CUSTOMER');

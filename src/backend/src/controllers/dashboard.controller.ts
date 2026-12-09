@@ -6,8 +6,9 @@ export const getWorkshopDashboard = async (_req: Request, res: Response) => {
   try {
     const result = await dashboardService.getWorkshopDashboard();
     res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ success: false, message: msg });
   }
 };
 
@@ -83,10 +84,11 @@ export const getMultiPortalDashboard = async (req: Request, res: Response) => {
       message: `Lấy dữ liệu dashboard ${portal} thành công`,
       meta: { timestamp: new Date().toISOString() },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Lỗi xử lý bảng điều khiển';
     return res.status(500).json({
       success: false,
-      message: error.message || 'Lỗi xử lý bảng điều khiển',
+      message: msg,
     });
   }
 };

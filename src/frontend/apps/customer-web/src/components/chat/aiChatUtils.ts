@@ -164,7 +164,7 @@ export function consumePendingBookingIntent(
   }
 }
 
-export function parseInlineBoldSpans(text: string): MarkdownInlineSpan[] {
+function parseInlineBoldSpans(text: string): MarkdownInlineSpan[] {
   const spans: MarkdownInlineSpan[] = [];
   const regex = /\*\*(.+?)\*\*|`([^`]+)`/g;
   let lastIdx = 0;
@@ -225,7 +225,7 @@ export function isSafeRedirectPath(path: string | null | undefined): boolean {
 const VIET_ACCENT_REGEX = /[\u0300-\u036f]/g;
 
 /** Strip Vietnamese diacritics for lightweight intent matching on the client. */
-export function stripChatAccents(text: string): string {
+function stripChatAccents(text: string): string {
   return String(text || '')
     .normalize('NFD')
     .replace(VIET_ACCENT_REGEX, '')

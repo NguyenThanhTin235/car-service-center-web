@@ -12,11 +12,12 @@ export const getOperationalReport = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Loại báo cáo không hợp lệ (revenue, services hoặc inventory)' });
     }
 
-    const result = await reportService.getOperationalReport(type as any, start, end);
+    const result = await reportService.getOperationalReport(type as 'revenue' | 'services' | 'inventory', start, end);
     res.status(200).json({ success: true, data: result });
-  } catch (error: any) {
-    const isInvalidPeriod = error.message?.includes('Khoảng thời gian không hợp lệ');
-    res.status(isInvalidPeriod ? 400 : 500).json({ success: false, message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const isInvalidPeriod = msg.includes('Khoảng thời gian không hợp lệ');
+    res.status(isInvalidPeriod ? 400 : 500).json({ success: false, message: msg });
   }
 };
 
@@ -27,12 +28,11 @@ export const getOperationalReport = async (req: Request, res: Response) => {
  */
 export const getWarrantyReport = async (req: Request, res: Response) => {
   try {
-    // 1. Phân quyền chặt chẽ theo UC-86: Chỉ SERVICE_MANAGER, SYSTEM_ADMIN, ADMIN, MANAGER
     const allowedRoles = ['SERVICE_MANAGER', 'SYSTEM_ADMIN', 'ADMIN', 'MANAGER'];
     const userRoles: string[] = req.user
-      ? Array.isArray((req.user as any).roles)
-        ? (req.user as any).roles
-        : [(req.user as any).role || 'CUSTOMER']
+      ? Array.isArray(req.user.roles) && req.user.roles.length > 0
+        ? req.user.roles
+        : ['CUSTOMER']
       : [];
 
     const hasPermission = userRoles.some((r) => allowedRoles.includes(r.toUpperCase()));
@@ -48,7 +48,6 @@ export const getWarrantyReport = async (req: Request, res: Response) => {
       });
     }
 
-    // 2. Validate query parameters bằng Joi schema
     const { error, value } = warrantyReportQuerySchema.validate(req.query, {
       abortEarly: false,
       stripUnknown: true,
@@ -60,20 +59,20 @@ export const getWarrantyReport = async (req: Request, res: Response) => {
       });
     }
 
-    // 3. Trích xuất báo cáo từ Service
     const result = await reportService.getWarrantyReport(value, userRoles);
     return res.status(200).json({
       success: true,
       data: result,
     });
-  } catch (error: any) {
-    const isForbidden = error.message?.includes('quyền truy cập');
-    const isInvalidPeriod = error.message?.includes('Khoảng thời gian không hợp lệ');
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Lỗi khi trích xuất báo cáo bảo hành quản trị.';
+    const isForbidden = msg.includes('quyền truy cập');
+    const isInvalidPeriod = msg.includes('Khoảng thời gian không hợp lệ');
     const statusCode = isForbidden ? 403 : isInvalidPeriod ? 400 : 500;
 
     return res.status(statusCode).json({
       success: false,
-      message: error.message || 'Lỗi khi trích xuất báo cáo bảo hành quản trị.',
+      message: msg,
     });
   }
 };

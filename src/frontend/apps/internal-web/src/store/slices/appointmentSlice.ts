@@ -86,39 +86,44 @@ const initialState: AppointmentState = {
   activeCount: null,
 };
 
+function getThunkError(error: unknown, fallback: string): string {
+  const e = error as { response?: { data?: { message?: string } }; message?: string };
+  return e.response?.data?.message || fallback;
+}
+
 // Async Thunks
 export const fetchAppointments = createAsyncThunk(
   'appointments/fetchAppointments',
-  async (filters: any = {}, { rejectWithValue }) => {
+  async (filters: Record<string, string | number | boolean | undefined> = {}, { rejectWithValue }) => {
     try {
       const { data } = await api.get('/api/appointments', { params: filters });
       return data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+    } catch (error: unknown) {
+      return rejectWithValue(getThunkError(error, 'Lỗi khi tải dữ liệu'));
     }
   }
 );
 
 export const createAppointment = createAsyncThunk(
   'appointments/createAppointment',
-  async (appointmentData: any, { rejectWithValue }) => {
+  async (appointmentData: Record<string, unknown>, { rejectWithValue }) => {
     try {
       const { data } = await api.post('/api/appointments', appointmentData);
       return data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi tạo lịch hẹn');
+    } catch (error: unknown) {
+      return rejectWithValue(getThunkError(error, 'Lỗi khi tạo lịch hẹn'));
     }
   }
 );
 
 export const rescheduleAppointment = createAsyncThunk(
   'appointments/rescheduleAppointment',
-  async ({ id, updateData }: { id: number, updateData: any }, { rejectWithValue }) => {
+  async ({ id, updateData }: { id: number; updateData: Record<string, unknown> }, { rejectWithValue }) => {
     try {
       const { data } = await api.put(`/api/appointments/${id}`, updateData);
       return data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi dời lịch hẹn');
+    } catch (error: unknown) {
+      return rejectWithValue(getThunkError(error, 'Lỗi khi dời lịch hẹn'));
     }
   }
 );
@@ -129,8 +134,8 @@ export const confirmAppointment = createAsyncThunk(
     try {
       const { data } = await api.patch(`/api/appointments/${id}/confirm`);
       return data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi xác nhận lịch hẹn');
+    } catch (error: unknown) {
+      return rejectWithValue(getThunkError(error, 'Lỗi khi xác nhận lịch hẹn'));
     }
   }
 );
@@ -141,8 +146,8 @@ export const cancelAppointment = createAsyncThunk(
     try {
       const response = await api.patch(`/api/appointments/${id}/cancel`, { cancel_reason: reason });
       return response.data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Có lỗi xảy ra khi hủy lịch hẹn');
+    } catch (error: unknown) {
+      return rejectWithValue(getThunkError(error, 'Có lỗi xảy ra khi hủy lịch hẹn'));
     }
   }
 );
@@ -169,8 +174,8 @@ export const arriveAppointment = createAsyncThunk(
     try {
       const response = await api.patch(`/api/appointments/${id}/arrive`, body);
       return response.data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Có lỗi xảy ra khi tiếp nhận xe');
+    } catch (error: unknown) {
+      return rejectWithValue(getThunkError(error, 'Có lỗi xảy ra khi tiếp nhận xe'));
     }
   }
 );
@@ -208,7 +213,7 @@ const appointmentSlice = createSlice({
         state.error = action.payload as string;
       })
       // Create
-      .addCase(createAppointment.fulfilled, (state, action) => {
+      .addCase(createAppointment.fulfilled, () => {
         // Optimistically add or simply refetch (will rely on refetch from component for full relations)
       })
       // Reschedule

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   AISuggestedJob,
   AISuggestedService,
@@ -52,19 +52,7 @@ export default function AIJobPlannerModal({
   // Key của job đang mở chế độ inline edit: `${serviceIdx}-${jobIdx}` hoặc null
   const [editingJobKey, setEditingJobKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchSuggestions();
-    } else {
-      setPlanData(null);
-      setEditableServices([]);
-      setSelectedJobKeys(new Set());
-      setShowAiDetails(false);
-      setEditingJobKey(null);
-    }
-  }, [isOpen, workOrderId, targetServiceId]);
-
-  const fetchSuggestions = async () => {
+  const fetchSuggestions = useCallback(async () => {
     try {
       setLoading(true);
       const res = await getAIJobSuggestions(workOrderId, targetServiceId || undefined);
@@ -92,12 +80,27 @@ export default function AIJobPlannerModal({
       } else {
         toast.error(res.message || 'Không thể tạo đề xuất công việc từ AI');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi gọi AI');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi gọi AI');
     } finally {
       setLoading(false);
     }
-  };
+  }, [workOrderId, targetServiceId]);
+
+  useEffect(() => {
+    if (isOpen) {
+      void Promise.resolve().then(() => fetchSuggestions());
+    } else {
+      queueMicrotask(() => {
+        setPlanData(null);
+        setEditableServices([]);
+        setSelectedJobKeys(new Set());
+        setShowAiDetails(false);
+        setEditingJobKey(null);
+      });
+    }
+  }, [isOpen, fetchSuggestions]);
 
   const toggleJobKey = (key: string) => {
     const next = new Set(selectedJobKeys);
@@ -166,7 +169,7 @@ export default function AIJobPlannerModal({
     serviceIdx: number,
     jobIdx: number,
     field: keyof AISuggestedJob,
-    value: any
+    value: AISuggestedJob[keyof AISuggestedJob]
   ) => {
     setEditableServices((prev) => {
       const clone = [...prev];
@@ -257,7 +260,7 @@ export default function AIJobPlannerModal({
           })),
         };
       })
-      .filter(Boolean) as any[];
+      .filter((svc): svc is NonNullable<typeof svc> => svc !== null);
 
     if (servicesToApply.length === 0) {
       toast.error('Chưa có hạng mục nào được chọn');
@@ -265,7 +268,7 @@ export default function AIJobPlannerModal({
     }
 
     const hasInvalidHours = servicesToApply.some((svc) =>
-      svc.jobs.some((j: any) => !Number.isFinite(Number(j.estimated_hours)) || Number(j.estimated_hours) <= 0)
+      svc.jobs.some((j) => !Number.isFinite(Number(j.estimated_hours)) || Number(j.estimated_hours) <= 0)
     );
     if (hasInvalidHours) {
       toast.error('Số giờ công và đơn giá nhân công phải lớn hơn 0');
@@ -284,8 +287,9 @@ export default function AIJobPlannerModal({
       } else {
         toast.error(res.message || 'Lỗi khi áp dụng công việc');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu công việc');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi lưu công việc');
     } finally {
       setApplying(false);
     }

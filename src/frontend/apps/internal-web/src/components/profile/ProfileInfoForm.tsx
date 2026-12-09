@@ -22,10 +22,12 @@ export default function ProfileInfoForm({ profile, onUpdated }: ProfileInfoFormP
   const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; phone?: string }>({});
 
   useEffect(() => {
-    setFullName(profile.fullName || '');
-    setPhone(profile.phone || '');
-    setAddress(profile.address || '');
-    setFieldErrors({});
+    queueMicrotask(() => {
+      setFullName(profile.fullName || '');
+      setPhone(profile.phone || '');
+      setAddress(profile.address || '');
+      setFieldErrors({});
+    });
   }, [profile]);
 
   const trimmedName = fullName.trim();
@@ -79,9 +81,10 @@ export default function ProfileInfoForm({ profile, onUpdated }: ProfileInfoFormP
       onUpdated(updated);
       dispatch(updateAuthUser({ fullName: updated.fullName }));
       toast.success('Cập nhật thông tin cá nhân thành công.');
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
       const msg =
-        err?.response?.data?.message ||
+        e?.response?.data?.message ||
         'Không thể cập nhật thông tin cá nhân. Vui lòng thử lại.';
       toast.error(msg);
     } finally {

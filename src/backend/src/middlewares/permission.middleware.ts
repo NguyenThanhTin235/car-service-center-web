@@ -1,22 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuditAction, AuditStatus } from '@prisma/client';
 import { auditLogService } from '../services/audit-log.service';
-
-const FORBIDDEN_DEDUP_MS = 60_000;
-const forbiddenDedupMap = new Map<string, number>();
-
-function shouldLogForbidden(key: string): boolean {
-  const now = Date.now();
-  if (forbiddenDedupMap.size > 1000) {
-    for (const [k, exp] of forbiddenDedupMap.entries()) {
-      if (exp <= now) forbiddenDedupMap.delete(k);
-    }
-  }
-  const exp = forbiddenDedupMap.get(key);
-  if (exp && exp > now) return false;
-  forbiddenDedupMap.set(key, now + FORBIDDEN_DEDUP_MS);
-  return true;
-}
+import { shouldLogForbidden } from './auth.middleware';
 
 function sendForbidden(req: Request, res: Response, requiredPermissions: string[]): void {
   const user = req.user!;
@@ -52,7 +37,7 @@ function sendForbidden(req: Request, res: Response, requiredPermissions: string[
   });
 }
 
-function hasEffectivePermission(user: Express.Request['user'], code: string): boolean {
+function hasEffectivePermission(user: Request['user'], code: string): boolean {
   if (!user) return false;
   if (Array.isArray(user.permissions)) {
     return user.permissions.includes(code);

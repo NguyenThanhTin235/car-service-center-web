@@ -34,20 +34,22 @@ export default function RoleFormModal({
 
   useEffect(() => {
     if (open) {
-      if (editingRole) {
-        setCode(editingRole.code);
-        setDisplayName(editingRole.displayName);
-        setDescription(editingRole.description || '');
-        setPortalScope(editingRole.portalScope);
-        setCloneFromRoleId('');
-      } else {
-        setCode('');
-        setDisplayName('');
-        setDescription('');
-        setPortalScope('INTERNAL');
-        setCloneFromRoleId('');
-      }
-      setError(null);
+      queueMicrotask(() => {
+        if (editingRole) {
+          setCode(editingRole.code);
+          setDisplayName(editingRole.displayName);
+          setDescription(editingRole.description || '');
+          setPortalScope(editingRole.portalScope);
+          setCloneFromRoleId('');
+        } else {
+          setCode('');
+          setDisplayName('');
+          setDescription('');
+          setPortalScope('INTERNAL');
+          setCloneFromRoleId('');
+        }
+        setError(null);
+      });
     }
   }, [open, editingRole]);
 
@@ -75,8 +77,9 @@ export default function RoleFormModal({
         cloneFromRoleId: cloneFromRoleId ? Number(cloneFromRoleId) : undefined,
       });
       onClose();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể lưu thông tin vai trò.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || 'Không thể lưu thông tin vai trò.');
     } finally {
       setSaving(false);
     }

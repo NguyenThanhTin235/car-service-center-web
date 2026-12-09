@@ -51,8 +51,9 @@ export class UploadController {
         message: 'Tải ảnh lên thành công',
         url: secureUrl,
       });
-    } catch (error: any) {
-      logger.error('[UploadController] uploadImage failed', { message: error?.message });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error);
+      logger.error('[UploadController] uploadImage failed', { message: msg });
       res.status(500).json({ error: 'Lỗi server khi upload ảnh' });
     }
   }

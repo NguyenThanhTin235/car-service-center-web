@@ -50,7 +50,13 @@ export class InventoryService {
     };
   }
 
-  async createCategory(data: any) {
+  async createCategory(data: {
+    code: string;
+    name: string;
+    itemType: ItemType;
+    uomId: number;
+    description?: string | null;
+  }) {
     const existing = await prisma.partCategory.findUnique({ where: { code: data.code } });
     if (existing) throw new Error('Mã danh mục đã tồn tại');
 
@@ -67,7 +73,17 @@ export class InventoryService {
     return this.mapCategoryToCamelCase(category);
   }
 
-  async updateCategory(id: number, data: any) {
+  async updateCategory(
+    id: number,
+    data: {
+      code?: string;
+      name?: string;
+      itemType?: ItemType;
+      uomId?: number;
+      description?: string | null;
+      isActive?: boolean;
+    }
+  ) {
     const category = await prisma.partCategory.findUnique({ where: { id } });
     if (!category) throw new Error('Không tìm thấy danh mục phụ tùng');
 
@@ -244,11 +260,16 @@ export class InventoryService {
   async getReservedQuantityMap(itemIds: number[]): Promise<Map<number, number>> {
     const map = new Map<number, number>();
     const uniqueIds = Array.from(new Set(itemIds.filter((id) => Number.isFinite(id) && id > 0)));
-    if (uniqueIds.length === 0 || typeof (prisma as any).jobPart?.groupBy !== 'function') {
+    const jobPartDelegate = (prisma as unknown as {
+      jobPart?: {
+        groupBy: (args: unknown) => Promise<Array<{ item_id: number; _sum?: { planned_quantity?: unknown } }>>;
+      };
+    }).jobPart;
+    if (uniqueIds.length === 0 || typeof jobPartDelegate?.groupBy !== 'function') {
       return map;
     }
 
-    const grouped = await (prisma as any).jobPart.groupBy({
+    const grouped = await jobPartDelegate.groupBy({
       by: ['item_id'],
       where: {
         item_id: { in: uniqueIds },
@@ -270,7 +291,16 @@ export class InventoryService {
     return map;
   }
 
-  async createItem(data: any) {
+  async createItem(data: {
+    partCategoryId: number;
+    brandId?: number | null;
+    sku?: string;
+    barcode?: string | null;
+    sellingPrice: number;
+    reorderLevel?: number;
+    warrantyMonths?: number | null;
+    compatibilityNotes?: string | null;
+  }) {
     const category = await this.assertCategoryExists(data.partCategoryId);
     if (data.brandId) await this.assertBrandExists(data.brandId);
 
@@ -322,7 +352,20 @@ export class InventoryService {
     return this.mapItemToCamelCase(item);
   }
 
-  async updateItem(id: number, data: any) {
+  async updateItem(
+    id: number,
+    data: {
+      sku?: string;
+      partCategoryId?: number;
+      brandId?: number | null;
+      barcode?: string | null;
+      sellingPrice?: number;
+      reorderLevel?: number;
+      warrantyMonths?: number | null;
+      compatibilityNotes?: string | null;
+      isActive?: boolean;
+    }
+  ) {
     const item = await prisma.inventoryItem.findUnique({ where: { id } });
     if (!item) throw new Error('Không tìm thấy phụ tùng');
 
@@ -561,7 +604,26 @@ export class InventoryService {
     return this.mapReceiptToCamelCase(receipt);
   }
 
-  async createReceipt(data: any, createdById: number) {
+  async createReceipt(
+    data: {
+      receiptType: ReceiptType;
+      supplierId?: number | null;
+      status?: GoodsReceiptStatus;
+      referenceNo?: string | null;
+      receivedDate?: string | Date | null;
+      discountAmount?: number;
+      taxRate?: number;
+      notes?: string | null;
+      items: Array<{
+        itemId: number;
+        quantity: number;
+        unitCost: number;
+        discountRate?: number;
+        updateSellingPrice?: number | null;
+      }>;
+    },
+    createdById: number
+  ) {
     if (data.receiptType === 'PURCHASE' && !data.supplierId) {
       throw new Error('Vui lòng chọn Nhà cung cấp đối với phiếu Nhập mua hàng');
     }
@@ -646,7 +708,7 @@ export class InventoryService {
           receipt_type: data.receiptType,
           status: targetStatus,
           reference_no: data.referenceNo || null,
-          received_date: new Date(data.receivedDate),
+          received_date: data.receivedDate ? new Date(data.receivedDate) : new Date(),
           subtotal,
           discount_amount: discountAmount,
           tax_rate: taxRate,
@@ -1113,7 +1175,15 @@ export class InventoryService {
     }
   }
 
-  async createSupplier(data: any) {
+  async createSupplier(data: {
+    code?: string;
+    name: string;
+    taxCode?: string | null;
+    contactPerson?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    address?: string | null;
+  }) {
     let code = data.code?.trim();
     if (!code) {
       const count = await prisma.supplier.count();
@@ -1153,7 +1223,19 @@ export class InventoryService {
     };
   }
 
-  async updateSupplier(id: number, data: any) {
+  async updateSupplier(
+    id: number,
+    data: {
+      code?: string;
+      name?: string;
+      taxCode?: string | null;
+      contactPerson?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      address?: string | null;
+      isActive?: boolean;
+    }
+  ) {
     const existing = await prisma.supplier.findUnique({ where: { id } });
     if (!existing) throw new Error('Không tìm thấy nhà cung cấp');
 
@@ -1261,9 +1343,51 @@ export class InventoryService {
     return { deleted: true };
   }
 
-  private mapReceiptToCamelCase(r: any) {
+  private mapReceiptToCamelCase(r: {
+    id: number;
+    receipt_number?: string;
+    receipt_type?: ReceiptType;
+    status?: GoodsReceiptStatus;
+    supplier_id?: number | null;
+    supplier?: {
+      id: number;
+      code?: string | null;
+      name: string;
+      tax_code?: string | null;
+      contact_person?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      address?: string | null;
+    } | null;
+    created_by_id?: number;
+    created_by?: { id: number; full_name: string } | null;
+    reference_no?: string | null;
+    received_date?: Date | null;
+    received_at?: Date | null;
+    cancel_reason?: string | null;
+    cancelled_at?: Date | null;
+    created_at?: Date;
+    notes?: string | null;
+    subtotal?: unknown;
+    discount_amount?: unknown;
+    tax_rate?: unknown;
+    tax_amount?: unknown;
+    grand_total?: unknown;
+    items?: Array<{
+      id: number;
+      item_id: number;
+      item?: Parameters<InventoryService['mapItemToCamelCase']>[0] | null;
+      quantity: unknown;
+      unit_cost: unknown;
+      discount_rate?: unknown;
+      line_total?: unknown;
+      old_on_hand?: unknown;
+      old_average_cost?: unknown;
+      new_average_cost?: unknown;
+    }>;
+  } | null) {
     if (!r) return null;
-    const items = (r.items || []).map((i: any) => {
+    const items = (r.items || []).map((i) => {
       const qty = Number(i.quantity);
       const unitCost = Number(i.unit_cost);
       const discountRate = Number(i.discount_rate || 0);
@@ -1273,7 +1397,7 @@ export class InventoryService {
       return {
         id: i.id,
         itemId: i.item_id,
-        item: this.mapItemToCamelCase(i.item),
+        item: this.mapItemToCamelCase(i.item ?? null),
         quantity: qty,
         unitCost,
         discountRate,
@@ -1284,7 +1408,7 @@ export class InventoryService {
       };
     });
 
-    const computedSubtotal = items.reduce((s: number, i: any) => s + i.quantity * i.unitCost, 0);
+    const computedSubtotal = items.reduce((s: number, i) => s + i.quantity * i.unitCost, 0);
     const subtotal = Number(r.subtotal) > 0 ? Number(r.subtotal) : computedSubtotal;
     const discountAmount = Number(r.discount_amount || 0);
     const taxRate = Number(r.tax_rate || 0);
@@ -1340,7 +1464,18 @@ export class InventoryService {
     if (!brand) throw new Error('Không tìm thấy thương hiệu');
   }
 
-  private mapCategoryToCamelCase(category: any) {
+  private mapCategoryToCamelCase(category: {
+    id: number;
+    code: string;
+    name: string;
+    item_type: ItemType;
+    uom_id: number;
+    uom?: unknown;
+    description?: string | null;
+    is_active: boolean;
+    _count?: { inventory_items?: number };
+    created_at?: Date;
+  } | null) {
     if (!category) return null;
     return {
       id: category.id,
@@ -1356,7 +1491,35 @@ export class InventoryService {
     };
   }
 
-  private mapItemToCamelCase(item: any, reserved: number = 0) {
+  private mapItemToCamelCase(
+    item: {
+      id: number;
+      sku: string;
+      barcode?: string | null;
+      part_category_id?: number;
+      part_category?: {
+        id?: number;
+        code?: string;
+        name?: string;
+        item_type?: ItemType;
+        uom_id?: number;
+        is_active?: boolean;
+        uom?: { id?: number; name?: string; code?: string } | null;
+      } | null;
+      brand_id?: number | null;
+      brand?: { id?: number; name?: string } | null;
+      on_hand?: unknown;
+      average_cost?: unknown;
+      selling_price?: unknown;
+      reorder_level?: number;
+      warranty_months?: number | null;
+      compatibility_notes?: string | null;
+      is_active?: boolean;
+      created_at?: Date;
+      updated_at?: Date;
+    } | null,
+    reserved: number = 0
+  ) {
     if (!item) return null;
     const category = item.part_category;
     const brandName = item.brand?.name;

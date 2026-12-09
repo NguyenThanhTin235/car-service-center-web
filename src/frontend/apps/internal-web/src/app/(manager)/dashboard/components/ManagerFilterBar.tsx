@@ -31,13 +31,10 @@ export function ManagerFilterBar({
   endDate,
   onStartDateChange,
   onEndDateChange,
-  lowStockCount,
-  pendingAdjustmentCount,
   isRefreshing,
   lastUpdated,
   onRefresh,
 }: Props) {
-  const actionCount = lowStockCount + pendingAdjustmentCount;
   return (
     <section className="sticky top-16 z-20 -mx-4 -mt-4 flex flex-col gap-3 border-b border-slate-200/80 bg-white/95 px-4 py-2.5 shadow-2xs backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 sm:-mx-6 sm:-mt-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-2">

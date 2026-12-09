@@ -91,7 +91,7 @@ const AppointmentCard = React.memo(function AppointmentCard({ appointment, onCli
         {appointment.vehicle?.license_plate || 'Chưa có biển số'}
       </div>
 
-      {(appointment as any).is_warranty && (
+      {(appointment as { is_warranty?: boolean }).is_warranty && (
         <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300 w-fit">
           <span className="material-symbols-outlined text-[12px]">verified_user</span>
           Bảo hành (0đ)
@@ -100,9 +100,9 @@ const AppointmentCard = React.memo(function AppointmentCard({ appointment, onCli
       
       <div className="mt-1.5 flex flex-col gap-0.5">
         {hasServices ? (
-          appointment.services?.map((s: any, idx: number) => (
+          appointment.services?.map((s: { name?: string; service?: { name?: string } }, idx: number) => (
             <div key={idx} className="text-xs text-slate-700 leading-snug break-words">
-              • {s.name}
+              • {s.name || s.service?.name || 'Dịch vụ'}
             </div>
           ))
         ) : (

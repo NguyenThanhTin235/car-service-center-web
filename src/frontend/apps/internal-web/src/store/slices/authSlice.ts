@@ -1,4 +1,9 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import {
+  clearAuthSessionStorage,
+  getStoredAuthUser,
+  persistAuthSessionUser,
+} from '@car-service-center/lib';
 
 interface User {
   id: number;
@@ -16,21 +21,7 @@ interface AuthState {
   permissionsLoaded: boolean;
 }
 
-const getInitialUser = (): User | null => {
-  if (typeof window !== 'undefined') {
-    const data = localStorage.getItem('user');
-    if (data) {
-      try {
-        return JSON.parse(data);
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-};
-
-const initialUser = getInitialUser();
+const initialUser = getStoredAuthUser<User>();
 
 const initialState: AuthState = {
   user: initialUser,
@@ -58,12 +49,7 @@ const authSlice = createSlice({
       }
       state.isAuthenticated = true;
       state.permissionsLoaded = false;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('user', JSON.stringify(action.payload.user));
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        document.cookie = 'csc_staff_session=1; path=/; SameSite=Lax';
-      }
+      persistAuthSessionUser(action.payload.user, 'csc_staff_session');
     },
     setPermissions: (
       state,
@@ -89,12 +75,7 @@ const authSlice = createSlice({
       state.isAuthenticated = false;
       state.permissions = [];
       state.permissionsLoaded = false;
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        document.cookie = 'csc_staff_session=; path=/; Max-Age=0; SameSite=Lax';
-      }
+      clearAuthSessionStorage('csc_staff_session');
     },
   },
 });

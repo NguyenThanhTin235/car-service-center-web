@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
 import dynamic from 'next/dynamic';
 import {
   WorkOrder,
@@ -79,9 +79,10 @@ const getEffectivePartStatus = (part: WoJobPart) => {
 const ITEMS_PER_PAGE = 10;
 
 export default function TabParts({ workOrder, refetchWO, isReadOnly = false, setActiveTab }: TabPartsProps) {
+  const woServices = workOrder?.services;
   const parts = useMemo<WoJobPart[]>(() => {
-    if (!workOrder?.services) return [];
-    return workOrder.services.flatMap((s) =>
+    if (!woServices) return [];
+    return woServices.flatMap((s) =>
       (s.jobs || []).flatMap((j) =>
         (j.parts || []).map((p) => ({
           ...p,
@@ -89,7 +90,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
         }))
       )
     );
-  }, [workOrder?.services]);
+  }, [woServices]);
   const loading = false;
 
   // Pagination state (5 items per page)
@@ -106,7 +107,6 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
   const [editingPart, setEditingPart] = useState<WoJobPart | null>(null);
   const [preselectedJobId, setPreselectedJobId] = useState<number | null>(null);
 
-  // Delete confirm state
   const [deletingPartId, setDeletingPartId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,12 +117,10 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
     if (refetchWO) refetchWO();
   }, [refetchWO]);
 
-  // Handle successful save from modal
   const handleModalSuccess = () => {
     if (refetchWO) refetchWO();
   };
 
-  // Handle delete
   const handleDeletePart = async (part: WoJobPart) => {
     if (!workOrder) return;
     if (Number(part.issued_quantity) > 0) {
@@ -137,14 +135,14 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
         toast.success('Đã xóa phụ tùng khỏi công việc');
         if (refetchWO) refetchWO();
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi xóa phụ tùng');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi xóa phụ tùng');
     } finally {
       setDeletingPartId(null);
     }
   };
 
-  // Extract jobs for filter
   const allJobs = useMemo(() => {
     const list: Array<{ id: number; name: string }> = [];
     (workOrder?.services || []).forEach((service) => {
@@ -155,7 +153,6 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
     return list;
   }, [workOrder]);
 
-  // Filtered parts list
   const filteredParts = useMemo(() => {
     return parts.filter((part) => {
       const sku = part.item?.sku?.toLowerCase() || '';
@@ -179,16 +176,19 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
     });
   }, [parts, deferredSearch, selectedJobFilter, stockFilter]);
 
-  // Reset to page 1 on filter changes
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => {
+      setCurrentPage(1);
+    });
   }, [deferredSearch, selectedJobFilter, stockFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredParts.length / ITEMS_PER_PAGE));
 
   useEffect(() => {
     if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
+      queueMicrotask(() => {
+        setCurrentPage(totalPages);
+      });
     }
   }, [totalPages, currentPage]);
 
@@ -323,7 +323,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
           {/* Stock filter */}
           <select
             value={stockFilter}
-            onChange={(e) => setStockFilter(e.target.value as any)}
+            onChange={(e) => setStockFilter(e.target.value as 'ALL' | 'IN_STOCK' | 'OUT_OF_STOCK')}
             className="px-3 py-2 rounded-xl border border-outline-variant bg-surface text-on-surface text-body-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           >
             <option value="ALL">Tất cả trạng thái kho</option>
@@ -419,12 +419,13 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                   const planned = Number(part.planned_quantity) || 0;
                   const effective = getEffectivePartStatus(part);
                   const issued = effective.issued;
-                  const returnedQty = Number((effective as any).returned) || 0;
+                  const effWithReturns = effective as { issued: number; status: string; returned?: number; used?: number };
+                  const returnedQty = Number(effWithReturns.returned) || 0;
                   const billedQty =
                     effective.status === 'RETURNED'
                       ? 0
                       : returnedQty > 0
-                        ? Number((effective as any).used) || 0
+                        ? Number(effWithReturns.used) || 0
                         : planned;
                   const unitPrice = Number(part.unit_price) || 0;
                   const total = billedQty * unitPrice;

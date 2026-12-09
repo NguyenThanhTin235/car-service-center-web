@@ -18,7 +18,7 @@ export class JobTypeService {
    * UC-63: Lấy danh sách loại công việc
    */
   async getJobTypes(search?: string, page = 1, limit = 10, all = false, isActive?: boolean) {
-    const where: any = {};
+    const where: { name?: { contains: string }; is_active?: boolean } = {};
     if (search) where.name = { contains: search };
     if (isActive !== undefined) where.is_active = isActive;
 

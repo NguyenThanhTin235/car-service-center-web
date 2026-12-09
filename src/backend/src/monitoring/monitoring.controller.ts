@@ -61,8 +61,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getOverview();
       sendOk(res, 'Tải tổng quan giám sát hệ thống thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'MONITORING_OVERVIEW_ERROR', err?.message || 'Lỗi tải tổng quan giám sát.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'MONITORING_OVERVIEW_ERROR', err instanceof Error ? err.message : 'Lỗi tải tổng quan giám sát.');
     }
   }
 
@@ -79,8 +79,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getInfraMetrics(value.range);
       sendOk(res, 'Tải metrics hạ tầng thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'INFRA_METRICS_ERROR', err?.message || 'Lỗi tải metrics hạ tầng.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'INFRA_METRICS_ERROR', err instanceof Error ? err.message : 'Lỗi tải metrics hạ tầng.');
     }
   }
 
@@ -113,12 +113,13 @@ export class MonitoringController {
         actorId: req.user?.id,
       });
       sendOk(res, 'Truy vấn CloudWatch Logs thành công', data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { statusCode?: number; code?: string; message?: string };
       sendErr(
         res,
-        err?.statusCode || 500,
-        err?.code || 'INFRA_LOGS_ERROR',
-        err?.message || 'Lỗi truy vấn CloudWatch Logs.'
+        e?.statusCode || 500,
+        e?.code || 'INFRA_LOGS_ERROR',
+        e?.message || 'Lỗi truy vấn CloudWatch Logs.'
       );
     }
   }
@@ -131,8 +132,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getInfraCost();
       sendOk(res, 'Tải thông tin ngân sách AWS thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'INFRA_COST_ERROR', err?.message || 'Lỗi tải thông tin ngân sách AWS.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'INFRA_COST_ERROR', err instanceof Error ? err.message : 'Lỗi tải thông tin ngân sách AWS.');
     }
   }
 
@@ -145,8 +146,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getApplicationHealth(value.window);
       sendOk(res, 'Tải thông số ứng dụng & Node.js runtime thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'APP_MONITORING_ERROR', err?.message || 'Lỗi tải thông số ứng dụng.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'APP_MONITORING_ERROR', err instanceof Error ? err.message : 'Lỗi tải thông số ứng dụng.');
     }
   }
 
@@ -159,8 +160,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getApiPerformance(value.window, value.sortBy);
       sendOk(res, 'Tải hiệu suất API thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'API_PERF_ERROR', err?.message || 'Lỗi tải hiệu suất API.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'API_PERF_ERROR', err instanceof Error ? err.message : 'Lỗi tải hiệu suất API.');
     }
   }
 
@@ -168,8 +169,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getIntegrations();
       sendOk(res, 'Tải trạng thái CSDL & dịch vụ tích hợp thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'INTEGRATIONS_MONITORING_ERROR', err?.message || 'Lỗi tải trạng thái tích hợp.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'INTEGRATIONS_MONITORING_ERROR', err instanceof Error ? err.message : 'Lỗi tải trạng thái tích hợp.');
     }
   }
 
@@ -177,8 +178,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getBusinessHealth();
       sendOk(res, 'Tải giám sát bất thường nghiệp vụ thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'BUSINESS_HEALTH_ERROR', err?.message || 'Lỗi tải giám sát nghiệp vụ.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'BUSINESS_HEALTH_ERROR', err instanceof Error ? err.message : 'Lỗi tải giám sát nghiệp vụ.');
     }
   }
 
@@ -186,8 +187,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getSecurityAndAvailability();
       sendOk(res, 'Tải giám sát bảo mật & tính sẵn sàng thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'SECURITY_MONITORING_ERROR', err?.message || 'Lỗi tải giám sát bảo mật.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'SECURITY_MONITORING_ERROR', err instanceof Error ? err.message : 'Lỗi tải giám sát bảo mật.');
     }
   }
 
@@ -200,8 +201,8 @@ export class MonitoringController {
     try {
       const data = await monitoringService.getAlerts(value.status);
       sendOk(res, 'Tải danh sách cảnh báo hệ thống thành công', data);
-    } catch (err: any) {
-      sendErr(res, 500, 'ALERTS_MONITORING_ERROR', err?.message || 'Lỗi tải danh sách cảnh báo.');
+    } catch (err: unknown) {
+      sendErr(res, 500, 'ALERTS_MONITORING_ERROR', err instanceof Error ? err.message : 'Lỗi tải danh sách cảnh báo.');
     }
   }
 }

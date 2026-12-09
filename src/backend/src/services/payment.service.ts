@@ -1,14 +1,16 @@
+import * as crypto from 'crypto';
 import prisma from '../utils/prisma';
-import { PaymentMethod, PaymentStatus, AuditAction, WorkOrderStatus } from '@prisma/client';
+import { PaymentMethod, PaymentStatus, Prisma, AuditAction, WorkOrder, WorkOrderStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
 import { auditLogService } from './audit-log.service';
 import { recordExternalCall } from '../monitoring/collectors/integration.collector';
 import { buildPaymentSuccessEmail } from '../utils/invoice-email.templates';
+import { isOriginAllowed } from '../utils/cors.util';
+import { createHttpError, INVOICE_WORK_ORDER_INCLUDE } from '../utils/http-response.util';
 import {
   initSepayOneTimePaymentFields,
   verifySepayIpnSecretKey,
   extractInvoiceNumberFromContent,
-  SepayIpnPayload,
 } from '../utils/sepay.util';
 
 export interface RecordManualPaymentInput {
@@ -24,8 +26,41 @@ export class PaymentService {
    */
   private generateTxnRef(invoiceNumber: string): string {
     const cleanNum = invoiceNumber.replace(/[^A-Za-z0-9]/g, '');
-    const rand = Math.floor(1000 + Math.random() * 9000);
+    const rand = crypto.randomInt(1000, 10000);
     return `PAY-${cleanNum}-${Date.now().toString().slice(-4)}${rand}`;
+  }
+
+  private assertPaymentAccess(
+    customerId: number | null | undefined,
+    userId?: number,
+    userRoles?: string[],
+    message = 'Bạn không có quyền truy cập giao dịch thanh toán này.'
+  ): void {
+    const staffRoles = ['ADMIN', 'SYSTEM_ADMIN', 'MANAGER', 'SERVICE_MANAGER', 'DESK STAFF', 'FRONT_DESK', 'SA', 'ADVISOR'];
+    const isCustomerOnly =
+      Boolean(userRoles?.includes('CUSTOMER')) &&
+      !userRoles?.some((r) => staffRoles.includes(r));
+    if (isCustomerOnly && customerId !== userId) {
+      throw createHttpError(message, 403);
+    }
+  }
+
+  private validateRedirectUrl(url: string | undefined, fieldName: string): string | undefined {
+    if (!url) return undefined;
+    const trimmed = url.trim();
+    if (!trimmed) return undefined;
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+      return trimmed;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (['http:', 'https:'].includes(parsed.protocol) && isOriginAllowed(parsed.origin)) {
+        return trimmed;
+      }
+    } catch {
+      // fall through to 400 error
+    }
+    throw createHttpError(`${fieldName} không hợp lệ hoặc không thuộc domain được phép.`, 400);
   }
 
   /**
@@ -34,15 +69,19 @@ export class PaymentService {
    * Gửi thông báo cho SA (VEHICLE_READY) và Khách hàng (PAYMENT_SUCCESS), Ghi AuditLog.
    */
   async finalizePayment(
-    tx: any,
+    tx: Prisma.TransactionClient,
     params: {
-      invoice: any;
+      invoice: {
+        id: number;
+        invoice_number: string;
+        amount_due: unknown;
+      };
       paymentId: number;
       paymentMethod: PaymentMethod;
       amount: number;
       tenderedAmount?: number | null;
       transactionRef?: string | null;
-      paymentPayload?: any;
+      paymentPayload?: Prisma.InputJsonValue | null;
       receivedById?: number | null;
     }
   ) {
@@ -83,7 +122,7 @@ export class PaymentService {
     });
 
     // 3. Kích hoạt Financial Gate: Chuyển Work Order sang FINANCIAL_CLEARED
-    let updatedWorkOrder: any = null;
+    let updatedWorkOrder: WorkOrder | null = null;
     if (updatedInvoice.work_order.status === WorkOrderStatus.BILLING_REQUESTED) {
       updatedWorkOrder = await tx.workOrder.update({
         where: { id: updatedInvoice.work_order_id },
@@ -141,7 +180,9 @@ export class PaymentService {
             workOrderCode: updatedInvoice.work_order.wo_number || updatedInvoice.invoice_number,
           },
         })
-        .catch((err: any) => console.warn('[Payment Advisor InApp Error]', err?.message));
+        .catch((err: unknown) =>
+          console.warn('[Payment Advisor InApp Error]', err instanceof Error ? err.message : String(err))
+        );
     }
 
     // 6. Gửi thông báo In-App + Socket.IO + email xác nhận thanh toán cho Khách hàng
@@ -182,7 +223,9 @@ export class PaymentService {
           totalAmount: `${Number(params.amount).toLocaleString('vi-VN')} đ`,
         },
       })
-      .catch((err: any) => console.warn('[Payment Customer Notification Error]', err?.message));
+      .catch((err: unknown) =>
+        console.warn('[Payment Customer Notification Error]', err instanceof Error ? err.message : String(err))
+      );
 
     // 7. Gửi thông báo real-time tới quầy thu ngân (DESK STAFF)
     notificationService
@@ -193,7 +236,9 @@ export class PaymentService {
         entityType: 'INVOICE',
         entityId: updatedInvoice.id,
       })
-      .catch((err: any) => console.warn('[Payment Roles InApp Error]', err?.message));
+      .catch((err: unknown) =>
+        console.warn('[Payment Roles InApp Error]', err instanceof Error ? err.message : String(err))
+      );
 
     return {
       payment: updatedPayment,
@@ -209,29 +254,16 @@ export class PaymentService {
     return await prisma.$transaction(async (tx) => {
       const invoice = await tx.invoice.findUnique({
         where: { id: invoiceId },
-        include: {
-          work_order: {
-            include: {
-              customer: true,
-              vehicle: true,
-              advisor: true,
-            },
-          },
-        },
+        include: INVOICE_WORK_ORDER_INCLUDE,
       });
 
-      if (!invoice) {
-        const err: any = new Error('Không tìm thấy hóa đơn');
-        err.statusCode = 404;
-        throw err;
-      }
+      if (!invoice) throw createHttpError('Không tìm thấy hóa đơn', 404);
 
       if (invoice.status !== 'ISSUED') {
-        const err: any = new Error(
-          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể ghi nhận thanh toán khi hóa đơn đã được Phát hành (ISSUED).`
+        throw createHttpError(
+          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể ghi nhận thanh toán khi hóa đơn đã được Phát hành (ISSUED).`,
+          422
         );
-        err.statusCode = 422;
-        throw err;
       }
 
       const amountDue = Math.round(Number(invoice.amount_due));
@@ -239,20 +271,18 @@ export class PaymentService {
 
       // Quy tắc MVP: Thanh toán đủ 100% (Full payment)
       if (payAmount !== amountDue) {
-        const err: any = new Error(
-          `Số tiền thanh toán phải bằng đúng số tiền còn phải trả (${amountDue.toLocaleString('vi-VN')} đ).`
+        throw createHttpError(
+          `Số tiền thanh toán phải bằng đúng số tiền còn phải trả (${amountDue.toLocaleString('vi-VN')} đ).`,
+          422
         );
-        err.statusCode = 422;
-        throw err;
       }
 
-      let tendered = data.tenderedAmount !== undefined ? Math.round(Number(data.tenderedAmount)) : payAmount;
+      const tendered = data.tenderedAmount !== undefined ? Math.round(Number(data.tenderedAmount)) : payAmount;
       if (data.paymentMethod === 'CASH' && tendered < payAmount) {
-        const err: any = new Error(
-          `Số tiền khách đưa (${tendered.toLocaleString('vi-VN')} đ) không được nhỏ hơn số tiền thanh toán (${payAmount.toLocaleString('vi-VN')} đ).`
+        throw createHttpError(
+          `Số tiền khách đưa (${tendered.toLocaleString('vi-VN')} đ) không được nhỏ hơn số tiền thanh toán (${payAmount.toLocaleString('vi-VN')} đ).`,
+          422
         );
-        err.statusCode = 422;
-        throw err;
       }
 
       const changeAmount = Math.max(0, tendered - payAmount);
@@ -303,14 +333,14 @@ export class PaymentService {
   /**
    * Tra cứu trạng thái giao dịch thanh toán (hỗ trợ Polling và tự động kiểm tra hết hạn)
    */
-  async getPaymentStatus(paymentId: number) {
+  async getPaymentStatus(paymentId: number, userId?: number, userRoles?: string[]) {
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
       include: {
         invoice: {
           include: {
             work_order: {
-              select: { id: true, wo_number: true, status: true },
+              select: { id: true, wo_number: true, status: true, customer_id: true },
             },
           },
         },
@@ -318,10 +348,16 @@ export class PaymentService {
     });
 
     if (!payment) {
-      const err: any = new Error('Không tìm thấy giao dịch thanh toán');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Không tìm thấy giao dịch thanh toán', 404);
     }
+
+    this.assertPaymentAccess(payment.invoice.work_order.customer_id, userId, userRoles);
+
+    const workOrderSummary = {
+      id: payment.invoice.work_order.id,
+      wo_number: payment.invoice.work_order.wo_number,
+      status: payment.invoice.work_order.status,
+    };
 
     // Kiểm tra timeout nếu payment vẫn đang PENDING
     if (payment.status === PaymentStatus.PENDING && payment.expires_at) {
@@ -346,7 +382,7 @@ export class PaymentService {
             status: payment.invoice.status,
             amountDue: Number(payment.invoice.amount_due),
           },
-          workOrder: payment.invoice.work_order,
+          workOrder: workOrderSummary,
         };
       }
     }
@@ -364,30 +400,41 @@ export class PaymentService {
         status: payment.invoice.status,
         amountDue: Number(payment.invoice.amount_due),
       },
-      workOrder: payment.invoice.work_order,
+      workOrder: workOrderSummary,
     };
   }
 
   /**
    * Hủy giao dịch thanh toán đang ở trạng thái PENDING để chuyển phương thức khác (UC-28)
    */
-  async cancelPendingPayment(paymentId: number, userId: number, reason?: string) {
+  async cancelPendingPayment(paymentId: number, userId: number, reason?: string, userRoles?: string[]) {
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
+      include: {
+        invoice: {
+          include: {
+            work_order: { select: { customer_id: true } },
+          },
+        },
+      },
     });
 
     if (!payment) {
-      const err: any = new Error('Không tìm thấy giao dịch thanh toán');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Không tìm thấy giao dịch thanh toán', 404);
     }
 
+    this.assertPaymentAccess(
+      payment.invoice?.work_order?.customer_id,
+      userId,
+      userRoles,
+      'Bạn không có quyền hủy giao dịch thanh toán này.'
+    );
+
     if (payment.status !== PaymentStatus.PENDING) {
-      const err: any = new Error(
-        `Giao dịch đang ở trạng thái ${payment.status}. Chỉ có thể hủy giao dịch đang Chờ thanh toán (PENDING).`
+      throw createHttpError(
+        `Giao dịch đang ở trạng thái ${payment.status}. Chỉ có thể hủy giao dịch đang Chờ thanh toán (PENDING).`,
+        422
       );
-      err.statusCode = 422;
-      throw err;
     }
 
     const updated = await prisma.payment.update({
@@ -409,11 +456,9 @@ export class PaymentService {
   /**
    * Giả lập thanh toán QR thành công (chỉ dùng cho môi trường Test / Dev)
    */
-  async simulateQrSuccess(paymentId: number, userId: number) {
+  async simulateQrSuccess(paymentId: number, userId: number, userRoles?: string[]) {
     if (process.env.NODE_ENV === 'production' || process.env.SEPAY_ENV === 'production') {
-      const err: any = new Error('Tính năng giả lập thanh toán bị vô hiệu hóa trên môi trường production');
-      err.statusCode = 403;
-      throw err;
+      throw createHttpError('Tính năng giả lập thanh toán bị vô hiệu hóa trên môi trường production', 403);
     }
     return await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findUnique({
@@ -430,10 +475,15 @@ export class PaymentService {
       });
 
       if (!payment) {
-        const err: any = new Error('Không tìm thấy giao dịch thanh toán');
-        err.statusCode = 404;
-        throw err;
+        throw createHttpError('Không tìm thấy giao dịch thanh toán', 404);
       }
+
+      this.assertPaymentAccess(
+        payment.invoice?.work_order?.customer_id,
+        userId,
+        userRoles,
+        'Bạn không có quyền giả lập thanh toán cho giao dịch này.'
+      );
 
       if (payment.status === PaymentStatus.SUCCESS) {
         return {
@@ -485,44 +535,26 @@ export class PaymentService {
   ) {
     const invoice = await prisma.invoice.findUnique({
       where: { id: invoiceId },
-      include: {
-        work_order: {
-          include: { customer: true, vehicle: true, advisor: true },
-        },
-      },
+      include: INVOICE_WORK_ORDER_INCLUDE,
     });
 
-    if (!invoice) {
-      const err: any = new Error('Hóa đơn không tồn tại.');
-      err.statusCode = 404;
-      throw err;
-    }
+    if (!invoice) throw createHttpError('Hóa đơn không tồn tại.', 404);
 
     // Kiểm tra quyền hạn nếu là CUSTOMER
     const isCustomer = userRoles?.includes('CUSTOMER');
     if (isCustomer && invoice.work_order.customer_id !== userId) {
-      const err: any = new Error('Bạn không có quyền thanh toán hóa đơn này.');
-      err.statusCode = 403;
-      throw err;
+      throw createHttpError('Bạn không có quyền thanh toán hóa đơn này.', 403);
     }
 
-    if (invoice.status === 'PAID') {
-      const err: any = new Error('Hóa đơn đã được thanh toán hoàn tất.');
-      err.statusCode = 400;
-      throw err;
-    }
+    if (invoice.status === 'PAID') throw createHttpError('Hóa đơn đã được thanh toán hoàn tất.', 400);
 
     if (invoice.status === 'CANCELLED') {
-      const err: any = new Error('Hóa đơn đã bị hủy, không thể thanh toán.');
-      err.statusCode = 422;
-      throw err;
+      throw createHttpError('Hóa đơn đã bị hủy, không thể thanh toán.', 422);
     }
 
     const amountDue = Math.round(Number(invoice.amount_due));
     if (amountDue <= 0) {
-      const err: any = new Error('Số tiền cần thanh toán phải lớn hơn 0.');
-      err.statusCode = 400;
-      throw err;
+      throw createHttpError('Số tiền cần thanh toán phải lớn hơn 0.', 400);
     }
 
     // Đánh dấu FAILED các giao dịch PENDING trước đó của hóa đơn này
@@ -537,6 +569,9 @@ export class PaymentService {
       },
     });
 
+    const safeReturnUrl = this.validateRedirectUrl(returnUrl, 'returnUrl');
+    const safeCancelUrl = this.validateRedirectUrl(cancelUrl, 'cancelUrl');
+
     // Tạo mã đơn hàng duy nhất cho SePay
     const orderInvoiceNumber = `${invoice.invoice_number}-${Date.now().toString().slice(-4)}`;
 
@@ -544,8 +579,8 @@ export class PaymentService {
       order_invoice_number: orderInvoiceNumber,
       order_amount: amountDue,
       order_description: `Thanh toan HD ${invoice.invoice_number}`,
-      success_url: returnUrl,
-      cancel_url: cancelUrl,
+      success_url: safeReturnUrl,
+      cancel_url: safeCancelUrl,
       customer_id: String(invoice.work_order.customer_id),
     });
 
@@ -595,12 +630,12 @@ export class PaymentService {
     orderInvoiceNumber: string;
     paidAmount: number;
     transactionId: string;
-    rawPayload: any;
+    rawPayload: Record<string, unknown>;
   }) {
     const { orderInvoiceNumber, paidAmount, transactionId, rawPayload } = params;
 
     // Tìm payment theo transaction_ref trước, hoặc tìm theo invoice_number
-    let payment: any = await prisma.payment.findUnique({
+    let payment = await prisma.payment.findUnique({
       where: { transaction_ref: orderInvoiceNumber },
       include: {
         invoice: {
@@ -651,7 +686,7 @@ export class PaymentService {
       if (!invoice) {
         const cleanTarget = orderInvoiceNumber.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
         const pendingInvoices = await prisma.invoice.findMany({
-          where: { status: { in: ['ISSUED', 'DRAFT'] } },
+          where: { status: 'ISSUED' },
           include: {
             work_order: {
               include: { customer: true, vehicle: true, advisor: true },
@@ -684,9 +719,7 @@ export class PaymentService {
           };
         }
 
-        const err: any = new Error(`Không tìm thấy hóa đơn tương ứng với mã: ${orderInvoiceNumber}`);
-        err.statusCode = 404;
-        throw err;
+        throw createHttpError(`Không tìm thấy hóa đơn tương ứng với mã: ${orderInvoiceNumber}`, 404);
       }
 
       if (invoice.payments && invoice.payments.length > 0) {
@@ -723,16 +756,44 @@ export class PaymentService {
       };
     }
 
+    if (payment.invoice.status && payment.invoice.status !== 'ISSUED') {
+      throw createHttpError(`Hóa đơn ở trạng thái ${payment.invoice.status} không thể quyết toán.`, 422);
+    }
+
+    const expectedDue = Math.round(Number(payment.invoice.amount_due));
+    if (paidAmount > 0 && expectedDue > 0 && paidAmount < expectedDue) {
+      throw createHttpError(
+        `Số tiền thanh toán (${paidAmount}) nhỏ hơn số tiền cần thanh toán (${expectedDue}).`,
+        422
+      );
+    }
+
     const finalAmount = paidAmount > 0 ? paidAmount : Math.round(Number(payment.amount));
 
     return await prisma.$transaction(async (tx) => {
+      if (typeof tx.payment?.findUnique === 'function') {
+        const currentPayment = await tx.payment.findUnique({
+          where: { id: payment.id },
+          include: { invoice: true },
+        });
+        if (currentPayment?.status === PaymentStatus.SUCCESS || currentPayment?.invoice?.status === 'PAID') {
+          return {
+            success: true,
+            message: 'Hóa đơn đã được quyết toán thành công trước đó.',
+            paymentId: currentPayment.id,
+            invoiceId: currentPayment.invoice.id,
+            invoiceNumber: currentPayment.invoice.invoice_number,
+          };
+        }
+      }
+
       const result = await this.finalizePayment(tx, {
         invoice: payment.invoice,
         paymentId: payment.id,
         paymentMethod: PaymentMethod.QR_TRANSFER,
         amount: finalAmount,
         transactionRef: transactionId,
-        paymentPayload: rawPayload,
+        paymentPayload: rawPayload as Prisma.InputJsonValue,
       });
 
       return {
@@ -749,16 +810,25 @@ export class PaymentService {
    * Xử lý IPN / Webhook từ SePay (Hỗ trợ cả SePay Payment Gateway và SePay Bank Hub Webhook)
    */
   async handleSepayIpn(
-    payload: any,
+    payload: {
+      transferType?: string;
+      transferAmount?: number;
+      content?: string;
+      description?: string;
+      referenceCode?: string;
+      code?: string;
+      id?: string | number;
+      order?: { order_invoice_number?: string; order_amount?: string | number; order_status?: string };
+      transaction?: { transaction_id?: string };
+      [key: string]: unknown;
+    },
     secretKeyHeader?: string | string[],
     authHeader?: string | string[]
   ) {
     const start = Date.now();
     if (!verifySepayIpnSecretKey(secretKeyHeader, authHeader)) {
       recordExternalCall('sepay', false, Date.now() - start, 'INVALID_IPN_SECRET');
-      const err: any = new Error('Unauthorized: Khóa xác thực X-Secret-Key hoặc API Key không hợp lệ.');
-      err.statusCode = 401;
-      throw err;
+      throw createHttpError('Unauthorized: Khóa xác thực X-Secret-Key hoặc API Key không hợp lệ.', 401);
     }
     recordExternalCall('sepay', true, Date.now() - start);
 
@@ -811,9 +881,7 @@ export class PaymentService {
 
     const orderInvoiceNumber = payload?.order?.order_invoice_number;
     if (!orderInvoiceNumber) {
-      const err: any = new Error('Dữ liệu IPN thiếu order_invoice_number.');
-      err.statusCode = 400;
-      throw err;
+      throw createHttpError('Dữ liệu IPN thiếu order_invoice_number.', 400);
     }
 
     const paidAmount = Math.round(Number(payload?.order?.order_amount || 0));
@@ -843,16 +911,12 @@ export class PaymentService {
     });
 
     if (!invoice) {
-      const err: any = new Error('Hóa đơn không tồn tại.');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Hóa đơn không tồn tại.', 404);
     }
 
     const isCustomer = userRoles?.includes('CUSTOMER');
     if (isCustomer && userId && invoice.work_order?.customer_id !== userId) {
-      const err: any = new Error('Bạn không có quyền xem thông tin hóa đơn này.');
-      err.statusCode = 403;
-      throw err;
+      throw createHttpError('Bạn không có quyền xem thông tin hóa đơn này.', 403);
     }
 
     const latestPayment = invoice.payments[0] || null;

@@ -62,22 +62,6 @@ export function validateName(
 }
 
 /**
- * Validate mật khẩu khởi tạo / đặt lại
- */
-export function validatePassword(password?: string, min = 6, fieldName = 'Mật khẩu'): string | null {
-  if (!password) {
-    return `${fieldName} không được để trống`;
-  }
-  if (password.trim().length === 0) {
-    return `${fieldName} không được chỉ chứa ký tự khoảng trắng`;
-  }
-  if (password.length < min) {
-    return `${fieldName} phải có tối thiểu ${min} ký tự`;
-  }
-  return null;
-}
-
-/**
  * Validate đơn giá (VNĐ)
  * @param price Giá trị cần kiểm tra (string hoặc number)
  * @param fieldName Tên trường hiển thị lỗi

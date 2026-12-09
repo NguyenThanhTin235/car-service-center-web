@@ -8,15 +8,37 @@ interface InteractiveMapPinPickerProps {
   onChange: (lat: number, lng: number) => void;
 }
 
+interface LeafletMarker {
+  setLatLng: (coords: [number, number]) => void;
+  getLatLng: () => { lat: number; lng: number };
+  on: (event: string, cb: () => void) => void;
+  addTo: (map: LeafletMap) => LeafletMarker;
+}
+
+interface LeafletMap {
+  setView: (coords: [number, number], zoom: number) => LeafletMap;
+  on: (event: string, cb: (e: { latlng: { lat: number; lng: number } }) => void) => void;
+  remove: () => void;
+  removeLayer: (layer: LeafletMarker) => void;
+  getZoom: () => number;
+}
+
+interface LeafletLib {
+  map: (el: HTMLElement, opts?: Record<string, unknown>) => LeafletMap;
+  tileLayer: (url: string, opts?: Record<string, unknown>) => { addTo: (map: LeafletMap) => void };
+  divIcon: (opts: Record<string, unknown>) => unknown;
+  marker: (coords: [number, number], opts?: Record<string, unknown>) => LeafletMarker;
+}
+
 declare global {
   interface Window {
-    L?: any;
+    L?: LeafletLib;
   }
 }
 
 const DEFAULT_CENTER: [number, number] = [10.841128, 106.809883];
 
-function loadLeaflet(): Promise<any> {
+function loadLeaflet(): Promise<LeafletLib> {
   if (typeof window === 'undefined') return Promise.reject(new Error('No window'));
   if (window.L) return Promise.resolve(window.L);
 
@@ -31,7 +53,10 @@ function loadLeaflet(): Promise<any> {
   return new Promise((resolve, reject) => {
     const existing = document.getElementById('leaflet-js-cdn') as HTMLScriptElement | null;
     if (existing) {
-      existing.addEventListener('load', () => resolve(window.L));
+      existing.addEventListener('load', () => {
+        if (window.L) resolve(window.L);
+        else reject(new Error('Leaflet failed to initialize'));
+      });
       existing.addEventListener('error', reject);
       return;
     }
@@ -39,7 +64,10 @@ function loadLeaflet(): Promise<any> {
     script.id = 'leaflet-js-cdn';
     script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
     script.async = true;
-    script.onload = () => resolve(window.L);
+    script.onload = () => {
+      if (window.L) resolve(window.L);
+      else reject(new Error('Leaflet failed to initialize'));
+    };
     script.onerror = () => reject(new Error('Không thể tải bản đồ tương tác.'));
     document.body.appendChild(script);
   });
@@ -51,8 +79,8 @@ export default function InteractiveMapPinPicker({
   onChange,
 }: InteractiveMapPinPickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
-  const markerRef = useRef<any>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
+  const markerRef = useRef<LeafletMarker | null>(null);
   const onChangeRef = useRef(onChange);
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
@@ -127,7 +155,7 @@ export default function InteractiveMapPinPicker({
         });
         markerRef.current = initialMarker;
 
-        map.on('click', (e: any) => {
+        map.on('click', (e) => {
           placeMarker(e.latlng.lat, e.latlng.lng);
         });
 

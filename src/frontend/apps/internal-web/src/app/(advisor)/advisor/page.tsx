@@ -10,7 +10,7 @@ import {
   getIntakeQueue,
 } from '@/lib/api/work-order.api';
 import { WO_STATUS_META } from '@/components/advisor/work-order/work-order.constants';
-import { DashboardStageBars } from '@/components/advisor/dashboard/DashboardStageBars';
+import { DashboardStageBars } from '@/components/dashboard/DashboardStageBars';
 
 export default function SADashboardPage() {
   const router = useRouter();
@@ -55,8 +55,13 @@ export default function SADashboardPage() {
     }
   }, []);
 
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
   useEffect(() => {
-    fetchDashboardData();
+    void (async () => {
+      setNowMs(Date.now());
+      await fetchDashboardData();
+    })();
   }, [fetchDashboardData]);
 
   // Derived real metrics
@@ -154,7 +159,7 @@ export default function SADashboardPage() {
     const appointment = filtered.filter((i) => i.intake_type === 'APPOINTMENT').length;
     const towIn = filtered.filter((i) => i.intake_type === 'TOW_IN').length;
     const urgent = filtered.filter((i) => {
-      const mins = Math.floor((Date.now() - new Date(i.arrived_at).getTime()) / 60000);
+      const mins = Math.floor((nowMs - new Date(i.arrived_at).getTime()) / 60000);
       return mins > 30;
     }).length;
     const normal = Math.max(0, filtered.length - urgent);
@@ -167,7 +172,7 @@ export default function SADashboardPage() {
       { label: 'Ưu tiên', count: urgent, pct: filtered.length ? Math.round((urgent / filtered.length) * 100) : 0 },
     ];
     return bars;
-  }, [intakeItems, queueFilter]);
+  }, [intakeItems, queueFilter, nowMs]);
 
   const donutSlices = useMemo(() => {
     const circumference = 2 * Math.PI * 54; // ~339.29

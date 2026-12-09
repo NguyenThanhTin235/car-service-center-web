@@ -32,8 +32,9 @@ export default function CancelConfirmDialog({ appointment, onClose }: CancelConf
       })).unwrap();
       toast.success(`Hủy lịch hẹn #${appointment.id} thành công!`);
       onClose();
-    } catch (err: any) {
-      const errMsg = typeof err === 'string' ? err : (err?.message || 'Đã có lỗi xảy ra khi hủy lịch');
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      const errMsg = typeof err === 'string' ? err : (e?.message || 'Đã có lỗi xảy ra khi hủy lịch');
       setError(errMsg);
       toast.error(errMsg);
     } finally {

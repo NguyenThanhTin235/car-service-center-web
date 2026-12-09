@@ -181,7 +181,7 @@ export class WarrantyService {
       for (const svc of wo.services) {
         const jobs = Array.isArray(svc.jobs) ? svc.jobs : [];
         const isWarrantyService =
-          jobs.length > 0 && jobs.every((j: any) => Boolean(j.is_warranty));
+          jobs.length > 0 && jobs.every((j: { is_warranty?: boolean | null }) => Boolean(j.is_warranty));
 
         const warrantyMonths =
           svc.warranty_months > 0 ? svc.warranty_months : (svc.service?.warranty_months ?? 0);

@@ -27,12 +27,12 @@ export interface DashboardResponseData {
     endDate: string;
   };
   kpis: DashboardKPIMetric[];
-  charts: Record<string, any>;
-  actionableList: any[];
+  charts: Record<string, unknown>;
+  actionableList: unknown[];
   financialSummary?: Record<string, unknown>;
-  alerts?: Record<string, any>;
-  workforce?: Record<string, any>;
-  quality?: Record<string, any>;
+  alerts?: Record<string, unknown>;
+  workforce?: Record<string, unknown>;
+  quality?: Record<string, unknown>;
   operationalMetrics?: Record<string, unknown>;
 }
 
@@ -119,12 +119,11 @@ export class MultiDashboardService {
   async getAdminDashboard(periodKey: DashboardPeriodKey = '7days', start?: string, end?: string): Promise<DashboardResponseData> {
     const cacheKey = `multi_dash:admin:${periodKey}:${start || ''}:${end || ''}`;
     return this.withDashboardCache(cacheKey, async () => {
-      const { startDate, endDate, prevStartDate, prevEndDate } = this.resolvePeriodDates(periodKey, start, end);
+      const { startDate, endDate } = this.resolvePeriodDates(periodKey, start, end);
 
     const [
       totalUsers,
       activeUsers,
-      usersCreatedInPeriod,
       totalEmployees,
       totalVehicles,
       totalServices,
@@ -136,7 +135,6 @@ export class MultiDashboardService {
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { is_active: true } }),
-      prisma.user.count({ where: { created_at: { gte: startDate, lte: endDate } } }),
       prisma.employee.count({ where: { is_active: true } }),
       prisma.vehicle.count(),
       prisma.service.count(),
@@ -514,9 +512,8 @@ export class MultiDashboardService {
       select: { id: true },
     });
 
-    const jobWhere: any = {
-      ...(scope === 'my' && employee ? { job_labours: { some: { employee_id: employee.id } } } : {}),
-    };
+    const jobWhere =
+      scope === 'my' && employee ? { job_labours: { some: { employee_id: employee.id } } } : {};
 
     const [
       appointmentsToday,

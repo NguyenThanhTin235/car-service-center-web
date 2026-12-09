@@ -56,13 +56,15 @@ export default function CustomerOverviewTab({ onSelectTab }: CustomerOverviewTab
     error: invoicesError,
   } = useAppSelector((state) => state.invoices);
 
+  const appointmentsInitRef = React.useRef(false);
   useEffect(() => {
     dispatch(fetchMyTrackingOrders());
     dispatch(fetchMyInvoices({}));
-    if (appointments.length === 0) {
+    if (!appointmentsInitRef.current && appointments.length === 0) {
+      appointmentsInitRef.current = true;
       dispatch(fetchAppointments(user?.id ? { customer_id: user.id } : {}));
     }
-  }, [dispatch, user?.id]);
+  }, [dispatch, user?.id, appointments.length]);
 
   const activeVehicles = vehicles.filter((v) => v.isActive !== false).length;
   const activeOrder = orders.length > 0 ? orders[0] : null;

@@ -74,8 +74,9 @@ export default function QuickAddVehicleModal({
         onSuccess(created);
         onClose();
       }
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể thêm phương tiện';
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      const msg = e?.response?.data?.message || e?.message || 'Không thể thêm phương tiện';
       toast.error(msg);
     } finally {
       setSaving(false);

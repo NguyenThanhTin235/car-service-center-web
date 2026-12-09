@@ -516,7 +516,6 @@ const inventorySlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch Items
       .addCase(fetchInventoryItems.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -537,7 +536,6 @@ const inventorySlice = createSlice({
         state.error = action.payload as string;
       })
       
-      // Fetch All Items (for KPI & Autocomplete)
       .addCase(fetchAllInventoryItems.fulfilled, (state, action) => {
         state.allItems = Array.isArray(action.payload?.data?.items)
           ? action.payload.data.items
@@ -546,7 +544,6 @@ const inventorySlice = createSlice({
           : [];
       })
 
-      // Fetch Item Movements (Stock Card)
       .addCase(fetchItemMovements.pending, (state) => {
         state.movementsLoading = true;
       })
@@ -560,7 +557,6 @@ const inventorySlice = createSlice({
         state.movementsLoading = false;
       })
 
-      // Fetch Receipts
       .addCase(fetchReceipts.pending, (state) => {
         state.receiptsLoading = true;
       })
@@ -574,7 +570,6 @@ const inventorySlice = createSlice({
         state.receiptsLoading = false;
       })
 
-      // Fetch / Create / Update Suppliers
       .addCase(fetchSuppliers.pending, (state) => {
         state.suppliersLoading = true;
       })

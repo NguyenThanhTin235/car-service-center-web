@@ -512,14 +512,16 @@ export default function HomeClient({
   const [geoError, setGeoError] = useState('');
 
   useEffect(() => {
-    setMounted(true);
-    if (typeof window !== 'undefined') {
-      const msg = sessionStorage.getItem('auth_toast');
-      if (msg) {
-        setToastMessage(msg);
-        sessionStorage.removeItem('auth_toast');
+    queueMicrotask(() => {
+      setMounted(true);
+      if (typeof window !== 'undefined') {
+        const msg = sessionStorage.getItem('auth_toast');
+        if (msg) {
+          setToastMessage(msg);
+          sessionStorage.removeItem('auth_toast');
+        }
       }
-    }
+    });
   }, []);
 
   const fetchCatalog = useCallback(async () => {
@@ -541,7 +543,9 @@ export default function HomeClient({
 
   useEffect(() => {
     if (serverLoaded) return;
-    fetchCatalog();
+    queueMicrotask(() => {
+      void fetchCatalog();
+    });
   }, [fetchCatalog, serverLoaded]);
 
   const normalizedQuery = deferredSearchQuery.trim().toLowerCase();

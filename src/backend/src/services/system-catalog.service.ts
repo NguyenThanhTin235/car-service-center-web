@@ -21,7 +21,7 @@ export class SystemCatalogService {
    * UC-71: Lấy danh sách danh mục chung
    */
   async getCatalogs(search?: string, catalogType?: string, page = 1, limit = 10) {
-    const where: any = {};
+    const where: { name?: { contains: string }; catalog_type?: CatalogType } = {};
     if (search) where.name = { contains: search };
     if (catalogType) where.catalog_type = catalogType as CatalogType;
 

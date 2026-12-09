@@ -14,7 +14,9 @@ export function useMonitoringPoll<T>(
   const [isStale, setIsStale] = useState(false);
 
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  }, [fetcher]);
 
   const abortRef = useRef<AbortController | null>(null);
   const lastSuccessRef = useRef<number>(0);
@@ -35,13 +37,14 @@ export function useMonitoringPoll<T>(
       lastSuccessRef.current = now;
       setLastUpdatedAt(new Date(now));
       setIsStale(false);
-    } catch (err: any) {
-      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-      const status = err?.response?.status;
+    } catch (err: unknown) {
+      const e = err as { name?: string; code?: string; response?: { status?: number; data?: { message?: string } } };
+      if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED') return;
+      const status = e?.response?.status;
       setError(
         status === 403
           ? 'Bạn không có quyền truy cập Trung tâm Giám sát hệ thống.'
-          : err?.response?.data?.message || 'Không thể tải dữ liệu giám sát.'
+          : e?.response?.data?.message || 'Không thể tải dữ liệu giám sát.'
       );
       if (lastSuccessRef.current > 0 && Date.now() - lastSuccessRef.current > intervalMs * 2) {
         setIsStale(true);
@@ -53,7 +56,7 @@ export function useMonitoringPoll<T>(
   }, [intervalMs]);
 
   useEffect(() => {
-    void execute(true);
+    void Promise.resolve().then(() => execute(true));
 
     if (intervalMs <= 0) {
       return () => abortRef.current?.abort();

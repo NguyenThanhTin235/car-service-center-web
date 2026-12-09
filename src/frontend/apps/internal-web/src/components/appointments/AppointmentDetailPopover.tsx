@@ -59,7 +59,7 @@ export default function AppointmentDetailPopover({
   }
 
   const serviceNames = appointment.services && appointment.services.length > 0 
-    ? appointment.services.map((s: any) => s.name).join(', ') 
+    ? appointment.services.map((s: { name?: string; service?: { name?: string } }) => s.name || s.service?.name || 'Dịch vụ').join(', ') 
     : 'Không có dịch vụ';
 
   return (
@@ -115,7 +115,7 @@ export default function AppointmentDetailPopover({
         </div>
 
         {/* Warranty Appointment Banner */}
-        {(appointment as any).is_warranty && (
+        {(appointment as { is_warranty?: boolean }).is_warranty && (
           <div className="my-3 px-3.5 py-2.5 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2 text-xs text-emerald-800">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-bold text-emerald-900 flex items-center gap-2">
@@ -147,9 +147,9 @@ export default function AppointmentDetailPopover({
                 </div>
               </div>
             )}
-            {((appointment as any).symptoms_description || appointment.warranty_context?.symptoms) && (
+            {((appointment as { symptoms_description?: string }).symptoms_description || appointment.warranty_context?.symptoms) && (
               <p className="text-[11px] text-emerald-700 leading-relaxed pl-[26px]">
-                <strong>Hiện tượng sự cố:</strong> {(appointment as any).symptoms_description || appointment.warranty_context?.symptoms}
+                <strong>Hiện tượng sự cố:</strong> {(appointment as { symptoms_description?: string }).symptoms_description || appointment.warranty_context?.symptoms}
               </p>
             )}
           </div>

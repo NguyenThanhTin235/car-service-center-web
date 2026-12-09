@@ -17,11 +17,42 @@ interface VehicleData {
   vehicleSize: string;
 }
 
+interface CustomerSavePayload {
+  fullName: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  vehicles: Array<{
+    id?: number;
+    licensePlate: string;
+    make: string;
+    model: string;
+    color: string;
+    vehicleSize: string;
+  }>;
+}
+
+interface CustomerInitialData {
+  id?: number;
+  fullName?: string;
+  phone?: string;
+  email?: string | null;
+  address?: string | null;
+  vehicles?: Array<{
+    id?: number;
+    licensePlate?: string;
+    make?: string;
+    model?: string;
+    color?: string | null;
+    vehicleSize?: string;
+  }>;
+}
+
 interface CustomerFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: any, id?: number) => Promise<void>;
-  initialData?: any;
+  onSave: (data: CustomerSavePayload, id?: number) => Promise<void>;
+  initialData?: CustomerInitialData | null;
 }
 
 export default function CustomerFormModal({ isOpen, onClose, onSave, initialData }: CustomerFormModalProps) {
@@ -38,30 +69,32 @@ export default function CustomerFormModal({ isOpen, onClose, onSave, initialData
   const [vehicles, setVehicles] = useState<VehicleData[]>([]);
 
   useEffect(() => {
-    if (isOpen && initialData) {
-      setFormData({
-        fullName: initialData.fullName || '',
-        phone: initialData.phone || '',
-        email: initialData.email || '',
-        address: initialData.address || '',
-      });
-      if (initialData.vehicles && initialData.vehicles.length > 0) {
-        setVehicles(initialData.vehicles.map((v: any) => ({
-          id: v.id,
-          licensePlate: v.licensePlate || '',
-          make: v.make || '',
-          model: v.model || '',
-          color: v.color || '',
-          vehicleSize: v.vehicleSize || 'MEDIUM',
-        })));
-      } else {
-        setVehicles([]);
+    queueMicrotask(() => {
+      if (isOpen && initialData) {
+        setFormData({
+          fullName: initialData.fullName || '',
+          phone: initialData.phone || '',
+          email: initialData.email || '',
+          address: initialData.address || '',
+        });
+        if (initialData.vehicles && initialData.vehicles.length > 0) {
+          setVehicles(initialData.vehicles.map((v) => ({
+            id: v.id,
+            licensePlate: v.licensePlate || '',
+            make: v.make || '',
+            model: v.model || '',
+            color: v.color || '',
+            vehicleSize: v.vehicleSize || 'MEDIUM',
+          })));
+        } else {
+          setVehicles([]);
+        }
+      } else if (isOpen && !initialData) {
+        setFormData({ fullName: '', phone: '', email: '', address: '' });
+        setVehicles([{ licensePlate: '', make: '', model: '', color: '', vehicleSize: 'MEDIUM' }]);
       }
-    } else if (isOpen && !initialData) {
-      setFormData({ fullName: '', phone: '', email: '', address: '' });
-      setVehicles([{ licensePlate: '', make: '', model: '', color: '', vehicleSize: 'MEDIUM' }]);
-    }
-    setErrors({});
+      setErrors({});
+    });
   }, [isOpen, initialData]);
 
   if (!isOpen) return null;
@@ -127,7 +160,7 @@ export default function CustomerFormModal({ isOpen, onClose, onSave, initialData
 
     setLoading(true);
     try {
-      const payload: any = {
+      const payload: CustomerSavePayload = {
         fullName: formData.fullName.trim(),
         phone: formData.phone.trim(),
         email: formData.email.trim() || undefined,
@@ -144,8 +177,8 @@ export default function CustomerFormModal({ isOpen, onClose, onSave, initialData
 
       await onSave(payload, initialData?.id);
       onClose();
-    } catch (error: any) {
-      const msg = error.response?.data?.message || 'Có lỗi xảy ra khi lưu khách hàng';
+    } catch (error: unknown) {
+      const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Có lỗi xảy ra khi lưu khách hàng';
       setErrors({ api: msg });
     } finally {
       setLoading(false);
@@ -368,7 +401,7 @@ export default function CustomerFormModal({ isOpen, onClose, onSave, initialData
                 
                 {vehicles.length === 0 && (
                   <div className="text-center p-6 border border-dashed border-slate-200 rounded-xl text-slate-500 text-xs">
-                    Chưa đăng ký phương tiện nào. Bấm "+ Thêm xe" để bổ sung ngay.
+                    Chưa đăng ký phương tiện nào. Bấm &ldquo;+ Thêm xe&rdquo; để bổ sung ngay.
                   </div>
                 )}
               </div>

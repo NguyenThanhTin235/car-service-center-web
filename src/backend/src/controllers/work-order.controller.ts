@@ -3,8 +3,33 @@ import { WorkOrderService } from '../services/work-order.service';
 import { createWorkOrderSchema, closeWorkOrderSchema } from '../dtos/work-order.dto';
 import { addWoServiceSchema } from '../dtos/wo-service.dto';
 import { addJobPartSchema, updateJobPartSchema } from '../dtos/job-part.dto';
+import {
+  extractJoiErrors,
+  extractRequestUser,
+  getHttpError,
+  sendApiError,
+  sendApiSuccess,
+} from '../utils/http-response.util';
 
 const workOrderService = new WorkOrderService();
+
+type IntakeQueueStatus = Parameters<WorkOrderService['getIntakeQueueForAdvisor']>[0]['status'];
+type WorkOrderListStatus = Parameters<WorkOrderService['getWorkOrders']>[0]['status'];
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function handleCaughtHttpError(res: Response, error: unknown, fallback: string, defaultCode = 400): void {
+  const errObj = error as { statusCode?: number; message?: string } | null;
+  const statusCode = typeof errObj?.statusCode === 'number' ? errObj.statusCode : defaultCode;
+  sendApiError(res, errObj?.message || fallback, statusCode);
+}
+
+function parsePositiveId(value: string | string[] | undefined): number | null {
+  const num = Number(value);
+  return Number.isNaN(num) || num <= 0 ? null : num;
+}
 
 /**
  * GET /api/work-orders/intake-queue
@@ -13,30 +38,15 @@ const workOrderService = new WorkOrderService();
 export const getIntakeQueueForAdvisor = async (req: Request, res: Response): Promise<void> => {
   try {
     const { status, search, page, limit } = req.query;
-
     const result = await workOrderService.getIntakeQueueForAdvisor({
-      status: status as any,
+      status: status as IntakeQueueStatus,
       search: search as string | undefined,
-      page: page ? parseInt(page as string) : 1,
-      limit: limit ? parseInt(limit as string) : 50,
+      page: page ? parseInt(page as string, 10) : 1,
+      limit: limit ? parseInt(limit as string, 10) : 50,
     });
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Lấy danh sách hàng đợi thành công',
-      data: result.data,
-      meta: { pagination: result.pagination },
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      code: 500,
-      message: error.message || 'Lỗi khi lấy danh sách hàng đợi',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, result.data, 'Lấy danh sách hàng đợi thành công', 200, { pagination: result.pagination });
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi lấy danh sách hàng đợi'), 500);
   }
 };
 
@@ -47,30 +57,15 @@ export const getIntakeQueueForAdvisor = async (req: Request, res: Response): Pro
 export const getWorkOrders = async (req: Request, res: Response): Promise<void> => {
   try {
     const { status, search, page, limit } = req.query;
-
     const result = await workOrderService.getWorkOrders({
-      status: status as any,
+      status: status as WorkOrderListStatus,
       search: search as string | undefined,
-      page: page ? parseInt(page as string) : 1,
-      limit: limit ? parseInt(limit as string) : 50,
+      page: page ? parseInt(page as string, 10) : 1,
+      limit: limit ? parseInt(limit as string, 10) : 50,
     });
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Lấy danh sách phiếu công việc thành công',
-      data: result.data,
-      meta: { pagination: result.pagination },
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      code: 500,
-      message: error.message || 'Lỗi khi lấy danh sách phiếu công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, result.data, 'Lấy danh sách phiếu công việc thành công', 200, { pagination: result.pagination });
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi lấy danh sách phiếu công việc'), 500);
   }
 };
 
@@ -80,61 +75,26 @@ export const getWorkOrders = async (req: Request, res: Response): Promise<void> 
  */
 export const createWorkOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    // Validate request body
     const { error, value } = createWorkOrderSchema.validate(req.body, { abortEarly: false });
     if (error) {
-      const errors: Record<string, string> = {};
-      error.details.forEach((detail) => {
-        const key = detail.path.join('.');
-        errors[key] = detail.message;
-      });
-
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Dữ liệu không hợp lệ',
-        data: null,
-        errors,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Dữ liệu không hợp lệ', 400, extractJoiErrors(error));
       return;
     }
 
-    // Kiểm tra xác thực
-    const advisorId = req.user?.id;
+    const { userId: advisorId } = extractRequestUser(req);
     if (!advisorId) {
-      res.status(401).json({
-        success: false,
-        code: 401,
-        message: 'Chưa xác thực người dùng',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Chưa xác thực người dùng', 401);
       return;
     }
 
     const workOrder = await workOrderService.createWorkOrder(value.intakeRecordId, advisorId);
-
-    res.status(201).json({
-      success: true,
-      code: 201,
-      message: 'Tạo phiếu công việc thành công',
-      data: workOrder,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    // Phân loại lỗi dựa trên message
+    sendApiSuccess(res, workOrder, 'Tạo phiếu công việc thành công', 201);
+  } catch (error: unknown) {
+    const message = getErrorMessage(error, 'Lỗi khi tạo phiếu công việc');
     let statusCode = 400;
-    if (error.message.includes('Không tìm thấy')) statusCode = 404;
-    else if (error.message.includes('không ở trạng thái') || error.message.includes('đang có phiếu') || error.message.includes('thiếu thông tin')) statusCode = 422;
-
-    res.status(statusCode).json({
-      success: false,
-      code: statusCode,
-      message: error.message || 'Lỗi khi tạo phiếu công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    if (message.includes('Không tìm thấy')) statusCode = 404;
+    else if (message.includes('không ở trạng thái') || message.includes('đang có phiếu') || message.includes('thiếu thông tin')) statusCode = 422;
+    sendApiError(res, message, statusCode);
   }
 };
 
@@ -144,24 +104,10 @@ export const createWorkOrder = async (req: Request, res: Response): Promise<void
  */
 export const getWorkOrderById = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { id } = req.params;
-    const workOrder = await workOrderService.getWorkOrderById(Number(id));
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Lấy chi tiết phiếu công việc thành công',
-      data: workOrder,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(404).json({
-      success: false,
-      code: 404,
-      message: error.message || 'Không tìm thấy phiếu công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    const workOrder = await workOrderService.getWorkOrderById(Number(req.params.id));
+    sendApiSuccess(res, workOrder, 'Lấy chi tiết phiếu công việc thành công');
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Không tìm thấy phiếu công việc'), 404);
   }
 };
 
@@ -171,26 +117,10 @@ export const getWorkOrderById = async (req: Request, res: Response): Promise<voi
  */
 export const updateWorkOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { id } = req.params;
-    const { notes } = req.body;
-    
-    const workOrder = await workOrderService.updateWorkOrder(Number(id), { notes });
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Cập nhật phiếu công việc thành công',
-      data: workOrder,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      code: 400,
-      message: error.message || 'Lỗi khi cập nhật phiếu công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    const workOrder = await workOrderService.updateWorkOrder(Number(req.params.id), { notes: req.body.notes });
+    sendApiSuccess(res, workOrder, 'Cập nhật phiếu công việc thành công');
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi cập nhật phiếu công việc'), 400);
   }
 };
 
@@ -201,48 +131,21 @@ export const updateWorkOrder = async (req: Request, res: Response): Promise<void
 export const addServiceToWO = async (req: Request, res: Response): Promise<void> => {
   try {
     const workOrderId = Number(req.params.id);
-
-    // Validate body
     const { error, value } = addWoServiceSchema.validate(req.body, { abortEarly: false });
     if (error) {
-      const errors: Record<string, string> = {};
-      error.details.forEach((detail) => {
-        const key = detail.path.join('.');
-        errors[key] = detail.message;
-      });
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Dữ liệu không hợp lệ',
-        data: null,
-        errors,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Dữ liệu không hợp lệ', 400, extractJoiErrors(error));
       return;
     }
 
     const woService = await workOrderService.addService(workOrderId, value.serviceId);
-
-    res.status(201).json({
-      success: true,
-      code: 201,
-      message: 'Thêm dịch vụ thành công',
-      data: woService,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
+    sendApiSuccess(res, woService, 'Thêm dịch vụ thành công', 201);
+  } catch (error: unknown) {
+    const message = getErrorMessage(error, 'Lỗi khi thêm dịch vụ');
     let statusCode = 400;
-    if (error.message.includes('Không tìm thấy')) statusCode = 404;
-    else if (error.message.includes('đã có trong') || error.message.includes('đã bị vô hiệu')) statusCode = 409;
-    else if (error.message.includes('đã đóng') || error.message.includes('đã hủy') || error.message.includes('đã giao xe')) statusCode = 422;
-
-    res.status(statusCode).json({
-      success: false,
-      code: statusCode,
-      message: error.message || 'Lỗi khi thêm dịch vụ',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    if (message.includes('Không tìm thấy')) statusCode = 404;
+    else if (message.includes('đã có trong') || message.includes('đã bị vô hiệu')) statusCode = 409;
+    else if (message.includes('đã đóng') || message.includes('đã hủy') || message.includes('đã giao xe')) statusCode = 422;
+    sendApiError(res, message, statusCode);
   }
 };
 
@@ -253,44 +156,22 @@ export const addServiceToWO = async (req: Request, res: Response): Promise<void>
 export const removeServiceFromWO = async (req: Request, res: Response): Promise<void> => {
   try {
     const workOrderId = Number(req.params.id);
-    const woServiceId = Number(req.params.serviceId);
-
-    if (isNaN(woServiceId) || woServiceId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã dịch vụ không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    const woServiceId = parsePositiveId(req.params.serviceId);
+    if (!woServiceId) {
+      sendApiError(res, 'Mã dịch vụ không hợp lệ', 400);
       return;
     }
 
     const result = await workOrderService.removeService(workOrderId, woServiceId);
-
-    res.json({
-      success: true,
-      code: 200,
-      message: `Đã xóa dịch vụ "${result.serviceName}" khỏi phiếu công việc`,
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
+    sendApiSuccess(res, null, `Đã xóa dịch vụ "${result.serviceName}" khỏi phiếu công việc`);
+  } catch (error: unknown) {
+    const message = getErrorMessage(error, 'Lỗi khi xóa dịch vụ');
     let statusCode = 400;
-    if (error.message.includes('Không tìm thấy')) statusCode = 404;
-    else if (error.message.includes('Không thể xóa') || error.message.includes('không thuộc')) statusCode = 422;
-    else if (error.message.includes('đã đóng') || error.message.includes('đã hủy') || error.message.includes('đã giao xe')) statusCode = 422;
-
-    res.status(statusCode).json({
-      success: false,
-      code: statusCode,
-      message: error.message || 'Lỗi khi xóa dịch vụ',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    if (message.includes('Không tìm thấy')) statusCode = 404;
+    else if (message.includes('Không thể xóa') || message.includes('không thuộc') || message.includes('đã đóng') || message.includes('đã hủy') || message.includes('đã giao xe')) statusCode = 422;
+    sendApiError(res, message, statusCode);
   }
 };
-
 
 /**
  * PATCH /api/work-orders/:id/services/:serviceId
@@ -298,31 +179,17 @@ export const removeServiceFromWO = async (req: Request, res: Response): Promise<
  */
 export const updateServiceInWO = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const woServiceId = Number(req.params.serviceId);
-    const { name, pricing_type } = req.body;
-
-    const result = await workOrderService.updateService(workOrderId, woServiceId, { name, pricing_type });
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Cập nhật dịch vụ thành công',
-      data: result,
-      timestamp: Math.floor(Date.now() / 1000),
+    const result = await workOrderService.updateService(Number(req.params.id), Number(req.params.serviceId), {
+      name: req.body.name,
+      pricing_type: req.body.pricing_type,
     });
-  } catch (error: any) {
+    sendApiSuccess(res, result, 'Cập nhật dịch vụ thành công');
+  } catch (error: unknown) {
+    const message = getErrorMessage(error, 'Lỗi khi cập nhật dịch vụ');
     let statusCode = 400;
-    if (error.message.includes('Không tìm thấy')) statusCode = 404;
-    else if (error.message.includes('Không thể sửa')) statusCode = 422;
-
-    res.status(statusCode).json({
-      success: false,
-      code: statusCode,
-      message: error.message || 'Lỗi khi cập nhật dịch vụ',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    if (message.includes('Không tìm thấy')) statusCode = 404;
+    else if (message.includes('Không thể sửa')) statusCode = 422;
+    sendApiError(res, message, statusCode);
   }
 };
 
@@ -333,48 +200,22 @@ export const updateServiceInWO = async (req: Request, res: Response): Promise<vo
 export const createServiceFromFinding = async (req: Request, res: Response): Promise<void> => {
   try {
     const workOrderId = Number(req.params.id);
-    const findingId = Number(req.body.finding_id);
-    const advisorUserId = req.user?.id;
+    const findingId = parsePositiveId(req.body.finding_id);
+    const { userId: advisorUserId } = extractRequestUser(req);
 
-    if (isNaN(findingId) || findingId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã vết lỗi (finding_id) không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    if (!findingId) {
+      sendApiError(res, 'Mã vết lỗi (finding_id) không hợp lệ', 400);
       return;
     }
-
     if (!advisorUserId) {
-      res.status(401).json({
-        success: false,
-        code: 401,
-        message: 'Không xác định được danh tính cố vấn dịch vụ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Không xác định được danh tính cố vấn dịch vụ', 401);
       return;
     }
 
     const result = await workOrderService.createServiceFromFinding(workOrderId, findingId, advisorUserId);
-
-    res.status(201).json({
-      success: true,
-      code: 201,
-      message: `Đã tạo Hạng mục sửa chữa "${result.service.name}" thành công`,
-      data: result,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      code: 500,
-      message: error.message || 'Lỗi khi tạo hạng mục sửa chữa từ vết lỗi',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, result, `Đã tạo Hạng mục sửa chữa "${result.service.name}" thành công`, 201);
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi tạo hạng mục sửa chữa từ vết lỗi'), 500);
   }
 };
 
@@ -384,37 +225,15 @@ export const createServiceFromFinding = async (req: Request, res: Response): Pro
  */
 export const createManualJob = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const advisorUserId = req.user?.id;
-
+    const { userId: advisorUserId } = extractRequestUser(req);
     if (!advisorUserId) {
-      res.status(401).json({
-        success: false,
-        code: 401,
-        message: 'Không xác định được danh tính cố vấn dịch vụ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Không xác định được danh tính cố vấn dịch vụ', 401);
       return;
     }
-
-    const result = await workOrderService.createManualJob(workOrderId, advisorUserId, req.body);
-
-    res.status(201).json({
-      success: true,
-      code: 201,
-      message: `Đã tạo công việc "${result.job?.name}" thành công`,
-      data: result,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      code: 400,
-      message: error.message || 'Lỗi khi tạo công việc thủ công',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    const result = await workOrderService.createManualJob(Number(req.params.id), advisorUserId, req.body);
+    sendApiSuccess(res, result, `Đã tạo công việc "${result.job?.name}" thành công`, 201);
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi tạo công việc thủ công'), 400);
   }
 };
 
@@ -424,43 +243,20 @@ export const createManualJob = async (req: Request, res: Response): Promise<void
  */
 export const updateManualJob = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const jobId = Number(req.params.jobId);
-    const advisorUserId = req.user?.id;
-
+    const { userId: advisorUserId } = extractRequestUser(req);
     if (!advisorUserId) {
-      res.status(401).json({
-        success: false,
-        code: 401,
-        message: 'Không xác định được danh tính cố vấn dịch vụ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Không xác định được danh tính cố vấn dịch vụ', 401);
       return;
     }
-
     const updatedJob = await workOrderService.updateManualJob(
-      workOrderId,
-      jobId,
+      Number(req.params.id),
+      Number(req.params.jobId),
       advisorUserId,
       req.body
     );
-
-    res.status(200).json({
-      success: true,
-      code: 200,
-      message: `Đã cập nhật công việc "${updatedJob?.name}" thành công`,
-      data: updatedJob,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      code: 400,
-      message: error.message || 'Lỗi khi cập nhật công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, updatedJob, `Đã cập nhật công việc "${updatedJob?.name}" thành công`);
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi cập nhật công việc'), 400);
   }
 };
 
@@ -470,38 +266,15 @@ export const updateManualJob = async (req: Request, res: Response): Promise<void
  */
 export const deleteJob = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const jobId = Number(req.params.jobId);
-    const advisorUserId = req.user?.id;
-
+    const { userId: advisorUserId } = extractRequestUser(req);
     if (!advisorUserId) {
-      res.status(401).json({
-        success: false,
-        code: 401,
-        message: 'Không xác định được danh tính cố vấn dịch vụ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Không xác định được danh tính cố vấn dịch vụ', 401);
       return;
     }
-
-    const result = await workOrderService.deleteJob(workOrderId, jobId, advisorUserId);
-
-    res.status(200).json({
-      success: true,
-      code: 200,
-      message: result.message || 'Đã xóa công việc thành công',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      code: 400,
-      message: error.message || 'Lỗi khi xóa công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    const result = await workOrderService.deleteJob(Number(req.params.id), Number(req.params.jobId), advisorUserId);
+    sendApiSuccess(res, null, result.message || 'Đã xóa công việc thành công');
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi xóa công việc'), 400);
   }
 };
 
@@ -511,38 +284,15 @@ export const deleteJob = async (req: Request, res: Response): Promise<void> => {
  */
 export const reorderJobs = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const serviceId = Number(req.params.serviceId);
     const { job_ids } = req.body;
-
     if (!Array.isArray(job_ids) || job_ids.length === 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Danh sách job_ids không hợp lệ.',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Danh sách job_ids không hợp lệ.', 400);
       return;
     }
-
-    await workOrderService.reorderJobs(workOrderId, serviceId, job_ids);
-
-    res.status(200).json({
-      success: true,
-      code: 200,
-      message: 'Đã cập nhật thứ tự công việc thành công',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      code: 400,
-      message: error.message || 'Lỗi khi sắp xếp thứ tự công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    await workOrderService.reorderJobs(Number(req.params.id), Number(req.params.serviceId), job_ids);
+    sendApiSuccess(res, null, 'Đã cập nhật thứ tự công việc thành công');
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi sắp xếp thứ tự công việc'), 400);
   }
 };
 
@@ -552,24 +302,11 @@ export const reorderJobs = async (req: Request, res: Response): Promise<void> =>
  */
 export const getMyTrackingOrders = async (req: Request, res: Response): Promise<void> => {
   try {
-    const userId = (req as any).user.id;
+    const { userId } = extractRequestUser(req);
     const data = await workOrderService.getMyTrackingOrders(userId);
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Lấy danh sách tiến độ sửa chữa thành công',
-      data,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      code: 500,
-      message: error.message || 'Lỗi khi lấy tiến độ sửa chữa',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, data, 'Lấy danh sách tiến độ sửa chữa thành công');
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi lấy tiến độ sửa chữa'), 500);
   }
 };
 
@@ -579,38 +316,17 @@ export const getMyTrackingOrders = async (req: Request, res: Response): Promise<
  */
 export const getMyTrackingOrderDetail = async (req: Request, res: Response): Promise<void> => {
   try {
-    const userId = (req as any).user.id;
-    const workOrderId = Number(req.params.id);
-
-    if (isNaN(workOrderId) || workOrderId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    const { userId } = extractRequestUser(req);
+    const workOrderId = parsePositiveId(req.params.id);
+    if (!workOrderId) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
       return;
     }
-
     const data = await workOrderService.getMyTrackingOrderDetail(workOrderId, userId);
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Lấy chi tiết tiến độ thành công',
-      data,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({
-      success: false,
-      code: statusCode,
-      message: error.message || 'Lỗi khi lấy chi tiết tiến độ',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, data, 'Lấy chi tiết tiến độ thành công');
+  } catch (error: unknown) {
+    const { statusCode, message } = getHttpError(error, 'Lỗi khi lấy chi tiết tiến độ');
+    sendApiError(res, message, statusCode);
   }
 };
 
@@ -620,35 +336,15 @@ export const getMyTrackingOrderDetail = async (req: Request, res: Response): Pro
  */
 export const getWorkOrderParts = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    if (isNaN(workOrderId) || workOrderId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    const workOrderId = parsePositiveId(req.params.id);
+    if (!workOrderId) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
       return;
     }
-
     const parts = await workOrderService.getWorkOrderParts(workOrderId);
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Lấy danh sách phụ tùng thành công',
-      data: parts,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi lấy danh sách phụ tùng',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, parts, 'Lấy danh sách phụ tùng thành công');
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi lấy danh sách phụ tùng');
   }
 };
 
@@ -658,54 +354,24 @@ export const getWorkOrderParts = async (req: Request, res: Response): Promise<vo
  */
 export const addPartToJob = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const jobId = Number(req.params.jobId);
-
-    if (isNaN(workOrderId) || workOrderId <= 0 || isNaN(jobId) || jobId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc hoặc mã công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    const workOrderId = parsePositiveId(req.params.id);
+    const jobId = parsePositiveId(req.params.jobId);
+    if (!workOrderId || !jobId) {
+      sendApiError(res, 'Mã phiếu công việc hoặc mã công việc không hợp lệ', 400);
       return;
     }
 
     const { error, value } = addJobPartSchema.validate(req.body, { abortEarly: false });
     if (error) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: error.details.map((d: any) => d.message).join('; '),
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, error.details.map((d) => d.message).join('; '), 400);
       return;
     }
 
-    const createdPart = await workOrderService.addPartToJob(
-      workOrderId,
-      jobId,
-      value,
-      (req as any).user?.id
-    );
-
-    res.status(201).json({
-      success: true,
-      code: 201,
-      message: 'Khai báo phụ tùng vào công việc thành công',
-      data: createdPart,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi thêm phụ tùng vào công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    const { userId } = extractRequestUser(req);
+    const createdPart = await workOrderService.addPartToJob(workOrderId, jobId, value, userId || undefined);
+    sendApiSuccess(res, createdPart, 'Khai báo phụ tùng vào công việc thành công', 201);
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi thêm phụ tùng vào công việc');
   }
 };
 
@@ -718,47 +384,21 @@ export const updateJobPart = async (req: Request, res: Response): Promise<void> 
     const workOrderId = Number(req.params.id);
     const jobId = Number(req.params.jobId);
     const partId = Number(req.params.partId);
-
-    if (isNaN(workOrderId) || isNaN(jobId) || isNaN(partId)) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Tham số đường dẫn không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    if (Number.isNaN(workOrderId) || Number.isNaN(jobId) || Number.isNaN(partId)) {
+      sendApiError(res, 'Tham số đường dẫn không hợp lệ', 400);
       return;
     }
 
     const { error, value } = updateJobPartSchema.validate(req.body, { abortEarly: false });
     if (error) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: error.details.map((d: any) => d.message).join('; '),
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, error.details.map((d) => d.message).join('; '), 400);
       return;
     }
 
     const updatedPart = await workOrderService.updateJobPart(workOrderId, jobId, partId, value);
-
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Cập nhật thông tin phụ tùng thành công',
-      data: updatedPart,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi cập nhật phụ tùng',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, updatedPart, 'Cập nhật thông tin phụ tùng thành công');
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi cập nhật phụ tùng');
   }
 };
 
@@ -771,35 +411,15 @@ export const removePartFromJob = async (req: Request, res: Response): Promise<vo
     const workOrderId = Number(req.params.id);
     const jobId = Number(req.params.jobId);
     const partId = Number(req.params.partId);
-
-    if (isNaN(workOrderId) || isNaN(jobId) || isNaN(partId)) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Tham số đường dẫn không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    if (Number.isNaN(workOrderId) || Number.isNaN(jobId) || Number.isNaN(partId)) {
+      sendApiError(res, 'Tham số đường dẫn không hợp lệ', 400);
       return;
     }
 
     const result = await workOrderService.removePartFromJob(workOrderId, jobId, partId);
-
-    res.json({
-      success: true,
-      code: 200,
-      message: result.message,
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi xóa phụ tùng',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, null, result.message);
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi xóa phụ tùng');
   }
 };
 
@@ -810,48 +430,22 @@ export const removePartFromJob = async (req: Request, res: Response): Promise<vo
 export const startWorkOrder = async (req: Request, res: Response): Promise<void> => {
   try {
     const workOrderId = Number(req.params.id);
-    const userId = req.user?.id;
-    const userRole = req.user?.roles?.[0] || (req.user as any)?.role || 'SA';
+    const { userId, userRoles } = extractRequestUser(req);
+    const userRole = userRoles[0] || 'SA';
 
-    if (isNaN(workOrderId)) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    if (Number.isNaN(workOrderId)) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
       return;
     }
-
     if (!userId) {
-      res.status(401).json({
-        success: false,
-        code: 401,
-        message: 'Không xác định được danh tính người thực hiện',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Không xác định được danh tính người thực hiện', 401);
       return;
     }
 
     const result = await workOrderService.startWork(workOrderId, userId, userRole);
-
-    res.status(200).json({
-      success: true,
-      code: 200,
-      message: `Đã kích hoạt bắt đầu thi công phiếu công việc ${result.wo_number} thành công`,
-      data: result,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi bắt đầu thi công công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, result, `Đã kích hoạt bắt đầu thi công phiếu công việc ${result.wo_number} thành công`);
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi bắt đầu thi công công việc');
   }
 };
 
@@ -863,48 +457,22 @@ export const startService = async (req: Request, res: Response): Promise<void> =
   try {
     const workOrderId = Number(req.params.id);
     const serviceId = Number(req.params.serviceId);
-    const userId = req.user?.id;
-    const userRole = req.user?.roles?.[0] || (req.user as any)?.role || 'SA';
+    const { userId, userRoles } = extractRequestUser(req);
+    const userRole = userRoles[0] || 'SA';
 
-    if (isNaN(workOrderId) || isNaN(serviceId)) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc hoặc mã hạng mục không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    if (Number.isNaN(workOrderId) || Number.isNaN(serviceId)) {
+      sendApiError(res, 'Mã phiếu công việc hoặc mã hạng mục không hợp lệ', 400);
       return;
     }
-
     if (!userId) {
-      res.status(401).json({
-        success: false,
-        code: 401,
-        message: 'Không xác định được danh tính người thực hiện',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Không xác định được danh tính người thực hiện', 401);
       return;
     }
 
     const result = await workOrderService.startService(workOrderId, serviceId, userId, userRole);
-
-    res.status(200).json({
-      success: true,
-      code: 200,
-      message: `Đã kích hoạt bắt đầu thi công hạng mục "${result.name}" thành công`,
-      data: result,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi bắt đầu thi công hạng mục',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, result, `Đã kích hoạt bắt đầu thi công hạng mục "${result.name}" thành công`);
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi bắt đầu thi công hạng mục');
   }
 };
 
@@ -914,37 +482,15 @@ export const startService = async (req: Request, res: Response): Promise<void> =
  */
 export const updateServiceStatus = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const serviceId = Number(req.params.serviceId);
     const { status } = req.body;
-
     if (!['PENDING', 'IN_PROGRESS', 'COMPLETED'].includes(status)) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Trạng thái hạng mục không hợp lệ (PENDING, IN_PROGRESS, COMPLETED)',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Trạng thái hạng mục không hợp lệ (PENDING, IN_PROGRESS, COMPLETED)', 400);
       return;
     }
-
-    const updated = await workOrderService.updateServiceStatus(workOrderId, serviceId, status);
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Cập nhật trạng thái hạng mục thành công',
-      data: updated,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      code: 400,
-      message: error.message || 'Lỗi khi cập nhật trạng thái hạng mục',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    const updated = await workOrderService.updateServiceStatus(Number(req.params.id), Number(req.params.serviceId), status);
+    sendApiSuccess(res, updated, 'Cập nhật trạng thái hạng mục thành công');
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi cập nhật trạng thái hạng mục'), 400);
   }
 };
 
@@ -954,37 +500,15 @@ export const updateServiceStatus = async (req: Request, res: Response): Promise<
  */
 export const updateJobStatus = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const jobId = Number(req.params.jobId);
     const { status, partsUsage } = req.body;
-
     if (!['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'REWORK', 'PASSED'].includes(status)) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Trạng thái công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+      sendApiError(res, 'Trạng thái công việc không hợp lệ', 400);
       return;
     }
-
-    const updated = await workOrderService.updateJobStatus(workOrderId, jobId, status, partsUsage);
-    res.json({
-      success: true,
-      code: 200,
-      message: 'Cập nhật trạng thái công việc thành công',
-      data: updated,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      code: 400,
-      message: error.message || 'Lỗi khi cập nhật trạng thái công việc',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    const updated = await workOrderService.updateJobStatus(Number(req.params.id), Number(req.params.jobId), status, partsUsage);
+    sendApiSuccess(res, updated, 'Cập nhật trạng thái công việc thành công');
+  } catch (error: unknown) {
+    sendApiError(res, getErrorMessage(error, 'Lỗi khi cập nhật trạng thái công việc'), 400);
   }
 };
 
@@ -994,48 +518,24 @@ export const updateJobStatus = async (req: Request, res: Response): Promise<void
  */
 export const cancelAndReleaseWorkOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const userId = (req as any).user.id;
-    const { releaseNotes, diagnosticFee, mileage, fuelLevel } = req.body;
-
-    if (isNaN(workOrderId) || workOrderId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    const workOrderId = parsePositiveId(req.params.id);
+    if (!workOrderId) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
       return;
     }
-
+    const { userId } = extractRequestUser(req);
+    const { releaseNotes, diagnosticFee, mileage, fuelLevel } = req.body;
     const data = await workOrderService.cancelAndReleaseWorkOrder(workOrderId, userId, {
       releaseNotes,
       diagnosticFee: diagnosticFee !== undefined ? Number(diagnosticFee) : undefined,
       mileage: mileage !== undefined ? Number(mileage) : undefined,
       fuelLevel,
     });
-
-    res.json({
-      success: true,
-      code: 200,
-      message: data.message,
-      data,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi bàn giao xuất trả xe',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, data, data.message);
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi bàn giao xuất trả xe');
   }
 };
-
-
-
 
 /**
  * POST /api/work-orders/:id/handover
@@ -1043,8 +543,12 @@ export const cancelAndReleaseWorkOrder = async (req: Request, res: Response): Pr
  */
 export const completeHandover = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    const userId = (req as any).user.id;
+    const workOrderId = parsePositiveId(req.params.id);
+    if (!workOrderId) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
+      return;
+    }
+    const { userId } = extractRequestUser(req);
     const {
       returnMileage,
       returnFuel,
@@ -1056,17 +560,6 @@ export const completeHandover = async (req: Request, res: Response): Promise<voi
       warrantyTerms,
     } = req.body;
 
-    if (isNaN(workOrderId) || workOrderId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
-      return;
-    }
-
     const data = await workOrderService.completeHandover(workOrderId, userId, {
       returnMileage: returnMileage !== undefined && returnMileage !== '' ? Number(returnMileage) : undefined,
       returnFuel,
@@ -1077,22 +570,9 @@ export const completeHandover = async (req: Request, res: Response): Promise<voi
       customerSignature,
       warrantyTerms,
     });
-
-    res.json({
-      success: true,
-      code: 200,
-      message: data.message,
-      data,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi hoàn tất bàn giao xe',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+    sendApiSuccess(res, data, data.message);
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi hoàn tất bàn giao xe');
   }
 };
 
@@ -1102,52 +582,19 @@ export const completeHandover = async (req: Request, res: Response): Promise<voi
  */
 export const getHandoverPdf = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    if (isNaN(workOrderId) || workOrderId <= 0) {
-      res.status(400).json({
-        success: false,
-        code: 400,
-        message: 'Mã phiếu công việc không hợp lệ',
-        data: null,
-        timestamp: Math.floor(Date.now() / 1000),
-      });
+    const workOrderId = parsePositiveId(req.params.id);
+    if (!workOrderId) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
       return;
     }
-
     const { buffer, filename } = await workOrderService.getHandoverPdf(workOrderId);
-
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', buffer.length);
     res.end(buffer);
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
-      success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi tạo file PDF biên bản bàn giao xe',
-      data: null,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi tạo file PDF biên bản bàn giao xe');
   }
-};
-
-// ==========================================
-// ĐÓNG HỒ SƠ & LỊCH SỬ SỬA CHỮA
-// ==========================================
-
-const sendError = (res: Response, error: any, fallback: string, defaultCode = 400) => {
-  const statusCode = error?.statusCode || defaultCode;
-  res.status(statusCode).json({
-    success: false,
-    code: statusCode,
-    message: error?.message || fallback,
-    data: null,
-    timestamp: Math.floor(Date.now() / 1000),
-  });
-};
-
-const sendOk = (res: Response, message: string, data: any) => {
-  res.json({ success: true, code: 200, message, data, timestamp: Math.floor(Date.now() / 1000) });
 };
 
 /**
@@ -1156,20 +603,21 @@ const sendOk = (res: Response, message: string, data: any) => {
  */
 export const closeWorkOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    if (isNaN(workOrderId) || workOrderId <= 0) {
-      sendError(res, { message: 'Mã phiếu công việc không hợp lệ' }, '');
+    const workOrderId = parsePositiveId(req.params.id);
+    if (!workOrderId) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
       return;
     }
     const { error: validationError, value } = closeWorkOrderSchema.validate(req.body ?? {});
     if (validationError) {
-      sendError(res, { message: validationError.details[0]?.message }, 'Dữ liệu không hợp lệ');
+      sendApiError(res, validationError.details[0]?.message || 'Dữ liệu không hợp lệ', 400);
       return;
     }
-    const data = await workOrderService.closeWorkOrder(workOrderId, (req as any).user.id, value.notes ?? undefined);
-    sendOk(res, 'Đã đóng hồ sơ phiếu công việc', data);
-  } catch (error: any) {
-    sendError(res, error, 'Lỗi khi đóng hồ sơ phiếu công việc');
+    const { userId } = extractRequestUser(req);
+    const data = await workOrderService.closeWorkOrder(workOrderId, userId, value.notes ?? undefined);
+    sendApiSuccess(res, data, 'Đã đóng hồ sơ phiếu công việc');
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi đóng hồ sơ phiếu công việc');
   }
 };
 
@@ -1180,16 +628,17 @@ export const closeWorkOrder = async (req: Request, res: Response): Promise<void>
 export const getMyRepairHistory = async (req: Request, res: Response): Promise<void> => {
   try {
     const { vehicleId, from, to, page, limit } = req.query;
-    const data = await workOrderService.getMyRepairHistory((req as any).user.id, {
+    const { userId } = extractRequestUser(req);
+    const data = await workOrderService.getMyRepairHistory(userId, {
       vehicleId: vehicleId ? Number(vehicleId) : undefined,
       from: from ? new Date(String(from)) : undefined,
       to: to ? new Date(`${String(to)}T23:59:59`) : undefined,
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });
-    sendOk(res, 'Lấy lịch sử sửa chữa thành công', data);
-  } catch (error: any) {
-    sendError(res, error, 'Lỗi khi lấy lịch sử sửa chữa', 500);
+    sendApiSuccess(res, data, 'Lấy lịch sử sửa chữa thành công');
+  } catch (error: unknown) {
+    handleCaughtHttpError(res, error, 'Lỗi khi lấy lịch sử sửa chữa', 500);
   }
 };
 
@@ -1198,14 +647,16 @@ export const getMyRepairHistory = async (req: Request, res: Response): Promise<v
  */
 export const getMyRepairHistoryDetail = async (req: Request, res: Response): Promise<void> => {
   try {
-    const workOrderId = Number(req.params.id);
-    if (isNaN(workOrderId) || workOrderId <= 0) {
-      sendError(res, { message: 'Mã phiếu công việc không hợp lệ' }, '');
+    const workOrderId = parsePositiveId(req.params.id);
+    if (!workOrderId) {
+      sendApiError(res, 'Mã phiếu công việc không hợp lệ', 400);
       return;
     }
-    const data = await workOrderService.getMyRepairHistoryDetail(workOrderId, (req as any).user.id);
-    sendOk(res, 'Lấy chi tiết lịch sử sửa chữa thành công', data);
-  } catch (error: any) {
-    sendError(res, { ...error, message: error?.message, statusCode: error?.statusCode || 404 }, 'Không tìm thấy hồ sơ');
+    const { userId } = extractRequestUser(req);
+    const data = await workOrderService.getMyRepairHistoryDetail(workOrderId, userId);
+    sendApiSuccess(res, data, 'Lấy chi tiết lịch sử sửa chữa thành công');
+  } catch (error: unknown) {
+    const errObj = error as { statusCode?: number; message?: string } | null;
+    sendApiError(res, errObj?.message || 'Không tìm thấy hồ sơ', errObj?.statusCode || 404);
   }
 };

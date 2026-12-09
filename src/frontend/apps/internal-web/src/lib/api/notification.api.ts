@@ -89,13 +89,6 @@ export async function getNotifications(
   };
 }
 
-export async function getNotificationById(id: number): Promise<NotificationItem> {
-  const response = await api.get<ApiEnvelope<NotificationItem>>(
-    `/api/notifications/${id}`
-  );
-  return response.data.data;
-}
-
 export async function getUnreadCount(): Promise<number> {
   const response = await api.get<ApiEnvelope<{ count: number }>>(
     '/api/notifications/unread-count'

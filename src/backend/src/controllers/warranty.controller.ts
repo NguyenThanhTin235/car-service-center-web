@@ -1,7 +1,28 @@
 import { Request, Response } from 'express';
 import { WarrantyService } from '../services/warranty.service';
+import { extractRequestUser } from '../utils/http-response.util';
 
 const warrantyService = new WarrantyService();
+
+function buildWarrantyUserContext(req: Request) {
+  if (!req.user) return undefined;
+  const { userId, userRoles } = extractRequestUser(req);
+  const rawRole = (req.user as { role?: string } | undefined)?.role;
+  return {
+    userId,
+    roles: userRoles.length > 0 ? userRoles : [rawRole || 'CUSTOMER'],
+  };
+}
+
+function sendWarrantyError(res: Response, error: unknown, fallback: string): void {
+  const message = error instanceof Error ? error.message : '';
+  const statusCode = message.includes('Không tìm thấy')
+    ? 404
+    : message.includes('quyền truy cập')
+      ? 403
+      : 400;
+  res.status(statusCode).json({ success: false, message: message || fallback });
+}
 
 /**
  * GET /api/warranty/vehicles/:vehicleId/eligibility
@@ -10,41 +31,17 @@ const warrantyService = new WarrantyService();
 export const checkVehicleWarrantyEligibility = async (req: Request, res: Response): Promise<void> => {
   try {
     const vehicleId = Number(req.params.vehicleId);
-    if (isNaN(vehicleId) || vehicleId <= 0) {
-      res.status(400).json({
-        success: false,
-        message: 'Mã phương tiện không hợp lệ.',
-      });
+    if (Number.isNaN(vehicleId) || vehicleId <= 0) {
+      res.status(400).json({ success: false, message: 'Mã phương tiện không hợp lệ.' });
       return;
     }
-
-    const userContext = req.user
-      ? {
-          userId: req.user.id,
-          roles: Array.isArray((req.user as any).roles)
-            ? (req.user as any).roles
-            : [(req.user as any).role || 'CUSTOMER'],
-        }
-      : undefined;
-
     const result = await warrantyService.checkVehicleWarrantyEligibility(
       { vehicleId },
-      userContext
+      buildWarrantyUserContext(req)
     );
-
-    res.status(200).json({
-      success: true,
-      data: result,
-    });
-  } catch (error: any) {
-    const isNotFound = error.message?.includes('Không tìm thấy');
-    const isForbidden = error.message?.includes('quyền truy cập');
-    const statusCode = isNotFound ? 404 : isForbidden ? 403 : 400;
-
-    res.status(statusCode).json({
-      success: false,
-      message: error.message || 'Lỗi khi tra cứu thông tin bảo hành phương tiện.',
-    });
+    res.status(200).json({ success: true, data: result });
+  } catch (error: unknown) {
+    sendWarrantyError(res, error, 'Lỗi khi tra cứu thông tin bảo hành phương tiện.');
   }
 };
 
@@ -55,7 +52,6 @@ export const checkVehicleWarrantyEligibility = async (req: Request, res: Respons
 export const lookupWarranty = async (req: Request, res: Response): Promise<void> => {
   try {
     const { licensePlate, vehicleId } = req.query;
-
     if (!licensePlate && !vehicleId) {
       res.status(400).json({
         success: false,
@@ -63,37 +59,16 @@ export const lookupWarranty = async (req: Request, res: Response): Promise<void>
       });
       return;
     }
-
-    const userContext = req.user
-      ? {
-          userId: req.user.id,
-          roles: Array.isArray((req.user as any).roles)
-            ? (req.user as any).roles
-            : [(req.user as any).role || 'CUSTOMER'],
-        }
-      : undefined;
-
     const result = await warrantyService.checkVehicleWarrantyEligibility(
       {
         vehicleId: vehicleId ? Number(vehicleId) : undefined,
         licensePlate: licensePlate ? String(licensePlate) : undefined,
       },
-      userContext
+      buildWarrantyUserContext(req)
     );
-
-    res.status(200).json({
-      success: true,
-      data: result,
-    });
-  } catch (error: any) {
-    const isNotFound = error.message?.includes('Không tìm thấy');
-    const isForbidden = error.message?.includes('quyền truy cập');
-    const statusCode = isNotFound ? 404 : isForbidden ? 403 : 400;
-
-    res.status(statusCode).json({
-      success: false,
-      message: error.message || 'Lỗi khi tra cứu thông tin bảo hành.',
-    });
+    res.status(200).json({ success: true, data: result });
+  } catch (error: unknown) {
+    sendWarrantyError(res, error, 'Lỗi khi tra cứu thông tin bảo hành.');
   }
 };
 
@@ -107,23 +82,14 @@ export const getCompletedWorkOrdersForVehicle = async (
 ): Promise<void> => {
   try {
     const vehicleId = Number(req.params.vehicleId);
-    if (isNaN(vehicleId) || vehicleId <= 0) {
-      res.status(400).json({
-        success: false,
-        message: 'Mã phương tiện không hợp lệ.',
-      });
+    if (Number.isNaN(vehicleId) || vehicleId <= 0) {
+      res.status(400).json({ success: false, message: 'Mã phương tiện không hợp lệ.' });
       return;
     }
-
     const data = await warrantyService.getCompletedWorkOrdersForVehicle(vehicleId);
-    res.status(200).json({
-      success: true,
-      data,
-    });
-  } catch (error: any) {
-    res.status(400).json({
-      success: false,
-      message: error.message || 'Lỗi khi tải lịch sử phiếu dịch vụ của xe.',
-    });
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    const message = error instanceof Error && error.message ? error.message : 'Lỗi khi tải lịch sử phiếu dịch vụ của xe.';
+    res.status(400).json({ success: false, message });
   }
 };

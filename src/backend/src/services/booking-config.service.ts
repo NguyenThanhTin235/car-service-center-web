@@ -36,17 +36,8 @@ export const DEFAULT_BOOKING_CONFIG: BookingScheduleConfig = {
   openTime: '08:00',
   closeTime: '17:00',
   timeSlots: [
-    '08:00',
-    '08:30',
-    '09:00',
-    '09:30',
-    '10:00',
-    '10:30',
-    '13:30',
-    '14:00',
-    '14:30',
-    '15:00',
-    '16:00',
+    '08:00', '08:30', '09:00', '09:30', '10:00', '10:30',
+    '13:30', '14:00', '14:30', '15:00', '16:00',
   ],
   enforceSlotWhitelist: false,
   minLeadMinutes: 0,
@@ -223,7 +214,7 @@ export class BookingConfigService {
 
   async getConfig(): Promise<BookingScheduleConfig> {
     try {
-      const catalogModel = (prisma as any)?.systemCatalog;
+      const catalogModel = (prisma as unknown as { systemCatalog?: typeof prisma.systemCatalog })?.systemCatalog;
       if (!catalogModel || typeof catalogModel.findFirst !== 'function') {
         return { ...DEFAULT_BOOKING_CONFIG };
       }
@@ -300,7 +291,7 @@ export class BookingConfigService {
   async getSlotOccupancyForDate(rawDateStr?: string): Promise<Record<string, number>> {
     if (!rawDateStr || !DATE_YYYYMMDD_REGEX.test(rawDateStr)) return {};
     try {
-      const appointmentModel = (prisma as any)?.appointment;
+      const appointmentModel = (prisma as unknown as { appointment?: typeof prisma.appointment })?.appointment;
       if (!appointmentModel || typeof appointmentModel.findMany !== 'function') {
         return {};
       }

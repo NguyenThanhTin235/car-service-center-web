@@ -1,4 +1,4 @@
-import { AuditAction, AuditStatus, PrismaClient, Prisma, AppointmentStatus } from '@prisma/client';
+import { AuditAction, AuditStatus, Prisma, AppointmentStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
 import { auditLogService } from './audit-log.service';
 import { WarrantyService } from './warranty.service';
@@ -113,18 +113,18 @@ export class AppointmentService {
     ]);
 
     // Parse data to frontend friendly format
-    const mapped = appointments.map((apt: any) => ({
+    const mapped = appointments.map((apt) => ({
       ...apt,
       // Provide an easy string for scheduled_time (originally stored as DateTime @db.Time)
       // Node.js Prisma returns time as a Date object set to 1970-01-01
       scheduled_time_str: apt.scheduled_time.toISOString().substring(11, 16),
-      services: apt.services.map((s: any) => s.service)
+      services: apt.services.map((s) => s.service)
     }));
 
     const data = await attachWarrantyContextToRecords(
       prisma,
       mapped,
-      (apt: any) => Boolean(apt.is_warranty)
+      (apt) => Boolean(apt.is_warranty)
     );
 
     return {
@@ -161,16 +161,15 @@ export class AppointmentService {
       throw new Error('Bạn không có quyền xem lịch hẹn này');
     }
 
-    const aptAny = appointment as any;
     const formatted = {
-      ...aptAny,
-      scheduled_time_str: aptAny.scheduled_time.toISOString().substring(11, 16),
-      services: aptAny.services.map((s: any) => s.service)
+      ...appointment,
+      scheduled_time_str: appointment.scheduled_time.toISOString().substring(11, 16),
+      services: appointment.services.map((s) => s.service)
     };
     const [enriched] = await attachWarrantyContextToRecords(
       prisma,
       [formatted],
-      (apt: any) => Boolean(apt.is_warranty)
+      (apt) => Boolean(apt.is_warranty)
     );
     return enriched;
   }
@@ -476,7 +475,7 @@ export class AppointmentService {
     const oldDateStr = new Date(appointment.scheduled_date).toLocaleDateString('vi-VN');
     const oldTimeStr = appointment.scheduled_time.toISOString().substring(11, 16);
 
-    const updateData: any = {
+    const updateData: { notes?: string | null; scheduled_date?: Date; scheduled_time?: Date } = {
       notes: data.notes !== undefined ? data.notes : undefined,
     };
 
@@ -666,7 +665,7 @@ export class AppointmentService {
     const dateStr = new Date(updated.scheduled_date).toLocaleDateString('vi-VN');
     const timeStr = updated.scheduled_time.toISOString().substring(11, 16);
     const vehicleModel = `${updated.vehicle.make} ${updated.vehicle.model}`.trim();
-    const services = updated.services.map((s: any) => s.service.name);
+    const services = updated.services.map((s) => s.service.name);
 
     const confirmHtml = updated.customer?.email
       ? renderAppointmentConfirmedTemplate({
@@ -879,7 +878,7 @@ export class AppointmentService {
 
         if (arrivalData?.parentWorkOrderId) {
           let parentWo: { wo_number?: string } | null = null;
-          if ((tx as any)?.workOrder?.findUnique) {
+          if (typeof (tx as unknown as { workOrder?: typeof tx.workOrder })?.workOrder?.findUnique === 'function') {
             parentWo = await tx.workOrder.findUnique({
               where: { id: Number(arrivalData.parentWorkOrderId) },
               select: { wo_number: true },
@@ -945,7 +944,7 @@ export class AppointmentService {
       });
 
       // Copy services từ Appointment sang IntakeRecord
-      let finalIntake: any = intakeRecord;
+      let finalIntake = intakeRecord as typeof intakeRecord | null;
       if (updatedAppointment.services && updatedAppointment.services.length > 0) {
         await tx.intakeService.createMany({
           data: updatedAppointment.services.map((svc) => ({
@@ -968,8 +967,8 @@ export class AppointmentService {
 
       const [enrichedIntake] = await attachWarrantyContextToRecords(
         tx,
-        [finalIntake],
-        (rec: any) => rec?.intake_type === 'WARRANTY'
+        finalIntake ? [finalIntake] : [],
+        (rec) => rec?.intake_type === 'WARRANTY'
       );
 
       return { appointment: updatedAppointment, intakeRecord: enrichedIntake };

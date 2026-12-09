@@ -67,8 +67,9 @@ export default function BillingQueuePage() {
       const inv = await getInvoiceById(invoiceId);
       setSelectedInvoice(inv);
       setIsPaymentModalOpen(true);
-    } catch (err: any) {
-      toast.error('Không thể mở thông tin thanh toán: ' + err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
+      toast.error('Không thể mở thông tin thanh toán: ' + msg);
     }
   }, []);
 
@@ -473,7 +474,7 @@ export default function BillingQueuePage() {
                         </td>
                         <td className="py-3.5 px-3.5 lg:px-4 whitespace-nowrap">
                           <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold tracking-wider uppercase whitespace-nowrap">
-                            {rec.vehicle?.licensePlate || (rec.vehicle as any)?.license_plate || '-'}
+                            {rec.vehicle?.licensePlate || (rec.vehicle as { license_plate?: string })?.license_plate || '-'}
                           </span>
                           <div className="text-xs text-slate-600 mt-1">
                             {rec.vehicle?.make} {rec.vehicle?.model} ({rec.vehicle?.year})
@@ -481,14 +482,14 @@ export default function BillingQueuePage() {
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="font-semibold text-slate-800">
-                            {rec.customer?.fullName || (rec.customer as any)?.full_name || '-'}
+                            {rec.customer?.fullName || (rec.customer as { full_name?: string })?.full_name || '-'}
                           </div>
                           <div className="text-xs text-slate-600 font-mono">
                             {rec.customer?.phone || '-'}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 text-slate-700 text-xs font-medium">
-                          {rec.advisor?.fullName || (rec.advisor as any)?.full_name || '-'}
+                          {rec.advisor?.fullName || (rec.advisor as { full_name?: string })?.full_name || '-'}
                         </td>
                         <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
                           {formatVND(rec.estimatedTotal ?? 0)}
@@ -525,20 +526,20 @@ export default function BillingQueuePage() {
                       </td>
                       <td className="py-3.5 px-3.5 lg:px-4 whitespace-nowrap">
                         <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold tracking-wider uppercase whitespace-nowrap">
-                          {rec.vehicle?.licensePlate || (rec.vehicle as any)?.license_plate || '-'}
+                          {rec.vehicle?.licensePlate || (rec.vehicle as { license_plate?: string } | undefined)?.license_plate || '-'}
                         </span>
                         <div className="text-xs text-slate-600 font-mono mt-1">{rec.woNumber}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-slate-800">
-                          {rec.customer?.fullName || (rec.customer as any)?.full_name || '-'}
+                          {rec.customer?.fullName || (rec.customer as { full_name?: string } | undefined)?.full_name || '-'}
                         </div>
                         <div className="text-xs text-slate-600 font-mono">
                           {rec.customer?.phone || '-'}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <InvoiceStatusBadge status={rec.status as any} />
+                        <InvoiceStatusBadge status={(rec.status || 'DRAFT') as 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED'} />
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
                         {(rec.totalAmount ?? 0) === 0 ? (
@@ -626,8 +627,8 @@ export default function BillingQueuePage() {
               const rowKey = isWorkOrder
                 ? `wo-m-${rec.workOrderId ?? rec.id ?? index}`
                 : `inv-m-${rec.id ?? rec.invoiceNumber ?? index}`;
-              const plate = rec.vehicle?.licensePlate || (rec.vehicle as any)?.license_plate || '-';
-              const custName = rec.customer?.fullName || (rec.customer as any)?.full_name || '-';
+              const plate = rec.vehicle?.licensePlate || (rec.vehicle as { license_plate?: string })?.license_plate || '-';
+              const custName = rec.customer?.fullName || (rec.customer as { full_name?: string })?.full_name || '-';
 
               return (
                 <div key={rowKey} className="p-4 space-y-2.5">
@@ -663,7 +664,7 @@ export default function BillingQueuePage() {
                           Còn thu: {formatVND(rec.amountDue)}
                         </p>
                       )}
-                      {!isWorkOrder && <InvoiceStatusBadge status={rec.status as any} />}
+                      {!isWorkOrder && <InvoiceStatusBadge status={(rec.status || 'DRAFT') as 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED'} />}
                     </div>
                   </div>
 

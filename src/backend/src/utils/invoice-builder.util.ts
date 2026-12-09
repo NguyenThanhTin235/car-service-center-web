@@ -34,7 +34,34 @@ export interface BuildInvoiceResult {
  * Áp dụng đối soát số lượng phụ tùng thực tế xuất dùng (Case D)
  * và lấy mức chiết khấu từ báo giá đó
  */
-export function buildInvoiceLinesFromQuotations(approvedQuotations: any[]): BuildInvoiceResult {
+export interface ApprovedQuotationLineInput {
+  id: number;
+  wo_service_id?: number | null;
+  job_id?: number | null;
+  line_type: LineType | string;
+  description: string;
+  quantity: number | string | { toString(): string };
+  snapshot_unit_price?: number | string | { toString(): string } | null;
+  wo_service?: { name?: string | null } | null;
+  job?: { name?: string | null; wo_service?: { name?: string | null } | null } | null;
+  job_part?: {
+    issued_quantity?: number | string | { toString(): string } | null;
+    returned_quantity?: number | string | { toString(): string } | null;
+    status?: string | null;
+  } | null;
+}
+
+export interface ApprovedQuotationInput {
+  id?: number;
+  status: string;
+  approved_at?: Date | string | null;
+  created_at?: Date | string | null;
+  quotation_number: string;
+  discount_amount?: number | string | { toString(): string } | null;
+  lines?: ApprovedQuotationLineInput[] | null;
+}
+
+export function buildInvoiceLinesFromQuotations(approvedQuotations: ApprovedQuotationInput[]): BuildInvoiceResult {
   const lines: BuiltInvoiceLine[] = [];
   const reconciliationNotes: string[] = [];
   const sourceQuotationNumbers: string[] = [];
@@ -120,7 +147,7 @@ export function buildInvoiceLinesFromQuotations(approvedQuotations: any[]): Buil
       unitPrice,
       amount,
       sortOrder: globalSortOrder++,
-      serviceName: ql.wo_service?.name || ql.job?.wo_service?.name,
+      serviceName: (ql.wo_service?.name || ql.job?.wo_service?.name) ?? undefined,
       quotationNumber: quote.quotation_number,
       isAdjustedFromQuotation: isAdjusted,
       plannedQuantity,

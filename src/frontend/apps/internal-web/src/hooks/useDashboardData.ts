@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import axios from 'axios';
 import api from '@/lib/axios';
 
 export type DashboardPeriod = 'today' | '7days' | '30days' | 'this_month' | 'custom';
@@ -15,7 +14,7 @@ export interface KPIMetric {
   format?: 'currency' | 'number' | 'percent';
   trendInverted?: boolean;
   unit?: string;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
 }
 
 export interface DashboardData {
@@ -26,13 +25,44 @@ export interface DashboardData {
     endDate: string;
   };
   kpis: KPIMetric[];
-  charts: Record<string, any>;
-  actionableList: any[];
-  financialSummary?: Record<string, any>;
-  alerts?: { summary: Record<string, number>; items: any[] };
-  workforce?: { technicians: any[]; advisors: any[]; unassignedJobsCount: number };
-  quality?: Record<string, any>;
-  operationalMetrics?: Record<string, any>;
+  charts: {
+    revenueTrend?: Array<{ label: string; value: number; [key: string]: unknown }>;
+    distribution?: Array<{ category: string; count: number; [key: string]: unknown }>;
+    stagePipeline?: Array<{ status: string; count: number; [key: string]: unknown }>;
+    sourceBreakdown?: Array<{ sourceType: string; count: number; pct: number; [key: string]: unknown }>;
+    rbacDistribution?: Array<{ role: string; count: number }>;
+    trend?: Array<Record<string, unknown>>;
+    summary?: {
+      approvedQuotations: number;
+      totalQuotations: number;
+      pendingApprovalCount: number;
+      handoverReadyCount: number;
+      totalPeriodIntake: number;
+      inInspectionCount: number;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
+  actionableList: Array<Record<string, unknown> & { id: number | string; status: string }>;
+  financialSummary?: Record<string, unknown>;
+  alerts?: { summary: Record<string, number>; items: Array<Record<string, unknown>> };
+  workforce?: {
+    technicians: Array<Record<string, unknown>>;
+    advisors: Array<Record<string, unknown>>;
+    unassignedJobsCount: number;
+  };
+  quality?: Record<string, unknown>;
+  operationalMetrics?: {
+    approvedQuotations?: number;
+    totalQuotations?: number;
+    pendingApprovalCount?: number;
+    handoverReadyCount?: number;
+    totalPeriodIntake?: number;
+    inInspectionCount?: number;
+    completedInPeriodCount?: number;
+    avgCycleTimeHours?: number | null;
+    [key: string]: unknown;
+  };
 }
 
 interface UseDashboardDataOptions {
@@ -104,11 +134,12 @@ export function useDashboardData({
         } else {
           setError(res.data?.message || 'Không thể lấy dữ liệu bảng điều khiển.');
         }
-      } catch (err: any) {
-        if (axios.isCancel(err) || controller.signal.aborted || err?.name === 'AbortError' || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+      } catch (err: unknown) {
+        const e = err as { name?: string; code?: string; response?: { data?: { message?: string } }; message?: string };
+        if (controller.signal.aborted || e?.name === 'AbortError' || e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED') {
           return;
         }
-        setError(err.response?.data?.message || err.message || 'Lỗi kết nối máy chủ.');
+        setError(e.response?.data?.message || e.message || 'Lỗi kết nối máy chủ.');
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -120,7 +151,7 @@ export function useDashboardData({
   );
 
   useEffect(() => {
-    fetchData();
+    void Promise.resolve().then(() => fetchData());
     return () => {
       abortRef.current?.abort();
     };

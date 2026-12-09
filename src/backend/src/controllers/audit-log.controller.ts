@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { AuditAction, AuditStatus } from '@prisma/client';
 import { auditLogService } from '../services/audit-log.service';
 import {
   auditLogIdParamSchema,
@@ -43,15 +44,15 @@ function sendError(
   });
 }
 
-function normalizeFilterQuery(value: Record<string, any>) {
+function normalizeFilterQuery(value: Record<string, string | undefined>) {
   return {
     ...value,
     search: value.search || undefined,
     module: value.module || undefined,
-    action: value.action || undefined,
+    action: value.action as AuditAction | undefined,
     actorRole: value.actorRole || undefined,
     entityType: value.entityType || undefined,
-    status: value.status || undefined,
+    status: value.status as AuditStatus | undefined,
     requestId: value.requestId || undefined,
     fromDate: value.fromDate ? new Date(value.fromDate) : undefined,
     toDate: value.toDate ? new Date(value.toDate) : undefined,
@@ -86,13 +87,14 @@ export class AuditLogController {
         meta: result.meta,
         timestamp: new Date().toISOString(),
       });
-    } catch (err: any) {
-      const statusCode = err?.statusCode || 500;
+    } catch (err: unknown) {
+      const e = err as { statusCode?: number; code?: string; message?: string };
+      const statusCode = e?.statusCode || 500;
       sendError(
         res,
         statusCode,
-        err?.code || 'AUDIT_LOG_LIST_ERROR',
-        err?.message || 'Không thể tải danh sách nhật ký hệ thống.'
+        e?.code || 'AUDIT_LOG_LIST_ERROR',
+        e?.message || 'Không thể tải danh sách nhật ký hệ thống.'
       );
     }
   }
@@ -116,13 +118,14 @@ export class AuditLogController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (err: any) {
-      const statusCode = err?.statusCode || 500;
+    } catch (err: unknown) {
+      const e = err as { statusCode?: number; code?: string; message?: string };
+      const statusCode = e?.statusCode || 500;
       sendError(
         res,
         statusCode,
-        err?.code || 'AUDIT_LOG_READ_ERROR',
-        err?.message || 'Không thể tải chi tiết nhật ký hệ thống.'
+        e?.code || 'AUDIT_LOG_READ_ERROR',
+        e?.message || 'Không thể tải chi tiết nhật ký hệ thống.'
       );
     }
   }
@@ -137,12 +140,13 @@ export class AuditLogController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể tải danh mục bộ lọc nhật ký.';
       sendError(
         res,
         500,
         'AUDIT_LOG_META_ERROR',
-        err?.message || 'Không thể tải danh mục bộ lọc nhật ký.'
+        msg
       );
     }
   }
@@ -200,13 +204,14 @@ export class AuditLogController {
       res.setHeader('X-Export-Row-Count', String(rowCount));
       res.setHeader('X-Export-Truncated', String(truncated));
       res.status(200).send(csv);
-    } catch (err: any) {
-      const statusCode = err?.statusCode || 500;
+    } catch (err: unknown) {
+      const e = err as { statusCode?: number; code?: string; message?: string };
+      const statusCode = e?.statusCode || 500;
       sendError(
         res,
         statusCode,
-        err?.code || 'AUDIT_LOG_EXPORT_ERROR',
-        err?.message || 'Không thể xuất nhật ký hệ thống.'
+        e?.code || 'AUDIT_LOG_EXPORT_ERROR',
+        e?.message || 'Không thể xuất nhật ký hệ thống.'
       );
     }
   }

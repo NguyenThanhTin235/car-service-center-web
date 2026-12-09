@@ -96,7 +96,7 @@ const ALLOWED_JOB_STATUS_TRANSITIONS: Record<string, string[]> = {
 };
 
 export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setActiveTab }: TabJobProps) {
-  const services = workOrder?.services || [];
+  const services = useMemo(() => workOrder?.services || [], [workOrder?.services]);
   const isWOClosed = isReadOnly || ['CLOSED', 'CANCELLED', 'RELEASED'].includes(workOrder?.status || '');
   const isExecutionActive = workOrder?.status === 'IN_PROGRESS';
   const isApprovedOrBeyond = [
@@ -108,7 +108,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
     'CLOSED',
   ].includes(workOrder?.status || '');
   const hasApprovedQuotation =
-    ((workOrder as any)?.quotations as Array<{ status: string }> | undefined)?.some(
+    ((workOrder as { quotations?: Array<{ status: string }> })?.quotations)?.some(
       (q) => q.status === 'APPROVED'
     ) ?? false;
 
@@ -118,7 +118,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
     return allFindings.filter((f) => !f.job_findings || f.job_findings.length === 0);
   }, [workOrder?.inspections]);
 
-  const [dispatchFinding, setDispatchFinding] = useState<any | null>(null);
+  const [dispatchFinding, setDispatchFinding] = useState<Record<string, unknown> | null>(null);
 
   // Trạng thái thu gọn/mở rộng từng Hạng mục
   const [expandedServiceIds, setExpandedServiceIds] = useState<Set<number>>(new Set());
@@ -130,9 +130,11 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
   // Tự động mở rộng tất cả các hạng mục khi mới load dữ liệu
   useEffect(() => {
     if (services.length > 0) {
-      setExpandedServiceIds(new Set(services.map((s) => s.id)));
+      queueMicrotask(() => {
+        setExpandedServiceIds(new Set(services.map((s) => s.id)));
+      });
     }
-  }, [services.length]);
+  }, [services]);
 
   const toggleExpand = (serviceId: number) => {
     setExpandedServiceIds((prev) => {
@@ -169,7 +171,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
   // Modal Thêm / Chỉnh sửa công việc thủ công
   const [manualJobModalOpen, setManualJobModalOpen] = useState(false);
   const [manualJobTargetService, setManualJobTargetService] = useState<WoService | null>(null);
-  const [editingJob, setEditingJob] = useState<any | null>(null);
+  const [editingJob, setEditingJob] = useState<WoJob | null>(null);
 
   // Modal Khai báo phụ tùng cho công việc (UC-36)
   const [addPartJobId, setAddPartJobId] = useState<number | null>(null);
@@ -179,21 +181,17 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
     const jobs = service.jobs || [];
     if (jobs.length === 0) return (service.status as ServiceDerivedStatus) || 'PENDING';
 
-    // 1. Nếu có bất kỳ job nào REWORK (hoặc is_rework chưa hoàn thành/passed)
     const hasRework = jobs.some(
-      (j) => j.status === 'REWORK' || (Boolean((j as any).is_rework) && j.status !== 'PASSED' && j.status !== 'COMPLETED')
+      (j) => j.status === 'REWORK' || (Boolean((j as { is_rework?: boolean }).is_rework) && j.status !== 'PASSED' && j.status !== 'COMPLETED')
     );
     if (hasRework) return 'REWORK';
 
-    // 2. Nếu tất cả jobs đã đạt kiểm định (PASSED)
     const allPassed = jobs.every((j) => j.status === 'PASSED');
     if (allPassed) return 'PASSED';
 
-    // 3. Nếu tất cả jobs đã hoàn thành (bao gồm COMPLETED hoặc PASSED)
     const allDone = jobs.every((j) => j.status === 'COMPLETED' || j.status === 'PASSED');
     if (allDone) return 'COMPLETED';
 
-    // 4. Nếu tất cả jobs mới chỉ lên kế hoạch (PLANNED)
     const allPlanned = jobs.every((j) => j.status === 'PLANNED');
     if (allPlanned) return 'PENDING';
 
@@ -211,13 +209,18 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
 
   const submitJobStatusUpdate = async (
     jobId: number,
-    newStatus: any,
+    newStatus: WoJob['status'],
     partsUsage?: Array<{ jobPartId: number; usedQuantity: number }>
   ) => {
     if (!workOrder || updatingJobId) return;
     try {
       setUpdatingJobId(jobId);
-      const res = await updateJobStatus(workOrder.id, jobId, newStatus, partsUsage);
+      const res = await updateJobStatus(
+        workOrder.id,
+        jobId,
+        newStatus as 'IN_PROGRESS' | 'PLANNED' | 'COMPLETED' | 'REWORK' | 'PASSED',
+        partsUsage
+      );
       if (res.success) {
         toast.success('Đã cập nhật trạng thái công việc');
         setCompleteJobModal(null);
@@ -225,27 +228,29 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       } else {
         toast.error(res.message || 'Lỗi khi cập nhật trạng thái công việc');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi cập nhật');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi cập nhật');
     } finally {
       setUpdatingJobId(null);
     }
   };
 
-  const handleUpdateJobStatus = async (jobId: number, newStatus: any) => {
+  const handleUpdateJobStatus = async (jobId: number, newStatus: WoJob['status']) => {
     if (!workOrder || updatingJobId) return;
     if (newStatus === 'COMPLETED') {
       const targetJob = services.flatMap((s) => s.jobs || []).find((j) => j.id === jobId);
       const activeParts = (targetJob?.parts || []).filter(
-        (p: any) =>
+        (p) =>
           p.status !== 'RETURNED' &&
           (Number(p.issued_quantity) > 0 || Number(p.planned_quantity) > 0)
       );
       if (targetJob && activeParts.length > 0) {
         const usageMap: Record<number, number> = {};
         for (const p of activeParts) {
+          const partWithReturn = p as { status?: string; returned_quantity?: number | string };
           const alreadyReturned =
-            (p as any).status === 'USED' ? Number((p as any).returned_quantity) || 0 : 0;
+            partWithReturn.status === 'USED' ? Number(partWithReturn.returned_quantity) || 0 : 0;
           const baseIssued =
             Number(p.issued_quantity) > 0
               ? Number(p.issued_quantity)
@@ -295,8 +300,9 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       } else {
         toast.error(res.message || 'Lỗi khi phân công kỹ thuật viên');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi cập nhật phân công');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi cập nhật phân công');
     } finally {
       setAssigningJobId(null);
     }
@@ -322,8 +328,9 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       } else {
         toast.error(res.message || 'Lỗi khi xóa công việc');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi xóa công việc');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi xóa công việc');
     } finally {
       setDeletingJobId(null);
     }
@@ -351,8 +358,9 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       } else {
         toast.error(res.message || 'Lỗi khi sắp xếp thứ tự');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi sắp xếp');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi sắp xếp');
     } finally {
       setReorderingServiceId(null);
     }
@@ -362,11 +370,23 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const loadCatalog = React.useCallback(async () => {
+    try {
+      setLoadingCatalog(true);
+      const list = await getCachedServiceCatalog();
+      setCatalog(Array.isArray(list) ? list : []);
+    } catch {
+      toast.error('Không thể tải danh mục dịch vụ');
+    } finally {
+      setLoadingCatalog(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAdding && catalog.length === 0) {
-      loadCatalog();
+      void Promise.resolve().then(() => loadCatalog());
     }
-  }, [isAdding]);
+  }, [isAdding, catalog.length, loadCatalog]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -378,18 +398,6 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  const loadCatalog = async () => {
-    try {
-      setLoadingCatalog(true);
-      const list = await getCachedServiceCatalog();
-      setCatalog(Array.isArray(list) ? list : []);
-    } catch {
-      toast.error('Không thể tải danh mục dịch vụ');
-    } finally {
-      setLoadingCatalog(false);
-    }
-  };
 
   const handleAddService = async (templateId: number) => {
     if (!workOrder || submitting) return;
@@ -404,8 +412,9 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       } else {
         toast.error(res.message || 'Lỗi khi thêm dịch vụ');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi thêm dịch vụ');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi thêm dịch vụ');
     } finally {
       setSubmitting(false);
     }
@@ -423,8 +432,9 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       } else {
         toast.error(res.message || 'Lỗi khi xóa dịch vụ');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi xóa dịch vụ');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi xóa dịch vụ');
     } finally {
       setDeleting(false);
     }
@@ -440,7 +450,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       if (existingSet.has(t.id)) return false;
       if (!q) return true;
       const matchName = t.name.toLowerCase().includes(q);
-      const matchCategory = ((t as any).category?.name || '').toLowerCase().includes(q);
+      const matchCategory = ((t as { category?: { name?: string } }).category?.name || '').toLowerCase().includes(q);
       return matchName || matchCategory;
     });
   }, [isAdding, services, catalog, deferredSearchTerm]);
@@ -457,7 +467,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
       totalJobs += jobs.length;
       jobs.forEach((j) => {
         totalHours += Number(j.estimated_hours) || 0;
-        const empId = (j as any).technician_id || j.labours?.[0]?.employee_id || j.labours?.[0]?.employee?.id;
+        const empId = (j as { technician_id?: number }).technician_id || j.labours?.[0]?.employee_id || j.labours?.[0]?.employee?.id;
         if (empId) assigned++;
         if (j.status === 'COMPLETED' || j.status === 'PASSED') completed++;
       });
@@ -761,7 +771,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
                               {item.name}
                             </div>
                             <div className="text-[11px] text-on-surface-variant truncate">
-                              {(item as any).category?.name || 'Dịch vụ'} • {PRICING_TYPE_MAP[item.pricing_type] || item.pricing_type}
+                              {(item as { category?: { name?: string } }).category?.name || 'Dịch vụ'} • {PRICING_TYPE_MAP[item.pricing_type] || item.pricing_type}
                             </div>
                           </div>
                           <span className="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary shrink-0">
@@ -798,7 +808,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
         <div className="space-y-3.5">
           {displayedServices.map((svc) => {
             const isExpanded = expandedServiceIds.has(svc.id);
-            const isRepair = Boolean(svc.service?.category?.name?.toLowerCase().includes('sửa chữa') || svc.service_id === null || (svc as any).finding_id);
+            const isRepair = Boolean(svc.service?.category?.name?.toLowerCase().includes('sửa chữa') || svc.service_id === null || (svc as { finding_id?: number | null }).finding_id);
             const jobs = svc.jobs || [];
 
             // Thống kê riêng cho hạng mục
@@ -1007,7 +1017,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
                           <tbody className="divide-y divide-outline-variant/30">
                             {jobs.map((job, jIdx) => {
                               const currentEmployeeId =
-                                (job as any).technician_id ||
+                                (job as { technician_id?: number }).technician_id ||
                                 job.labours?.[0]?.employee_id ||
                                 job.labours?.[0]?.employee?.id ||
                                 null;
@@ -1209,7 +1219,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
                                             <select
                                               value={job.status}
                                               disabled={updatingJobId === job.id}
-                                              onChange={(e) => handleUpdateJobStatus(job.id, e.target.value as any)}
+                                              onChange={(e) => handleUpdateJobStatus(job.id, e.target.value as WoJob['status'])}
                                               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
                                               title="Nhấp để thay đổi trạng thái công việc"
                                             >
@@ -1393,7 +1403,7 @@ export default function TabJob({ workOrder, refetchWO, isReadOnly = false, setAc
             setDispatchFinding(null);
           }}
           workOrder={workOrder}
-          finding={dispatchFinding}
+          finding={dispatchFinding as React.ComponentProps<typeof CreateDispatchJobModal>['finding']}
           targetServiceId={manualJobTargetService?.id}
           targetServiceName={manualJobTargetService?.name}
           job={editingJob}

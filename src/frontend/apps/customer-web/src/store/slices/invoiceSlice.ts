@@ -118,8 +118,9 @@ export const fetchMyInvoices = createAsyncThunk(
 
       const response = await api.get(`/api/invoices/my-invoices?${params.toString()}`);
       return response.data.data as { invoices: InvoiceListItemDto[]; summary: InvoiceSummary };
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Không thể tải danh sách hóa đơn');
+    } catch (error: unknown) {
+      const apiErr = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(apiErr?.response?.data?.message || 'Không thể tải danh sách hóa đơn');
     }
   }
 );
@@ -130,8 +131,9 @@ export const fetchInvoiceDetail = createAsyncThunk(
     try {
       const response = await api.get(`/api/invoices/${id}`);
       return response.data.data as InvoiceDetailDto;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Không thể tải chi tiết hóa đơn');
+    } catch (error: unknown) {
+      const apiErr = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(apiErr?.response?.data?.message || 'Không thể tải chi tiết hóa đơn');
     }
   }
 );
@@ -146,7 +148,6 @@ const invoiceSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch invoices list
       .addCase(fetchMyInvoices.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -161,7 +162,6 @@ const invoiceSlice = createSlice({
         state.error = action.payload as string;
       })
 
-      // Fetch invoice detail
       .addCase(fetchInvoiceDetail.pending, (state) => {
         state.detailLoading = true;
       })

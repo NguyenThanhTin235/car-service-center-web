@@ -46,15 +46,16 @@ export default function RoleDetailPage() {
       ]);
       setRole(detailRes);
       setModules(catalogRes.modules);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể tải chi tiết vai trò.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || 'Không thể tải chi tiết vai trò.');
     } finally {
       setLoading(false);
     }
   }, [roleId]);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   const handleSavePermissions = async (nextCodes: string[]) => {
@@ -62,8 +63,9 @@ export default function RoleDetailPage() {
       const updated = await rbacApi.updateRolePermissions(roleId, nextCodes);
       setRole(updated);
       toast.success('Đã lưu phân quyền cho vai trò');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể lưu phân quyền.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e?.response?.data?.message || 'Không thể lưu phân quyền.');
       throw err;
     }
   };
@@ -73,8 +75,9 @@ export default function RoleDetailPage() {
       const updated = await rbacApi.removeUserFromRole(roleId, userId);
       setRole(updated);
       toast.success(`Đã thu hồi vai trò khỏi ${email}`);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể thu hồi vai trò.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e?.response?.data?.message || 'Không thể thu hồi vai trò.');
     }
   };
 
@@ -100,8 +103,9 @@ export default function RoleDetailPage() {
       setRole(updated);
       toast.success(`Đã gán vai trò cho ${u.email}`);
       setAssignModalOpen(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể gán vai trò cho tài khoản.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e?.response?.data?.message || 'Không thể gán vai trò cho tài khoản.');
     } finally {
       setAssigningUserId(null);
     }

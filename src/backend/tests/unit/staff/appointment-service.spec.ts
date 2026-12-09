@@ -150,12 +150,16 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
         make: 'Honda',
         model: 'Civic',
       });
+      const future = new Date(Date.now() + 7 * 86_400_000);
+      if (future.getDay() === 0) future.setDate(future.getDate() + 1);
+      const futureDateStr = future.toISOString().slice(0, 10);
+
       prismaMock.appointment.findFirst.mockResolvedValue(null);
       prismaMock.appointment.create.mockResolvedValue({
         id: 102,
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: new Date('2026-12-02T00:00:00.000Z'),
+        scheduled_date: new Date(`${futureDateStr}T00:00:00.000Z`),
         scheduled_time: new Date('1970-01-01T17:00:00.000Z'),
         status: 'REQUESTED',
       });
@@ -163,13 +167,13 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       const morning = await service.createAppointment({
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: '2026-12-02',
+        scheduled_date: futureDateStr,
         scheduled_time: '08:00',
       });
       const closing = await service.createAppointment({
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: '2026-12-02',
+        scheduled_date: futureDateStr,
         scheduled_time: '17:00',
       });
 

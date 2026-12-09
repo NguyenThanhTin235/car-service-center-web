@@ -14,7 +14,6 @@ import api from '@/lib/axios';
 import TablePagination from '@/components/shared/TablePagination';
 import StatusPill, { StatusPillTone } from '@/components/shared/StatusPill';
 import toast from 'react-hot-toast';
-import { useRouter } from 'next/navigation';
 
 const WalkInIntakeModal = dynamic(() => import('@/components/intake/WalkInIntakeModal'), { ssr: false });
 const TowInIntakeModal = dynamic(() => import('@/components/intake/TowInIntakeModal'), { ssr: false });
@@ -56,9 +55,6 @@ const getTypeName = (type: string) => {
 
 export default function IntakePage() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
-  
-  // State from Redux
   const { records: queueRecords, loading: queueLoading, error: queueError } = useAppSelector((state) => state.intake);
   const { appointments, loading: aptLoading, error: aptError } = useAppSelector((state) => state.appointments);
 
@@ -68,7 +64,7 @@ export default function IntakePage() {
   const [isWarrantyModalOpen, setWarrantyModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'QUEUED' | 'CONVERTED' | 'CANCELLED'>('QUEUED');
   const [intakeTypeFilter, setIntakeTypeFilter] = useState<'ALL' | 'APPOINTMENT' | 'WALK_IN' | 'TOW_IN' | 'WARRANTY'>('ALL');
-  const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<typeof queueRecords[number] | null>(null);
   const [viewingROId, setViewingROId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -77,7 +73,7 @@ export default function IntakePage() {
     return new URLSearchParams(window.location.search).get('search')?.trim() || '';
   });
   const [serviceTemplates, setServiceTemplates] = useState<Array<{id: number, name: string}>>([]);
-  const [customers, setCustomers] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<Array<{ id: number; fullName: string; phone: string; [key: string]: unknown }>>([]);
   const customerSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleCustomerSearch = (query: string) => {
@@ -87,7 +83,7 @@ export default function IntakePage() {
     customerSearchTimer.current = setTimeout(async () => {
       try {
         const res = await api.get('/api/customers', { params: { search: q, limit: 50 } });
-        const fetched: any[] = res.data?.data || [];
+        const fetched: Array<{ id: number; fullName: string; phone: string; [key: string]: unknown }> = res.data?.data || [];
         if (fetched.length > 0) {
           setCustomers((prev) => {
             const byId = new Map(prev.map((c) => [c.id, c]));
@@ -113,10 +109,10 @@ export default function IntakePage() {
     reason: string;
     submitting: boolean;
   } | null>(null);
-  const [warrantyArrivalApt, setWarrantyArrivalApt] = useState<any | null>(null);
+  const [warrantyArrivalApt, setWarrantyArrivalApt] = useState<typeof appointments[number] | null>(null);
   const [warrantyArriving, setWarrantyArriving] = useState(false);
 
-  const reloadIntakeData = () => {
+  const reloadIntakeData = React.useCallback(() => {
     dispatch(fetchIntakeQueue({}));
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -126,13 +122,11 @@ export default function IntakePage() {
       status: 'CONFIRMED',
       limit: 100
     }));
-  };
+  }, [dispatch]);
 
-  // Fetch data on mount
   useEffect(() => {
     reloadIntakeData();
 
-    // Fetch service templates
     api.get('/api/services', { params: { isActive: 'true' } })
       .then((res) => {
         const data = res.data;
@@ -144,7 +138,6 @@ export default function IntakePage() {
       })
       .catch((err) => console.error('Failed to fetch services:', err));
 
-    // Fetch customers for the comboboxes
     api.get('/api/customers', { params: { limit: 100 } })
       .then((res) => {
         if (res.data && res.data.data) {
@@ -152,11 +145,10 @@ export default function IntakePage() {
         }
       })
       .catch(console.error);
-  }, [dispatch]);
+  }, [dispatch, reloadIntakeData]);
 
-  // Handlers
-  const handleArriveAppointment = (apt: any) => {
-    if (apt?.is_warranty) {
+  const handleArriveAppointment = (apt: typeof appointments[number]) => {
+    if ((apt as typeof appointments[number] & { is_warranty?: boolean })?.is_warranty) {
       setWarrantyArrivalApt(apt);
       return;
     }
@@ -172,8 +164,8 @@ export default function IntakePage() {
           const todayStr = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
           dispatch(fetchAppointments({ startDate: todayStr, endDate: todayStr, status: 'CONFIRMED' }));
           dispatch(fetchIntakeQueue({}));
-        } catch (err: any) {
-          toast.error(err || 'Có lỗi xảy ra');
+        } catch (err: unknown) {
+          toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
         } finally {
           setConfirmAction(null);
         }
@@ -196,43 +188,43 @@ export default function IntakePage() {
       const todayStr = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
       dispatch(fetchAppointments({ startDate: todayStr, endDate: todayStr, status: 'CONFIRMED' }));
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
     } finally {
       setWarrantyArriving(false);
     }
   };
 
-  const handleWalkInSubmit = async (data: any) => {
+  const handleWalkInSubmit = async (data: Parameters<typeof createIntakeRecord>[0]) => {
     try {
       await dispatch(createIntakeRecord(data)).unwrap();
       setWalkInModalOpen(false);
       toast.success('Tạo phiếu tiếp nhận khách vãng lai thành công!');
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
     }
   };
 
-  const handleTowInSubmit = async (data: any) => {
+  const handleTowInSubmit = async (data: Parameters<typeof createIntakeRecord>[0]) => {
     try {
       await dispatch(createIntakeRecord(data)).unwrap();
       setTowInModalOpen(false);
       toast.success('Tạo phiếu tiếp nhận xe cứu hộ thành công!');
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
     }
   };
 
-  const handleWarrantySubmit = async (data: any) => {
+  const handleWarrantySubmit = async (data: Parameters<typeof createIntakeRecord>[0]) => {
     try {
       await dispatch(createIntakeRecord(data)).unwrap();
       setWarrantyModalOpen(false);
       toast.success('Tiếp nhận xe bảo hành thành công!');
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra khi tiếp nhận xe bảo hành');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra khi tiếp nhận xe bảo hành');
     }
   };
 
@@ -248,8 +240,8 @@ export default function IntakePage() {
       toast.success('Hủy phiếu thành công');
       setCancelModal(null);
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra khi hủy phiếu');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra khi hủy phiếu');
       setCancelModal((prev) => (prev ? { ...prev, submitting: false } : null));
     }
   };
@@ -926,7 +918,9 @@ export default function IntakePage() {
           onVehicleAdded={(customerId, vehicle) => {
             setCustomers((prev) =>
               prev.map((c) =>
-                Number(c.id) === customerId ? { ...c, vehicles: [...(c.vehicles || []), vehicle] } : c
+                Number(c.id) === customerId
+                  ? { ...c, vehicles: [...(Array.isArray(c.vehicles) ? c.vehicles : []), vehicle] }
+                  : c
               )
             );
           }}
@@ -943,7 +937,9 @@ export default function IntakePage() {
           onVehicleAdded={(customerId, vehicle) => {
             setCustomers((prev) =>
               prev.map((c) =>
-                Number(c.id) === customerId ? { ...c, vehicles: [...(c.vehicles || []), vehicle] } : c
+                Number(c.id) === customerId
+                  ? { ...c, vehicles: [...(Array.isArray(c.vehicles) ? c.vehicles : []), vehicle] }
+                  : c
               )
             );
           }}

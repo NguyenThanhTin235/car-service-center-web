@@ -1,18 +1,19 @@
 import crypto from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import prisma from '../utils/prisma';
 import logger from '../loggers/logger';
-import { executeWithGeminiFailover, GeminiFailoverAttemptMeta } from '../utils/ai-client.util';
+import { GeminiFailoverAttemptMeta } from '../utils/ai-client.util';
 import { getCache, setCache } from '../utils/redis.util';
 import {
   sanitizeUntrustedPromptText,
   scoreViTextMatch,
-  stripJsonCodeFence,
   stripViAccents,
   tokenizeViKeywords,
 } from '../utils/vi-text.util';
 import {
   createAiTraceId,
   estimateGeminiCostUsd,
+  executeGeminiJsonPrompt,
   recordAiTelemetry,
 } from '../utils/ai-telemetry.util';
 import { AiDomainError } from './ai-job-planner.service';
@@ -140,12 +141,19 @@ function normalizeSuggestedQuantity(qtyRaw: unknown, uom: string): number {
   return Math.max(0.1, Math.round(clamped * 10) / 10);
 }
 
-async function loadActivePartCategoriesCached() {
+type CachedPartCategory = Prisma.PartCategoryGetPayload<{
+  include: {
+    uom: true;
+    inventory_items: { include: { brand: true } };
+  };
+}>;
+
+async function loadActivePartCategoriesCached(): Promise<CachedPartCategory[]> {
   const cacheEnabled = process.env.NODE_ENV !== 'test';
   if (cacheEnabled) {
     try {
       const cached = await getCache(PART_CATEGORIES_CACHE_KEY);
-      if (cached) return JSON.parse(cached) as any[];
+      if (cached) return JSON.parse(cached) as CachedPartCategory[];
     } catch {
       // Ignore cache error
     }
@@ -262,8 +270,8 @@ export class AiPartPlannerService {
       throw new AiDomainError(404, 'WORK_ORDER_NOT_FOUND', `Không tìm thấy phiếu công việc với ID: ${workOrderId}`);
     }
 
-    let targetJob: any = null;
-    let targetService: any = null;
+    let targetJob: (typeof workOrder.services)[number]['jobs'][number] | null = null;
+    let targetService: (typeof workOrder.services)[number] | null = null;
     for (const service of workOrder.services) {
       const foundJob = service.jobs.find((j) => j.id === jobId);
       if (foundJob) {
@@ -286,12 +294,12 @@ export class AiPartPlannerService {
     const vehicleSize = workOrder.vehicle.vehicle_size;
     const vehicleInfo = `${vehicleMake} ${vehicleModel} (${workOrder.vehicle.year || 'N/A'}), Phân khúc: ${vehicleSize}`;
 
-    const linkedFindings = (targetJob.findings || []).map((jf: any) => jf.finding).filter(Boolean);
+    const linkedFindings = (targetJob.findings || []).map((jf) => jf.finding).filter(Boolean);
     const fingerprint = crypto
       .createHash('sha1')
       .update(
         `${vehicleMake}|${vehicleModel}|${vehicleSize}|${targetJob.name}|${targetJob.job_template_id ?? ''}|${linkedFindings
-          .map((f: any) => f.id)
+          .map((f) => f.id)
           .join(',')}`
       )
       .digest('hex')
@@ -345,16 +353,21 @@ export class AiPartPlannerService {
 
     // 3. FAST-PATH: JobTemplatePart với kiểm tra tương thích hãng xe & dung tích theo cỡ xe
     const rawTemplateParts = (targetJob.job_template?.parts || []).filter(
-      (p: any) => p.item && p.item.is_active !== false && p.item.part_category?.is_active !== false
+      (p) => p.item && p.item.is_active !== false && p.item.part_category?.is_active !== false
     );
 
     if (rawTemplateParts.length > 0) {
       const fastSuggestions: AIPartSuggestionItem[] = [];
       const incompatibleCategoryIds = rawTemplateParts
-        .filter((p: any) => !isBrandCompatibleWithVehicle(p.item.brand?.name, vehicleMake))
-        .map((p: any) => p.item.part_category_id);
+        .filter((p) => !isBrandCompatibleWithVehicle(p.item.brand?.name, vehicleMake))
+        .map((p) => p.item.part_category_id);
 
-      const substituteByCat = new Map<number, any>();
+      const substituteByCat = new Map<
+        number,
+        Prisma.InventoryItemGetPayload<{
+          include: { part_category: { include: { uom: true } }; brand: true };
+        }>
+      >();
       if (incompatibleCategoryIds.length > 0) {
         const candidates = await prisma.inventoryItem.findMany({
           where: {
@@ -440,7 +453,7 @@ export class AiPartPlannerService {
       targetJob.name,
       targetJob.description || '',
       targetService?.name || '',
-      ...linkedFindings.map((f: any) => `${f.part_name || ''} ${f.description || ''}`),
+      ...linkedFindings.map((f) => `${f.part_name || ''} ${f.description || ''}`),
     ];
     const informativeTokens = this.extractTechnicalKeywords(textPool).filter((t) => !t.includes(' '));
 
@@ -496,8 +509,8 @@ export class AiPartPlannerService {
     // Filter out vehicle-incompatible brands (e.g. Toyota OEM for Ford)
     const candidateInventoryMap = new Map<number, CandidateInventoryEntry>();
     for (const cat of matchingCategories) {
-      const activeItems = (cat.inventory_items || []).filter((item: any) => item.is_active !== false);
-      const compatibleItems = activeItems.filter((item: any) =>
+      const activeItems = (cat.inventory_items || []).filter((item) => item.is_active !== false);
+      const compatibleItems = activeItems.filter((item) =>
         isBrandCompatibleWithVehicle(item.brand?.name, vehicleMake)
       );
       for (const item of compatibleItems) {
@@ -616,7 +629,7 @@ ${
     ? `- Findings:\n` +
       linkedFindings
         .map(
-          (f: any) =>
+          (f) =>
             `  * [Finding #${f.id}] ${sanitizeUntrustedPromptText(f.part_name || 'Bộ phận', 80)} (${
               f.severity
             }): "${sanitizeUntrustedPromptText(f.description, 220)}"`
@@ -660,7 +673,7 @@ Trả về JSON:
   ]
 }`;
 
-    let parsed: RawPartSuggestionJSON = {};
+    let parsed: RawPartSuggestionJSON;
     let isFallback = false;
     let attemptMeta: GeminiFailoverAttemptMeta | undefined;
     let inputTokens = 0;
@@ -668,39 +681,17 @@ Trả về JSON:
 
     const llmStart = performance.now();
     try {
-      const llmOutput = await executeWithGeminiFailover(
-        async (ai, _, model, abortSignal) => {
-          const response = await ai.models.generateContent({
-            model,
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            config: {
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              responseMimeType: 'application/json',
-              temperature: 0.2,
-              ...(abortSignal ? { abortSignal } : {}),
-            },
-          });
-          return { text: response.text || '', usage: response.usageMetadata };
-        },
-        12000,
-        {
-          onAttemptMeta: (meta) => {
-            attemptMeta = meta;
-          },
-        }
-      );
-
-      const rawText = typeof llmOutput === 'string' ? llmOutput : llmOutput.text;
-      if (typeof llmOutput !== 'string' && llmOutput.usage) {
-        inputTokens = llmOutput.usage.promptTokenCount || 0;
-        outputTokens = llmOutput.usage.candidatesTokenCount || 0;
-      }
-
-      const parsedObj = JSON.parse(stripJsonCodeFence(rawText) || '{}');
-      if (!parsedObj || typeof parsedObj !== 'object' || Array.isArray(parsedObj)) {
-        throw new Error('AI part suggestion JSON invalid');
-      }
-      parsed = parsedObj as RawPartSuggestionJSON;
+      const result = await executeGeminiJsonPrompt<RawPartSuggestionJSON>({
+        systemInstruction: systemPrompt,
+        userPrompt,
+        temperature: 0.2,
+        timeoutMs: 12000,
+        invalidJsonMessage: 'AI part suggestion JSON invalid',
+      });
+      parsed = result.parsed;
+      attemptMeta = result.attemptMeta;
+      inputTokens = result.inputTokens;
+      outputTokens = result.outputTokens;
     } catch (err) {
       logger.warn('[AiPartPlannerService] Gemini unavailable or invalid JSON, activating deterministic fallback', {
         traceId,

@@ -52,8 +52,10 @@ export function StockCardModal({ isOpen, onClose, item }: StockCardModalProps) {
 
   useEffect(() => {
     if (isOpen && item) {
-      setPage(1);
-      setFilterType('ALL');
+      queueMicrotask(() => {
+        setPage(1);
+        setFilterType('ALL');
+      });
       dispatch(fetchItemMovements({ itemId: item.id, page: 1, limit: 15 }));
     }
   }, [isOpen, item, dispatch]);

@@ -87,8 +87,9 @@ export default function RescheduleModal({ appointment, onClose }: RescheduleModa
       ).unwrap();
       toast.success(`Dời lịch hẹn #${appointment.id} thành công!`);
       onClose();
-    } catch (err: any) {
-      const errMsg = typeof err === 'string' ? err : err?.message || 'Đã có lỗi xảy ra khi dời lịch';
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      const errMsg = typeof err === 'string' ? err : e?.message || 'Đã có lỗi xảy ra khi dời lịch';
       setError(errMsg);
       toast.error(errMsg);
     } finally {

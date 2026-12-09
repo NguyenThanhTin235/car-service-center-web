@@ -23,7 +23,23 @@ interface CreateDispatchJobModalProps {
   finding?: InspectionFinding | null;
   targetServiceId?: number | null;
   targetServiceName?: string | null;
-  job?: any | null;
+  job?: {
+    id: number;
+    status?: string;
+    job_code?: string;
+    name?: string;
+    description?: string | null;
+    estimated_hours?: number | string | null;
+    job_type_id?: number | null;
+    job_type?: { id: number } | null;
+    technician_id?: number | null;
+    labours?: Array<{
+      price?: number | string | null;
+      job_type_id?: number | null;
+      employee_id?: number | null;
+      employee?: { id: number; full_name?: string } | null;
+    }>;
+  } | null;
   isViewOnly?: boolean;
   onSuccess?: () => void;
 }
@@ -84,7 +100,8 @@ export default function CreateDispatchJobModal({
 
   // Sinh mã công việc chuẩn hóa & nạp thông tin mặc định
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+    queueMicrotask(() => {
       if (job) {
         setJobCode(job.job_code || `CV-${workOrder.id}-${job.id}`);
         setJobName(job.name || '');
@@ -144,16 +161,16 @@ export default function CreateDispatchJobModal({
 
       setEstimatedHours(1.0);
       setLabourPrice(150000);
+    });
 
-      // Auto-focus vào ô tên công việc sau khi modal hiển thị
-      const timer = setTimeout(() => {
-        if (nameInputRef.current && !isReadOnlyMode) {
-          nameInputRef.current.focus();
-          nameInputRef.current.select();
-        }
-      }, 100);
-      return () => clearTimeout(timer);
-    }
+    // Auto-focus vào ô tên công việc sau khi modal hiển thị
+    const timer = setTimeout(() => {
+      if (nameInputRef.current && !isReadOnlyMode) {
+        nameInputRef.current.focus();
+        nameInputRef.current.select();
+      }
+    }, 100);
+    return () => clearTimeout(timer);
   }, [isOpen, finding, targetServiceId, targetServiceName, markerLabel, workOrder, job, isReadOnlyMode]);
 
   // Load danh mục Loại công việc & Nhân viên kỹ thuật (cached)
@@ -172,8 +189,8 @@ export default function CreateDispatchJobModal({
         if (jobTypeRes.status === 'fulfilled') {
           const types = jobTypeRes.value.filter((jt) => jt.isActive !== false);
           setJobTypes(types);
-          if (types.length > 0 && !selectedJobTypeId) {
-            setSelectedJobTypeId(types[0].id);
+          if (types.length > 0) {
+            setSelectedJobTypeId((prev) => prev ?? types[0].id);
           }
         }
 
@@ -282,8 +299,9 @@ export default function CreateDispatchJobModal({
       } else {
         toast.error(res.message || 'Lỗi khi tạo công việc');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu công việc');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi lưu công việc');
     } finally {
       setSaving(false);
     }
@@ -306,8 +324,9 @@ export default function CreateDispatchJobModal({
       } else {
         toast.error(res.message || 'Lỗi khi xóa công việc');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi xóa công việc');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi xóa công việc');
     } finally {
       setDeleting(false);
     }

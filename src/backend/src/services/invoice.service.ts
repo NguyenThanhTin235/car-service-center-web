@@ -1,17 +1,18 @@
 import prisma from '../utils/prisma';
-import { InvoiceStatus, Prisma, LineType, AuditAction } from '@prisma/client';
+import { InvoiceStatus, Prisma, AuditAction } from '@prisma/client';
 import { buildInvoiceLinesFromQuotations } from '../utils/invoice-builder.util';
 import { calculatePricingTotals, PricingLineItemInput } from '../utils/pricing-calculator.util';
 import { notificationService } from './notification.service';
 import { auditLogService } from './audit-log.service';
 import { buildInvoiceIssuedEmail } from '../utils/invoice-email.templates';
 import { generateInvoicePdfBuffer } from '../utils/pdf-invoice.util';
+import { createHttpError, INVOICE_WORK_ORDER_INCLUDE } from '../utils/http-response.util';
 
 export class InvoiceService {
   /**
    * Sinh mã số hóa đơn tự tăng theo định dạng: INV-YYYYMM-NNN
    */
-  async generateInvoiceNumber(tx?: any): Promise<string> {
+  async generateInvoiceNumber(tx?: Prisma.TransactionClient): Promise<string> {
     const client = tx || prisma;
     const now = new Date();
     const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -38,7 +39,7 @@ export class InvoiceService {
   /**
    * Kiểm tra nghiêm ngặt điều kiện xuất hóa đơn của Work Order (BR-27-01, BR-27-02)
    */
-  async assertBillableWorkOrder(workOrderId: number, tx?: any) {
+  async assertBillableWorkOrder(workOrderId: number, tx?: Prisma.TransactionClient) {
     const client = tx || prisma;
     const wo = await client.workOrder.findUnique({
       where: { id: workOrderId },
@@ -77,18 +78,15 @@ export class InvoiceService {
     });
 
     if (!wo) {
-      const err: any = new Error('Không tìm thấy phiếu công việc');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Không tìm thấy phiếu công việc', 404);
     }
 
     // 1. Kiểm tra trạng thái WO phải là BILLING_REQUESTED
     if (wo.status !== 'BILLING_REQUESTED') {
-      const err: any = new Error(
-        `Phiếu công việc đang ở trạng thái ${wo.status}, chỉ có thể tạo hóa đơn khi ở trạng thái Chờ thanh toán (BILLING_REQUESTED).`
+      throw createHttpError(
+        `Phiếu công việc đang ở trạng thái ${wo.status}, chỉ có thể tạo hóa đơn khi ở trạng thái Chờ thanh toán (BILLING_REQUESTED).`,
+        422
       );
-      err.statusCode = 422;
-      throw err;
     }
 
     // 2. Kiểm tra chưa có hóa đơn active nào (DRAFT, ISSUED, PAID)
@@ -100,44 +98,39 @@ export class InvoiceService {
           : activeInv.status === 'ISSUED'
           ? 'đã phát hành'
           : 'bản nháp';
-      const err: any = new Error(
-        `Phiếu công việc đã có hóa đơn ${statusLabel} (Mã: ${activeInv.invoice_number}).`
+      throw createHttpError(
+        `Phiếu công việc đã có hóa đơn ${statusLabel} (Mã: ${activeInv.invoice_number}).`,
+        422
       );
-      err.statusCode = 422;
-      throw err;
     }
 
     // 3. Phải có ít nhất 1 báo giá APPROVED
     if (!wo.quotations || wo.quotations.length === 0) {
-      const err: any = new Error('Phiếu công việc chưa có báo giá nào được khách hàng phê duyệt.');
-      err.statusCode = 422;
-      throw err;
+      throw createHttpError('Phiếu công việc chưa có báo giá nào được khách hàng phê duyệt.', 422);
     }
 
     // 4. Kiểm tra 100% dịch vụ đã QC PASS
     const unpassedServices = (wo.services || []).filter(
-      (s: any) => !s.qc_records.length || s.qc_records[0].overall_result !== 'PASS'
+      (s) => !s.qc_records.length || s.qc_records[0].overall_result !== 'PASS'
     );
     if (unpassedServices.length > 0) {
-      const names = unpassedServices.map((s: any) => s.name).join(', ');
-      const err: any = new Error(
-        `Không thể tạo hóa đơn: Các dịch vụ sau chưa đạt nghiệm thu chất lượng (QC): ${names}`
+      const names = unpassedServices.map((s) => s.name).join(', ');
+      throw createHttpError(
+        `Không thể tạo hóa đơn: Các dịch vụ sau chưa đạt nghiệm thu chất lượng (QC): ${names}`,
+        422
       );
-      err.statusCode = 422;
-      throw err;
     }
 
     // 5. Kiểm tra không còn Job nào REWORK hoặc PLANNED/IN_PROGRESS
     const incompleteJobs = (wo.services || [])
-      .flatMap((s: any) => s.jobs || [])
-      .filter((j: any) => j.status === 'REWORK' || j.status === 'PLANNED' || j.status === 'IN_PROGRESS');
+      .flatMap((s) => s.jobs || [])
+      .filter((j) => j.status === 'REWORK' || j.status === 'PLANNED' || j.status === 'IN_PROGRESS');
 
     if (incompleteJobs.length > 0) {
-      const err: any = new Error(
-        `Không thể tạo hóa đơn: Còn ${incompleteJobs.length} hạng mục công việc chưa hoàn thành hoặc đang trong vòng lặp làm lại (Rework).`
+      throw createHttpError(
+        `Không thể tạo hóa đơn: Còn ${incompleteJobs.length} hạng mục công việc chưa hoàn thành hoặc đang trong vòng lặp làm lại (Rework).`,
+        422
       );
-      err.statusCode = 422;
-      throw err;
     }
 
     return wo;
@@ -259,11 +252,11 @@ export class InvoiceService {
       ]);
 
       const formattedPending = records.map((wo) => {
-        const latestQuote: any = wo.quotations[0];
+        const latestQuote = wo.quotations[0];
         let totalEstimated = latestQuote ? Number(latestQuote.grand_total || 0) : 0;
         if (latestQuote?.lines && latestQuote.lines.length > 0) {
           const reconciled = buildInvoiceLinesFromQuotations(
-            wo.quotations.map((q: any) => ({ ...q, status: q.status || 'APPROVED' }))
+            wo.quotations.map((q) => ({ ...q, status: q.status || 'APPROVED' }))
           );
           totalEstimated = reconciled.totalAmount;
         }
@@ -573,18 +566,13 @@ export class InvoiceService {
         include: { lines: true },
       });
 
-      if (!invoice) {
-        const err: any = new Error('Không tìm thấy hóa đơn');
-        err.statusCode = 404;
-        throw err;
-      }
+      if (!invoice) throw createHttpError('Không tìm thấy hóa đơn', 404);
 
       if (invoice.status !== 'DRAFT') {
-        const err: any = new Error(
-          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể chỉnh sửa chiết khấu khi ở trạng thái Nháp (DRAFT).`
+        throw createHttpError(
+          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể chỉnh sửa chiết khấu khi ở trạng thái Nháp (DRAFT).`,
+          422
         );
-        err.statusCode = 422;
-        throw err;
       }
 
       const beforeData = {
@@ -614,22 +602,16 @@ export class InvoiceService {
           Number(data.discountPercent) < 0 ||
           Number(data.discountPercent) > 100)
       ) {
-        const err: any = new Error('Tỷ lệ chiết khấu phải nằm trong khoảng từ 0% đến 100%');
-        err.statusCode = 422;
-        throw err;
+        throw createHttpError('Tỷ lệ chiết khấu phải nằm trong khoảng từ 0% đến 100%', 422);
       }
 
       if (data.discountAmount !== undefined) {
         const rawDiscountAmount = Number(data.discountAmount);
         if (Number.isNaN(rawDiscountAmount) || rawDiscountAmount < 0) {
-          const err: any = new Error('Số tiền chiết khấu không được âm');
-          err.statusCode = 422;
-          throw err;
+          throw createHttpError('Số tiền chiết khấu không được âm', 422);
         }
         if (rawDiscountAmount > rawSubtotal) {
-          const err: any = new Error('Số tiền chiết khấu không được vượt quá tổng tiền dịch vụ');
-          err.statusCode = 422;
-          throw err;
+          throw createHttpError('Số tiền chiết khấu không được vượt quá tổng tiền dịch vụ', 422);
         }
       }
 
@@ -693,29 +675,16 @@ export class InvoiceService {
     return await prisma.$transaction(async (tx) => {
       const invoice = await tx.invoice.findUnique({
         where: { id: invoiceId },
-        include: {
-          work_order: {
-            include: {
-              customer: true,
-              vehicle: true,
-              advisor: true,
-            },
-          },
-        },
+        include: INVOICE_WORK_ORDER_INCLUDE,
       });
 
-      if (!invoice) {
-        const err: any = new Error('Không tìm thấy hóa đơn');
-        err.statusCode = 404;
-        throw err;
-      }
+      if (!invoice) throw createHttpError('Không tìm thấy hóa đơn', 404);
 
       if (invoice.status !== 'DRAFT') {
-        const err: any = new Error(
-          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể phát hành khi đang ở trạng thái Nháp (DRAFT).`
+        throw createHttpError(
+          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể phát hành khi đang ở trạng thái Nháp (DRAFT).`,
+          422
         );
-        err.statusCode = 422;
-        throw err;
       }
 
       const issuedAt = new Date();
@@ -775,7 +744,9 @@ export class InvoiceService {
               workOrderCode: invoice.work_order.wo_number || invoice.invoice_number,
             },
           })
-          .catch((err: any) => console.warn('[ZeroInvoice Advisor Notification Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[ZeroInvoice Advisor Notification Error]', err instanceof Error ? err.message : String(err))
+          );
       }
 
       // Ghi Audit Log cho Invoice
@@ -829,7 +800,9 @@ export class InvoiceService {
             totalAmount: `${Number(invoice.total_amount).toLocaleString('vi-VN')} đ`,
           },
         })
-        .catch((err: any) => console.warn('[InvoiceIssued Notification Error]', err?.message));
+        .catch((err: unknown) =>
+          console.warn('[InvoiceIssued Notification Error]', err instanceof Error ? err.message : String(err))
+        );
 
       return {
         id: updatedInvoice.id,
@@ -860,30 +833,21 @@ export class InvoiceService {
         },
       });
 
-      if (!invoice) {
-        const err: any = new Error('Không tìm thấy hóa đơn');
-        err.statusCode = 404;
-        throw err;
-      }
+      if (!invoice) throw createHttpError('Không tìm thấy hóa đơn', 404);
 
       if (invoice.status === 'PAID') {
-        const err: any = new Error('Không thể hủy hóa đơn đã thanh toán thành công (PAID).');
-        err.statusCode = 422;
-        throw err;
+        throw createHttpError('Không thể hủy hóa đơn đã thanh toán thành công (PAID).', 422);
       }
 
       if (invoice.status === 'CANCELLED') {
-        const err: any = new Error('Hóa đơn này đã được hủy trước đó.');
-        err.statusCode = 422;
-        throw err;
+        throw createHttpError('Hóa đơn này đã được hủy trước đó.', 422);
       }
 
       if (invoice.payments && invoice.payments.length > 0) {
-        const err: any = new Error(
-          'Không thể hủy hóa đơn đã có khoản thanh toán thành công được ghi nhận.'
+        throw createHttpError(
+          'Không thể hủy hóa đơn đã có khoản thanh toán thành công được ghi nhận.',
+          422
         );
-        err.statusCode = 422;
-        throw err;
       }
 
       const cancelledAt = new Date();
@@ -1034,9 +998,9 @@ export class InvoiceService {
       }),
     ]);
 
-    const formattedInvoices = records.map((inv: any) => {
+    const formattedInvoices = records.map((inv) => {
       const primaryServiceDesc =
-        (inv.work_order?.services || []).map((s: any) => s.name).join(', ') ||
+        (inv.work_order?.services || []).map((s) => s.name).join(', ') ||
         'Dịch vụ bảo dưỡng & sửa chữa';
       const lastPayment = inv.payments?.[0];
 
@@ -1146,16 +1110,12 @@ export class InvoiceService {
     });
 
     if (!invoice) {
-      const err: any = new Error('Không tìm thấy hóa đơn');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Không tìm thấy hóa đơn', 404);
     }
 
     // Security Check: Customer chỉ được xem hóa đơn của chính mình
     if (userRole === 'CUSTOMER' && invoice.work_order.customer_id !== userId) {
-      const err: any = new Error('Bạn không có quyền truy cập hóa đơn này');
-      err.statusCode = 403;
-      throw err;
+      throw createHttpError('Bạn không có quyền truy cập hóa đơn này', 403);
     }
 
     return {
@@ -1198,7 +1158,7 @@ export class InvoiceService {
       },
       createdBy: invoice.created_by,
       issuedBy: invoice.issued_by,
-      lines: invoice.lines.map((l: any) => ({
+      lines: invoice.lines.map((l) => ({
         id: l.id,
         lineType: l.line_type,
         description: l.description,
@@ -1210,7 +1170,7 @@ export class InvoiceService {
         serviceName: l.wo_service?.name || null,
         jobName: l.job?.name || null,
       })),
-      payments: invoice.payments.map((p: any) => ({
+      payments: invoice.payments.map((p) => ({
         id: p.id,
         paymentMethod: p.payment_method,
         amount: Number(p.amount),
@@ -1249,7 +1209,7 @@ export class InvoiceService {
       amountDue: invoice.amountDue,
       paidAt: invoice.paidAt,
       paymentMethod: invoice.payments?.[0]?.paymentMethod || undefined,
-      lines: invoice.lines.map((l: any) => ({
+      lines: invoice.lines.map((l) => ({
         serviceName: l.serviceName || undefined,
         lineType: l.lineType,
         description: l.description,

@@ -127,7 +127,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
         .set('Authorization', `Bearer ${customerToken}`);
 
       expect(response.status).toBe(403);
-      expect(response.body.message).toContain('không có quyền truy cập trang quản trị nội bộ');
+      expect(response.body.message).toContain('không có quyền truy cập cổng quản trị nội bộ');
     });
 
     it('API-RBAC-03: Vai trò DESK STAFF truy cập /api/intake -> Trả về 200 và danh sách hàng đợi', async () => {

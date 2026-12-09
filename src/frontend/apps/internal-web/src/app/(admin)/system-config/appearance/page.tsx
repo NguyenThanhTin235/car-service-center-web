@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import { SharedConfigLoadError } from '@car-service-center/ui';
 import ConfirmModal from '@/components/shared/ConfirmModal';
 import LogoUploaderCard from '@/components/admin/system-config/LogoUploaderCard';
 import ColorTokenField, {
@@ -38,9 +39,10 @@ export default function AdminAppearanceConfigPage() {
       const data = await fetchAppearanceConfig();
       setConfig(data);
       setSavedConfig(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       setError(
-        err?.response?.data?.message || err?.message || 'Không thể tải cấu hình giao diện website.'
+        e?.response?.data?.message || e?.message || 'Không thể tải cấu hình giao diện website.'
       );
     } finally {
       setLoading(false);
@@ -48,7 +50,7 @@ export default function AdminAppearanceConfigPage() {
   }, []);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   const contrastRatio = useMemo(
@@ -64,8 +66,9 @@ export default function AdminAppearanceConfigPage() {
       setConfig(updated);
       setSavedConfig(updated);
       toast.success('Đã lưu cấu hình giao diện Website thành công!');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi lưu cấu hình giao diện.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e?.response?.data?.message || e?.message || 'Lỗi khi lưu cấu hình giao diện.');
     } finally {
       setSaving(false);
     }
@@ -83,26 +86,7 @@ export default function AdminAppearanceConfigPage() {
     );
   }
 
-  if (error) {
-    return (
-      <div
-        role="alert"
-        className="p-6 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex items-center gap-3 text-sm font-semibold text-rose-800">
-          <span className="material-symbols-outlined text-rose-600">error</span>
-          <span>{error}</span>
-        </div>
-        <button
-          type="button"
-          onClick={loadData}
-          className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-        >
-          Tải lại cấu hình
-        </button>
-      </div>
-    );
-  }
+  if (error) return <SharedConfigLoadError error={error} onRetry={loadData} />;
 
   return (
     <form onSubmit={handleSave} noValidate className="flex flex-col min-w-0 w-full space-y-6">

@@ -24,7 +24,7 @@ const INTAKE_TYPE_BADGES: Record<string, { label: string; bgClass: string }> = {
   WARRANTY: { label: 'Khoang bảo hành', bgClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
 };
 
-export function getIntakeTypeBadge(type: string) {
+function getIntakeTypeBadge(type: string) {
   return INTAKE_TYPE_BADGES[type] || { label: type, bgClass: 'bg-slate-100 text-slate-700 border border-slate-300' };
 }
 
@@ -39,7 +39,19 @@ const SERVICE_CATEGORY_RULES: Array<[string, string[]]> = [
   ['Bảo dưỡng định kỳ', ['bảo dưỡng', 'thay dầu', 'nhớt', 'lọc']],
 ];
 
-function resolveServiceCategory(svc: any): string {
+interface RawIntakeService {
+  id: number | string;
+  name?: string;
+  category?: string;
+  service?: {
+    name?: string;
+    category?: {
+      name?: string;
+    };
+  };
+}
+
+function resolveServiceCategory(svc: RawIntakeService): string {
   if (svc.service?.category?.name) return svc.service.category.name;
   if (svc.category) return svc.category;
 
@@ -56,7 +68,7 @@ export function getEffectiveServices(
   item: IntakeQueueItem
 ): Array<{ id: number | string; name: string; category: string }> {
   if (item.work_order?.services && item.work_order.services.length > 0) {
-    return item.work_order.services.map((s: any) => ({
+    return (item.work_order.services as RawIntakeService[]).map((s) => ({
       id: s.id,
       name: s.name || s.service?.name || 'Dịch vụ',
       category: resolveServiceCategory(s),
@@ -74,7 +86,7 @@ export function getEffectiveServices(
     }
   }
   if (item.services && item.services.length > 0) {
-    for (const s of item.services as any[]) {
+    for (const s of item.services as RawIntakeService[]) {
       combined.push({
         id: s.id,
         name: s.service?.name || 'Dịch vụ',

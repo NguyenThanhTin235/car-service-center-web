@@ -4,68 +4,34 @@ import { parseSseChunkBuffer } from '../../components/chat/aiChatUtils';
 export type AiChatAuthMode = 'GUEST' | 'CUSTOMER';
 
 export type AiChatIntent =
-  | 'SYMPTOM_DIAGNOSIS'
-  | 'CATALOG_PRICING'
-  | 'WORK_ORDER_TRACKING'
-  | 'QUOTATION_EXPLANATION'
-  | 'INVOICE_PAYMENT'
-  | 'WARRANTY_INQUIRY'
-  | 'BOOKING_REQUEST'
-  | 'AUTH_REQUIRED'
-  | 'GENERAL_SUPPORT'
-  | 'HUMAN_HANDOFF'
-  | 'OUT_OF_SCOPE';
+  | 'SYMPTOM_DIAGNOSIS' | 'CATALOG_PRICING' | 'WORK_ORDER_TRACKING' | 'QUOTATION_EXPLANATION'
+  | 'INVOICE_PAYMENT' | 'WARRANTY_INQUIRY' | 'BOOKING_REQUEST' | 'AUTH_REQUIRED'
+  | 'GENERAL_SUPPORT' | 'HUMAN_HANDOFF' | 'OUT_OF_SCOPE';
 
-export type AiChatActionType =
-  | 'NAVIGATE'
-  | 'OPEN_BOOKING_MODAL'
-  | 'CONFIRM_BOOKING'
-  | 'VIEW_QUOTATION'
-  | 'VIEW_INVOICE'
-  | 'CALL_HOTLINE';
+export type AiChatActionType = 'NAVIGATE' | 'OPEN_BOOKING_MODAL' | 'CONFIRM_BOOKING' | 'VIEW_QUOTATION' | 'VIEW_INVOICE' | 'CALL_HOTLINE';
 
 export interface AiChatActionPayload {
-  preselectedVehicleId?: number | null;
-  preselectedServiceIds?: number[];
-  preferredDate?: string | null;
-  preferredTime?: string | null;
-  notes?: string | null;
-  isWarranty?: boolean;
-  vehicleLabel?: string | null;
-  serviceNames?: string[];
-  estimatedTotal?: number | null;
-  workOrderId?: number | null;
-  quotationId?: number | null;
-  invoiceId?: number | null;
+  preselectedVehicleId?: number | null; preselectedServiceIds?: number[]; preferredDate?: string | null;
+  preferredTime?: string | null; notes?: string | null; isWarranty?: boolean; vehicleLabel?: string | null;
+  serviceNames?: string[]; estimatedTotal?: number | null; workOrderId?: number | null;
+  quotationId?: number | null; invoiceId?: number | null;
 }
 
 export interface AiChatActionItem {
-  type: AiChatActionType;
-  label: string;
-  icon: string;
-  target: string;
-  payload?: AiChatActionPayload;
+  type: AiChatActionType; label: string; icon: string; target: string; payload?: AiChatActionPayload;
 }
 
 export interface AiChatHistoryItem {
-  role: 'user' | 'assistant';
-  content: string;
+  role: 'user' | 'assistant'; content: string;
 }
 
 export interface AiChatWelcomeData {
-  auth_mode: AiChatAuthMode;
-  greeting: string;
-  suggested_questions: string[];
-  actions: AiChatActionItem[];
+  auth_mode: AiChatAuthMode; greeting: string; suggested_questions: string[]; actions: AiChatActionItem[];
 }
 
 export interface AiChatMessageData {
-  auth_mode: AiChatAuthMode;
-  is_fallback: boolean;
-  reply: string;
-  intent: AiChatIntent;
-  suggested_questions: string[];
-  actions: AiChatActionItem[];
+  auth_mode: AiChatAuthMode; is_fallback: boolean; reply: string; intent: AiChatIntent;
+  suggested_questions: string[]; actions: AiChatActionItem[];
 }
 
 export async function fetchAiChatWelcome(contextPage?: string): Promise<AiChatWelcomeData> {
@@ -75,7 +41,7 @@ export async function fetchAiChatWelcome(contextPage?: string): Promise<AiChatWe
   return data.data;
 }
 
-export async function sendAiChatMessage(payload: {
+async function sendAiChatMessage(payload: {
   message: string;
   history: AiChatHistoryItem[];
   contextPage?: string;
@@ -89,7 +55,7 @@ export class AiChatRequestError extends Error {
   code?: string;
   isTimeout?: boolean;
   isAborted?: boolean;
-  response?: { status?: number; data?: any };
+  response?: { status?: number; data?: unknown };
 
   constructor(
     message: string,
@@ -98,7 +64,7 @@ export class AiChatRequestError extends Error {
       code?: string;
       isTimeout?: boolean;
       isAborted?: boolean;
-      data?: any;
+      data?: unknown;
     }
   ) {
     super(message);
@@ -248,11 +214,12 @@ export async function sendAiChatMessageStream(
     }
 
     return finalData;
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (externalSignal?.aborted) {
       throw new AiChatRequestError('Yêu cầu đã được hủy.', { isAborted: true });
     }
-    if (timedOut || err?.name === 'AbortError') {
+    const errName = err instanceof Error ? err.name : '';
+    if (timedOut || errName === 'AbortError') {
       throw new AiChatRequestError(
         'Trợ lý AI phản hồi lâu hơn dự kiến. Anh/Chị vui lòng thử lại nhé.',
         { isTimeout: true, code: 'STREAM_TIMEOUT' }

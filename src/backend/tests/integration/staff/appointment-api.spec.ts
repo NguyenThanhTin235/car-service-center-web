@@ -68,6 +68,12 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
     roles: ['DESK STAFF'],
   });
 
+  const getFutureWeekdayIso = (daysAhead = 7) => {
+    const d = new Date(Date.now() + daysAhead * 86_400_000);
+    if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    return `${d.toISOString().substring(0, 10)}T00:00:00.000Z`;
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -79,7 +85,21 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
           full_name: 'Trần Văn Khách',
           phone: '0901234567',
           is_active: true,
-          roles: [{ role: { name: 'CUSTOMER' } }],
+          roles: [
+            {
+              role: {
+                name: 'CUSTOMER',
+                portal_scope: 'CUSTOMER',
+                is_active: true,
+                permissions: [
+                  'booking.appointment.view',
+                  'booking.appointment.create',
+                  'booking.appointment.update',
+                  'booking.appointment.cancel',
+                ].map((code) => ({ permission: { code } })),
+              },
+            },
+          ],
         });
       }
       if (where.id === 15) {
@@ -88,7 +108,23 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
           email: 'receptionist@carservice.vn',
           full_name: 'Nguyễn Lễ Tân',
           is_active: true,
-          roles: [{ role: { name: 'DESK STAFF' } }],
+          roles: [
+            {
+              role: {
+                name: 'DESK STAFF',
+                portal_scope: 'INTERNAL',
+                is_active: true,
+                permissions: [
+                  'booking.appointment.view',
+                  'booking.appointment.create',
+                  'booking.appointment.update',
+                  'booking.appointment.confirm',
+                  'booking.appointment.cancel',
+                  'booking.appointment.arrive',
+                ].map((code) => ({ permission: { code } })),
+              },
+            },
+          ],
         });
       }
       return Promise.resolve(null);
@@ -241,7 +277,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         return callback(tx);
       });
 
-      const futureDateIso = new Date(Date.now() + 7 * 86400000).toISOString().substring(0, 10) + 'T00:00:00.000Z';
+      const futureDateIso = getFutureWeekdayIso(7);
 
       const res = await request(app)
         .post('/api/appointments')
@@ -283,7 +319,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
           vehicle_id: 201,
-          scheduled_date: '2026-12-01T00:00:00.000Z',
+          scheduled_date: getFutureWeekdayIso(7),
           scheduled_time: '20:30', // Ngoài giờ làm việc
         });
 
@@ -309,7 +345,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
           vehicle_id: 201,
-          scheduled_date: '2026-12-01T00:00:00.000Z',
+          scheduled_date: getFutureWeekdayIso(7),
           scheduled_time: '10:00',
         });
 
@@ -348,7 +384,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .put('/api/appointments/1')
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
-          scheduled_date: '2026-11-12T00:00:00.000Z',
+          scheduled_date: getFutureWeekdayIso(9),
           scheduled_time: '14:00',
           notes: 'Dời sang chiều ngày 12',
         });

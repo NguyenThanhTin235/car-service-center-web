@@ -123,7 +123,7 @@ const STATUS_LABELS_VI: Record<string, string> = {
 export function localizeReplyEnums(text: string): string {
   let out = String(text || '');
   out = out.replace(
-    /((?:cỡ\s*xe|kích\s*thước(?:\s*xe)?)\s*[:\-]?\s*\*?\*?)\b(SMALL|MEDIUM|LARGE|SUV|TRUCK)\b/gi,
+    /((?:cỡ\s*xe|kích\s*thước(?:\s*xe)?)\s*[:-]?\s*\*?\*?)\b(SMALL|MEDIUM|LARGE|SUV|TRUCK)\b/gi,
     (_, prefix: string, code: string) =>
       `${prefix}${VEHICLE_SIZE_LABELS_VI[code.toUpperCase()] || code}`
   );

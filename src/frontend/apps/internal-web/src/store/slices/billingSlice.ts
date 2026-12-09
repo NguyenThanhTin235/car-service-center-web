@@ -65,8 +65,9 @@ export const fetchBillingQueue = createAsyncThunk(
     try {
       const data = await getBillingQueue({ limit: 5, ...params });
       return data;
-    } catch (err: any) {
-      return rejectWithValue(err.response?.data?.message || err.message);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      return rejectWithValue(e.response?.data?.message || e.message);
     }
   }
 );
@@ -77,8 +78,9 @@ export const fetchInvoiceDetail = createAsyncThunk(
     try {
       const data = await getInvoiceById(id);
       return data;
-    } catch (err: any) {
-      return rejectWithValue(err.response?.data?.message || err.message);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      return rejectWithValue(e.response?.data?.message || e.message);
     }
   }
 );

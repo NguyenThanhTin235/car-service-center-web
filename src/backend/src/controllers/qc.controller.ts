@@ -27,11 +27,12 @@ export const getQcDetails = async (req: Request, res: Response): Promise<void> =
       data,
       timestamp: Math.floor(Date.now() / 1000),
     });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
+  } catch (error: unknown) {
+    const err = error as { statusCode?: number; message?: string };
+    res.status(err.statusCode || 400).json({
       success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi lấy thông tin kiểm định chất lượng',
+      code: err.statusCode || 400,
+      message: err.message || 'Lỗi khi lấy thông tin kiểm định chất lượng',
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });
@@ -45,7 +46,7 @@ export const getQcDetails = async (req: Request, res: Response): Promise<void> =
 export const submitQcEvaluation = async (req: Request, res: Response): Promise<void> => {
   try {
     const workOrderId = Number(req.params.id);
-    const inspectorId = (req as any).user.id;
+    const inspectorId = req.user!.id;
 
     if (isNaN(workOrderId) || workOrderId <= 0) {
       res.status(400).json({
@@ -86,11 +87,12 @@ export const submitQcEvaluation = async (req: Request, res: Response): Promise<v
       data,
       timestamp: Math.floor(Date.now() / 1000),
     });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
+  } catch (error: unknown) {
+    const err = error as { statusCode?: number; message?: string };
+    res.status(err.statusCode || 400).json({
       success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi lưu kết quả kiểm định chất lượng',
+      code: err.statusCode || 400,
+      message: err.message || 'Lỗi khi lưu kết quả kiểm định chất lượng',
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });
@@ -104,7 +106,7 @@ export const submitQcEvaluation = async (req: Request, res: Response): Promise<v
 export const requestBilling = async (req: Request, res: Response): Promise<void> => {
   try {
     const workOrderId = Number(req.params.id);
-    const advisorId = (req as any).user.id;
+    const advisorId = req.user!.id;
     const { notes } = req.body;
 
     if (isNaN(workOrderId) || workOrderId <= 0) {
@@ -126,11 +128,12 @@ export const requestBilling = async (req: Request, res: Response): Promise<void>
       data,
       timestamp: Math.floor(Date.now() / 1000),
     });
-  } catch (error: any) {
-    res.status(error.statusCode || 400).json({
+  } catch (error: unknown) {
+    const err = error as { statusCode?: number; message?: string };
+    res.status(err.statusCode || 400).json({
       success: false,
-      code: error.statusCode || 400,
-      message: error.message || 'Lỗi khi gửi yêu cầu thanh toán',
+      code: err.statusCode || 400,
+      message: err.message || 'Lỗi khi gửi yêu cầu thanh toán',
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });

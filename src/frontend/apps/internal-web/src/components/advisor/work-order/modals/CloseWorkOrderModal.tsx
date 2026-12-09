@@ -31,8 +31,9 @@ export default function CloseWorkOrderModal({
       setNotes('');
       onClose();
       refetchWO?.();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi đóng hồ sơ');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi đóng hồ sơ');
     } finally {
       setClosing(false);
     }

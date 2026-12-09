@@ -1,4 +1,4 @@
-import { AuditAction, AuditStatus, EmployeePosition, JobStatus, WorkOrderStatus } from '@prisma/client';
+import { AuditAction, AuditStatus, EmployeePosition, JobStatus, Prisma, WorkOrderStatus } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { auditLogService } from './audit-log.service';
 import { computeAuditDiff } from '../utils/audit-sanitizer.util';
@@ -20,8 +20,11 @@ export interface UpdateEmployeeDto {
   skillIds?: number[];
 }
 
-function normalizePosition(pos: EmployeePosition | string, user?: any): CanonicalPosition {
-  const roles: string[] = (user?.roles || []).map((r: any) => String(r.role?.name || '').toUpperCase());
+function normalizePosition(
+  pos: EmployeePosition | string,
+  user?: { email?: string | null; roles?: Array<{ role?: { name?: string | null } | null }> } | null
+): CanonicalPosition {
+  const roles: string[] = (user?.roles || []).map((r) => String(r.role?.name || '').toUpperCase());
   const email = String(user?.email || '').toLowerCase();
   const raw = String(pos || '').toUpperCase();
 
@@ -81,7 +84,7 @@ export class EmployeeService {
     limit: number = 10,
     status?: string
   ) {
-    const conditions: any[] = [];
+    const conditions: Prisma.EmployeeWhereInput[] = [];
 
     if (position) {
       const p = position.toUpperCase();

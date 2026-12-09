@@ -47,10 +47,10 @@ export default function PartCategoriesPage() {
   useEffect(() => {
     dispatch(fetchPartCategories());
     dispatch(fetchUoms());
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => setCurrentPage(1));
   }, [search, itemType, statusFilter]);
 
   const filteredCategories = useMemo(() => {

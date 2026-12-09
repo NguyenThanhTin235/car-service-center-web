@@ -12,11 +12,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Không thể tải thông tin xưởng dịch vụ.';
       res.status(500).json({
         success: false,
         code: 500,
-        message: error?.message || 'Không thể tải thông tin xưởng dịch vụ.',
+        message: msg,
         error: { code: 'WORKSHOP_CONFIG_READ_ERROR' },
         timestamp: new Date().toISOString(),
       });
@@ -33,11 +34,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Dữ liệu thông tin xưởng không hợp lệ.';
       res.status(400).json({
         success: false,
         code: 400,
-        message: error?.message || 'Dữ liệu thông tin xưởng không hợp lệ.',
+        message: msg,
         error: { code: 'INVALID_WORKSHOP_CONFIG' },
         timestamp: new Date().toISOString(),
       });
@@ -54,11 +56,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Không thể tải cấu hình giao diện website.';
       res.status(500).json({
         success: false,
         code: 500,
-        message: error?.message || 'Không thể tải cấu hình giao diện website.',
+        message: msg,
         error: { code: 'APPEARANCE_CONFIG_READ_ERROR' },
         timestamp: new Date().toISOString(),
       });
@@ -75,11 +78,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Dữ liệu giao diện website không hợp lệ.';
       res.status(400).json({
         success: false,
         code: 400,
-        message: error?.message || 'Dữ liệu giao diện website không hợp lệ.',
+        message: msg,
         error: { code: 'INVALID_APPEARANCE_CONFIG' },
         timestamp: new Date().toISOString(),
       });
@@ -96,11 +100,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Không thể tải cấu hình thông báo tự động.';
       res.status(500).json({
         success: false,
         code: 500,
-        message: error?.message || 'Không thể tải cấu hình thông báo tự động.',
+        message: msg,
         error: { code: 'NOTIFICATION_CONFIG_READ_ERROR' },
         timestamp: new Date().toISOString(),
       });
@@ -117,11 +122,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Dữ liệu cấu hình thông báo không hợp lệ.';
       res.status(400).json({
         success: false,
         code: 400,
-        message: error?.message || 'Dữ liệu cấu hình thông báo không hợp lệ.',
+        message: msg,
         error: { code: 'INVALID_NOTIFICATION_CONFIG' },
         timestamp: new Date().toISOString(),
       });
@@ -138,11 +144,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Không thể tải cấu hình chế độ bảo trì.';
       res.status(500).json({
         success: false,
         code: 500,
-        message: error?.message || 'Không thể tải cấu hình chế độ bảo trì.',
+        message: msg,
         error: { code: 'MAINTENANCE_CONFIG_READ_ERROR' },
         timestamp: new Date().toISOString(),
       });
@@ -159,11 +166,12 @@ export class SystemConfigController {
         data,
         timestamp: new Date().toISOString(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Cấu hình chế độ bảo trì không hợp lệ.';
       res.status(400).json({
         success: false,
         code: 400,
-        message: error?.message || 'Cấu hình chế độ bảo trì không hợp lệ.',
+        message: msg,
         error: { code: 'INVALID_MAINTENANCE_CONFIG' },
         timestamp: new Date().toISOString(),
       });

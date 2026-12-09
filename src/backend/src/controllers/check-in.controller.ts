@@ -55,12 +55,13 @@ export class CheckInController {
         data: checkIn,
         timestamp: Math.floor(Date.now() / 1000),
       });
-    } catch (error: any) {
-      const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Lỗi khi lưu thông tin tình trạng xe';
+      const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
       res.status(statusCode).json({
         success: false,
         code: statusCode,
-        message: error.message || 'Lỗi khi lưu thông tin tình trạng xe',
+        message: msg,
         data: null,
         timestamp: Math.floor(Date.now() / 1000),
       });
@@ -94,11 +95,12 @@ export class CheckInController {
         data: checkIn,
         timestamp: Math.floor(Date.now() / 1000),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Lỗi hệ thống';
       res.status(500).json({
         success: false,
         code: 500,
-        message: error.message || 'Lỗi hệ thống',
+        message: msg,
         data: null,
         timestamp: Math.floor(Date.now() / 1000),
       });
@@ -121,12 +123,13 @@ export class CheckInController {
         data: checkIn,
         timestamp: Math.floor(Date.now() / 1000),
       });
-    } catch (error: any) {
-      const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Lỗi khi xác nhận tình trạng xe';
+      const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
       res.status(statusCode).json({
         success: false,
         code: statusCode,
-        message: error.message || 'Lỗi khi xác nhận tình trạng xe',
+        message: msg,
         data: null,
         timestamp: Math.floor(Date.now() / 1000),
       });

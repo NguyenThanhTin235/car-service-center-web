@@ -1,8 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 import { logout } from '@/store/slices/authSlice';
 
@@ -12,8 +12,8 @@ interface LogoutButtonProps {
 }
 
 export default function LogoutButton({ className = '', iconOnly = false }: LogoutButtonProps) {
-  const router = useRouter();
   const dispatch = useDispatch();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   const handleLogout = async () => {
@@ -31,7 +31,7 @@ export default function LogoutButton({ className = '', iconOnly = false }: Logou
             ch.close();
           } catch {}
         }
-        window.location.href = '/login';
+        router.replace('/login');
       }
       setLoading(false);
     }

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { updateVehicleInfo } from '@/lib/api/work-order.api';
-import ModalPortal from '@/components/advisor/common/ModalPortal';
+import { AdvisorEditModalShell } from '@/components/advisor/common/ModalPortal';
 
 interface EditVehicleModalProps {
   isOpen: boolean;
@@ -43,12 +43,14 @@ export default function EditVehicleModal({
 
   useEffect(() => {
     if (vehicle && isOpen) {
-      setLicensePlate(vehicle.license_plate || '');
-      setMake(vehicle.make || '');
-      setModel(vehicle.model || '');
-      setYear(vehicle.year || '');
-      setColor(vehicle.color || '');
-      setVehicleSize(vehicle.vehicle_size || 'MEDIUM');
+      queueMicrotask(() => {
+        setLicensePlate(vehicle.license_plate || '');
+        setMake(vehicle.make || '');
+        setModel(vehicle.model || '');
+        setYear(vehicle.year || '');
+        setColor(vehicle.color || '');
+        setVehicleSize(vehicle.vehicle_size || 'MEDIUM');
+      });
     }
   }, [vehicle, isOpen]);
 
@@ -83,54 +85,24 @@ export default function EditVehicleModal({
       toast.success('Cập nhật thông tin phương tiện thành công!');
       onSuccess();
       onClose();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi cập nhật xe');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e?.response?.data?.message || e?.message || 'Lỗi khi cập nhật xe');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <ModalPortal>
-      <div
-        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md sa-modal-backdrop"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onClose();
-        }}
-      >
-        <div
-          className="sa-modal-panel bg-white rounded-2xl max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200/90 flex flex-col gap-5"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-vehicle-title"
-        >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#0050cd] text-white flex items-center justify-center shadow-xs shrink-0">
-              <span className="material-symbols-outlined text-[22px]">directions_car</span>
-            </div>
-            <div className="min-w-0">
-              <h2 id="edit-vehicle-title" className="text-base font-extrabold text-slate-900 tracking-tight truncate">
-                Sửa Thông Tin Phương Tiện
-              </h2>
-              <p className="text-xs text-slate-500 font-medium truncate">
-                Cập nhật biển số, dòng xe và phân khúc
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="sa-press w-11 h-11 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
+    <AdvisorEditModalShell
+      onClose={onClose}
+      titleId="edit-vehicle-title"
+      title="Sửa Thông Tin Phương Tiện"
+      subtitle="Cập nhật biển số, dòng xe và phân khúc"
+      icon="directions_car"
+      submitting={submitting}
+      onSubmit={handleSubmit}
+    >
           {/* Biển số xe */}
           <div>
             <label className="block font-bold text-zinc-700 mb-1">
@@ -220,37 +192,6 @@ export default function EditVehicleModal({
             </div>
           </div>
 
-          {/* Footer buttons */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold transition-colors cursor-pointer"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-5 py-2.5 rounded-xl bg-[#0050cd] hover:bg-[#0866ff] disabled:opacity-50 text-white font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-            >
-              {submitting ? (
-                <>
-                  <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
-                  <span>Đang lưu...</span>
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-[16px]">check</span>
-                  <span>Lưu thay đổi</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-      </div>
-    </ModalPortal>
+    </AdvisorEditModalShell>
   );
 }

@@ -17,6 +17,8 @@ CAR SERVICE CENTER/
 ├── scripts/                # [Automation] Master test runner (test_runner.py).
 ├── src/                    # [Source Code] Chứa mã nguồn thực thi chính của dự án.
 ├── .gitignore              # Danh sách các file/folder không đưa lên Git.
+├── .gitleaks.toml          # Cấu hình quét secret bằng Gitleaks.
+├── .gitleaksignore         # Danh sách ngoại lệ đã xác minh cho Gitleaks.
 ├── docker-compose.yml      # Khởi chạy full stack local (MySQL, Redis, Backend, Frontend).
 ├── DESIGN.md               # Hệ thống thiết kế chuẩn AutoCare Pro.
 ├── DirectoryStructure.md   # (Là file này) Cấu trúc thư mục dự án.
@@ -108,8 +110,8 @@ src/frontend/
 │       ├── tests/unit/              # Unit tests logic cổng nội bộ.
 │       └── package.json             # App-specific dependencies.
 ├── packages/shared/                 # Thư viện dùng chung giữa 2 apps.
-│   ├── ui/                          # @car-service-center/ui (Icon, useDialogA11y, WebVitalsReporter).
-│   └── lib/                         # @car-service-center/lib (createApiClient factory chuẩn hóa Axios/401 refresh).
+│   ├── ui/                          # @car-service-center/ui (Icon, useDialogA11y, useSessionWatcher, SharedOtpInput, WebVitalsReporter).
+│   └── lib/                         # @car-service-center/lib (native fetch createApiClient, formatters, booking-config).
 ├── e2e/                             # Kiểm thử E2E toàn trình bằng Playwright.
 ├── package.json                     # Root workspace cấu hình npm workspaces.
 └── package-lock.json                # Lockfile duy nhất cho toàn bộ Monorepo.

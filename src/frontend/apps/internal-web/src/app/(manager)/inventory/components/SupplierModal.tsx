@@ -30,28 +30,30 @@ export function SupplierModal({ isOpen, onClose, supplier, onSuccess }: Supplier
 
   useEffect(() => {
     if (isOpen) {
-      setFormError(null);
-      if (supplier) {
-        setFormData({
-          code: supplier.code || '',
-          name: supplier.name || '',
-          taxCode: supplier.taxCode || '',
-          contactPerson: supplier.contactPerson || '',
-          phone: supplier.phone || '',
-          email: supplier.email || '',
-          address: supplier.address || '',
-        });
-      } else {
-        setFormData({
-          code: '',
-          name: '',
-          taxCode: '',
+      queueMicrotask(() => {
+        setFormError(null);
+        if (supplier) {
+          setFormData({
+            code: supplier.code || '',
+            name: supplier.name || '',
+            taxCode: supplier.taxCode || '',
+            contactPerson: supplier.contactPerson || '',
+            phone: supplier.phone || '',
+            email: supplier.email || '',
+            address: supplier.address || '',
+          });
+        } else {
+          setFormData({
+            code: '',
+            name: '',
+            taxCode: '',
           contactPerson: '',
           phone: '',
           email: '',
           address: '',
         });
       }
+      });
     }
   }, [isOpen, supplier]);
 

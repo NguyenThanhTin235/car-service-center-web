@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { SharedConfigLoadError } from '@car-service-center/ui';
 import AddressAutocompleteInput from '@/components/shared/AddressAutocompleteInput';
 import InteractiveMapPinPicker from '@/components/admin/system-config/InteractiveMapPinPicker';
 import UnsavedChangesBar from '@/components/admin/system-config/UnsavedChangesBar';
@@ -30,15 +31,16 @@ export default function AdminWorkshopConfigPage() {
       const data = await fetchWorkshopConfig();
       setConfig(data);
       setSavedConfig(data);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || 'Không thể tải thông tin xưởng.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      setError(e?.response?.data?.message || e?.message || 'Không thể tải thông tin xưởng.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   const fullAddressPreview = [config.streetAddress, config.ward, config.district, config.province]
@@ -73,8 +75,9 @@ export default function AdminWorkshopConfigPage() {
       setConfig(updated);
       setSavedConfig(updated);
       toast.success('Đã lưu thông tin xưởng dịch vụ thành công!');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi lưu thông tin xưởng.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e?.response?.data?.message || e?.message || 'Lỗi khi lưu thông tin xưởng.');
     } finally {
       setSaving(false);
     }
@@ -92,26 +95,7 @@ export default function AdminWorkshopConfigPage() {
     );
   }
 
-  if (error) {
-    return (
-      <div
-        role="alert"
-        className="p-6 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex items-center gap-3 text-sm font-semibold text-rose-800">
-          <span className="material-symbols-outlined text-rose-600">error</span>
-          <span>{error}</span>
-        </div>
-        <button
-          type="button"
-          onClick={loadData}
-          className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-        >
-          Tải lại cấu hình
-        </button>
-      </div>
-    );
-  }
+  if (error) return <SharedConfigLoadError error={error} onRetry={loadData} />;
 
   return (
     <form onSubmit={handleSave} noValidate className="flex flex-col min-w-0 w-full space-y-6">

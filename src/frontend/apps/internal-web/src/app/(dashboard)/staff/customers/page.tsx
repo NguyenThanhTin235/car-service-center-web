@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import TablePagination from '@/components/shared/TablePagination';
 import { formatVND } from '@/lib/utils/formatters';
@@ -21,14 +21,53 @@ const ConfirmModal = dynamic(
   { ssr: false }
 );
 
+interface CustomerVehicle {
+  id?: number;
+  licensePlate?: string;
+  make?: string;
+  model?: string;
+  color?: string;
+  sizeCategory?: string;
+  vehicleSize?: string;
+}
+
+interface CustomerItem {
+  id: number;
+  fullName: string;
+  phone: string;
+  email?: string | null;
+  vehicles?: CustomerVehicle[];
+  stats?: {
+    totalSpent?: number | string;
+    totalVisits?: number | string;
+  };
+  [key: string]: unknown;
+}
+
+interface AuthUser {
+  role?: string;
+  [key: string]: unknown;
+}
+
+interface RootState {
+  auth?: {
+    user?: AuthUser | null;
+  };
+}
+
+function getApiErrorMessage(err: unknown, fallback: string): string {
+  const responseErr = err as { response?: { data?: { message?: string } } };
+  return responseErr?.response?.data?.message || fallback;
+}
+
 export default function CustomersPage() {
-  const [customers, setCustomers] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<CustomerItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   
-  const user = useSelector((state: any) => state.auth?.user);
+  const user = useSelector((state: RootState) => state.auth?.user);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -42,9 +81,9 @@ export default function CustomersPage() {
   const [confirmAction, setConfirmAction] = useState<'delete' | 'restore' | 'hard_delete' | null>(null);
   const [customerToProcess, setCustomerToProcess] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'active' | 'deleted'>('active');
-  const [selectedCustomer, setSelectedCustomer] = useState<any>(null); // Dùng chung cho View & Edit
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerItem | null>(null); // Dùng chung cho View & Edit
 
-  const fetchCustomers = async (searchQuery = '', page = 1, tabStatus = activeTab) => {
+  const fetchCustomers = useCallback(async (searchQuery = '', page = 1, tabStatus = activeTab) => {
     try {
       setLoading(true);
       setError(null);
@@ -58,13 +97,13 @@ export default function CustomersPage() {
         setTotalPages(res.data.pagination.totalPages);
         setTotalRecords(res.data.pagination.totalRecords);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Lỗi khi tải dữ liệu khách hàng', err);
-      setError(err?.response?.data?.message || 'Không thể tải danh sách khách hàng. Vui lòng kiểm tra kết nối.');
+      setError(getApiErrorMessage(err, 'Không thể tải danh sách khách hàng. Vui lòng kiểm tra kết nối.'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -72,9 +111,9 @@ export default function CustomersPage() {
     }, 500); // Debounce 500ms
     
     return () => clearTimeout(debounceTimer);
-  }, [search, activeTab]);
+  }, [search, activeTab, fetchCustomers]);
 
-  const handleSaveCustomer = async (data: any, id?: number) => {
+  const handleSaveCustomer = async (data: object, id?: number) => {
     try {
       if (id) {
         // Edit Mode
@@ -86,8 +125,8 @@ export default function CustomersPage() {
         toast.success("Thêm khách hàng thành công!");
       }
       await fetchCustomers(search, currentPage, activeTab); // Refresh sau khi lưu
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi lưu khách hàng');
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Có lỗi xảy ra khi lưu khách hàng'));
       throw error;
     }
   };
@@ -113,8 +152,8 @@ export default function CustomersPage() {
       }
       setIsConfirmOpen(false);
       await fetchCustomers(search, currentPage, activeTab);
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra!');
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Có lỗi xảy ra!'));
       setIsConfirmOpen(false);
     }
   };
@@ -127,17 +166,17 @@ export default function CustomersPage() {
         params: { search, limit: 10000, status: activeTab },
         withCredentials: true,
       });
-      const exportData = res.data.data;
+      const exportData: CustomerItem[] = res.data.data;
 
       if (!exportData || exportData.length === 0) {
         toast.error('Không có dữ liệu khách hàng để xuất Excel!');
         return;
       }
 
-      const excelData: any[] = [];
+      const excelData: Record<string, string | number>[] = [];
       let rowIndex = 1;
 
-      exportData.forEach((c: any) => {
+      exportData.forEach((c: CustomerItem) => {
         const baseCustomer = {
           'Mã KH': c.id,
           'Tên khách hàng': c.fullName,
@@ -157,7 +196,7 @@ export default function CustomersPage() {
             'Cỡ xe': ''
           });
         } else {
-          c.vehicles.forEach((v: any) => {
+          c.vehicles.forEach((v: CustomerVehicle) => {
             excelData.push({
               'STT': rowIndex++,
               ...baseCustomer,
@@ -180,9 +219,9 @@ export default function CustomersPage() {
       const dateStr = new Date().toLocaleDateString('vi-VN');
       const timeStr = new Date().toLocaleTimeString('vi-VN');
       const exportTime = `${timeStr} ${dateStr}`;
-      const exporterName = user?.full_name || user?.username || user?.phone || 'Nhân viên';
+      const exporterName = String(user?.full_name || user?.username || user?.phone || 'Nhân viên');
 
-      const reportHeader = [
+      const reportHeader: (string | number)[][] = [
         ["TRUNG TÂM BẢO DƯỠNG & SỬA CHỮA Ô TÔ CAR SERVICE CENTER"],
         ["BÁO CÁO DANH SÁCH KHÁCH HÀNG VÀ PHƯƠNG TIỆN"],
         [],
@@ -216,12 +255,12 @@ export default function CustomersPage() {
     setIsFormModalOpen(true);
   };
 
-  const openEditModal = (customer: any) => {
+  const openEditModal = (customer: CustomerItem) => {
     setSelectedCustomer(customer);
     setIsFormModalOpen(true);
   };
 
-  const openViewModal = (customer: any) => {
+  const openViewModal = (customer: CustomerItem) => {
     setSelectedCustomer(customer);
     setIsDetailModalOpen(true);
   };
@@ -229,7 +268,7 @@ export default function CustomersPage() {
   // Aggregates for CRM Bento Header
   const totalCustomers = totalRecords;
   const pageVehicleCount = customers.reduce((acc, c) => acc + (c.vehicles?.length || 0), 0);
-  const pageTotalSpent = customers.reduce((acc, c) => acc + (c.stats?.totalSpent || 0), 0);
+  const pageTotalSpent = customers.reduce((acc, c) => acc + Number(c.stats?.totalSpent || 0), 0);
 
   return (
     <>
@@ -516,7 +555,7 @@ export default function CustomersPage() {
                         <td className="px-3.5 lg:px-5 py-3.5">
                           {c.vehicles && c.vehicles.length > 0 ? (
                             <div className="flex flex-col gap-2">
-                              {c.vehicles.map((v: any, vIdx: number) => (
+                              {c.vehicles.map((v: CustomerVehicle, vIdx: number) => (
                                 <div key={v.id || vIdx} className="flex items-center gap-2">
                                   <span className="px-2 py-0.5 rounded bg-slate-900 font-mono text-xs font-bold text-white tracking-wider whitespace-nowrap">
                                     {v.licensePlate}
@@ -538,7 +577,7 @@ export default function CustomersPage() {
                         </td>
                         <td className="px-3.5 lg:px-5 py-3.5 text-right whitespace-nowrap">
                           <span className="font-bold font-mono tabular-nums text-xs text-[#0866ff]">
-                            {formatVND(c.stats?.totalSpent || 0)}
+                            {formatVND(Number(c.stats?.totalSpent || 0))}
                           </span>
                           <span className="block text-xs text-slate-400">
                             {c.stats?.totalVisits || 0} lượt dịch vụ
@@ -622,7 +661,7 @@ export default function CustomersPage() {
                         </div>
                         <div className="text-right shrink-0">
                           <span className="font-bold font-mono text-xs text-[#0866ff] block">
-                            {formatVND(c.stats?.totalSpent || 0)}
+                            {formatVND(Number(c.stats?.totalSpent || 0))}
                           </span>
                           <span className="text-[11px] text-slate-400">
                             {c.stats?.totalVisits || 0} lượt
@@ -632,7 +671,7 @@ export default function CustomersPage() {
 
                       {c.vehicles && c.vehicles.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
-                          {c.vehicles.map((v: any, vIdx: number) => (
+                          {c.vehicles.map((v: CustomerVehicle, vIdx: number) => (
                             <span
                               key={v.id || vIdx}
                               className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 text-xs"

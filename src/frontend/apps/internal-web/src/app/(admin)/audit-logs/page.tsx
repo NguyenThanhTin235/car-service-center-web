@@ -73,18 +73,29 @@ export default function AuditLogsPage() {
     setError(null);
     try {
       const res = await auditLogApi.getList(query, controller.signal);
+      if (controller.signal.aborted) return;
       setItems(res.data || []);
       setPagination(res.meta || { page: 1, limit: 10, total: 0, totalPages: 1 });
-    } catch (err: any) {
-      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-      const status = err?.response?.status;
+    } catch (err: unknown) {
+      const e = err as { name?: string; code?: string; response?: { status?: number; data?: { message?: string } } };
+      if (
+        controller.signal.aborted ||
+        e?.name === 'AbortError' ||
+        e?.name === 'CanceledError' ||
+        e?.code === 'ERR_CANCELED'
+      ) {
+        return;
+      }
+      const status = e?.response?.status;
       if (status === 403) {
         setError('Bạn không có quyền xem Nhật ký hệ thống (chỉ dành cho Quản trị viên).');
       } else {
-        setError(err?.response?.data?.message || 'Không thể tải danh sách nhật ký hệ thống.');
+        setError(e?.response?.data?.message || 'Không thể tải danh sách nhật ký hệ thống.');
       }
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -131,8 +142,9 @@ export default function AuditLogsPage() {
     try {
       const detail = await auditLogApi.getById(id);
       setSelectedDetail(detail);
-    } catch (err: any) {
-      setDetailError(err?.response?.data?.message || 'Không thể tải chi tiết bản ghi.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setDetailError(e?.response?.data?.message || 'Không thể tải chi tiết bản ghi.');
     } finally {
       setDetailLoading(false);
     }
@@ -144,8 +156,9 @@ export default function AuditLogsPage() {
       const result = await auditLogApi.exportExcel(filters);
       toast.success(`Đã xuất ${result.rowCount.toLocaleString('vi-VN')} dòng ra file Excel`);
       void loadMeta();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Xuất Excel thất bại (tối đa 31 ngày/lần)');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e?.response?.data?.message || 'Xuất Excel thất bại (tối đa 31 ngày/lần)');
     } finally {
       setExporting(false);
     }

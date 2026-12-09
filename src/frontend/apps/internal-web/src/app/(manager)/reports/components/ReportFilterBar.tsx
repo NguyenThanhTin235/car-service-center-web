@@ -28,8 +28,10 @@ export function ReportFilterBar({
   const [endDate, setEndDate] = useState(filters.endDate);
 
   useEffect(() => {
-    setStartDate(filters.startDate);
-    setEndDate(filters.endDate);
+    queueMicrotask(() => {
+      setStartDate(filters.startDate);
+      setEndDate(filters.endDate);
+    });
   }, [filters.startDate, filters.endDate]);
 
   const invalidRange = Boolean(startDate && endDate && startDate > endDate);

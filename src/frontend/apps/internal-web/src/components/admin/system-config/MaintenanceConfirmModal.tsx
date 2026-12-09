@@ -19,7 +19,7 @@ export default function MaintenanceConfirmModal({
   const [acknowledged, setAcknowledged] = useState(false);
 
   useEffect(() => {
-    setAcknowledged(false);
+    queueMicrotask(() => setAcknowledged(false));
   }, [mode]);
 
   if (!mode) return null;

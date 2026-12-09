@@ -45,9 +45,11 @@ export default function CustomerAiChatWidget() {
 
   useEffect(() => {
     if (restoredDraft !== null) {
-      setInputValue(restoredDraft);
-      clearRestoredDraft();
-      inputRef.current?.focus();
+      queueMicrotask(() => {
+        setInputValue(restoredDraft);
+        clearRestoredDraft();
+        inputRef.current?.focus();
+      });
     }
   }, [restoredDraft, clearRestoredDraft]);
 
@@ -367,7 +369,10 @@ export default function CustomerAiChatWidget() {
                 data-testid="ai-chat-cancel"
                 className="min-w-[44px] min-h-[44px] rounded-xl bg-surface-muted hover:bg-status-danger-soft hover:text-status-danger text-ink-primary border border-hairline flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
-                <span className="material-symbols-outlined text-[20px]">stop_circle</span>
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+                  <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" />
+                </svg>
               </button>
             ) : (
               <button
@@ -375,7 +380,11 @@ export default function CustomerAiChatWidget() {
                 disabled={!inputValue.trim()}
                 aria-label="Gửi tin nhắn"
                 data-testid="ai-chat-send"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-accent hover:bg-accent-hover disabled:bg-surface-muted disabled:text-ink-muted text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors shrink-0 ${
+                  inputValue.trim()
+                    ? 'bg-accent hover:bg-accent-hover text-white cursor-pointer'
+                    : 'bg-surface-muted text-ink-muted cursor-not-allowed'
+                }`}
               >
                 <span className="material-symbols-outlined text-[20px]">send</span>
               </button>

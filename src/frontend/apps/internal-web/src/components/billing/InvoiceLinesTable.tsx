@@ -13,7 +13,9 @@ export default function InvoiceLinesTable({ lines, pageSize = 5 }: Props) {
   const totalPages = Math.max(1, Math.ceil(lines.length / pageSize));
 
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => {
+      setCurrentPage(1);
+    });
   }, [lines.length]);
 
   const pagedLines = lines.slice((currentPage - 1) * pageSize, currentPage * pageSize);

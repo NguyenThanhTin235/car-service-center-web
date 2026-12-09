@@ -41,8 +41,10 @@ export default function WorkOrdersPage() {
     const params = new URLSearchParams(window.location.search);
     const initialSearch = params.get('search')?.trim() || '';
     if (initialSearch) {
-      setSearchQuery(initialSearch);
-      setDebouncedSearch(initialSearch);
+      queueMicrotask(() => {
+        setSearchQuery(initialSearch);
+        setDebouncedSearch(initialSearch);
+      });
     }
   }, []);
 
@@ -79,8 +81,9 @@ export default function WorkOrdersPage() {
       } else {
         setError(res.message || 'Không thể tải danh sách phiếu công việc');
       }
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Lỗi tải danh sách phiếu công việc';
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      const msg = e?.response?.data?.message || e?.message || 'Lỗi tải danh sách phiếu công việc';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -89,7 +92,7 @@ export default function WorkOrdersPage() {
   }, [currentPage, limit, debouncedSearch, statusFilter]);
 
   useEffect(() => {
-    fetchWOs();
+    void Promise.resolve().then(() => fetchWOs());
   }, [fetchWOs]);
 
   const pageStats = useMemo(() => {

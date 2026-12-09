@@ -4,7 +4,27 @@ import { useBackdropClose } from '@/hooks/useBackdropClose';
 import { formatVehicleSize } from '@/components/advisor/work-order/work-order.constants';
 import { formatDisplayNotes } from '@/lib/utils/notes';
 
-export default function IntakeDetailModal({ record, onClose }: { record: any, onClose: () => void }) {
+interface IntakeDetailRecord {
+  id: number;
+  intake_type: string;
+  arrived_at: string;
+  status: string;
+  notes?: string | null;
+  cancel_reason?: string | null;
+  vehicle_condition?: string | null;
+  tow_company?: string | null;
+  customer?: { full_name?: string; phone?: string | null; email?: string | null };
+  vehicle?: { license_plate?: string; make?: string; model?: string; color?: string | null; vehicle_size?: string };
+  warranty_context?: {
+    parentWoNumber?: string | null;
+    parentWorkOrderId?: number | null;
+    symptoms?: string | null;
+    selectedItems?: Array<{ key: string; name: string }>;
+  };
+  services?: Array<{ id: number | string; service?: { name?: string } }>;
+}
+
+export default function IntakeDetailModal({ record, onClose }: { record: IntakeDetailRecord | null; onClose: () => void }) {
   const backdropProps = useBackdropClose(onClose);
   if (!record) return null;
 
@@ -167,7 +187,7 @@ export default function IntakeDetailModal({ record, onClose }: { record: any, on
               </div>
               {record.warranty_context?.selectedItems && record.warranty_context.selectedItems.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {record.warranty_context.selectedItems.map((it: any) => (
+                  {record.warranty_context.selectedItems.map((it) => (
                     <span
                       key={it.key}
                       className="px-2.5 py-0.5 rounded-lg bg-white border border-emerald-200 text-emerald-900 font-semibold"
@@ -190,12 +210,12 @@ export default function IntakeDetailModal({ record, onClose }: { record: any, on
               {(record.services && record.services.length > 0) ||
               (record.warranty_context?.selectedItems && record.warranty_context.selectedItems.length > 0) ? (
                 <ul className="list-disc list-inside text-body-md text-on-surface flex flex-col gap-1">
-                  {record.warranty_context?.selectedItems?.map((it: any) => (
+                  {record.warranty_context?.selectedItems?.map((it) => (
                     <li key={it.key}>
                       <span className="font-semibold text-emerald-700">[Bảo hành]</span> {it.name}
                     </li>
                   ))}
-                  {record.services?.map((s: any) => (
+                  {record.services?.map((s) => (
                     <li key={s.id}>{s.service?.name || 'Dịch vụ'}</li>
                   ))}
                 </ul>

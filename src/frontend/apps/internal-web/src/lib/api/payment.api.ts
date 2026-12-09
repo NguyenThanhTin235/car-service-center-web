@@ -55,35 +55,12 @@ export async function recordManualPayment(invoiceId: number, payload: ManualPaym
 }
 
 /**
- * Tra cứu trạng thái thanh toán (hỗ trợ polling UI)
- */
-export async function getPaymentStatus(paymentId: number) {
-  const res = await api.get<{
-    success: boolean;
-    data: PaymentStatusResponse;
-  }>(`/api/payments/${paymentId}/status`);
-  return res.data.data;
-}
-
-/**
- * Hủy giao dịch thanh toán đang ở trạng thái PENDING
- */
-export async function cancelPendingPayment(paymentId: number, reason?: string) {
-  const res = await api.post<{
-    success: boolean;
-    data: any;
-    message: string;
-  }>(`/api/payments/${paymentId}/cancel`, { reason });
-  return res.data;
-}
-
-/**
  * Giả lập thanh toán QR thành công (chỉ cho dev / test)
  */
 export async function simulateQrSuccess(paymentId: number) {
   const res = await api.post<{
     success: boolean;
-    data: any;
+    data: Record<string, unknown>;
     message: string;
   }>(`/api/payments/${paymentId}/simulate-success`);
   return res.data;
@@ -95,7 +72,7 @@ export interface SepayPaymentResponse {
   invoiceNumber: string;
   amount: number;
   checkoutUrl: string;
-  fields: Record<string, any>;
+  fields: Record<string, string | number | boolean>;
   expiresAt?: string;
   bankInfo?: {
     bankCode: string;

@@ -280,7 +280,9 @@ export const auditLogApi = {
   },
 
   exportExcel: async (params: AuditLogQueryParams): Promise<{ rowCount: number; truncated: boolean }> => {
-    const { page: _p, limit: _l, ...rest } = params;
+    const rest = { ...params };
+    delete rest.page;
+    delete rest.limit;
     const res = await api.get<AuditLogExportJsonResponse>('/api/audit-logs/export', {
       params: { ...cleanParams(rest), format: 'json' },
     });

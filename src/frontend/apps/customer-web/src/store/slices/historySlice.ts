@@ -52,8 +52,9 @@ export const fetchMyHistory = createAsyncThunk(
     try {
       const response = await api.get('/api/work-orders/my-history', { params: filters });
       return response.data.data as { items: RepairHistoryItem[]; pagination: HistoryState['pagination'] };
-    } catch (err: any) {
-      return rejectWithValue(err.response?.data?.message || 'Không thể tải lịch sử sửa chữa');
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      return rejectWithValue(apiErr?.response?.data?.message || 'Không thể tải lịch sử sửa chữa');
     }
   }
 );
@@ -64,8 +65,9 @@ export const fetchHistoryDetail = createAsyncThunk(
     try {
       const response = await api.get(`/api/work-orders/my-history/${id}`);
       return response.data.data as WorkOrderTrackingDto;
-    } catch (err: any) {
-      return rejectWithValue(err.response?.data?.message || 'Không thể tải chi tiết hồ sơ');
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      return rejectWithValue(apiErr?.response?.data?.message || 'Không thể tải chi tiết hồ sơ');
     }
   }
 );

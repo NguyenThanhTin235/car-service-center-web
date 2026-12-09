@@ -47,29 +47,50 @@ function ManagerDashboardContent() {
   } = useDashboardData({ portal: 'manager', initialPeriod: '7days' });
   const [selectedFilter, setSelectedFilter] = useState('');
   const [selectedWoId, setSelectedWoId] = useState<number | null>(null);
-  const activeList = data?.actionableList || [];
-  const filteredWorkOrders = useMemo(() => activeList.filter((item: any) => {
-    if (selectedFilter === 'OVERDUE' && !(item.overdueJobsCount > 0)) return false;
-    if (selectedFilter === 'PENDING_APPROVAL' && item.status !== 'PENDING_APPROVAL') return false;
-    if (selectedFilter === 'BILLING_REQUESTED' && item.status !== 'BILLING_REQUESTED') return false;
-    if (selectedFilter === 'WARRANTY_REWORK' && item.orderType === 'NORMAL' && !(item.reworkJobsCount > 0)) return false;
-    if (selectedFilter && !['OVERDUE', 'WARRANTY_REWORK'].includes(selectedFilter) && item.status !== selectedFilter) return false;
-    if (searchQuery) {
-      const searchable = `${item.woNumber} ${item.customerName} ${item.vehiclePlate}`.toLowerCase();
-      if (!searchable.includes(searchQuery)) return false;
-    }
-    return true;
-  }), [activeList, selectedFilter, searchQuery]);
+  const filteredWorkOrders = useMemo(() => {
+    const activeList = (data?.actionableList || []) as Array<{
+      id: number | string;
+      woNumber?: string;
+      customerName?: string;
+      vehiclePlate?: string;
+      advisorName?: string;
+      status: string;
+      orderType?: string;
+      overdueJobsCount?: number;
+      reworkJobsCount?: number;
+      updatedAt: string;
+      [key: string]: unknown;
+    }>;
+    return activeList.filter((item) => {
+      if (selectedFilter === 'OVERDUE' && !((item.overdueJobsCount ?? 0) > 0)) return false;
+      if (selectedFilter === 'PENDING_APPROVAL' && item.status !== 'PENDING_APPROVAL') return false;
+      if (selectedFilter === 'BILLING_REQUESTED' && item.status !== 'BILLING_REQUESTED') return false;
+      if (selectedFilter === 'WARRANTY_REWORK' && item.orderType === 'NORMAL' && !((item.reworkJobsCount ?? 0) > 0)) return false;
+      if (selectedFilter && !['OVERDUE', 'WARRANTY_REWORK'].includes(selectedFilter) && item.status !== selectedFilter) return false;
+      if (searchQuery) {
+        const searchable = `${item.woNumber} ${item.customerName} ${item.vehiclePlate}`.toLowerCase();
+        if (!searchable.includes(searchQuery)) return false;
+      }
+      return true;
+    });
+  }, [data?.actionableList, selectedFilter, searchQuery]);
 
   const stageItems: StageBarItem[] = useMemo(() => {
-    const stages = data?.charts?.stagePipeline || [];
+    const stages = (data?.charts?.stagePipeline || []) as Array<{
+      status: string;
+      count: number;
+      isPeriodScoped?: boolean;
+    }>;
     const liveStages = stages.slice(0, 7);
-    const busiest = liveStages.reduce((best: any, stage: any) => !best || stage.count > best.count ? stage : best, null)?.status;
+    const busiest = liveStages.reduce<typeof liveStages[number] | null>(
+      (best, stage) => (!best || stage.count > best.count ? stage : best),
+      null
+    )?.status;
     const labels: Record<string, string> = {
       DRAFT: 'Tiếp nhận', IN_PLANNING: 'Kế hoạch', PENDING_APPROVAL: 'Chờ duyệt', APPROVED: 'Đã duyệt',
       IN_PROGRESS: 'Đang sửa', BILLING_REQUESTED: 'Chờ thanh toán', FINANCIAL_CLEARED: 'Chờ giao xe', CLOSED: 'Hoàn tất kỳ này',
     };
-    return stages.map((stage: any) => ({
+    return stages.map((stage) => ({
       key: stage.status,
       label: labels[stage.status] || stage.status,
       count: Number(stage.count) || 0,
@@ -78,13 +99,25 @@ function ManagerDashboardContent() {
     }));
   }, [data?.charts?.stagePipeline]);
 
-  const columns = useMemo<TableColumn<any>[]>(() => [
+  const columns = useMemo<TableColumn<{
+    id: number | string;
+    woNumber?: string;
+    customerName?: string;
+    vehiclePlate?: string;
+    advisorName?: string;
+    status: string;
+    orderType?: string;
+    overdueJobsCount?: number;
+    reworkJobsCount?: number;
+    updatedAt: string;
+    [key: string]: unknown;
+  }>[]>(() => [
     { key: 'woNumber', label: 'Mã hồ sơ', sortable: true, render: (row) => <span className="inline-flex items-center gap-2 font-mono font-bold text-blue-700 dark:text-blue-300">{row.woNumber}{row.orderType && row.orderType !== 'NORMAL' && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-sans text-violet-800 dark:bg-violet-950 dark:text-violet-200">BH</span>}</span> },
     { key: 'customerName', label: 'Khách hàng', sortable: true, render: (row) => <span className="font-medium text-slate-900 dark:text-white">{row.customerName}</span> },
     { key: 'vehiclePlate', label: 'Biển số', sortable: true, render: (row) => <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs dark:bg-slate-800">{row.vehiclePlate}</span> },
     { key: 'advisorName', label: 'Cố vấn (SA)', sortable: true },
     { key: 'status', label: 'Trạng thái', sortable: true, render: (row) => <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${STATUS[row.status]?.classes || STATUS.DRAFT.classes}`}>{STATUS[row.status]?.label || row.status}</span> },
-    { key: 'risk', label: 'Cảnh báo', render: (row) => <div className="flex flex-wrap gap-1">{row.overdueJobsCount > 0 && <span title="Số công việc vượt quá thời gian định mức SLA" className="rounded bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700 dark:bg-rose-950 dark:text-rose-200">Quá hạn {row.overdueJobsCount} job</span>}{row.reworkJobsCount > 0 && <span title="Số công việc cần làm lại (Rework)" className="rounded bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">Làm lại {row.reworkJobsCount} job</span>}{!row.overdueJobsCount && !row.reworkJobsCount && <span className="text-slate-400">—</span>}</div> },
+    { key: 'risk', label: 'Cảnh báo', render: (row) => <div className="flex flex-wrap gap-1">{(row.overdueJobsCount ?? 0) > 0 && <span title="Số công việc vượt quá thời gian định mức SLA" className="rounded bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700 dark:bg-rose-950 dark:text-rose-200">Quá hạn {row.overdueJobsCount} job</span>}{(row.reworkJobsCount ?? 0) > 0 && <span title="Số công việc cần làm lại (Rework)" className="rounded bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">Làm lại {row.reworkJobsCount} job</span>}{!row.overdueJobsCount && !row.reworkJobsCount && <span className="text-slate-400">—</span>}</div> },
     { key: 'updatedAt', label: 'Cập nhật', sortable: true, render: (row) => <span className="font-mono text-[10px] text-slate-500">{new Date(row.updatedAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> },
     { key: 'action', label: 'Thao tác', render: (row) => <button type="button" onClick={() => setSelectedWoId(Number(row.id))} className="text-xs font-semibold text-blue-700 hover:underline dark:text-blue-300">Theo dõi →</button> },
   ], []);
@@ -101,15 +134,15 @@ function ManagerDashboardContent() {
 
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       <div className="flex flex-col gap-5 lg:col-span-7">
-        <ManagerRevenuePanel data={data?.charts?.trend || []} isLoading={isLoading} />
+        <ManagerRevenuePanel data={(data?.charts?.trend || []) as unknown as React.ComponentProps<typeof ManagerRevenuePanel>['data']} isLoading={isLoading} />
         <div className="flex-1 flex flex-col">
           <DashboardStageBars title="Luồng công việc tại xưởng" subtitle={`7 trạng thái đầu là WIP hiện tại · Hoàn tất trong kỳ: ${data?.operationalMetrics?.completedInPeriodCount ?? 0}${data?.operationalMetrics?.avgCycleTimeHours != null ? ` · Chu kỳ TB ${data.operationalMetrics.avgCycleTimeHours} giờ` : ''}`} stages={stageItems} selectedStageKey={selectedFilter} onSelectStage={(key) => { setSelectedFilter((current) => current === key ? '' : key); if (key === 'CLOSED') setIncludeCompleted(true); }} isLoading={isLoading} />
         </div>
       </div>
       <div className="flex flex-col gap-5 lg:col-span-5">
         <ManagerFinancialSummaryCard financialSummary={data?.financialSummary} isLoading={isLoading} />
-        <ManagerAlertsPanel items={data?.alerts?.items || []} isLoading={isLoading} error={error} onRetry={refetch} onOpenWorkOrder={setSelectedWoId} />
-        <div id="manager-insights"><ManagerInsightsPanel workforce={data?.workforce} isLoading={isLoading} error={error} onRetry={refetch} /></div>
+        <ManagerAlertsPanel items={(data?.alerts?.items || []) as unknown as React.ComponentProps<typeof ManagerAlertsPanel>['items']} isLoading={isLoading} error={error} onRetry={refetch} onOpenWorkOrder={setSelectedWoId} />
+        <div id="manager-insights"><ManagerInsightsPanel workforce={data?.workforce as unknown as React.ComponentProps<typeof ManagerInsightsPanel>['workforce']} isLoading={isLoading} error={error} onRetry={refetch} /></div>
       </div>
     </div>
 

@@ -3,12 +3,12 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useDashboardData } from '@/hooks/useDashboardData';
-import { KPICard, KPICardVariant } from '@/components/advisor/dashboard/KPICard';
+import { KPICard, KPICardVariant } from '@/components/dashboard/KPICard';
 import { DashboardFilterBar } from '@/components/dashboard/DashboardFilterBar';
 import { DashboardStatusBreakdown } from '@/components/dashboard/DashboardStatusBreakdown';
-import { DashboardStageBars } from '@/components/advisor/dashboard/DashboardStageBars';
-import { DashboardTelemetryMiniBars } from '@/components/advisor/dashboard/DashboardTelemetryMiniBars';
-import { DashboardActionTable, TableColumn } from '@/components/advisor/dashboard/DashboardActionTable';
+import { DashboardStageBars } from '@/components/dashboard/DashboardStageBars';
+import { DashboardTelemetryMiniBars } from '@/components/dashboard/DashboardTelemetryMiniBars';
+import { DashboardActionTable, TableColumn } from '@/components/dashboard/DashboardActionTable';
 import { WO_STATUS_META } from '@/components/advisor/work-order/work-order.constants';
 
 const SOURCE_TYPE_LABELS: Record<string, string> = {
@@ -54,12 +54,22 @@ export default function SADashboardAnalyticsPage() {
     const list = data?.actionableList || [];
     if (!selectedStatus) return list;
     if (selectedStatus === 'CLOSED') {
-      return list.filter((item: any) => item.status === 'CLOSED' || item.status === 'RELEASED');
+      return list.filter((item: { status?: string }) => item.status === 'CLOSED' || item.status === 'RELEASED');
     }
-    return list.filter((item: any) => item.status === selectedStatus);
+    return list.filter((item: { status?: string }) => item.status === selectedStatus);
   }, [data?.actionableList, selectedStatus]);
 
-  const columns: TableColumn<any>[] = useMemo(() => [
+  const columns: TableColumn<{
+    id: number | string;
+    woNumber?: string;
+    customerName?: string;
+    customerPhone?: string;
+    vehiclePlate?: string;
+    vehicleModel?: string;
+    status: string;
+    updatedAt?: string;
+    [key: string]: unknown;
+  }>[] = useMemo(() => [
     {
       key: 'woNumber',
       label: 'Mã hồ sơ',
@@ -120,9 +130,9 @@ export default function SADashboardAnalyticsPage() {
               ></span>
               {conf.label}
             </span>
-            {row.updatedAt && (
+            {Boolean(row.updatedAt) && (
               <span className="md:hidden text-slate-400 text-[11px] font-mono whitespace-nowrap tabular-nums">
-                {new Date(row.updatedAt).toLocaleTimeString('vi-VN', {
+                {new Date(String(row.updatedAt)).toLocaleTimeString('vi-VN', {
                   hour: '2-digit',
                   minute: '2-digit',
                   day: '2-digit',
@@ -142,12 +152,14 @@ export default function SADashboardAnalyticsPage() {
       cellClassName: 'hidden md:table-cell whitespace-nowrap',
       render: (row) => (
         <span className="text-slate-400 text-[11px] font-mono whitespace-nowrap tabular-nums">
-          {new Date(row.updatedAt).toLocaleTimeString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            day: '2-digit',
-            month: '2-digit',
-          })}
+          {row.updatedAt
+            ? new Date(String(row.updatedAt)).toLocaleTimeString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                day: '2-digit',
+                month: '2-digit',
+              })
+            : '—'}
         </span>
       ),
     },
@@ -180,17 +192,17 @@ export default function SADashboardAnalyticsPage() {
   const revenueSparkline = useMemo(() => {
     const trend = data?.charts?.revenueTrend || [];
     if (trend.length < 2) return undefined;
-    return trend.slice(-5).map((item: any) => Number(item.value || 0));
+    return trend.slice(-5).map((item: { value?: number | string }) => Number(item.value || 0));
   }, [data?.charts?.revenueTrend]);
 
   const revenueWaveLabels = useMemo(() => {
     const trend = data?.charts?.revenueTrend || [];
     if (trend.length < 2) return ['Kỳ 1', 'Kỳ 2', 'Kỳ 3', 'Kỳ 4', 'Kỳ 5'];
-    return trend.slice(-5).map((item: any) => item.label);
+    return trend.slice(-5).map((item: { label: string }) => item.label);
   }, [data?.charts?.revenueTrend]);
 
   const donutData = useMemo(() => {
-    return (data?.charts?.distribution || []).map((item: any) => {
+    return (data?.charts?.distribution || []).map((item: { category: string; count?: number | string }) => {
       const conf = WO_STATUS_META[item.category] || { label: item.category, dotColor: undefined };
       return {
         category: item.category,
@@ -211,7 +223,7 @@ export default function SADashboardAnalyticsPage() {
       }));
     }
 
-    return pipeline.map((stage: any) => ({
+    return pipeline.map((stage: { status: string; count?: number | string }) => ({
       key: stage.status,
       label: STAGE_LABELS[stage.status] || WO_STATUS_META[stage.status]?.shortLabel || stage.status,
       count: Number(stage.count || 0),
@@ -220,7 +232,7 @@ export default function SADashboardAnalyticsPage() {
 
   const saTelemetry = useMemo(() => {
     const sources = data?.charts?.sourceBreakdown || [];
-    return sources.map((item: any) => ({
+    return sources.map((item: { sourceType: string; count?: number | string; pct?: number | string }) => ({
       label: SOURCE_TYPE_LABELS[item.sourceType] || item.sourceType,
       count: Number(item.count || 0),
       pct: Number(item.pct || 0),
@@ -321,7 +333,7 @@ export default function SADashboardAnalyticsPage() {
           }
 
           return (
-            <div key={kpi.key} className="sa-enter" style={{ animationDelay: `${index * 35}ms` }}>
+            <div key={kpi.key} className="sa-enter h-full" style={{ animationDelay: `${index * 35}ms` }}>
               <KPICard
                 label={kpi.label}
                 value={kpi.value}

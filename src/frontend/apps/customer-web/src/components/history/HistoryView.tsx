@@ -178,8 +178,9 @@ export default function HistoryView({
         setToastMsg(`Đã tải xuống Hóa đơn #${item.invoice.invoice_number}`);
       }
       setToastType('success');
-    } catch (err: any) {
-      setToastMsg('Không thể tải PDF: ' + (err.response?.data?.message || err.message || 'Lỗi hệ thống'));
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
+      setToastMsg('Không thể tải PDF: ' + (apiErr?.response?.data?.message || apiErr?.message || 'Lỗi hệ thống'));
       setToastType('error');
     } finally {
       setDownloading(null);

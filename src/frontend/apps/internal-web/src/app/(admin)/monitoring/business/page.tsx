@@ -46,7 +46,7 @@ export default function BusinessMonitoringPage() {
               {
                 theme: MONITORING_TILE_THEMES.cobalt,
                 label: 'Nhóm vận hành ổn định',
-                value: data.groups.filter((g: any) => g.severity === 'OK').length,
+                value: data.groups.filter((g: { severity: string }) => g.severity === 'OK').length,
               },
               {
                 theme: MONITORING_TILE_THEMES.obsidian,
@@ -80,7 +80,7 @@ export default function BusinessMonitoringPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {data.groups.map((grp: any) => (
+            {data.groups.map((grp: { key: string; title: string; severity: string; actionHref: string; actionLabel: string; metrics: { label: string; count: number; threshold: number }[] }) => (
               <div
                 key={grp.key}
                 className={`rounded-2xl bg-white border p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between space-y-4 ${
@@ -107,7 +107,7 @@ export default function BusinessMonitoringPage() {
                   </div>
 
                   <div className="space-y-2.5">
-                    {grp.metrics.map((m: any) => {
+                    {grp.metrics.map((m: { label: string; count: number; threshold: number }) => {
                       const exceeded = m.count > m.threshold;
                       const hasPending = !exceeded && m.count > 0;
                       return (

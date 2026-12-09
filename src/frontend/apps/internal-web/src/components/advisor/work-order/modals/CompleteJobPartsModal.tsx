@@ -28,7 +28,7 @@ export default function CompleteJobPartsModal({
   if (!modalState) return null;
 
   const activeParts = (modalState.job.parts || []).filter(
-    (p: any) =>
+    (p) =>
       p.status !== 'RETURNED' &&
       (Number(p.issued_quantity) > 0 || Number(p.planned_quantity) > 0)
   );
@@ -40,7 +40,7 @@ export default function CompleteJobPartsModal({
     }));
     const partsList = modalState.job.parts || [];
     for (const entry of entries) {
-      const p: any = partsList.find((item: any) => item.id === entry.jobPartId);
+      const p = partsList.find((item) => item.id === entry.jobPartId);
       const alreadyReturned = p?.status === 'USED' ? Number(p?.returned_quantity) || 0 : 0;
       const baseIssued =
         Number(p?.issued_quantity) > 0
@@ -93,7 +93,7 @@ export default function CompleteJobPartsModal({
               Nhập số lượng phụ tùng thực tế đã sử dụng. Phần vật tư dư thừa sẽ tự động hoàn trả lại kho khả dụng.
             </p>
 
-            {activeParts.map((part: any) => {
+            {activeParts.map((part) => {
               const alreadyReturned =
                 part.status === 'USED' ? Number(part.returned_quantity) || 0 : 0;
               const baseIssued =

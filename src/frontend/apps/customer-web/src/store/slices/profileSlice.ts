@@ -50,8 +50,9 @@ export const fetchProfile = createAsyncThunk(
         }));
       }
       return data.data as ProfileData;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi tải hồ sơ.');
+    } catch (error: unknown) {
+      const apiErr = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(apiErr?.response?.data?.message || 'Lỗi khi tải hồ sơ.');
     }
   }
 );
@@ -71,8 +72,9 @@ export const updateProfile = createAsyncThunk(
         }
       }));
       return data.data as ProfileData;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi cập nhật hồ sơ.');
+    } catch (error: unknown) {
+      const apiErr = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(apiErr?.response?.data?.message || 'Lỗi khi cập nhật hồ sơ.');
     }
   }
 );

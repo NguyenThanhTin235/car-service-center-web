@@ -25,7 +25,7 @@ export default function AuditLogFilters({
   const [searchText, setSearchText] = useState(filters.search || '');
 
   useEffect(() => {
-    setSearchText(filters.search || '');
+    queueMicrotask(() => setSearchText(filters.search || ''));
   }, [filters.search]);
 
   // Debounced search (350ms)

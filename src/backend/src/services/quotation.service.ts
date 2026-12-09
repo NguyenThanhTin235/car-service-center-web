@@ -1,9 +1,40 @@
 import prisma from '../utils/prisma';
-import { AuditAction, QuotationStatus, QuotationType, LineType } from '@prisma/client';
+import { AuditAction, QuotationType, LineType } from '@prisma/client';
 import { calculatePricingTotals, PricingLineItemInput } from '../utils/pricing-calculator.util';
 import { notificationService } from './notification.service';
 import { auditLogService } from './audit-log.service';
 import { getFrontendBaseUrl } from '../utils/cors.util';
+
+const QUOTATION_DETAIL_INCLUDE = {
+  created_by: {
+    select: { id: true, full_name: true, phone: true },
+  },
+  approved_by: {
+    select: { id: true, full_name: true },
+  },
+  lines: {
+    orderBy: { sort_order: 'asc' as const },
+    include: {
+      wo_service: { select: { id: true, name: true, pricing_type: true } },
+      job: { select: { id: true, name: true } },
+      job_labour: { select: { id: true, description: true } },
+      job_part: {
+        select: {
+          id: true,
+          status: true,
+          item: {
+            select: {
+              id: true,
+              sku: true,
+              part_category: { select: { name: true } },
+              brand: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  },
+};
 
 export interface CreateQuotationDto {
   discountAmount?: number;
@@ -36,36 +67,7 @@ export class QuotationService {
   async getQuotationsByWorkOrder(workOrderId: number) {
     const quotations = await prisma.quotation.findMany({
       where: { work_order_id: workOrderId },
-      include: {
-        created_by: {
-          select: { id: true, full_name: true, phone: true },
-        },
-        approved_by: {
-          select: { id: true, full_name: true },
-        },
-        lines: {
-          orderBy: { sort_order: 'asc' },
-          include: {
-            wo_service: { select: { id: true, name: true, pricing_type: true } },
-            job: { select: { id: true, name: true } },
-            job_labour: { select: { id: true, description: true } },
-            job_part: {
-              select: {
-                id: true,
-                status: true,
-                item: {
-                  select: {
-                    id: true,
-                    sku: true,
-                    part_category: { select: { name: true } },
-                    brand: { select: { name: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
+      include: QUOTATION_DETAIL_INCLUDE,
       orderBy: { created_at: 'desc' },
     });
 
@@ -106,47 +108,16 @@ export class QuotationService {
             },
           },
         },
-        created_by: {
-          select: { id: true, full_name: true, phone: true },
-        },
-        approved_by: {
-          select: { id: true, full_name: true },
-        },
-        lines: {
-          orderBy: { sort_order: 'asc' },
-          include: {
-            wo_service: { select: { id: true, name: true, pricing_type: true } },
-            job: { select: { id: true, name: true } },
-            job_labour: { select: { id: true, description: true } },
-            job_part: {
-              select: {
-                id: true,
-                status: true,
-                item: {
-                  select: {
-                    id: true,
-                    sku: true,
-                    part_category: { select: { name: true } },
-                    brand: { select: { name: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
+        ...QUOTATION_DETAIL_INCLUDE,
       },
     });
 
     if (!quotation) {
-      const err: any = new Error('Không tìm thấy báo giá');
-      err.statusCode = 404;
-      throw err;
+      throw Object.assign(new Error('Không tìm thấy báo giá'), { statusCode: 404 });
     }
 
     if (userRole === 'CUSTOMER' && quotation.work_order.customer_id !== userId) {
-      const err: any = new Error('Bạn không có quyền xem báo giá này');
-      err.statusCode = 403;
-      throw err;
+      throw Object.assign(new Error('Bạn không có quyền xem báo giá này'), { statusCode: 403 });
     }
 
     return this.formatQuotationDetail(quotation);
@@ -162,30 +133,23 @@ export class QuotationService {
     if (dto.discountPercent !== undefined) {
       const pct = Number(dto.discountPercent);
       if (!Number.isFinite(pct) || pct < 0) {
-        const err: any = new Error('Mức chiết khấu không được nhỏ hơn 0%.');
-        err.statusCode = 400;
-        throw err;
+        throw Object.assign(new Error('Mức chiết khấu không được nhỏ hơn 0%.'), { statusCode: 400 });
       }
       if (pct > 100) {
-        const err: any = new Error('Mức chiết khấu không được vượt quá 100%.');
-        err.statusCode = 400;
-        throw err;
+        throw Object.assign(new Error('Mức chiết khấu không được vượt quá 100%.'), { statusCode: 400 });
       }
     }
 
     if (dto.discountAmount !== undefined) {
       const amt = Number(dto.discountAmount);
       if (!Number.isFinite(amt) || amt < 0) {
-        const err: any = new Error('Số tiền chiết khấu không được nhỏ hơn 0.');
-        err.statusCode = 400;
-        throw err;
+        throw Object.assign(new Error('Số tiền chiết khấu không được nhỏ hơn 0.'), { statusCode: 400 });
       }
       if (amt > subtotal) {
-        const err: any = new Error(
-          'Mức chiết khấu không được vượt quá tổng số tiền ban đầu của báo giá.'
+        throw Object.assign(
+          new Error('Mức chiết khấu không được vượt quá tổng số tiền ban đầu của báo giá.'),
+          { statusCode: 400 }
         );
-        err.statusCode = 400;
-        throw err;
       }
     }
   }
@@ -249,7 +213,7 @@ export class QuotationService {
           wo.order_type === 'WARRANTY' ||
           (Array.isArray(woService.jobs) &&
             woService.jobs.length > 0 &&
-            woService.jobs.every((j: any) => Boolean(j.is_warranty)));
+            woService.jobs.every((j) => Boolean(j.is_warranty)));
 
         // Mô hình 1: Gói cố định (FIXED)
         if (woService.pricing_type === 'FIXED') {
@@ -380,36 +344,7 @@ export class QuotationService {
       // 4. Kiểm tra trùng lặp: Nếu nội dung các dòng và tổng tiền giống hệt một báo giá cũ thì không tạo mới
       const existingQuotations = await tx.quotation.findMany({
         where: { work_order_id: workOrderId },
-        include: {
-          created_by: {
-            select: { id: true, full_name: true, phone: true },
-          },
-          approved_by: {
-            select: { id: true, full_name: true },
-          },
-          lines: {
-            orderBy: { sort_order: 'asc' },
-            include: {
-              wo_service: { select: { id: true, name: true, pricing_type: true } },
-              job: { select: { id: true, name: true } },
-              job_labour: { select: { id: true, description: true } },
-              job_part: {
-                select: {
-                  id: true,
-                  status: true,
-                  item: {
-                    select: {
-                      id: true,
-                      sku: true,
-                      part_category: { select: { name: true } },
-                      brand: { select: { name: true } },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+        include: QUOTATION_DETAIL_INCLUDE,
         orderBy: { id: 'desc' },
       });
 
@@ -419,8 +354,8 @@ export class QuotationService {
         jobId?: number | null; job_id?: number | null;
         jobLabourId?: number | null; job_labour_id?: number | null;
         jobPartId?: number | null; job_part_id?: number | null;
-        quantity: number | any;
-        unitPrice?: number | any; snapshot_unit_price?: number | any;
+        quantity: unknown;
+        unitPrice?: unknown; snapshot_unit_price?: unknown;
       }) => {
         const type = l.lineType || l.line_type || '';
         const sId = l.woServiceId ?? l.wo_service_id ?? 0;
@@ -537,7 +472,7 @@ export class QuotationService {
         throw new Error('Báo giá đã được phê duyệt, không thể chỉnh sửa.');
       }
 
-      let currentLines: PricingLineItemInput[] = [];
+      let currentLines: PricingLineItemInput[];
 
       // Nếu client gửi lại danh sách lines điều chỉnh
       if (dto.lines && dto.lines.length > 0) {
@@ -621,7 +556,7 @@ export class QuotationService {
   /**
    * Gửi báo giá cho khách hàng -> chuyển WorkOrder sang PENDING_APPROVAL
    */
-  async sendQuotation(id: number, advisorUserId: number) {
+  async sendQuotation(id: number, _advisorUserId: number) {
     return await prisma.$transaction(async (tx) => {
       const quotation = await tx.quotation.findUnique({
         where: { id },
@@ -738,7 +673,9 @@ export class QuotationService {
             totalAmount: `${grandTotalFormatted} đ`,
           },
         })
-        .catch((err: any) => console.warn('[Quotation Notification Error]', err?.message));
+        .catch((err: unknown) =>
+          console.warn('[Quotation Notification Error]', err instanceof Error ? err.message : String(err))
+        );
 
       return this.formatQuotation(updated);
     });
@@ -836,7 +773,9 @@ export class QuotationService {
             entityType: 'QUOTATION',
             entityId: quotation.id,
           })
-          .catch((err: any) => console.warn('[ApproveQuotation InApp Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[ApproveQuotation InApp Error]', err instanceof Error ? err.message : String(err))
+          );
       } else {
         notificationService
           .sendInAppToRoles(['ADVISOR', 'SA', 'SERVICE_ADVISOR'], {
@@ -846,7 +785,9 @@ export class QuotationService {
             entityType: 'QUOTATION',
             entityId: quotation.id,
           })
-          .catch((err: any) => console.warn('[ApproveQuotation InApp Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[ApproveQuotation InApp Error]', err instanceof Error ? err.message : String(err))
+          );
       }
 
       return this.formatQuotation(updatedQuotation);
@@ -930,7 +871,9 @@ export class QuotationService {
             entityType: 'QUOTATION',
             entityId: quotation.id,
           })
-          .catch((err: any) => console.warn('[RejectQuotation InApp Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[RejectQuotation InApp Error]', err instanceof Error ? err.message : String(err))
+          );
       } else {
         notificationService
           .sendInAppToRoles(['ADVISOR', 'SA', 'SERVICE_ADVISOR'], {
@@ -940,7 +883,9 @@ export class QuotationService {
             entityType: 'QUOTATION',
             entityId: quotation.id,
           })
-          .catch((err: any) => console.warn('[RejectQuotation InApp Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[RejectQuotation InApp Error]', err instanceof Error ? err.message : String(err))
+          );
       }
 
       return this.formatQuotation(updatedQuotation);
@@ -950,7 +895,7 @@ export class QuotationService {
   /**
    * Hủy báo giá nháp (UC-40)
    */
-  async cancelQuotation(id: number, advisorUserId: number) {
+  async cancelQuotation(id: number, _advisorUserId: number) {
     return await prisma.$transaction(async (tx) => {
       const quotation = await tx.quotation.findUnique({
         where: { id },
@@ -970,7 +915,49 @@ export class QuotationService {
     });
   }
 
-  private formatQuotation(q: any) {
+  private formatQuotation(q: {
+    id: number;
+    work_order_id: number;
+    quotation_number: string;
+    quotation_type: string;
+    parent_quotation_id: number | null;
+    status: string;
+    subtotal: unknown;
+    discount_amount: unknown;
+    grand_total: unknown;
+    sent_at: Date | null;
+    approved_at: Date | null;
+    approved_by?: unknown;
+    rejected_at: Date | null;
+    reject_reason: string | null;
+    snapshot_at: Date | null;
+    created_by?: unknown;
+    created_at: Date;
+    updated_at: Date;
+    lines?: Array<{
+      id: number;
+      line_type: string;
+      description: string;
+      quantity: unknown;
+      snapshot_unit_price: unknown;
+      amount: unknown;
+      sort_order: number;
+      wo_service_id: number | null;
+      wo_service?: { name?: string | null } | null;
+      job_id: number | null;
+      job?: { name?: string | null } | null;
+      job_labour_id: number | null;
+      job_part_id: number | null;
+      job_part?: {
+        item?: {
+          id: number;
+          sku: string;
+          part_category?: { name: string } | null;
+          brand?: { name: string } | null;
+        } | null;
+      } | null;
+    }>;
+  }) {
     let rejectDetails: { type: 'REVISE' | 'CANCEL'; reason: string; createdAt?: string } | null = null;
     if (q.reject_reason) {
       try {
@@ -1007,7 +994,7 @@ export class QuotationService {
       createdBy: q.created_by,
       createdAt: q.created_at,
       updatedAt: q.updated_at,
-      lines: (q.lines || []).map((l: any) => ({
+      lines: (q.lines || []).map((l) => ({
         id: l.id,
         lineType: l.line_type,
         description: l.description,
@@ -1034,7 +1021,18 @@ export class QuotationService {
     };
   }
 
-  private formatQuotationDetail(q: any) {
+  private formatQuotationDetail(
+    q: Parameters<QuotationService['formatQuotation']>[0] & {
+      work_order: {
+        id: number;
+        wo_number: string;
+        status: string;
+        customer: { id: number; full_name: string; phone: string | null; email: string | null } | null;
+        vehicle: { id: number; license_plate: string; make: string; model: string; year?: number | null } | null;
+        advisor: { id: number; full_name: string; phone?: string | null } | null;
+      };
+    }
+  ) {
     const base = this.formatQuotation(q);
     return {
       ...base,
