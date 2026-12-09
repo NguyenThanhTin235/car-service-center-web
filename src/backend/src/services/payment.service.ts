@@ -557,6 +557,9 @@ export class PaymentService {
       throw createHttpError('Số tiền cần thanh toán phải lớn hơn 0.', 400);
     }
 
+    const safeReturnUrl = this.validateRedirectUrl(returnUrl, 'returnUrl');
+    const safeCancelUrl = this.validateRedirectUrl(cancelUrl, 'cancelUrl');
+
     // Đánh dấu FAILED các giao dịch PENDING trước đó của hóa đơn này
     await prisma.payment.updateMany({
       where: {
@@ -568,9 +571,6 @@ export class PaymentService {
         failure_reason: 'Khởi tạo phiên thanh toán SePay mới',
       },
     });
-
-    const safeReturnUrl = this.validateRedirectUrl(returnUrl, 'returnUrl');
-    const safeCancelUrl = this.validateRedirectUrl(cancelUrl, 'cancelUrl');
 
     // Tạo mã đơn hàng duy nhất cho SePay
     const orderInvoiceNumber = `${invoice.invoice_number}-${Date.now().toString().slice(-4)}`;
