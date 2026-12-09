@@ -111,6 +111,9 @@ if [[ "${RUN_DB_BACKUP:-false}" == "true" || ( "${ENV_NAME}" == "prod" && "${SKI
 fi
 
 echo "==> [${ENV_NAME}] Running Prisma database migrations..."
+if [[ "${ENV_NAME}" == "staging" ]]; then
+  docker compose -f "${COMPOSE_FILE}" -p "${PROJECT_NAME}" run --rm --no-deps backend node ./node_modules/prisma/build/index.js migrate resolve --rolled-back 20261202150000_add_rbac_permissions >/dev/null 2>&1 || true
+fi
 docker compose -f "${COMPOSE_FILE}" -p "${PROJECT_NAME}" run --rm --no-deps backend node ./node_modules/prisma/build/index.js migrate deploy
 
 PROFILE_ARGS=()
