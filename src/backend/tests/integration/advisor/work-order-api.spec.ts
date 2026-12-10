@@ -58,6 +58,9 @@ vi.mock('../../../src/utils/prisma', () => {
         findMany: vi.fn(),
         update: vi.fn(),
       },
+      service: {
+        findUnique: vi.fn(),
+      },
       $transaction: vi.fn(),
     },
   };
@@ -548,6 +551,114 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
         .send({ estimated_hours: 3, price: 500000 });
       expect(lockedRes.status).toBe(400);
       expect(lockedRes.body.message).toContain('báo giá đã được phê duyệt');
+    });
+  });
+
+  describe('POST /api/work-orders/:id/services (UC-31) & GET /api/work-orders/my-history (UC-80)', () => {
+    it('WO-SVC-ADD-API-01: Thêm dịch vụ vào Work Order thành công (copy pricing_type & warranty_months) và chặn trùng 409 (UC-31)', async () => {
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: 33,
+        is_active: true,
+        roles: [{ role: { name: 'SA' } }],
+      });
+
+      (prisma.workOrder.findUnique as any).mockResolvedValueOnce({ id: 50, status: 'IN_PLANNING' });
+      (prisma.service.findUnique as any).mockResolvedValueOnce({
+        id: 9,
+        name: 'Bảo dưỡng phanh toàn diện',
+        pricing_type: 'VEHICLE_SIZE',
+        is_active: true,
+        warranty_months: 6,
+      });
+      (prisma.woService.findFirst as any).mockResolvedValueOnce(null);
+      (prisma.woService.aggregate as any).mockResolvedValueOnce({ _max: { sort_order: 2 } });
+      (prisma.woService.create as any).mockResolvedValueOnce({
+        id: 301,
+        work_order_id: 50,
+        service_id: 9,
+        name: 'Bảo dưỡng phanh toàn diện',
+        pricing_type: 'VEHICLE_SIZE',
+        status: 'PENDING',
+        sort_order: 3,
+        warranty_months: 6,
+        service: {
+          id: 9,
+          name: 'Bảo dưỡng phanh toàn diện',
+          category_id: 1,
+          pricing_type: 'VEHICLE_SIZE',
+          fixed_price: null,
+          category: { id: 1, name: 'Hệ thống phanh' },
+        },
+      });
+
+      const okRes = await request(app)
+        .post('/api/work-orders/50/services')
+        .set('Authorization', `Bearer ${saToken}`)
+        .send({ serviceId: 9 });
+
+      expect(okRes.status).toBe(201);
+      expect(okRes.body.data.pricing_type).toBe('VEHICLE_SIZE');
+      expect(okRes.body.data.warranty_months).toBe(6);
+
+      // Duplicate service check
+      (prisma.workOrder.findUnique as any).mockResolvedValueOnce({ id: 50, status: 'IN_PLANNING' });
+      (prisma.service.findUnique as any).mockResolvedValueOnce({
+        id: 9,
+        name: 'Bảo dưỡng phanh toàn diện',
+        pricing_type: 'VEHICLE_SIZE',
+        is_active: true,
+      });
+      (prisma.woService.findFirst as any).mockResolvedValueOnce({ id: 301 });
+
+      const dupRes = await request(app)
+        .post('/api/work-orders/50/services')
+        .set('Authorization', `Bearer ${saToken}`)
+        .send({ serviceId: 9 });
+
+      expect(dupRes.status).toBe(409);
+      expect(dupRes.body.message).toContain('đã có trong phiếu công việc');
+    });
+
+    it('WO-HIST-API-01: GET /api/work-orders/my-history trả lịch sử cho CUSTOMER (200) và chặn SA (403) (UC-80)', async () => {
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: 33,
+        is_active: true,
+        roles: [{ role: { name: 'SA' } }],
+      });
+      const saRes = await request(app)
+        .get('/api/work-orders/my-history')
+        .set('Authorization', `Bearer ${saToken}`);
+      expect(saRes.status).toBe(403);
+
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: 88,
+        is_active: true,
+        roles: [{ role: { name: 'CUSTOMER' } }],
+      });
+      (prisma.workOrder.findMany as any).mockResolvedValueOnce([
+        {
+          id: 50,
+          wo_number: 'WO-2026-050',
+          status: 'RELEASED',
+          updated_at: new Date(),
+          closed_at: null,
+          vehicle: { id: 5, license_plate: '51G-12345', make: 'Toyota', model: 'Vios', year: 2022, color: 'Đỏ' },
+          advisor: { id: 33, full_name: 'Hoàng Cố Vấn' },
+          check_in: { mileage: 45000, complaint: '{"tags":["Bảo dưỡng"],"notes":"Kiểm tra phanh"}' },
+          release: { released_at: new Date(), release_notes: '{"returnMileage":45010}' },
+          services: [{ id: 1, name: 'Bảo dưỡng phanh', status: 'COMPLETED' }],
+          invoices: [{ id: 9, invoice_number: 'INV-202612-009', status: 'PAID', total_amount: 1200000 }],
+        },
+      ]);
+      (prisma.workOrder.count as any).mockResolvedValueOnce(1);
+
+      const custRes = await request(app)
+        .get('/api/work-orders/my-history?vehicleId=5')
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(custRes.status).toBe(200);
+      expect(custRes.body.data.items).toHaveLength(1);
+      expect(custRes.body.data.items[0].woNumber ?? custRes.body.data.items[0].wo_number).toBe('WO-2026-050');
     });
   });
 });
