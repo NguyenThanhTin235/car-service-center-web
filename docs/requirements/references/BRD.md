@@ -1,20 +1,20 @@
 # BRD – Business Requirements Document
 # Hệ thống Quản lý Trung tâm Dịch vụ Ô tô
 
-> **Phiên bản:** 1.0
-> **Ngày tạo:** 2026-10-04
-> **Nguồn tham chiếu:** Requirement v2.md · UseCase V2.md
+> **Phiên bản:** 2.0
+> **Cập nhật:** 2026-12-10
+> **Nguồn tham chiếu:** Requirement v3.md · UseCase V2.md · OBJECT_STATUS.md
 
 ---
 
 ## 1. Tổng quan Dự án (Project Overview)
 
 ### 1.1. Mục tiêu kinh doanh
-Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành của một trung tâm dịch vụ ô tô, từ khi khách đặt lịch đến khi bàn giao xe. Hệ thống lấy **Work Order** làm hồ sơ trung tâm, tích hợp đầy đủ các mảng: Lịch hẹn, Tiếp nhận xe, Kiểm tra, Công việc, Phụ tùng, Báo giá, Kiểm định chất lượng, Hóa đơn và Thanh toán.
+Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành của một trung tâm dịch vụ ô tô, từ khi khách đặt lịch đến khi bàn giao xe. Hệ thống lấy **Phiếu công việc** làm hồ sơ trung tâm, tích hợp đầy đủ các mảng: Lịch hẹn, Tiếp nhận xe, Kiểm tra, Công việc, Phụ tùng, Báo giá, Kiểm định chất lượng, Hóa đơn và Thanh toán.
 
-### 1.2. Vấn đề hiện tại (Pain Points)
+### 1.2. Vấn đề hiện tại
 - Dữ liệu nằm rời rạc trên sổ tay, bảng tính và tin nhắn → khó xác định trách nhiệm và trạng thái thực tế.
-- Không có cơ chế truy vết từ vấn đề phát hiện (Finding) → công việc thực hiện (Job) → phụ tùng sử dụng (Part).
+- Không có cơ chế truy vết từ vấn đề phát hiện → công việc thực hiện → phụ tùng sử dụng.
 - Các loại dịch vụ có cách tính tiền khác nhau, nếu không được chuẩn hóa sẽ dẫn đến báo giá không nhất quán và không truy vết được lợi nhuận.
 
 ### 1.3. Phạm vi
@@ -22,23 +22,24 @@ Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành 
 | Nhóm | Phạm vi |
 |------|---------|
 | Tổ chức | Một trung tâm dịch vụ ô tô, một chi nhánh, một kho |
-| Nhóm dịch vụ | Sửa chữa (Repair), Bảo dưỡng (Maintenance), Rửa xe (Car Wash), Chăm sóc (Detailing), Kéo vào (Tow-in) |
-| Luồng nghiệp vụ | Appointment / Walk-in / Tow-in → Work Order → Inspection/Finding → Job/Part → Quotation → Execution → QC → Invoice/Payment → Release/Closure |
-| Ứng dụng | Web responsive: Customer Portal + Staff Portal + Public Website |
-| Ngoài phạm vi | OBD/GPS, native mobile, quotation versioning, resource conflict nâng cao |
+| Nhóm dịch vụ | Sửa chữa, Bảo dưỡng định kỳ, Rửa xe, Chăm sóc xe, Tiếp nhận xe cứu hộ, Bảo hành |
+| Luồng nghiệp vụ | Đặt lịch / Vãng lai / Cứu hộ / Bảo hành → Phiếu công việc → Khám xe & Đánh dấu hư hỏng → Công việc & Phụ tùng (kèm Gợi ý AI) → Báo giá → Thi công → Kiểm định chất lượng → Hóa đơn & Thanh toán (Thuế 0%) → Bàn giao xe & Đóng hồ sơ |
+| Ứng dụng | Web tương thích đa thiết bị: Cổng Khách hàng (kèm Trợ lý AI tư vấn) + Cổng Nội bộ cho nhân sự xưởng |
+| Ngoài phạm vi | Thiết bị phần cứng đọc dữ liệu trên xe/GPS, ứng dụng di động gốc, lập phiếu điều chỉnh kiểm kê kho thủ công trên giao diện, quản lý công nợ nhà cung cấp nâng cao |
 
 ---
 
-## 2. Các Actor (Tác nhân) trong Hệ thống
+## 2. Các Tác nhân trong Hệ thống
 
-| Actor | Mã | Workspace | Vai trò |
+| Tác nhân | Mã | Không gian làm việc | Vai trò |
 |-------|----|-----------|---------|
-| Khách vãng lai | GST | Public Website | Xem thông tin công khai, đăng ký, đăng nhập |
-| Khách hàng | CUS | Customer Portal | Quản lý xe, lịch hẹn, theo dõi tiến độ, xem hóa đơn |
-| Nhân viên quầy | FDS | Front Desk Workspace | Tiếp nhận xe, quản lý appointment, thu ngân |
-| Cố vấn dịch vụ | SA | Advisor Workspace | Vận hành chính: Work Order, Job, Quotation, QC, Release |
-| Quản lý dịch vụ | MGR | Manager Workspace | Giám sát vận hành, quản lý kho, đóng Work Order |
-| Quản trị viên | ADM | Administration | Quản lý tài khoản, phân quyền, cấu hình Master Data |
+| Khách vãng lai | GST | Cổng thông tin công khai | Xem thông tin công khai, hỏi đáp AI công khai, đăng ký, đăng nhập |
+| Khách hàng | CUS | Cổng Khách hàng | Quản lý xe, lịch hẹn, theo dõi tiến độ, duyệt báo giá, xem hóa đơn, tra cứu bảo hành & sổ bảo dưỡng |
+| Nhân viên quầy | FDS | Không gian Quầy dịch vụ | Tiếp nhận xe, quản lý lịch hẹn, thu ngân (hóa đơn/thanh toán), hỗ trợ bàn giao xe |
+| Cố vấn dịch vụ | SA | Không gian Cố vấn | Vận hành chính: Phiếu công việc, Tiếp nhận hiện trạng, Khám xe, Công việc/Phụ tùng, Báo giá, Kiểm định, Bàn giao, Đóng hồ sơ |
+| Quản lý dịch vụ | MGR | Không gian Quản lý | Giám sát vận hành (chỉ xem Phiếu công việc qua Bảng điều hành), quản lý kho & nhà cung cấp, báo cáo vận hành & bảo hành |
+| Quản trị viên | ADM | Không gian Quản trị | Quản lý tài khoản, vai trò/phân quyền, nhân sự, danh mục nền tảng, cấu hình xưởng/đặt lịch/bảo trì, giám sát & nhật ký |
+| Hệ thống tự động | SYS | Tiến trình nền tự động | Gửi email nhắc hẹn (24h), đồng bộ trạng thái bảo trì, dọn nhật ký hệ thống định kỳ |
 
 ---
 
@@ -83,242 +84,263 @@ Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành 
 | UC-35 | Khai báo nhân công | SA | Must |
 | UC-36 | Khai báo phụ tùng | SA | Must |
 | UC-37 | Tạo báo giá | SA | Must |
-| UC-38 | Xem báo giá | SA/CUS | Must |
+| UC-38 | Xem báo giá | SA/CUS/FDS/MGR | Must |
 | UC-39 | Cập nhật báo giá | SA | Must |
-| UC-40 | Hủy báo giá | SA | Must |
-| UC-41 | Kiểm định chất lượng | SA | Must |
-| UC-42 | Bàn giao xe | SA | Must |
-| UC-43 | Theo dõi hoạt động xưởng | MGR | Must |
-| UC-44 | Thêm danh mục phụ tùng (Create Part Category) | MGR | Must |
-| UC-45 | Xem danh mục phụ tùng (View Part Category) | MGR | Must |
-| UC-46 | Cập nhật danh mục phụ tùng (Update Part Category) | MGR | Must |
-| UC-47 | Xóa danh mục phụ tùng (Delete Part Category) | MGR | Must |
-| UC-48 | Thêm phụ tùng (Create Inventory Item) | MGR | Must |
-| UC-49 | Xem phụ tùng (View Inventory Item) | MGR | Must |
-| UC-50 | Cập nhật phụ tùng (Update Inventory Item) | MGR | Must |
-| UC-51 | Xóa phụ tùng (Delete/Deactivate Inventory Item) | MGR | Must |
-| UC-52 | Nhập kho | MGR | Must |
-| UC-53 | Xem báo cáo vận hành | MGR | Must |
-| UC-54 | Thêm tài khoản | ADM | Must |
-| UC-55 | Xem tài khoản | ADM | Must |
-| UC-56 | Cập nhật tài khoản | ADM | Must |
-| UC-57 | Xóa tài khoản | ADM | Must |
-| UC-58 | Thêm nhân viên | ADM | Must |
-| UC-59 | Xem nhân viên | ADM | Must |
-| UC-60 | Cập nhật nhân viên | ADM | Must |
-| UC-61 | Xóa nhân viên | ADM | Must |
-| UC-62 | Thêm danh mục dịch vụ | ADM | Must |
-| UC-63 | Xem danh mục dịch vụ | ADM | Must |
-| UC-64 | Cập nhật danh mục dịch vụ | ADM | Must |
-| UC-65 | Xóa danh mục dịch vụ | ADM | Must |
-| UC-66 | Thêm dịch vụ (Service) | ADM | Must |
-| UC-67 | Xem dịch vụ (Service) | ADM | Must |
-| UC-68 | Cập nhật dịch vụ (Service) | ADM | Must |
-| UC-69 | Xóa dịch vụ (Service) | ADM | Must |
-| UC-70 | Thêm loại công việc | ADM | Must |
-| UC-71 | Xem loại công việc | ADM | Must |
-| UC-72 | Cập nhật loại công việc | ADM | Must |
-| UC-73 | Xóa loại công việc | ADM | Must |
-| UC-74 | Thêm danh mục chung | ADM | Must |
-| UC-75 | Xem danh mục chung | ADM | Must |
-| UC-76 | Cập nhật danh mục chung | ADM | Must |
-| UC-77 | Xóa danh mục chung | ADM | Must |
+| UC-40 | Duyệt báo giá | SA/CUS | Must |
+| UC-41 | Hủy báo giá | SA | Must |
+| UC-42 | Kiểm định chất lượng | SA/QC | Must |
+| UC-43 | Bàn giao xe & Đóng hồ sơ | SA/FDS | Must |
+| UC-44 | Theo dõi hoạt động xưởng | MGR | Must |
+| UC-45 | Thêm danh mục phụ tùng (Create Part Category) | MGR | Must |
+| UC-46 | Xem danh mục phụ tùng (View Part Category) | MGR | Must |
+| UC-47 | Cập nhật danh mục phụ tùng (Update Part Category) | MGR | Must |
+| UC-48 | Xóa danh mục phụ tùng (Delete Part Category) | MGR | Must |
+| UC-49 | Thêm phụ tùng (Create Inventory Item) | MGR | Must |
+| UC-50 | Xem phụ tùng (View Inventory Item) | MGR | Must |
+| UC-51 | Cập nhật phụ tùng (Update Inventory Item) | MGR | Must |
+| UC-52 | Ngừng kinh doanh / Xóa phụ tùng (Delete/Deactivate Item) | MGR | Must |
+| UC-53 | Nhập kho phụ tùng (Receive Inventory) | MGR | Must |
+| UC-54 | Xem báo cáo vận hành (View Operational Report) | MGR | Must |
+| UC-55 | Thêm tài khoản | ADM | Must |
+| UC-56 | Xem tài khoản | ADM | Must |
+| UC-57 | Cập nhật tài khoản | ADM | Must |
+| UC-58 | Xóa tài khoản | ADM | Must |
+| UC-59 | Thêm nhân viên | ADM | Must |
+| UC-60 | Xem nhân viên | ADM | Must |
+| UC-61 | Cập nhật nhân viên | ADM | Must |
+| UC-62 | Xóa nhân viên | ADM | Must |
+| UC-63 | Thêm dịch vụ (Service) | ADM | Must |
+| UC-64 | Xem dịch vụ (Service) | ADM | Must |
+| UC-65 | Cập nhật dịch vụ (Service) | ADM | Must |
+| UC-66 | Xóa dịch vụ (Service) | ADM | Must |
+| UC-67 | Thêm danh mục dịch vụ | ADM | Must |
+| UC-68 | Xem danh mục dịch vụ | ADM | Must |
+| UC-69 | Cập nhật danh mục dịch vụ | ADM | Must |
+| UC-70 | Xóa danh mục dịch vụ | ADM | Must |
+| UC-71 | Thêm loại công việc (Job Type) | ADM | Must |
+| UC-72 | Xem loại công việc (Job Type) | ADM | Must |
+| UC-73 | Cập nhật loại công việc (Job Type) | ADM | Must |
+| UC-74 | Xóa loại công việc (Job Type) | ADM | Must |
+| UC-75 | Thêm danh mục chung (System Catalog) | ADM | Must |
+| UC-76 | Xem danh mục chung (System Catalog) | ADM | Must |
+| UC-77 | Cập nhật danh mục chung (System Catalog) | ADM | Must |
+| UC-78 | Xóa danh mục chung (System Catalog) | ADM | Must |
+| UC-79 | Gửi email nhắc hẹn tự động (Auto Reminder) | SYS | Must |
+| UC-80 | Xem lịch sử sửa chữa & Sổ bảo dưỡng điện tử | CUS | Must |
+| UC-81 | Tra cứu thông tin bảo hành | CUS | Must |
+| UC-82 | Đặt lịch hẹn bảo hành | CUS | Must |
+| UC-83 | Tiếp nhận bảo hành | FDS | Must |
+| UC-84 | Tạo phiếu công việc bảo hành | SA | Must |
+| UC-85 | Xử lý hóa đơn bảo hành | FDS | Must |
+| UC-86 | Xem báo cáo bảo hành | MGR/ADM | Must |
+| UC-87 | Tương tác Trợ lý AI Chatbot | GST/CUS | Should |
 
 ---
 
 ## 4. Business Rules (Quy tắc Nghiệp vụ)
 
-### 4.1. Xác thực & Phân quyền (Identity & Access)
+### 4.1. Xác thực & Phân quyền
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
-| BR-AUTH-01 | RBAC | Mỗi User có thể có nhiều vai trò. Quyền được kiểm tra ở cả giao diện và API. |
-| BR-AUTH-02 | Đăng ký | Email và số điện thoại phải duy nhất trong hệ thống. Sau khi đăng ký, hệ thống tự đăng nhập và chuyển về trang chủ Customer. |
-| BR-AUTH-03 | OTP | OTP có hiệu lực 5 phút. Chỉ Customer tự đặt lại mật khẩu qua OTP. Nhân viên do Admin đặt lại. |
-| BR-AUTH-04 | Đăng nhập | Sau khi xác thực thành công, hệ thống mở phiên và điều hướng đến trang chủ tương ứng vai trò. |
-| BR-AUTH-05 | Quyền sở hữu dữ liệu | Customer chỉ xem và thao tác trên hồ sơ, Vehicle, Appointment và Work Order thuộc về chính mình. |
+| BR-AUTH-01 | Phân quyền theo vai trò | Mỗi tài khoản có thể đảm nhiệm vai trò tương ứng. Quyền truy cập được kiểm tra chặt chẽ ở cả giao diện và lớp xử lý nghiệp vụ. |
+| BR-AUTH-02 | Đăng ký | Email và số điện thoại phải duy nhất trong hệ thống. Sau khi đăng ký và xác thực OTP, hệ thống tự đăng nhập và chuyển về trang chủ Khách hàng. |
+| BR-AUTH-03 | Mã xác thực OTP | Mã OTP có hiệu lực 5 phút. Chỉ Khách hàng tự đặt lại mật khẩu qua OTP; nhân viên do Quản trị viên cấp lại mật khẩu tạm thời. |
+| BR-AUTH-04 | Đăng nhập | Sau khi xác thực thành công, hệ thống mở phiên làm việc và điều hướng đến không gian làm việc tương ứng vai trò. |
+| BR-AUTH-05 | Quyền sở hữu dữ liệu | Khách hàng chỉ xem và thao tác trên hồ sơ, phương tiện, lịch hẹn và phiếu công việc thuộc về chính mình. |
 
-### 4.2. Khách hàng & Phương tiện (Customer & Vehicle)
+### 4.2. Khách hàng & Phương tiện
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
 | BR-VEH-01 | Biển số xe | Biển số phải duy nhất trong toàn hệ thống. |
-| BR-VEH-02 | Xóa xe | Vehicle không được xóa vật lý khi đã phát sinh Work Order. Chỉ chuyển trạng thái Inactive. |
-| BR-VEH-03 | Tìm kiếm trùng | Nhân viên quầy phải tìm kiếm Customer theo số điện thoại/email và Vehicle theo biển số trước khi tạo mới để tránh trùng lặp dữ liệu. |
+| BR-VEH-02 | Xóa xe | Phương tiện không được xóa vĩnh viễn khi đã phát sinh giao dịch hoặc phiếu công việc, chỉ chuyển sang trạng thái **Ngừng hoạt động**. |
+| BR-VEH-03 | Tìm kiếm trùng | Nhân viên quầy phải tìm kiếm khách hàng theo số điện thoại/email và phương tiện theo biển số trước khi tạo mới để tránh trùng lặp dữ liệu. |
 
-### 4.3. Lịch hẹn & Tiếp nhận (Appointment & Intake)
-
-| Mã | Tên | Quy tắc |
-|----|-----|---------|
-| BR-APT-01 | Trạng thái khởi tạo | Appointment mới ở trạng thái REQUESTED. |
-| BR-APT-02 | Dời/Hủy | Chỉ được dời hoặc hủy khi trạng thái chưa phải ARRIVED hoặc CANCELLED. |
-| BR-APT-03 | Mark Arrived | Chỉ Appointment ở trạng thái CONFIRMED mới được Mark Arrived. |
-| BR-APT-04 | Lý do hủy | Khi Cancel Appointment phải lưu lý do hủy. |
-| BR-APT-05 | Walk-in/Tow-in | Intake Record phải có Customer, Vehicle, thời điểm đến và nguồn tiếp nhận. |
-
-### 4.4. Phiếu Công việc (Work Order)
+### 4.3. Lịch hẹn & Tiếp nhận
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
-| BR-WO-01 | Nguồn tạo | Work Order chỉ được tạo từ Appointment ARRIVED hoặc Intake Record hợp lệ (Walk-in, Tow-in). |
-| BR-WO-02 | Check-in bắt buộc | Mileage, fuel, complaint và tình trạng xe là bắt buộc khi ghi nhận Check-in. |
-| BR-WO-03 | Cấu trúc | Mỗi Work Order chứa nhiều Service. Mỗi Service có thể chứa nhiều Job. Mỗi Job thuộc đúng một Service. |
-| BR-WO-04 | Customer Privacy | Customer chỉ thấy trạng thái tổng quát, không thấy internal note hoặc giá vốn. |
+| BR-APT-01 | Trạng thái khởi tạo | Lịch hẹn mới tạo khởi đầu ở trạng thái **Chờ xác nhận**. |
+| BR-APT-02 | Dời/Hủy | Chỉ được dời hoặc hủy lịch khi trạng thái chưa chuyển sang **Đã đến xưởng** hoặc **Đã hủy** (khách hàng chỉ tự thao tác trước khi được xác nhận). |
+| BR-APT-03 | Đánh dấu đã đến | Chỉ lịch hẹn ở trạng thái **Đã xác nhận** (hoặc **Đã dời lịch**) mới được đánh dấu **Đã đến xưởng**. |
+| BR-APT-04 | Lý do hủy | Khi hủy lịch hẹn bắt buộc phải ghi nhận lý do hủy. |
+| BR-APT-05 | Khách vãng lai / Cứu hộ | Hồ sơ tiếp nhận phải có đủ thông tin khách hàng, phương tiện, thời điểm đến và nguồn tiếp nhận. |
 
-### 4.5. Inspection & Finding
-
-| Mã | Tên | Quy tắc |
-|----|-----|---------|
-| BR-INS-01 | Gắn kết | Inspection phải gắn với Work Order và/hoặc Service. |
-| BR-INS-02 | Finding–Job | Mỗi Finding hợp lệ có thể liên kết một, nhiều hoặc không Job nào. |
-| BR-INS-03 | Truy vết cốt lõi | Chuỗi truy vết bắt buộc: Finding → Job → Part/Material → QC → Invoice → Release. |
-
-### 4.6. Lên kế hoạch Công việc & Nhân công (Job Planning & Labour)
+### 4.4. Phiếu Công việc
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
-| BR-JOB-01 | Nguồn Job | Job có thể sinh từ Finding, Service Template hoặc được tạo thủ công. |
-| BR-JOB-02 | Labour Line | Labour line gắn với Job; loại nhân công lấy từ danh mục đã cấu hình (JobType); đơn giá được snapshot khi tạo báo giá. |
-| BR-JOB-03 | Job–Part | Một Job có thể dùng 0..N phụ tùng/vật tư. Mọi Used Part phải gắn đúng Job. |
+| BR-WO-01 | Nguồn tạo | Phiếu công việc chỉ được tạo từ hồ sơ tiếp nhận đang ở trạng thái **Đang chờ tiếp nhận** (từ lịch hẹn đã đến, khách vãng lai, xe cứu hộ hoặc bảo hành). |
+| BR-WO-02 | Ghi nhận hiện trạng bắt buộc | Số km đồng hồ, mức nhiên liệu, phản ánh hư hỏng và ảnh hiện trạng xe là bắt buộc khi hoàn tất bước tiếp nhận ban đầu. |
+| BR-WO-03 | Cấu trúc phân cấp | Mỗi Phiếu công việc chứa nhiều Dịch vụ; mỗi Dịch vụ chứa nhiều Công việc; mỗi Công việc thuộc đúng một Dịch vụ. |
+| BR-WO-04 | Bảo mật nội bộ với khách hàng | Khách hàng chỉ thấy trạng thái tổng quát và thông tin công khai, không thấy ghi chú nội bộ hoặc giá vốn phụ tùng. |
 
-### 4.7. Tính giá & Báo giá (Pricing & Quotation)
-
-| Mã | Tên | Quy tắc |
-|----|-----|---------|
-| BR-PRI-01 | Labour Amount | Tiền nhân công = Billable Hours × Hourly Rate (Hourly Rate theo JobType, được snapshot tại thời điểm tạo báo giá). |
-| BR-PRI-02 | Repair Total | Tổng Sửa chữa = Tiền công + Tiền phụ tùng + Vật tư + Phí đã duyệt. |
-| BR-PRI-03 | Maintenance Total | Tổng Bảo dưỡng = Giá gói + Nhân công phát sinh + Phụ tùng phát sinh. |
-| BR-PRI-04 | Car Care Total | Tổng Chăm sóc xe = Giá gói theo kích thước xe + Dịch vụ bổ sung. |
-| BR-PRI-05 | Grand Total | Tổng cuối = Subtotal − Chiết khấu + Thuế. |
-| BR-QUO-01 | Snapshot | Quotation lưu snapshot đơn giá tại thời điểm gửi/duyệt. Snapshot không bị ảnh hưởng khi giá Master Data thay đổi về sau. |
-| BR-QUO-02 | Approval | SA cập nhật trạng thái Approved/Rejected cho Quotation dựa trên phản hồi của khách hàng ngoài hệ thống. |
-| BR-QUO-03 | Khóa Quotation | Quotation đã APPROVED thì bị freeze, không được chỉnh sửa. |
-
-### 4.8. Thực hiện Công việc (Job Execution)
+### 4.5. Kiểm tra & Vết lỗi phát hiện
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
-| BR-EXE-01 | Điều kiện Start | Job chỉ được Start khi Quotation đã APPROVED và đủ phụ tùng. |
-| BR-EXE-02 | Complete | Job chỉ được Complete sau khi ghi kết quả thực hiện. |
+| BR-INS-01 | Gắn kết | Biên bản kiểm tra và vết lỗi phát hiện phải gắn với Phiếu công việc. |
+| BR-INS-02 | Vết lỗi – Công việc | Mỗi vết lỗi hợp lệ có thể liên kết một, nhiều hoặc không công việc nào. |
+| BR-INS-03 | Truy vết cốt lõi | Chuỗi truy vết bắt buộc: Vết lỗi phát hiện → Công việc → Phụ tùng/Vật tư → Kiểm định chất lượng → Hóa đơn → Bàn giao xe. |
 
-### 4.9. Kiểm định chất lượng (QC)
-
-| Mã | Tên | Quy tắc |
-|----|-----|---------|
-| BR-QC-01 | Pass/Fail | QC Fail không được coi là Pass. |
-| BR-QC-02 | Điều kiện Completed | Service chỉ chuyển sang trạng thái Completed khi QC Pass. |
-| BR-QC-03 | Rework | QC Fail có thể tạo Rework Job đơn giản. |
-
-### 4.10. Hóa đơn & Thanh toán (Invoice & Payment)
+### 4.6. Lên kế hoạch Công việc & Nhân công
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
-| BR-INV-01 | Truy vết dòng | Invoice line phải truy vết về Service, Job, Labour, Part/Material hoặc Fee. |
-| BR-INV-02 | Không sửa trực tiếp | Invoice đã ISSUED không được sửa trực tiếp. |
-| BR-INV-03 | Billing Request | SA chỉ gửi Billing Request khi các Job bắt buộc Completed, QC Pass và charge đã được duyệt. |
-| BR-INV-04 | Amount Due | Amount Due = Invoice Total − Valid Payment. Không chấp nhận Payment vượt Amount Due. |
-| BR-INV-05 | Financial Clearance | Financial Clearance tự động đạt khi Invoice PAID. Hệ thống tự thông báo cho SA sau khi thanh toán thành công. |
+| BR-JOB-01 | Nguồn công việc | Công việc có thể sinh từ vết lỗi phát hiện, gói dịch vụ mẫu, đề xuất của Trợ lý AI hoặc tạo thủ công. |
+| BR-JOB-02 | Dòng nhân công | Dòng nhân công gắn với công việc; loại công việc lấy từ danh mục cấu hình sẵn; đơn giá giờ công được cố định khi tạo/duyệt báo giá. |
+| BR-JOB-03 | Công việc – Phụ tùng | Một công việc có thể dùng 0..N phụ tùng/vật tư. Mọi phụ tùng thực dùng phải gắn đúng công việc. |
 
-### 4.11. Bàn giao & Đóng phiếu (Release & Closure)
+### 4.7. Tính giá & Báo giá
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
-| BR-REL-01 | Release Gate | Chỉ Release xe khi: Job Completed + QC Pass + Invoice PAID. |
-| BR-CLO-01 | Closure Gate | Chỉ Close Work Order khi: Xe đã Release + Không còn Job/Rework mở + Invoice PAID. |
-| BR-HIS-01 | Service History | Lịch sử dịch vụ chỉ được ghi nhận sau khi Work Order RELEASED/CLOSED. |
+| BR-PRI-01 | Tiền nhân công | Tiền nhân công = Số giờ định mức × Đơn giá giờ công (đơn giá theo loại công việc, được cố định tại thời điểm duyệt báo giá). |
+| BR-PRI-02 | Tổng Sửa chữa | Tổng Sửa chữa = Tiền công + Tiền phụ tùng + Vật tư + Phí đã duyệt. |
+| BR-PRI-03 | Tổng Bảo dưỡng | Tổng Bảo dưỡng = Giá gói cố định + Nhân công phát sinh + Phụ tùng phát sinh. |
+| BR-PRI-04 | Tổng Chăm sóc xe | Tổng Chăm sóc xe = Giá gói theo kích cỡ xe + Dịch vụ bổ sung. |
+| BR-PRI-05 | Tổng thanh toán (Không thuế) | Tổng cuối báo giá/hóa đơn khách hàng = Tổng trước giảm − Chiết khấu (Thuế đầu ra bằng 0 VNĐ). |
+| BR-QUO-01 | Cố định đơn giá | Báo giá lưu cố định đơn giá tại thời điểm **Đã duyệt**, không bị ảnh hưởng khi bảng giá danh mục hoặc giá vốn kho thay đổi về sau. |
+| BR-QUO-02 | Phê duyệt báo giá | Khách hàng tự phê duyệt/từ chối báo giá trực tuyến hoặc Cố vấn ghi nhận kết quả phê duyệt của khách; duyệt thành công tự động chuyển phụ tùng sang **Đang giữ chỗ**. |
+| BR-QUO-03 | Khóa báo giá | Báo giá đã ở trạng thái **Đã duyệt** thì bị khóa cố định, không được chỉnh sửa. |
 
-### 4.12. Kho hàng (Inventory)
-
-| Mã | Tên | Quy tắc |
-|----|-----|---------|
-| BR-INV-ITEM-01 | SKU | Mỗi item có SKU duy nhất, loại (Part/Consumable/Chemical/Accessory) và UoM cơ sở. |
-| BR-INV-ITEM-02 | Average Cost | Giá vốn mới = (Qty cũ × Giá cũ + Qty nhập × Giá nhập) / (Qty cũ + Qty nhập). Áp dụng Moving Weighted Average sau mỗi lần nhập. |
-| BR-INV-ITEM-03 | Không âm tồn kho | Không cho phép xuất kho vượt On-hand. |
-| BR-INV-ITEM-04 | On-hand | On-hand = Tồn đầu + Nhập + Trả − Xuất. Mọi thay đổi tồn phải có Stock Movement. |
-| BR-INV-ITEM-05 | Không sửa tồn trực tiếp | Thay đổi tồn phải qua nghiệp vụ nhập, xuất, trả hoặc Stock Adjustment được phê duyệt. |
-| BR-INV-ITEM-06 | Issue to Job | Mọi lần xuất kho tạo Stock Movement và lưu unit cost tại thời điểm xuất. |
-| BR-INV-ITEM-07 | Return from Job | Số lượng trả không vượt số lượng đã issue chưa dùng; nhập lại theo unit cost của movement gốc. |
-| BR-INV-ITEM-08 | Part Category (Master Data) | Mỗi Inventory Item phải thuộc đúng một Part Category. Part Category được quản lý như Master Data; không được xóa vật lý nếu đã có Item tham chiếu. Chỉ chuyển trạng thái Inactive. |
-| BR-INV-ITEM-09 | SKU Unique | Mã SKU phải duy nhất trong toàn hệ thống. Hệ thống hỗ trợ tự sinh SKU từ tên danh mục và thương hiệu khi tạo mới. |
-
-### 4.13. Master Data
+### 4.8. Thực hiện Công việc
 
 | Mã | Tên | Quy tắc |
 |----|-----|---------|
-| BR-MDT-01 | Không xóa vật lý | Không xóa vật lý danh mục (Service, JobType, Employee...) đã có giao dịch tham chiếu. Chỉ chuyển trạng thái Inactive. |
-| BR-MDT-02 | Service Active | Chỉ Service Active mới được sử dụng trong Work Order và hiển thị trên Public Website. |
-| BR-MDT-03 | Job Template | Job Template định nghĩa Job Type, estimated hours, part/material mặc định và yêu cầu QC. |
-| BR-MDT-04 | Inspection Template | Inspection/QC item có tên, bắt buộc/không bắt buộc và thứ tự hiển thị. |
+| BR-EXE-01 | Điều kiện bắt đầu | Công việc chỉ được bắt đầu thi công khi báo giá đã **Đã duyệt** và đủ phụ tùng trong kho. |
+| BR-EXE-02 | Hoàn thành | Công việc chỉ được đánh dấu **Hoàn thành** sau khi ghi nhận kết quả và số lượng phụ tùng thực dùng. |
+
+### 4.9. Kiểm định chất lượng
+
+| Mã | Tên | Quy tắc |
+|----|-----|---------|
+| BR-QC-01 | Đạt / Không đạt | Kết quả kiểm định Không đạt không được coi là Đạt. |
+| BR-QC-02 | Điều kiện hoàn thành dịch vụ | Dịch vụ chỉ chuyển sang trạng thái Hoàn thành khi kiểm định chất lượng Đạt. |
+| BR-QC-03 | Sửa lại | Khi kiểm định Không đạt, hệ thống tự động tạo công việc **Cần sửa lại** để thợ khắc phục. |
+
+### 4.10. Hóa đơn & Thanh toán
+
+| Mã | Tên | Quy tắc |
+|----|-----|---------|
+| BR-INV-01 | Truy vết dòng hóa đơn | Từng dòng trên hóa đơn phải truy vết về Dịch vụ, Công việc, Nhân công, Phụ tùng/Vật tư hoặc Phụ phí. |
+| BR-INV-02 | Không sửa trực tiếp | Hóa đơn ở trạng thái **Đã phát hành** không được sửa trực tiếp. |
+| BR-INV-03 | Yêu cầu thanh toán | Cố vấn chỉ gửi yêu cầu thanh toán khi toàn bộ công việc hoàn thành, kiểm định chất lượng Đạt và chi phí đã duyệt. |
+| BR-INV-04 | Số tiền còn phải trả | Số tiền còn phải trả = Tổng hóa đơn − Thanh toán hợp lệ. Không chấp nhận thanh toán vượt quá số tiền còn phải trả. |
+| BR-INV-05 | Xác nhận tài chính | Trạng thái hoàn tất tài chính tự động đạt khi hóa đơn chuyển **Đã thanh toán**. Hệ thống tự thông báo cho Cố vấn sau khi thanh toán thành công. |
+
+### 4.11. Bàn giao & Đóng phiếu
+
+| Mã | Tên | Quy tắc |
+|----|-----|---------|
+| BR-REL-01 | Cổng bàn giao xe | Chỉ bàn giao xe khi: Công việc hoàn thành + Kiểm định Đạt + Hóa đơn **Đã thanh toán** (hoặc luồng hủy dịch vụ xuất trả xe sớm). |
+| BR-CLO-01 | Cổng đóng hồ sơ | Chỉ **Cố vấn dịch vụ / Quản trị viên** (hoặc hệ thống tự động ngay sau khi bàn giao xe) được đóng Phiếu công việc sang **Đã đóng hồ sơ** khi: Xe đã bàn giao + Không còn công việc mở/sửa lại + Không còn phụ tùng đang giữ chỗ + Mọi hóa đơn hợp lệ đều **Đã thanh toán**. **Quản lý dịch vụ chỉ có quyền xem Phiếu công việc ở chế độ chỉ đọc**, không đóng phiếu. |
+| BR-HIS-01 | Lịch sử dịch vụ | Lịch sử dịch vụ chỉ được ghi nhận sau khi Phiếu công việc đạt trạng thái **Đã bàn giao** hoặc **Đã đóng hồ sơ**. |
+
+### 4.12. Kho hàng
+
+| Mã | Tên | Quy tắc |
+|----|-----|---------|
+| BR-INV-ITEM-01 | Mã phụ tùng | Mỗi phụ tùng có mã định danh duy nhất, phân loại rõ ràng (Phụ tùng, Vật tư tiêu hao, Hóa chất, Phụ kiện) và đơn vị tính cơ sở. |
+| BR-INV-ITEM-02 | Giá vốn bình quân | Giá vốn mới = (SL cũ × Giá vốn cũ + SL nhập × Giá nhập ròng trước VAT) / (SL cũ + SL nhập). Áp dụng bình quân gia quyền di động sau mỗi lần ghi sổ phiếu nhập (**Đã ghi sổ**). Chứng từ nhập kho từ nhà cung cấp hỗ trợ thuế VAT đầu vào (`0%`, `8%`, `10%` hoặc tùy chỉnh). |
+| BR-INV-ITEM-03 | Không âm tồn kho | Không cho phép xuất kho vượt số lượng tồn thực tế. |
+| BR-INV-ITEM-04 | Tồn thực tế | Tồn thực tế = Tồn đầu + Nhập + Hoàn trả − Xuất. Mọi thay đổi tồn phải được ghi nhận trên Thẻ kho. |
+| BR-INV-ITEM-05 | Không sửa tồn trực tiếp | Mọi thay đổi tồn kho bắt buộc thông qua chứng từ nhập kho (Bản nháp / Đã ghi sổ / Đã hủy) do Quản lý dịch vụ/Quản trị viên thực hiện, hoặc xuất/hoàn trả phụ tùng gắn theo công việc khi Cố vấn điều phối Phiếu công việc (chức năng lập phiếu điều chỉnh kiểm kê thủ công chưa mở trên giao diện hiện tại). |
+| BR-INV-ITEM-06 | Xuất kho theo công việc | Khi Cố vấn bắt đầu thi công Phiếu công việc/Công việc, hệ thống tự động xuất kho, trừ tồn thực tế, ghi nhận giao dịch xuất trên Thẻ kho và lưu giá vốn tại thời điểm xuất. |
+| BR-INV-ITEM-07 | Hoàn trả từ công việc | Khi hoàn thành công việc hoặc hủy xuất trả xe sớm, hệ thống hoàn lại phần phụ tùng dư (số lượng đã xuất trừ thực dùng) về tồn thực tế và ghi nhận giao dịch hoàn trả trên Thẻ kho theo đúng giá vốn xuất. |
+| BR-INV-ITEM-08 | Danh mục phụ tùng | Mỗi phụ tùng phải thuộc đúng một danh mục phụ tùng; không được xóa vĩnh viễn danh mục nếu đã có phụ tùng tham chiếu, chỉ chuyển sang trạng thái **Ngừng hoạt động**. |
+| BR-INV-ITEM-09 | Tính duy nhất mã phụ tùng | Mã phụ tùng phải duy nhất trong toàn hệ thống. Hệ thống hỗ trợ tự sinh mã từ tên danh mục và thương hiệu khi tạo mới. |
+
+### 4.13. Danh mục nền tảng
+
+| Mã | Tên | Quy tắc |
+|----|-----|---------|
+| BR-MDT-01 | Không xóa vĩnh viễn | Không xóa vĩnh viễn danh mục (Dịch vụ, Loại công việc, Nhân viên...) đã có giao dịch tham chiếu, chỉ chuyển sang trạng thái **Ngừng hoạt động**. |
+| BR-MDT-02 | Dịch vụ hoạt động | Chỉ dịch vụ ở trạng thái **Đang hoạt động** mới được sử dụng trong Phiếu công việc và hiển thị trên Cổng thông tin công khai. |
+| BR-MDT-03 | Mẫu công việc | Mẫu công việc định nghĩa loại công việc, giờ định mức, phụ tùng/vật tư mặc định và yêu cầu kiểm định chất lượng. |
+| BR-MDT-04 | Mẫu kiểm định | Tiêu chí kiểm tra/kiểm định có tên, phân loại bắt buộc/không bắt buộc và thứ tự hiển thị. |
+
+### 4.14. Bảo hành & Trợ lý AI
+
+| Mã | Tên | Quy tắc |
+|----|-----|---------|
+| BR-WAR-01 | Thời hạn bảo hành | Bảo hành tính thuần theo số tháng kể từ ngày xuất xưởng/hoàn tất của phiếu có thu phí; trả về 2 trạng thái **Còn hạn** hoặc **Quá hạn** (không tính theo số km). |
+| BR-WAR-02 | Hóa đơn bảo hành 0đ | Khi phát hành hóa đơn 0 đồng, hệ thống tự động chuyển hóa đơn sang **Đã thanh toán** và Phiếu công việc sang **Đã quyết toán tài chính**. |
+| BR-AI-01 | An toàn Trợ lý AI | Trợ lý AI tư vấn khách hàng chỉ truy xuất dữ liệu cá nhân thuộc đúng tài khoản đang đăng nhập, tuân thủ giá không thuế 0%, và không tự ý đặt lịch bảo hành qua trò chuyện; Gợi ý công việc/phụ tùng bằng AI cho Cố vấn ở mức tham khảo/áp dụng vào bản kế hoạch nháp, khóa khi đã chuyển sang **Chờ thanh toán**. |
 
 ---
 
-## 5. Công thức tính giá (Pricing Formulas)
+## 5. Công thức tính giá
 
 | Mã | Công thức |
 |----|-----------|
-| CT-PRICE01 | **Labour Amount = Billable Hours × Hourly Rate** *(Hourly Rate theo JobType; snapshot khi tạo báo giá)* |
-| CT-PRICE02 | **Repair Total = Labour + Parts + Materials + Approved Fees** |
-| CT-PRICE03 | **Maintenance Total = Package Price + Additional Labour + Additional Parts** |
-| CT-PRICE04 | **Car Care Total = Vehicle-size Package + Add-ons** |
-| CT-PRICE05 | **Grand Total = Subtotal − Discount + Tax** |
-| CT-INV01 | **New Avg Cost = (Old Qty × Old Avg Cost + Receipt Qty × Purchase Cost) / (Old Qty + Receipt Qty)** |
-| CT-INV02 | **On-hand = Opening + Receipt + Return − Issue** |
-| CT-BILL01 | **Invoice Amount = Approved Chargeable Lines − Discount + Tax** |
-| CT-BILL02 | **Amount Due = Invoice Total − Valid Payment** |
+| CT-PRICE01 | **Tiền nhân công = Số giờ định mức × Đơn giá giờ công** *(Đơn giá theo loại công việc; cố định khi duyệt báo giá)* |
+| CT-PRICE02 | **Tổng Sửa chữa = Nhân công + Phụ tùng + Vật tư + Phí đã duyệt** |
+| CT-PRICE03 | **Tổng Bảo dưỡng = Giá gói + Nhân công phát sinh + Phụ tùng phát sinh** |
+| CT-PRICE04 | **Tổng Chăm sóc xe = Giá gói theo kích cỡ xe + Dịch vụ bổ sung** |
+| CT-PRICE05 | **Tổng thanh toán = Tổng trước giảm − Chiết khấu** *(Không thuế bán ra: Thuế = 0 VNĐ)* |
+| CT-INV01 | **Giá vốn bình quân mới = (SL cũ × Giá vốn cũ + SL nhập × Đơn giá ròng) / (SL cũ + SL nhập)** *(Đơn giá ròng trước VAT đầu vào)* |
+| CT-INV02 | **Tồn thực tế = Tồn đầu + Nhập + Hoàn trả − Xuất** |
+| CT-BILL01 | **Tổng hóa đơn = Tổng hạng mục tính phí được duyệt − Chiết khấu** *(Không thuế: Thuế = 0 VNĐ)* |
+| CT-BILL02 | **Còn phải trả = Tổng hóa đơn − Thanh toán hợp lệ** |
 
 ---
 
-## 6. Quy trình nghiệp vụ E2E (End-to-End Business Flow)
+## 6. Quy trình nghiệp vụ đầu-cuối
 
 ```
-[Khách] Đặt lịch / Walk-in / Tow-in
-   → [FDS] Tiếp nhận → Intake Queue
-      → [SA] Tạo Work Order
-         → [SA] Check-in (Mileage, Fuel, Complaint, Tình trạng xe)
-            → [SA] Kiểm tra xe → Finding (Phát hiện hư hỏng)
-               → [SA] Thêm Dịch vụ (Service) vào Work Order
-                  → [SA] Lên kế hoạch Job (từ Finding / Template / Thủ công)
-                     → [SA] Khai báo Nhân công + Phụ tùng dự kiến
-                        → [SA] Tạo Báo giá → Gửi → [CUS] Duyệt/Từ chối
-                           → [MGR] Xuất phụ tùng cho Job
-                              → [SA] Thực hiện Job (Start → Complete)
-                                 → [SA] Kiểm định chất lượng (QC Pass/Fail)
-                                    → [SA] Gửi Billing Request
-                                       → [FDS] Tạo Hóa đơn → Thu tiền
-                                          → [SA] Bàn giao xe (Release)
-                                             → [MGR] Đóng Work Order (Closure)
-                                                → Service History được cập nhật
+[Khách] Đặt lịch / Vãng lai / Cứu hộ / Bảo hành
+   → [Nhân viên quầy] Tiếp nhận → Hàng đợi tiếp nhận
+      → [Cố vấn] Tạo Phiếu công việc
+         → [Cố vấn] Ghi nhận hiện trạng xe (Số km, Nhiên liệu, Phản ánh, Ảnh)
+            → [Cố vấn] Kiểm tra xe 2D → Vết lỗi phát hiện
+               → [Cố vấn] Thêm Dịch vụ vào Phiếu công việc
+                  → [Cố vấn] Lên kế hoạch Công việc (từ Vết lỗi / Mẫu / AI Gợi ý / Thủ công)
+                     → [Cố vấn] Khai báo Nhân công + Phụ tùng dự kiến (kèm AI Gợi ý)
+                        → [Cố vấn] Tạo Báo giá → Gửi → [Khách/Cố vấn] Duyệt/Từ chối (→ Đang giữ chỗ kho)
+                           → [Cố vấn] Bắt đầu thi công & Tự động xuất kho phụ tùng cho Công việc
+                              → [Cố vấn] Theo dõi thi công (Hoàn thành & Tự động hoàn trả phụ tùng thừa)
+                                 → [Cố vấn / Kiểm định] Kiểm định chất lượng (Đạt / Không đạt → Sửa lại)
+                                    → [Cố vấn] Gửi yêu cầu thanh toán
+                                       → [Nhân viên quầy] Tạo Hóa đơn → Thu tiền (Tiền mặt / Thẻ / VietQR)
+                                          → [Cố vấn / Quầy] Bàn giao xe (Cổng bàn giao xe)
+                                             → [Cố vấn / Hệ thống] Đóng Phiếu công việc (Cổng đóng hồ sơ)
+                                                → Sổ bảo dưỡng & Thời hạn bảo hành được cập nhật
 ```
+*(Ghi chú: Quản lý dịch vụ giám sát toàn bộ tiến trình trên Bảng điều hành xưởng ở chế độ chỉ đọc Phiếu công việc, đồng thời quản lý Nhập kho nhà cung cấp và theo dõi Báo cáo vận hành/Bảo hành).*
 
 ---
 
-## 7. Yêu cầu phi chức năng (Non-Functional Requirements)
+## 7. Yêu cầu phi chức năng
 
 | ID | Thuộc tính | Yêu cầu |
 |----|-----------|---------|
-| NFR-01 | Tiện dụng | Customer Portal dùng ngôn ngữ trạng thái thân thiện; form có validation rõ ràng. |
-| NFR-02 | Responsive | Dùng được trên desktop; Check-in/QC form hỗ trợ tablet. |
-| NFR-03 | Bảo mật | Mật khẩu băm; API kiểm tra RBAC và ownership; không hiển thị giá vốn cho Customer. |
-| NFR-04 | Toàn vẹn dữ liệu | Transaction được dùng cho: Quotation approval, stock movement, invoice/payment và release. |
-| NFR-05 | Truy vết | Truy vết tối thiểu: Finding → Job → Part → QC → Invoice → Release. |
-| NFR-06 | Hiệu năng | Danh sách có pagination/filter; thao tác thông thường phản hồi dưới 3 giây trong môi trường demo. |
-| NFR-07 | Bảo trì | Mã nguồn tách module: identity, appointment, work-order, pricing, inventory, QC, billing, release. |
-| NFR-08 | Kiểm thử | Business rule pricing, Finding–Job, stock non-negative, QC gate và Release Gate có unit/API test. |
-| NFR-09 | Triển khai | Hệ thống chạy được trên môi trường demo với database, backend, frontend và file storage. |
+| NFR-01 | Tiện dụng | Cổng Khách hàng dùng ngôn ngữ trạng thái thân thiện; biểu mẫu có kiểm tra hợp lệ rõ ràng. |
+| NFR-02 | Tương thích đa thiết bị | Dùng tốt trên máy tính; màn hình Ghi nhận hiện trạng và Kiểm định chất lượng hỗ trợ máy tính bảng. |
+| NFR-03 | Bảo mật | Mật khẩu mã hóa một chiều; kiểm soát phân quyền theo vai trò và quyền sở hữu dữ liệu; không hiển thị giá vốn cho Khách hàng. |
+| NFR-04 | Toàn vẹn dữ liệu | Đảm bảo toàn vẹn giao dịch cho: duyệt báo giá, biến động kho, hóa đơn/thanh toán và bàn giao/đóng hồ sơ. |
+| NFR-05 | Truy vết | Truy vết tối thiểu: Vết lỗi → Công việc → Phụ tùng → Kiểm định → Hóa đơn → Bàn giao xe. |
+| NFR-06 | Hiệu năng | Danh sách có phân trang/bộ lọc; thao tác thông thường phản hồi dưới 3 giây trong môi trường vận hành chuẩn. |
+| NFR-07 | Bảo trì | Kiến trúc phân tách rõ theo phân hệ nghiệp vụ: định danh, lịch hẹn, phiếu công việc, định giá, kho, kiểm định, hóa đơn/thanh toán, bàn giao, bảo hành. |
+| NFR-08 | Kiểm thử | Quy tắc tính giá, liên kết vết lỗi–công việc, tồn kho không âm, kiểm định chất lượng và cổng bàn giao có bộ kiểm thử tự động. |
+| NFR-09 | Triển khai | Hệ thống chạy ổn định trên môi trường vận hành chuẩn với đầy đủ thành phần lưu trữ dữ liệu, xử lý nghiệp vụ và giao diện web. |
 
 ---
 
-## 8. Trạng thái Đối tượng (Object State Summary)
+## 8. Tóm tắt Trạng thái Đối tượng
 
-| Đối tượng | Các trạng thái |
+| Đối tượng | Các trạng thái nghiệp vụ |
 |-----------|---------------|
-| Appointment | REQUESTED → CONFIRMED → ARRIVED / RESCHEDULED / CANCELLED |
-| Work Order | OPEN → IN_PROGRESS → COMPLETED → RELEASED → CLOSED |
-| Job | PLANNED → IN_PROGRESS → COMPLETED / REWORK |
-| Quotation | DRAFT → SENT → APPROVED / REJECTED / CANCELLED |
-| Invoice | DRAFT → ISSUED → PAID |
-| Payment | PENDING → PAID |
+| Lịch hẹn | Chờ xác nhận → Đã xác nhận → Đã đến xưởng / Đã dời lịch / Đã hủy |
+| Hồ sơ tiếp nhận | Đang chờ tiếp nhận → Đã tạo phiếu công việc / Đã hủy |
+| Phiếu công việc | Tiếp nhận (Bản nháp) → Đang lập kế hoạch → Chờ duyệt báo giá → Đã duyệt → Đang sửa chữa → Chờ thanh toán → Đã quyết toán tài chính → Đã bàn giao → Đã đóng hồ sơ *(hoặc Đã hủy)* |
+| Công việc | Đã lên kế hoạch → Đang thực hiện → Hoàn thành → Đạt kiểm định / Cần sửa lại |
+| Báo giá | Bản nháp → Đã gửi khách → Đã duyệt / Bị từ chối |
+| Hóa đơn | Bản nháp → Đã phát hành → Đã thanh toán / Đã hủy |
+| Giao dịch thanh toán | Chờ thanh toán → Thanh toán thành công / Thanh toán thất bại |
+| Phiếu nhập kho | Bản nháp → Đã ghi sổ / Đã hủy |
 
 ---
 
-*Tài liệu này mô tả nghiệp vụ và quy tắc kinh doanh của hệ thống, không đề cập đến kỹ thuật triển khai Backend hay Frontend.*
+*Tài liệu này mô tả nghiệp vụ và quy tắc kinh doanh của hệ thống, không đề cập đến kỹ thuật triển khai bên dưới.*
