@@ -1,14 +1,14 @@
 # DANH MỤC KỊCH BẢN KIỂM THỬ TỰ ĐỘNG (AUTOMATED TEST CASES)
 ## HỆ THỐNG QUẢN LÝ TRUNG TÂM DỊCH VỤ Ô TÔ (CAR SERVICE CENTER)
 
-- **Ngày trích xuất:** 2026-12-08
+- **Ngày trích xuất:** 2026-12-09 (cập nhật sau Phase 0–3 Expansion)
 - **Nguồn dữ liệu:** Trích xuất trực tiếp từ mã nguồn kiểm thử tự động hiện hành (`src/backend/tests`, `src/frontend/apps/*/tests/unit`, `infra/test`, `src/frontend/e2e`).
-- **Tổng quy mô:** **74 file test** | **854 block `it`/`test`** | **869 kịch bản thực thi** (đã bung các biến thể từ `it.each`).
-- **Kết quả kiểm chứng thực thi (2026-12-08):**
-  - **Backend (`npm test` — Vitest):** `708 Pass / 21 Fail / 729 Total` (`54/58` files pass, `4` files fail).
-  - **Frontend Unit (`npm run test:unit` — Node Test Runner):** `35 Pass / 0 Fail / 35 Total` (`2/2` files pass).
-  - **Infrastructure Unit (`infra/test/infra.test.ts`):** `6` kịch bản — chưa chạy được tại local do `infra/` chưa cài `node_modules` (`'vitest' is not recognized`).
-  - **Frontend E2E (`src/frontend/e2e` — Playwright):** `99` kịch bản — chưa chạy trong phiên này (yêu cầu khởi động `customer-web :3000` và `internal-web :3001`).
+- **Tổng quy mô:** **79 file test** | **921 block `it`/`test`** | **936 kịch bản thực thi** (đã bung các biến thể từ `it.each`).
+- **Kết quả kiểm chứng thực thi (2026-12-09):**
+  - **Backend (`npx vitest run` — Vitest):** `787 Pass / 0 Fail / 787 Total` (`62/62` files pass — gồm `529` Unit + `258` Integration; đã xử lý dứt điểm `21` lỗi cũ từ Phase 0).
+  - **Frontend Unit (`npm run test:unit` — Node Test Runner):** `35 Pass / 0 Fail / 35 Total` (`2/2` files pass: Customer `28` + Internal `7`).
+  - **Infrastructure Unit (`npm test` trong `infra/` — Vitest + AWS CDK):** `6 Pass / 0 Fail / 6 Total` (`1/1` file pass).
+  - **Frontend E2E (`npm run test:e2e` — Playwright Chromium):** `90 Pass / 18 Fail / 108 Total` (`7/14` files pass hoàn toàn; `7` files pre-existing có `18` ca fail do lệch UI/route sau các đợt nâng cấp trước đó — toàn bộ `21` ca Admin Catalogs/Jobs, Advisor WO & Manager Inventory/Reports mới đều Pass `21/21`).
 
 ---
 
@@ -16,17 +16,17 @@
 
 | Cấp độ kiểm thử | Số file | Số block `it`/`test` | Tổng kịch bản (gồm `it.each`) | Pass | Fail | Chưa chạy |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1. Backend Unit Tests (Vitest) | 39 | 499 | 512 | 511 | 1 | 0 |
+| 1. Backend Unit Tests (Vitest) | 39 | 516 | 529 | 529 | 0 | 0 |
 | 2A. Frontend Unit Tests — Customer Web (Node Test Runner) | 1 | 28 | 28 | 28 | 0 | 0 |
 | 2B. Frontend Unit Tests — Internal Web (Node Test Runner) | 1 | 7 | 7 | 7 | 0 | 0 |
-| 3. Infrastructure Unit Tests (Vitest + AWS CDK) | 1 | 6 | 6 | 0 | 0 | 6 |
-| 4. Backend Integration / API Tests (Vitest + Supertest) | 19 | 215 | 217 | 197 | 20 | 0 |
-| 5. Frontend E2E Tests (Playwright Chromium) | 13 | 99 | 99 | 0 | 0 | 99 |
-| **TỔNG CỘNG** | **74** | **854** | **869** | **743** | **21** | **105** |
+| 3. Infrastructure Unit Tests (Vitest + AWS CDK) | 1 | 6 | 6 | 6 | 0 | 0 |
+| 4. Backend Integration / API Tests (Vitest + Supertest) | 23 | 256 | 258 | 258 | 0 | 0 |
+| 5. Frontend E2E Tests (Playwright Chromium) | 14 | 108 | 108 | 90 | 18 | 0 |
+| **TỔNG CỘNG** | **79** | **921** | **936** | **918** | **18** | **0** |
 
 ## DANH SÁCH FILE TEST THEO VAI TRÒ & PHÂN HỆ
 
-| # | Cấp độ | Vai trò / Phạm vi | File test | Công cụ | Block | Tổng case | Kết quả (2026-12-08) |
+| # | Cấp độ | Vai trò / Phạm vi | File test | Công cụ | Block | Tổng case | Kết quả (2026-12-09) |
 | :---: | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
 | 1 | Backend Unit | Admin | [`src/backend/tests/unit/admin/audit-monitoring.spec.ts`](../../../src/backend/tests/unit/admin/audit-monitoring.spec.ts) | Vitest | 15 | 15 | Pass (15/15) |
 | 2 | Backend Unit | Admin | [`src/backend/tests/unit/admin/employee-service.spec.ts`](../../../src/backend/tests/unit/admin/employee-service.spec.ts) | Vitest | 25 | 25 | Pass (25/25) |
@@ -40,14 +40,14 @@
 | 10 | Backend Unit | Service Advisor (SA) | [`src/backend/tests/unit/advisor/handover-release.spec.ts`](../../../src/backend/tests/unit/advisor/handover-release.spec.ts) | Vitest | 9 | 9 | Pass (9/9) |
 | 11 | Backend Unit | Service Advisor (SA) | [`src/backend/tests/unit/advisor/warranty-eligibility.spec.ts`](../../../src/backend/tests/unit/advisor/warranty-eligibility.spec.ts) | Vitest | 9 | 9 | Pass (9/9) |
 | 12 | Backend Unit | Service Advisor (SA) | [`src/backend/tests/unit/advisor/warranty-work-order-billing.spec.ts`](../../../src/backend/tests/unit/advisor/warranty-work-order-billing.spec.ts) | Vitest | 14 | 14 | Pass (14/14) |
-| 13 | Backend Unit | Service Advisor (SA) | [`src/backend/tests/unit/advisor/work-order-workflow.spec.ts`](../../../src/backend/tests/unit/advisor/work-order-workflow.spec.ts) | Vitest | 33 | 33 | Pass (33/33) |
+| 13 | Backend Unit | Service Advisor (SA) | [`src/backend/tests/unit/advisor/work-order-workflow.spec.ts`](../../../src/backend/tests/unit/advisor/work-order-workflow.spec.ts) | Vitest | 40 | 40 | Pass (40/40) |
 | 14 | Backend Unit | Customer | [`src/backend/tests/unit/customer/ai-chat-adversarial.spec.ts`](../../../src/backend/tests/unit/customer/ai-chat-adversarial.spec.ts) | Vitest | 26 | 26 | Pass (26/26) |
 | 15 | Backend Unit | Customer | [`src/backend/tests/unit/customer/ai-chat-booking-middlewares.spec.ts`](../../../src/backend/tests/unit/customer/ai-chat-booking-middlewares.spec.ts) | Vitest | 14 | 14 | Pass (14/14) |
 | 16 | Backend Unit | Customer | [`src/backend/tests/unit/customer/ai-chat-core.spec.ts`](../../../src/backend/tests/unit/customer/ai-chat-core.spec.ts) | Vitest | 20 | 20 | Pass (20/20) |
 | 17 | Backend Unit | Customer | [`src/backend/tests/unit/customer/vehicle-service.spec.ts`](../../../src/backend/tests/unit/customer/vehicle-service.spec.ts) | Vitest | 3 | 3 | Pass (3/3) |
 | 18 | Backend Unit | Manager | [`src/backend/tests/unit/manager/executive-retention-v2.spec.ts`](../../../src/backend/tests/unit/manager/executive-retention-v2.spec.ts) | Vitest | 1 | 1 | Pass (1/1) |
 | 19 | Backend Unit | Manager | [`src/backend/tests/unit/manager/inventory-availability.spec.ts`](../../../src/backend/tests/unit/manager/inventory-availability.spec.ts) | Vitest | 2 | 2 | Pass (2/2) |
-| 20 | Backend Unit | Manager | [`src/backend/tests/unit/manager/inventory-management.spec.ts`](../../../src/backend/tests/unit/manager/inventory-management.spec.ts) | Vitest | 26 | 26 | Pass (26/26) |
+| 20 | Backend Unit | Manager | [`src/backend/tests/unit/manager/inventory-management.spec.ts`](../../../src/backend/tests/unit/manager/inventory-management.spec.ts) | Vitest | 36 | 36 | Pass (36/36) |
 | 21 | Backend Unit | Manager | [`src/backend/tests/unit/manager/operational-reports-v2.spec.ts`](../../../src/backend/tests/unit/manager/operational-reports-v2.spec.ts) | Vitest | 20 | 20 | Pass (20/20) |
 | 22 | Backend Unit | Manager | [`src/backend/tests/unit/manager/report-analytics-v2.spec.ts`](../../../src/backend/tests/unit/manager/report-analytics-v2.spec.ts) | Vitest | 4 | 5 | Pass (5/5) |
 | 23 | Backend Unit | Manager | [`src/backend/tests/unit/manager/report-export-jobs-v2.spec.ts`](../../../src/backend/tests/unit/manager/report-export-jobs-v2.spec.ts) | Vitest | 4 | 4 | Pass (4/4) |
@@ -61,7 +61,7 @@
 | 31 | Backend Unit | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/unit/shared/auth-verify-otp.spec.ts`](../../../src/backend/tests/unit/shared/auth-verify-otp.spec.ts) | Vitest | 3 | 3 | Pass (3/3) |
 | 32 | Backend Unit | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/unit/shared/notification-service.spec.ts`](../../../src/backend/tests/unit/shared/notification-service.spec.ts) | Vitest | 8 | 8 | Pass (8/8) |
 | 33 | Backend Unit | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/unit/shared/platform-utils-jobs.spec.ts`](../../../src/backend/tests/unit/shared/platform-utils-jobs.spec.ts) | Vitest | 21 | 21 | Pass (21/21) |
-| 34 | Backend Unit | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/unit/staff/appointment-service.spec.ts`](../../../src/backend/tests/unit/staff/appointment-service.spec.ts) | Vitest | 14 | 16 | Fail (1/16 fail) |
+| 34 | Backend Unit | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/unit/staff/appointment-service.spec.ts`](../../../src/backend/tests/unit/staff/appointment-service.spec.ts) | Vitest | 14 | 16 | Pass (16/16) |
 | 35 | Backend Unit | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/unit/staff/billing-invoice.spec.ts`](../../../src/backend/tests/unit/staff/billing-invoice.spec.ts) | Vitest | 21 | 21 | Pass (21/21) |
 | 36 | Backend Unit | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/unit/staff/billing-pricing-sepay.spec.ts`](../../../src/backend/tests/unit/staff/billing-pricing-sepay.spec.ts) | Vitest | 12 | 12 | Pass (12/12) |
 | 37 | Backend Unit | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/unit/staff/customer-service.spec.ts`](../../../src/backend/tests/unit/staff/customer-service.spec.ts) | Vitest | 10 | 10 | Pass (10/10) |
@@ -69,7 +69,7 @@
 | 39 | Backend Unit | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/unit/staff/warranty-intake.spec.ts`](../../../src/backend/tests/unit/staff/warranty-intake.spec.ts) | Vitest | 15 | 15 | Pass (15/15) |
 | 40 | Frontend Unit (Customer) | Customer | [`src/frontend/apps/customer-web/tests/unit/customer.unit.test.ts`](../../../src/frontend/apps/customer-web/tests/unit/customer.unit.test.ts) | Node Test Runner | 28 | 28 | Pass (28/28) |
 | 41 | Frontend Unit (Internal) | Internal Web Shared | [`src/frontend/apps/internal-web/tests/unit/internal.unit.test.ts`](../../../src/frontend/apps/internal-web/tests/unit/internal.unit.test.ts) | Node Test Runner | 7 | 7 | Pass (7/7) |
-| 42 | Infrastructure Unit | AWS CDK Infrastructure | [`infra/test/infra.test.ts`](../../../infra/test/infra.test.ts) | Vitest + AWS CDK | 6 | 6 | Not run (thiếu deps) |
+| 42 | Infrastructure Unit | AWS CDK Infrastructure | [`infra/test/infra.test.ts`](../../../infra/test/infra.test.ts) | Vitest + AWS CDK | 6 | 6 | Pass (6/6) |
 | 43 | Backend Integration | Admin | [`src/backend/tests/integration/admin/audit-log-api.spec.ts`](../../../src/backend/tests/integration/admin/audit-log-api.spec.ts) | Vitest + Supertest | 6 | 6 | Pass (6/6) |
 | 44 | Backend Integration | Admin | [`src/backend/tests/integration/admin/job-types-catalogs-employees-api.spec.ts`](../../../src/backend/tests/integration/admin/job-types-catalogs-employees-api.spec.ts) | Vitest + Supertest | 43 | 43 | Pass (43/43) |
 | 45 | Backend Integration | Admin | [`src/backend/tests/integration/admin/monitoring-api.spec.ts`](../../../src/backend/tests/integration/admin/monitoring-api.spec.ts) | Vitest + Supertest | 5 | 5 | Pass (5/5) |
@@ -79,33 +79,38 @@
 | 49 | Backend Integration | Service Advisor (SA) | [`src/backend/tests/integration/advisor/advisor-portal-api.spec.ts`](../../../src/backend/tests/integration/advisor/advisor-portal-api.spec.ts) | Vitest + Supertest | 8 | 8 | Pass (8/8) |
 | 50 | Backend Integration | Service Advisor (SA) | [`src/backend/tests/integration/advisor/ai-job-api.spec.ts`](../../../src/backend/tests/integration/advisor/ai-job-api.spec.ts) | Vitest + Supertest | 5 | 5 | Pass (5/5) |
 | 51 | Backend Integration | Service Advisor (SA) | [`src/backend/tests/integration/advisor/quotation-api.spec.ts`](../../../src/backend/tests/integration/advisor/quotation-api.spec.ts) | Vitest + Supertest | 8 | 8 | Pass (8/8) |
-| 52 | Backend Integration | Service Advisor (SA) | [`src/backend/tests/integration/advisor/work-order-api.spec.ts`](../../../src/backend/tests/integration/advisor/work-order-api.spec.ts) | Vitest + Supertest | 10 | 10 | Pass (10/10) |
+| 52 | Backend Integration | Service Advisor (SA) | [`src/backend/tests/integration/advisor/work-order-api.spec.ts`](../../../src/backend/tests/integration/advisor/work-order-api.spec.ts) | Vitest + Supertest | 15 | 15 | Pass (15/15) |
 | 53 | Backend Integration | Customer | [`src/backend/tests/integration/customer/ai-chat-api.spec.ts`](../../../src/backend/tests/integration/customer/ai-chat-api.spec.ts) | Vitest + Supertest | 7 | 7 | Pass (7/7) |
-| 54 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/auth-rbac-api.spec.ts`](../../../src/backend/tests/integration/shared/auth-rbac-api.spec.ts) | Vitest + Supertest | 9 | 9 | Fail (1/9 fail) |
-| 55 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/dashboard-api.spec.ts`](../../../src/backend/tests/integration/shared/dashboard-api.spec.ts) | Vitest + Supertest | 11 | 13 | Pass (13/13) |
-| 56 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/notification-api.spec.ts`](../../../src/backend/tests/integration/shared/notification-api.spec.ts) | Vitest + Supertest | 11 | 11 | Pass (11/11) |
-| 57 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/rbac-hardening-api.spec.ts`](../../../src/backend/tests/integration/shared/rbac-hardening-api.spec.ts) | Vitest + Supertest | 5 | 5 | Pass (5/5) |
-| 58 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Vitest + Supertest | 14 | 14 | Fail (14/14 fail) |
-| 59 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) | Vitest + Supertest | 5 | 5 | Fail (5/5 fail) |
-| 60 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/intake-api.spec.ts`](../../../src/backend/tests/integration/staff/intake-api.spec.ts) | Vitest + Supertest | 9 | 9 | Pass (9/9) |
-| 61 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/invoice-payment-api.spec.ts`](../../../src/backend/tests/integration/staff/invoice-payment-api.spec.ts) | Vitest + Supertest | 22 | 22 | Pass (22/22) |
-| 62 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts`](../../../src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts) | Playwright Chromium | 6 | 6 | Not run (Playwright) |
-| 63 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-dashboard-config.spec.ts`](../../../src/frontend/e2e/admin/admin-dashboard-config.spec.ts) | Playwright Chromium | 5 | 5 | Not run (Playwright) |
-| 64 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-iam-employees.spec.ts`](../../../src/frontend/e2e/admin/admin-iam-employees.spec.ts) | Playwright Chromium | 8 | 8 | Not run (Playwright) |
-| 65 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-services.spec.ts`](../../../src/frontend/e2e/admin/admin-services.spec.ts) | Playwright Chromium | 6 | 6 | Not run (Playwright) |
-| 66 | Frontend E2E | Service Advisor (SA) | [`src/frontend/e2e/advisor/advisor-portal-queue.spec.ts`](../../../src/frontend/e2e/advisor/advisor-portal-queue.spec.ts) | Playwright Chromium | 6 | 6 | Not run (Playwright) |
-| 67 | Frontend E2E | Service Advisor (SA) | [`src/frontend/e2e/advisor/advisor-wo-execution.spec.ts`](../../../src/frontend/e2e/advisor/advisor-wo-execution.spec.ts) | Playwright Chromium | 6 | 6 | Not run (Playwright) |
-| 68 | Frontend E2E | Customer | [`src/frontend/e2e/customer/customer-ai-chat.spec.ts`](../../../src/frontend/e2e/customer/customer-ai-chat.spec.ts) | Playwright Chromium | 8 | 8 | Not run (Playwright) |
-| 69 | Frontend E2E | Customer | [`src/frontend/e2e/customer/customer-portal-core.spec.ts`](../../../src/frontend/e2e/customer/customer-portal-core.spec.ts) | Playwright Chromium | 13 | 13 | Not run (Playwright) |
-| 70 | Frontend E2E | Customer | [`src/frontend/e2e/customer/customer-post-service.spec.ts`](../../../src/frontend/e2e/customer/customer-post-service.spec.ts) | Playwright Chromium | 12 | 12 | Not run (Playwright) |
-| 71 | Frontend E2E | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts`](../../../src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts) | Playwright Chromium | 12 | 12 | Not run (Playwright) |
-| 72 | Frontend E2E | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/frontend/e2e/shared/internal-warranty.spec.ts`](../../../src/frontend/e2e/shared/internal-warranty.spec.ts) | Playwright Chromium | 3 | 3 | Not run (Playwright) |
-| 73 | Frontend E2E | Desk Staff (Lễ tân & Thu ngân) | [`src/frontend/e2e/staff/staff-intake-billing.spec.ts`](../../../src/frontend/e2e/staff/staff-intake-billing.spec.ts) | Playwright Chromium | 5 | 5 | Not run (Playwright) |
-| 74 | Frontend E2E | Desk Staff (Lễ tân & Thu ngân) | [`src/frontend/e2e/staff/staff-reception.spec.ts`](../../../src/frontend/e2e/staff/staff-reception.spec.ts) | Playwright Chromium | 9 | 9 | Not run (Playwright) |
+| 54 | Backend Integration | Customer | [`src/backend/tests/integration/customer/vehicle-public-api.spec.ts`](../../../src/backend/tests/integration/customer/vehicle-public-api.spec.ts) | Vitest + Supertest | 4 | 4 | Pass (4/4) |
+| 55 | Backend Integration | Manager | [`src/backend/tests/integration/manager/inventory-api.spec.ts`](../../../src/backend/tests/integration/manager/inventory-api.spec.ts) | Vitest + Supertest | 14 | 14 | Pass (14/14) |
+| 56 | Backend Integration | Manager | [`src/backend/tests/integration/manager/reports-api.spec.ts`](../../../src/backend/tests/integration/manager/reports-api.spec.ts) | Vitest + Supertest | 10 | 10 | Pass (10/10) |
+| 57 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/auth-rbac-api.spec.ts`](../../../src/backend/tests/integration/shared/auth-rbac-api.spec.ts) | Vitest + Supertest | 9 | 9 | Pass (9/9) |
+| 58 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/dashboard-api.spec.ts`](../../../src/backend/tests/integration/shared/dashboard-api.spec.ts) | Vitest + Supertest | 11 | 13 | Pass (13/13) |
+| 59 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/notification-api.spec.ts`](../../../src/backend/tests/integration/shared/notification-api.spec.ts) | Vitest + Supertest | 11 | 11 | Pass (11/11) |
+| 60 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/rbac-hardening-api.spec.ts`](../../../src/backend/tests/integration/shared/rbac-hardening-api.spec.ts) | Vitest + Supertest | 5 | 5 | Pass (5/5) |
+| 61 | Backend Integration | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/backend/tests/integration/shared/warranty-api.spec.ts`](../../../src/backend/tests/integration/shared/warranty-api.spec.ts) | Vitest + Supertest | 8 | 8 | Pass (8/8) |
+| 62 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Vitest + Supertest | 14 | 14 | Pass (14/14) |
+| 63 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) | Vitest + Supertest | 5 | 5 | Pass (5/5) |
+| 64 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/intake-api.spec.ts`](../../../src/backend/tests/integration/staff/intake-api.spec.ts) | Vitest + Supertest | 9 | 9 | Pass (9/9) |
+| 65 | Backend Integration | Desk Staff (Lễ tân & Thu ngân) | [`src/backend/tests/integration/staff/invoice-payment-api.spec.ts`](../../../src/backend/tests/integration/staff/invoice-payment-api.spec.ts) | Vitest + Supertest | 22 | 22 | Pass (22/22) |
+| 66 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts`](../../../src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts) | Playwright Chromium | 6 | 6 | Pass (6/6) |
+| 67 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-dashboard-config.spec.ts`](../../../src/frontend/e2e/admin/admin-dashboard-config.spec.ts) | Playwright Chromium | 5 | 5 | Fail (2 Pass / 3 Fail) |
+| 68 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-iam-employees.spec.ts`](../../../src/frontend/e2e/admin/admin-iam-employees.spec.ts) | Playwright Chromium | 8 | 8 | Pass (8/8) |
+| 69 | Frontend E2E | Admin | [`src/frontend/e2e/admin/admin-services.spec.ts`](../../../src/frontend/e2e/admin/admin-services.spec.ts) | Playwright Chromium | 6 | 6 | Pass (6/6) |
+| 70 | Frontend E2E | Service Advisor (SA) | [`src/frontend/e2e/advisor/advisor-portal-queue.spec.ts`](../../../src/frontend/e2e/advisor/advisor-portal-queue.spec.ts) | Playwright Chromium | 6 | 6 | Pass (6/6) |
+| 71 | Frontend E2E | Service Advisor (SA) | [`src/frontend/e2e/advisor/advisor-wo-execution.spec.ts`](../../../src/frontend/e2e/advisor/advisor-wo-execution.spec.ts) | Playwright Chromium | 8 | 8 | Pass (8/8) |
+| 72 | Frontend E2E | Customer | [`src/frontend/e2e/customer/customer-ai-chat.spec.ts`](../../../src/frontend/e2e/customer/customer-ai-chat.spec.ts) | Playwright Chromium | 8 | 8 | Fail (5 Pass / 3 Fail) |
+| 73 | Frontend E2E | Customer | [`src/frontend/e2e/customer/customer-portal-core.spec.ts`](../../../src/frontend/e2e/customer/customer-portal-core.spec.ts) | Playwright Chromium | 13 | 13 | Fail (11 Pass / 2 Fail) |
+| 74 | Frontend E2E | Customer | [`src/frontend/e2e/customer/customer-post-service.spec.ts`](../../../src/frontend/e2e/customer/customer-post-service.spec.ts) | Playwright Chromium | 12 | 12 | Pass (12/12) |
+| 75 | Frontend E2E | Manager | [`src/frontend/e2e/manager/manager-inventory-reports.spec.ts`](../../../src/frontend/e2e/manager/manager-inventory-reports.spec.ts) | Playwright Chromium | 7 | 7 | Pass (7/7) |
+| 76 | Frontend E2E | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts`](../../../src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts) | Playwright Chromium | 12 | 12 | Fail (7 Pass / 5 Fail) |
+| 77 | Frontend E2E | Shared (Auth / RBAC / Dashboard / Notification / Warranty) | [`src/frontend/e2e/shared/internal-warranty.spec.ts`](../../../src/frontend/e2e/shared/internal-warranty.spec.ts) | Playwright Chromium | 3 | 3 | Fail (1 Pass / 2 Fail) |
+| 78 | Frontend E2E | Desk Staff (Lễ tân & Thu ngân) | [`src/frontend/e2e/staff/staff-intake-billing.spec.ts`](../../../src/frontend/e2e/staff/staff-intake-billing.spec.ts) | Playwright Chromium | 5 | 5 | Fail (4 Pass / 1 Fail) |
+| 79 | Frontend E2E | Desk Staff (Lễ tân & Thu ngân) | [`src/frontend/e2e/staff/staff-reception.spec.ts`](../../../src/frontend/e2e/staff/staff-reception.spec.ts) | Playwright Chromium | 9 | 9 | Fail (7 Pass / 2 Fail) |
 
 ---
 
-## 1. Backend Unit Tests (Vitest) — 39 files, 512 kịch bản
+## 1. Backend Unit Tests (Vitest) — 39 files, 529 kịch bản
 
 ### Vai trò / Phạm vi: Admin (7 files, 131 kịch bản)
 
@@ -271,7 +276,7 @@
 | `AT-UT-126` | L340 | Unit - UserService (IAM Accounts) > ADM-USR-UT-04 & ADM-USR-UT-05: deactivateUser & reactivateUser | ADM-USR-UT-05: deactivateUser set is_active=false + ghi Redis TTL 7d; reactivateUser set is_active=true + xóa Redis | 1 | Pass |
 | `AT-UT-127` | L371 | Unit - UserService (IAM Accounts) > ADM-USR-UT-06: resetPassword | hash mật khẩu mới và ném lỗi khi không tìm thấy user | 1 | Pass |
 
-### Vai trò / Phạm vi: Service Advisor (SA) (6 files, 99 kịch bản)
+### Vai trò / Phạm vi: Service Advisor (SA) (6 files, 106 kịch bản)
 
 #### [`src/backend/tests/unit/advisor/ai-rag-hardening.spec.ts`](../../../src/backend/tests/unit/advisor/ai-rag-hardening.spec.ts) (21 kịch bản — PASS)
 
@@ -364,7 +369,7 @@
 | `AT-UT-192` | L798 | Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85) > Stock return cost reconciliation | links cancel-and-release returns to the latest ISSUE and reuses its unit cost | 1 | Pass |
 | `AT-UT-193` | L825 | Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85) > Stock return cost reconciliation | falls back to current average cost for cancel-and-release return when no ISSUE is found | 1 | Pass |
 
-#### [`src/backend/tests/unit/advisor/work-order-workflow.spec.ts`](../../../src/backend/tests/unit/advisor/work-order-workflow.spec.ts) (33 kịch bản — PASS)
+#### [`src/backend/tests/unit/advisor/work-order-workflow.spec.ts`](../../../src/backend/tests/unit/advisor/work-order-workflow.spec.ts) (40 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
@@ -401,6 +406,13 @@
 | `AT-UT-224` | L807 | Quotation Business Rules & Pricing Compliance (SPEC-FIN-02) | QUOT-03: Percentage discount capping - Discount cannot exceed subtotal | 1 | Pass |
 | `AT-UT-225` | L822 | Quotation Business Rules & Pricing Compliance (SPEC-FIN-02) | QUOT-04: Approval state transition logic verification | 1 | Pass |
 | `AT-UT-226` | L844 | Quotation Business Rules & Pricing Compliance (SPEC-FIN-02) | QUOT-05: Rejection state transition logic verification | 1 | Pass |
+| `AT-UT-500` | L876 | Service Item Removal Guards (canDeleteWoServiceGuard - UC-32) | WO-SVC-DEL-01: Xóa hạng mục dịch vụ và dọn các job PLANNED khi chưa duyệt báo giá | 1 | Pass |
+| `AT-UT-501` | L917 | Service Item Removal Guards (canDeleteWoServiceGuard - UC-32) | WO-SVC-DEL-02: Chặn xóa WoService khi đã duyệt báo giá, đã phân công KTV hoặc có quotation_lines | 1 | Pass |
+| `AT-UT-502` | L966 | Service Item Removal Guards (canDeleteWoServiceGuard - UC-32) | WO-SVC-DEL-03: Ném lỗi khi WO đã đóng/hủy hoặc dịch vụ không thuộc phiếu | 1 | Pass |
+| `AT-UT-503` | L981 | Job Labour Assignment & Validation Guards (UC-35) | JOB-LAB-UT-01: Lưu đúng giờ công định mức (estimated_hours) và tiền công trọn gói cố định (price) | 1 | Pass |
+| `AT-UT-504` | L1022 | Job Labour Assignment & Validation Guards (UC-35) | JOB-LAB-UT-02: Chặn khai báo nhân công khi estimated_hours <= 0 hoặc price <= 0 | 1 | Pass |
+| `AT-UT-505` | L1049 | Job Labour Assignment & Validation Guards (UC-35) | JOB-LAB-UT-03: Chặn gán nhân công cho nhân viên không phải TECHNICIAN hoặc đã ngừng hoạt động | 1 | Pass |
+| `AT-UT-506` | L1064 | Job Labour Assignment & Validation Guards (UC-35) | JOB-LAB-UT-04: Khóa thêm/sửa nhân công công việc PLANNED khi báo giá đã APPROVED, nhưng vẫn cho phép cập nhật job REWORK | 1 | Pass |
 
 ### Vai trò / Phạm vi: Customer (4 files, 63 kịch bản)
 
@@ -487,7 +499,7 @@
 | `AT-UT-288` | L88 | VehicleService — createVehicle notification | hard-deletes vehicle when it has no work orders/intakes and all appointments are CANCELLED | 1 | Pass |
 | `AT-UT-289` | L115 | VehicleService — createVehicle notification | soft-deactivates vehicle when it has at least one non-cancelled appointment | 1 | Pass |
 
-### Vai trò / Phạm vi: Manager (8 files, 71 kịch bản)
+### Vai trò / Phạm vi: Manager (8 files, 81 kịch bản)
 
 #### [`src/backend/tests/unit/manager/executive-retention-v2.spec.ts`](../../../src/backend/tests/unit/manager/executive-retention-v2.spec.ts) (1 kịch bản — PASS)
 
@@ -502,7 +514,7 @@
 | `AT-UT-291` | L41 | InventoryService - Available Stock (available = onHand - reserved) | tính reserved từ JobPart RESERVED và trả về available = Math.max(0, onHand - reserved) trong getItems | 1 | Pass |
 | `AT-UT-292` | L97 | InventoryService - Available Stock (available = onHand - reserved) | getItemById trả về đúng available = onHand - reserved và không bị âm nếu reserved > onHand | 1 | Pass |
 
-#### [`src/backend/tests/unit/manager/inventory-management.spec.ts`](../../../src/backend/tests/unit/manager/inventory-management.spec.ts) (26 kịch bản — PASS)
+#### [`src/backend/tests/unit/manager/inventory-management.spec.ts`](../../../src/backend/tests/unit/manager/inventory-management.spec.ts) (36 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
@@ -532,6 +544,16 @@
 | `AT-UT-316` | L525 | InventoryService - Supplier Toggle & Inactive Guard | RECEIPT-SUP-01: Từ chối lập phiếu nhập kho mới với nhà cung cấp đã ngừng hợp tác | 1 | Pass |
 | `AT-UT-317` | L546 | InventoryService - Supplier Toggle & Inactive Guard | DEL-SUP-01: Xóa nhà cung cấp thành công khi chưa có phiếu nhập kho liên kết | 1 | Pass |
 | `AT-UT-318` | L563 | InventoryService - Supplier Toggle & Inactive Guard | DEL-SUP-02: Từ chối xóa nhà cung cấp khi đã có phiếu nhập kho liên kết | 1 | Pass |
+| `AT-UT-507` | L593 | InventoryService - PartCategory Create & Update (UC-45, UC-47) | CAT-CRT-01: Tạo mới PartCategory thành công với code, name, itemType, uomId | 1 | Pass |
+| `AT-UT-508` | L620 | InventoryService - PartCategory Create & Update (UC-45, UC-47) | CAT-CRT-02: Chặn tạo PartCategory khi trùng mã code | 1 | Pass |
+| `AT-UT-509` | L628 | InventoryService - PartCategory Create & Update (UC-45, UC-47) | CAT-UPD-01: Cập nhật PartCategory thành công và trả đúng dữ liệu mới | 1 | Pass |
+| `AT-UT-510` | L648 | InventoryService - PartCategory Create & Update (UC-45, UC-47) | CAT-UPD-02: Ném lỗi khi cập nhật PartCategory không tồn tại hoặc trùng code khác | 1 | Pass |
+| `AT-UT-511` | L658 | InventoryService - InventoryItem Create Validation (UC-49) | ITEM-CRT-01: Tự động sinh mã SKU duy nhất (bỏ qua mã đã tồn tại) và khởi tạo onHand=0, averageCost=0 | 1 | Pass |
+| `AT-UT-512` | L691 | InventoryService - InventoryItem Create Validation (UC-49) | ITEM-CRT-02: Chặn trùng SKU khi nhập tay mã SKU đã tồn tại | 1 | Pass |
+| `AT-UT-513` | L700 | InventoryService - InventoryItem Create Validation (UC-49) | ITEM-CRT-03: Chặn giá bán <= 0 (0 hoặc số âm) ở cả DTO createInventoryItemSchema và Service | 1 | Pass |
+| `AT-UT-514` | L711 | InventoryService - InventoryItem Create Validation (UC-49) | ITEM-CRT-04: Chấp nhận reorderLevel = 0 (biên hợp lệ) và chặn reorderLevel < 0 hoặc số thập phân | 1 | Pass |
+| `AT-UT-515` | L726 | InventoryService - InventoryItem Create Validation (UC-49) | ITEM-CRT-05: Chặn tạo phụ tùng khi PartCategory không tồn tại | 1 | Pass |
+| `AT-UT-516` | L733 | InventoryService - InventoryItem Create Validation (UC-49) | ITEM-CRT-06: Chặn tạo phụ tùng khi Brand không tồn tại hoặc không thuộc catalog BRAND | 1 | Pass |
 
 #### [`src/backend/tests/unit/manager/operational-reports-v2.spec.ts`](../../../src/backend/tests/unit/manager/operational-reports-v2.spec.ts) (20 kịch bản — PASS)
 
@@ -705,12 +727,12 @@
 
 ### Vai trò / Phạm vi: Desk Staff (Lễ tân & Thu ngân) (6 files, 80 kịch bản)
 
-#### [`src/backend/tests/unit/staff/appointment-service.spec.ts`](../../../src/backend/tests/unit/staff/appointment-service.spec.ts) (16 kịch bản — FAIL (1 lỗi))
+#### [`src/backend/tests/unit/staff/appointment-service.spec.ts`](../../../src/backend/tests/unit/staff/appointment-service.spec.ts) (16 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
 | `AT-UT-422` | L87 | AppointmentService - Desk-Staff Unit Tests > STF-APT-UT-01: Working Hours & DTO Validation | creates an appointment during valid working hours (08:00 - 17:00), links services, and triggers confirmation email | 1 | Pass |
-| `AT-UT-423` | L144 | AppointmentService - Desk-Staff Unit Tests > STF-APT-UT-01: Working Hours & DTO Validation | accepts exact boundary hours 08:00 and 17:00 | 1 | Fail |
+| `AT-UT-423` | L144 | AppointmentService - Desk-Staff Unit Tests > STF-APT-UT-01: Working Hours & DTO Validation | accepts exact boundary hours 08:00 and 17:00 | 1 | Pass |
 | `AT-UT-424` | L180 | AppointmentService - Desk-Staff Unit Tests > STF-APT-UT-01: Working Hours & DTO Validation | rejects booking outside business hours at %s | 3 | Pass |
 | `AT-UT-425` | L200 | AppointmentService - Desk-Staff Unit Tests > STF-APT-UT-01: Working Hours & DTO Validation | validates ISO date & HH:mm format in createAppointmentSchema | 1 | Pass |
 | `AT-UT-426` | L225 | AppointmentService - Desk-Staff Unit Tests > STF-APT-UT-02: Ownership & Duplicate Guards | throws when customer does not exist | 1 | Pass |
@@ -870,18 +892,18 @@
 
 ### Vai trò / Phạm vi: AWS CDK Infrastructure (1 files, 6 kịch bản)
 
-#### [`infra/test/infra.test.ts`](../../../infra/test/infra.test.ts) (6 kịch bản — NOT RUN)
+#### [`infra/test/infra.test.ts`](../../../infra/test/infra.test.ts) (6 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-INFRA-001` | L69 | Car Service Center CDK Infrastructure | NetworkStack provisions VPC 10.0.0.0/16 with 0 NAT gateways, HTTP/HTTPS on EC2 SG (no SSH), and 3306-only on RDS SG | 1 | Not run (thiếu node_modules tại infra/) |
-| `AT-INFRA-002` | L129 | Car Service Center CDK Infrastructure | DataStack provisions private db.t4g.micro MySQL 8.4 LTS RDS and S3 bucket blocking all public access | 1 | Not run (thiếu node_modules tại infra/) |
-| `AT-INFRA-003` | L151 | Car Service Center CDK Infrastructure | RegistryAuthStack provisions 3 ECR repositories with LifecyclePolicy and GitHub OIDC IAM Role | 1 | Not run (thiếu node_modules tại infra/) |
-| `AT-INFRA-004` | L197 | Car Service Center CDK Infrastructure | ComputeStack defaults EC2 InstanceType to t3.small, creates EIP, and tags Project=car-service | 1 | Not run (thiếu node_modules tại infra/) |
-| `AT-INFRA-005` | L214 | Car Service Center CDK Infrastructure | DnsStack creates 6 A records, SES Domain Identity, DKIM CNAMEs, and SPF/DMARC TXT records | 1 | Not run (thiếu node_modules tại infra/) |
-| `AT-INFRA-006` | L223 | Car Service Center CDK Infrastructure | ObservabilityStack provisions 3 LogGroups (14-day retention), SSM CWAgent param, 1 SNS Topic, 7 CloudWatch Alarms, and Monthly Cost Budget | 1 | Not run (thiếu node_modules tại infra/) |
+| `AT-INFRA-001` | L69 | Car Service Center CDK Infrastructure | NetworkStack provisions VPC 10.0.0.0/16 with 0 NAT gateways, HTTP/HTTPS on EC2 SG (no SSH), and 3306-only on RDS SG | 1 | Pass |
+| `AT-INFRA-002` | L129 | Car Service Center CDK Infrastructure | DataStack provisions private db.t4g.micro MySQL 8.4 LTS RDS and S3 bucket blocking all public access | 1 | Pass |
+| `AT-INFRA-003` | L151 | Car Service Center CDK Infrastructure | RegistryAuthStack provisions 3 ECR repositories with LifecyclePolicy and GitHub OIDC IAM Role | 1 | Pass |
+| `AT-INFRA-004` | L197 | Car Service Center CDK Infrastructure | ComputeStack defaults EC2 InstanceType to t3.small, creates EIP, and tags Project=car-service | 1 | Pass |
+| `AT-INFRA-005` | L214 | Car Service Center CDK Infrastructure | DnsStack creates 6 A records, SES Domain Identity, DKIM CNAMEs, and SPF/DMARC TXT records | 1 | Pass |
+| `AT-INFRA-006` | L223 | Car Service Center CDK Infrastructure | ObservabilityStack provisions 3 LogGroups (14-day retention), SSM CWAgent param, 1 SNS Topic, 7 CloudWatch Alarms, and Monthly Cost Budget | 1 | Pass |
 
-## 4. Backend Integration / API Tests (Vitest + Supertest) — 19 files, 217 kịch bản
+## 4. Backend Integration / API Tests (Vitest + Supertest) — 23 files, 258 kịch bản
 
 ### Vai trò / Phạm vi: Admin (6 files, 91 kịch bản)
 
@@ -1006,7 +1028,7 @@
 | `AT-API-090` | L335 | Integration API - IAM Accounts (/api/users) > ADM-USR-API-06: PATCH /api/users/:id/reactivate | trả về 200 khi mở khóa thành công và 404 khi không tìm thấy | 1 | Pass |
 | `AT-API-091` | L354 | Integration API - IAM Accounts (/api/users) > ADM-USR-API-07: PATCH /api/users/:id/reset-password | trả về 200 khi newPassword >= 6 ký tự và 400 ở controller nếu < 6 ký tự | 1 | Pass |
 
-### Vai trò / Phạm vi: Service Advisor (SA) (4 files, 31 kịch bản)
+### Vai trò / Phạm vi: Service Advisor (SA) (4 files, 36 kịch bản)
 
 #### [`src/backend/tests/integration/advisor/advisor-portal-api.spec.ts`](../../../src/backend/tests/integration/advisor/advisor-portal-api.spec.ts) (8 kịch bản — PASS)
 
@@ -1044,22 +1066,27 @@
 | `AT-API-111` | L239 | Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39, UC-40) > POST /api/quotations/:id/cancel (UC-40: Hủy báo giá) | QUOT-API-07: Cố vấn dịch vụ hủy báo giá đang chờ phản hồi thành công | 1 | Pass |
 | `AT-API-112` | L268 | Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39, UC-40) > POST /api/quotations/:id/cancel (UC-40: Hủy báo giá) | QUOT-API-08: Chặn hủy báo giá đã ở trạng thái APPROVED | 1 | Pass |
 
-#### [`src/backend/tests/integration/advisor/work-order-api.spec.ts`](../../../src/backend/tests/integration/advisor/work-order-api.spec.ts) (10 kịch bản — PASS)
+#### [`src/backend/tests/integration/advisor/work-order-api.spec.ts`](../../../src/backend/tests/integration/advisor/work-order-api.spec.ts) (15 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-API-113` | L66 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-01: Cố vấn dịch vụ tạo Work Order thành công từ Intake QUEUED | 1 | Pass |
-| `AT-API-114` | L126 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-02: Báo lỗi 400 khi body thiếu intakeRecordId | 1 | Pass |
-| `AT-API-115` | L143 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-03: Báo lỗi 422 khi Intake không ở trạng thái QUEUED | 1 | Pass |
-| `AT-API-116` | L174 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-04: Chặn tài khoản CUSTOMER tạo Work Order -> 403 Forbidden | 1 | Pass |
-| `AT-API-117` | L192 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/:id (Chi tiết phiếu công việc - UC-26) | WO-API-05: Lấy thông tin chi tiết phiếu công việc thành công | 1 | Pass |
-| `AT-API-118` | L220 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/:id (Chi tiết phiếu công việc - UC-26) | WO-API-06: Trả về 404 khi ID phiếu công việc không tồn tại | 1 | Pass |
-| `AT-API-119` | L240 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders/:id/start-work (Bắt đầu thi công) | WO-API-07: Bắt đầu thi công thành công khi Work Order ở trạng thái APPROVED | 1 | Pass |
-| `AT-API-120` | L293 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders/:id/start-work (Bắt đầu thi công) | WO-API-08: Chặn bắt đầu thi công khi Work Order chưa được duyệt báo giá (DRAFT) | 1 | Pass |
-| `AT-API-121` | L325 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/my-tracking (UC-15: Khách hàng theo dõi tiến độ) | WO-API-09: Khách hàng tra cứu danh sách tiến độ sửa chữa của mình thành công | 1 | Pass |
-| `AT-API-122` | L368 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/my-tracking (UC-15: Khách hàng theo dõi tiến độ) | WO-API-10: Chặn nhân viên (SA) truy cập endpoint /my-tracking của khách hàng | 1 | Pass |
+| `AT-API-113` | L92 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-01: Cố vấn dịch vụ tạo Work Order thành công từ Intake QUEUED | 1 | Pass |
+| `AT-API-114` | L152 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-02: Báo lỗi 400 khi body thiếu intakeRecordId | 1 | Pass |
+| `AT-API-115` | L169 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-03: Báo lỗi 422 khi Intake không ở trạng thái QUEUED | 1 | Pass |
+| `AT-API-116` | L200 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29) | WO-API-04: Chặn tài khoản CUSTOMER tạo Work Order -> 403 Forbidden | 1 | Pass |
+| `AT-API-117` | L218 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/:id (Chi tiết phiếu công việc - UC-26) | WO-API-05: Lấy thông tin chi tiết phiếu công việc thành công | 1 | Pass |
+| `AT-API-118` | L246 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/:id (Chi tiết phiếu công việc - UC-26) | WO-API-06: Trả về 404 khi ID phiếu công việc không tồn tại | 1 | Pass |
+| `AT-API-119` | L266 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders/:id/start-work (Bắt đầu thi công) | WO-API-07: Bắt đầu thi công thành công khi Work Order ở trạng thái APPROVED | 1 | Pass |
+| `AT-API-120` | L319 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > POST /api/work-orders/:id/start-work (Bắt đầu thi công) | WO-API-08: Chặn bắt đầu thi công khi Work Order chưa được duyệt báo giá (DRAFT) | 1 | Pass |
+| `AT-API-121` | L351 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/my-tracking (UC-15: Khách hàng theo dõi tiến độ) | WO-API-09: Khách hàng tra cứu danh sách tiến độ sửa chữa của mình thành công | 1 | Pass |
+| `AT-API-122` | L394 | Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29) > GET /api/work-orders/my-tracking (UC-15: Khách hàng theo dõi tiến độ) | WO-API-10: Chặn nhân viên (SA) truy cập endpoint /my-tracking của khách hàng | 1 | Pass |
+| `AT-API-216` | L411 | Integration API - Work Order Lifecycle > DELETE /api/work-orders/:id/services/:woServiceId (UC-32) | WO-SVC-DEL-API-01: Xóa hạng mục dịch vụ trả 200 khi hợp lệ và 422 khi báo giá đã duyệt hoặc đang thi công | 1 | Pass |
+| `AT-API-217` | L463 | Integration API - Work Order Lifecycle > DELETE /api/work-orders/:id/services/:woServiceId (UC-32) | WO-SVC-DEL-API-02: Chặn CUSTOMER và DESK STAFF xóa hạng mục dịch vụ -> 403 | 1 | Pass |
+| `AT-API-218` | L491 | Integration API - Work Order Lifecycle > POST/PUT /api/work-orders/:id/jobs (UC-35) | JOB-LAB-API-01: Tạo và cập nhật công việc + nhân công trọn gói (201/200 hợp lệ, 400 khi số <= 0 hoặc đã duyệt báo giá) | 1 | Pass |
+| `AT-API-219` | L558 | Integration API - Work Order Lifecycle > POST /api/work-orders/:id/services (UC-31) | WO-SVC-ADD-API-01: Thêm dịch vụ vào Work Order thành công (copy pricing_type & warranty_months) và chặn trùng 409 (UC-31) | 1 | Pass |
+| `AT-API-220` | L622 | Integration API - Work Order Lifecycle > GET /api/work-orders/my-history (UC-80) | WO-HIST-API-01: GET /api/work-orders/my-history trả lịch sử cho CUSTOMER (200) và chặn SA (403) (UC-80) | 1 | Pass |
 
-### Vai trò / Phạm vi: Customer (1 files, 7 kịch bản)
+### Vai trò / Phạm vi: Customer (2 files, 11 kịch bản)
 
 #### [`src/backend/tests/integration/customer/ai-chat-api.spec.ts`](../../../src/backend/tests/integration/customer/ai-chat-api.spec.ts) (7 kịch bản — PASS)
 
@@ -1073,9 +1100,54 @@
 | `AT-API-128` | L229 | Integration API — AI Customer Chat Routes (/api/v1/ai-chat) > POST /api/v1/ai-chat/message | returns HTTP 200 with is_fallback=true when Gemini keys fail (Zero-500 guarantee) | 1 | Pass |
 | `AT-API-129` | L249 | Integration API — AI Customer Chat Routes (/api/v1/ai-chat) > POST /api/v1/ai-chat/message | streams SSE ack -> delta -> done events when Accept includes text/event-stream | 1 | Pass |
 
-### Vai trò / Phạm vi: Shared (Auth / RBAC / Dashboard / Notification / Warranty) (4 files, 38 kịch bản)
+#### [`src/backend/tests/integration/customer/vehicle-public-api.spec.ts`](../../../src/backend/tests/integration/customer/vehicle-public-api.spec.ts) (4 kịch bản — PASS)
 
-#### [`src/backend/tests/integration/shared/auth-rbac-api.spec.ts`](../../../src/backend/tests/integration/shared/auth-rbac-api.spec.ts) (9 kịch bản — FAIL (1 lỗi))
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-API-221` | L61 | Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Management (UC-08, UC-09) | PUB-API-01: Các API công khai /categories, /services, /booking-config, /system-status hoạt động không cần đăng nhập (UC-01) | 1 | Pass |
+| `AT-API-222` | L93 | Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Management (UC-08, UC-09) | PUB-API-02: POST /api/public/web-vitals validate metric (400 khi sai, 200 khi hợp lệ) | 1 | Pass |
+| `AT-API-223` | L105 | Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Management (UC-08, UC-09) | VEH-API-01: GET /api/vehicles kiểm tra 401/403 và trả danh sách xe của chính khách hàng (200) (UC-08) | 1 | Pass |
+| `AT-API-224` | L143 | Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Management (UC-08, UC-09) | VEH-API-02: PUT /api/vehicles/:id & PATCH /api/vehicles/:id/restore kiểm tra quyền sở hữu và cập nhật/khôi phục xe (UC-09) | 1 | Pass |
+
+### Vai trò / Phạm vi: Manager (2 files, 24 kịch bản)
+
+#### [`src/backend/tests/integration/manager/inventory-api.spec.ts`](../../../src/backend/tests/integration/manager/inventory-api.spec.ts) (14 kịch bản — PASS)
+
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-API-225` | L111 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-01: Chặn truy cập danh mục và vật tư khi không có JWT token (401) | 1 | Pass |
+| `AT-API-226` | L116 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-02: Cho phép SA xem danh mục và tồn kho phụ tùng ở chế độ chỉ đọc (200) | 1 | Pass |
+| `AT-API-227` | L144 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-03: Chặn SA và CUSTOMER thực hiện thao tác ghi kho, NCC và nhập kho (403) | 1 | Pass |
+| `AT-API-228` | L165 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-04: MANAGER tạo mới danh mục phụ tùng (UC-45) và bị từ chối khi trùng mã (400) | 1 | Pass |
+| `AT-API-229` | L210 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-05: MANAGER cập nhật, chuyển trạng thái và bị chặn xóa danh mục đang có biến thể (UC-46) | 1 | Pass |
+| `AT-API-230` | L263 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-06: POST /api/inventory-items validate DTO sellingPrice > 0 và tạo SKU mới (UC-47) | 1 | Pass |
+| `AT-API-231` | L314 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-07: Chặn xóa biến thể SKU khi đã có phát sinh biến động kho (UC-48) | 1 | Pass |
+| `AT-API-232` | L331 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-08: GET /api/inventory-items/:id/movements trả về thẻ kho kèm mã phiếu nhập/công việc (UC-49) | 1 | Pass |
+| `AT-API-233` | L393 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-09: Tạo mới nhà cung cấp (201) và chặn trùng Mã số thuế (400) (UC-50) | 1 | Pass |
+| `AT-API-234` | L438 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-10: Chặn xóa nhà cung cấp đã có phiếu nhập kho liên kết (400) (UC-50) | 1 | Pass |
+| `AT-API-235` | L455 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-11: Lập phiếu nhập kho ở trạng thái DRAFT không làm thay đổi tồn kho thực tế (UC-51) | 1 | Pass |
+| `AT-API-236` | L510 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-12: Ghi sổ phiếu nhập DRAFT -> POSTED tính lại giá vốn bình quân CT-INV01 và tăng tồn kho (UC-52) | 1 | Pass |
+| `AT-API-237` | L573 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-13: Từ chối lập phiếu PURCHASE thiếu nhà cung cấp hoặc NCC đã ngừng hợp tác (400) (UC-51) | 1 | Pass |
+| `AT-API-238` | L601 | Integration API - Manager Inventory, Categories, Suppliers & Receipts (UC-45..UC-53) | INV-API-14: Hủy phiếu POSTED thất bại khi lý do < 3 ký tự hoặc thiếu tồn hoàn; thành công khi hợp lệ (UC-53) | 1 | Pass |
+
+#### [`src/backend/tests/integration/manager/reports-api.spec.ts`](../../../src/backend/tests/integration/manager/reports-api.spec.ts) (10 kịch bản — PASS)
+
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-API-239` | L76 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-01: Chặn truy cập cả báo cáo v1 và v2 khi không có token (401) | 1 | Pass |
+| `AT-API-240` | L84 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-02: Chặn người dùng thiếu permission analytics.report.view (403) | 1 | Pass |
+| `AT-API-241` | L98 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-03: Kiểm soát quyền theo domain: financial.view xem được /financial (200) nhưng bị chặn tại /inventory & /executive (403) | 1 | Pass |
+| `AT-API-242` | L122 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-04: GET /api/reports/operational trả 200 cho type=revenue\|services\|inventory với quyền hợp lệ (UC-54) | 1 | Pass |
+| `AT-API-243` | L139 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-05: GET /api/reports/warranty kiểm tra role check controller (SA -> 403), Joi schema (400) và MANAGER -> 200 (UC-86) | 1 | Pass |
+| `AT-API-244` | L166 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-06: Các endpoint /api/v2/reports/* (executive, services, inventory, workshop, workforce, quality, warranty) trả 200 (UC-54, UC-86) | 1 | Pass |
+| `AT-API-245` | L193 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-07: Validate khoảng thời gian báo cáo v2 thực tế trả 400 INVALID_REPORT_PERIOD khi startDate > endDate hoặc > 366 ngày | 1 | Pass |
+| `AT-API-246` | L209 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-08: Chặn xuất báo cáo (403) khi user có quyền .view nhưng thiếu quyền .export | 1 | Pass |
+| `AT-API-247` | L224 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-09: GET /api/v2/reports/export?scope=financial&format=csv trả 200 với headers tệp xuất và metadata dòng (UC-54) | 1 | Pass |
+| `AT-API-248` | L248 | Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86) | RPT-API-10: Vòng đời tác vụ xuất báo cáo bất đồng bộ: POST /export-jobs (202), GET list/status và download URL (200) | 1 | Pass |
+
+### Vai trò / Phạm vi: Shared (Auth / RBAC / Dashboard / Notification / Warranty) (5 files, 46 kịch bản)
+
+#### [`src/backend/tests/integration/shared/auth-rbac-api.spec.ts`](../../../src/backend/tests/integration/shared/auth-rbac-api.spec.ts) (9 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
@@ -1084,7 +1156,7 @@
 | `AT-API-132` | L52 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > Authentication Middleware (authenticate) | API-AUTH-02: GET /api/intake với Bearer token giả mạo -> Trả về 401 Token không hợp lệ | 1 | Pass |
 | `AT-API-133` | L62 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > Authentication Middleware (authenticate) | API-AUTH-03: Token hợp lệ nhưng tài khoản đã bị vô hiệu hóa (is_active: false) -> Trả về 401 | 1 | Pass |
 | `AT-API-134` | L87 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > RBAC Authorization Middleware (authorize) | API-RBAC-01: Tài khoản vai trò CUSTOMER cố tình truy cập /api/intake -> Trả về 403 Forbidden | 1 | Pass |
-| `AT-API-135` | L110 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > RBAC Authorization Middleware (authorize) | API-RBAC-02: Header x-portal: internal ngăn chặn CUSTOMER truy cập trang quản trị nội bộ | 1 | Fail |
+| `AT-API-135` | L110 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > RBAC Authorization Middleware (authorize) | API-RBAC-02: Header x-portal: internal ngăn chặn CUSTOMER truy cập trang quản trị nội bộ | 1 | Pass |
 | `AT-API-136` | L133 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > RBAC Authorization Middleware (authorize) | API-RBAC-03: Vai trò DESK STAFF truy cập /api/intake -> Trả về 200 và danh sách hàng đợi | 1 | Pass |
 | `AT-API-137` | L172 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > RBAC Authorization Middleware (authorize) | API-RBAC-04: Vai trò SA (Service Advisor) truy cập /api/intake -> Trả về 200 OK | 1 | Pass |
 | `AT-API-138` | L198 | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > RBAC Authorization Middleware (authorize) | API-RBAC-05: Vai trò ADMIN truy cập /api/intake -> Trả về 200 OK | 1 | Pass |
@@ -1131,36 +1203,49 @@
 | `AT-API-164` | L121 | Integration API - RBAC & Route Hardening | Rejects assigning permissions to TECHNICIAN via API (400) | 1 | Pass |
 | `AT-API-165` | L155 | Integration API - RBAC & Route Hardening | Returns permissions on /api/auth/me/permissions for authenticated user | 1 | Pass |
 
+#### [`src/backend/tests/integration/shared/warranty-api.spec.ts`](../../../src/backend/tests/integration/shared/warranty-api.spec.ts) (8 kịch bản — PASS)
+
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-API-249` | L97 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-01: GET /api/warranty/lookup trả 400 khi thiếu tham số và 404 khi không tìm thấy xe (UC-81) | 1 | Pass |
+| `AT-API-250` | L111 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-02: GET /api/warranty/lookup trả VALID/EXPIRED cho chính chủ xe (200) và chặn CUSTOMER khác (403) (UC-81) | 1 | Pass |
+| `AT-API-251` | L195 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-03: GET /api/warranty/vehicles/:vehicleId/eligibility validate ID (400) và trả kết quả cho SA (200) | 1 | Pass |
+| `AT-API-252` | L219 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-04: GET /api/warranty/vehicles/:vehicleId/history chặn CUSTOMER (403) và cho phép SA lấy phiếu gốc (200) (UC-83) | 1 | Pass |
+| `AT-API-253` | L247 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-05: POST /api/appointments với is_warranty=true chặn xe hết bảo hành (400) và tạo lịch hẹn bảo hành khi còn hạn (201) (UC-82) | 1 | Pass |
+| `AT-API-254` | L340 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-06: POST /api/intake với intakeType=WARRANTY bắt buộc parentWorkOrderId (400) và tiếp nhận bảo hành thành công (201) (UC-83) | 1 | Pass |
+| `AT-API-255` | L414 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-07: Báo giá có cả hạng mục bảo hành (0đ) và hạng mục tính phí tự động phân loại WorkOrder thành MIXED (UC-84) | 1 | Pass |
+| `AT-API-256` | L502 | Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotation & Zero Invoice (UC-81..UC-85) | WRT-API-08: POST /api/invoices/:id/issue với hóa đơn bảo hành 0đ tự động chuyển Invoice -> PAID và WorkOrder -> FINANCIAL_CLEARED (UC-85) | 1 | Pass |
+
 ### Vai trò / Phạm vi: Desk Staff (Lễ tân & Thu ngân) (4 files, 50 kịch bản)
 
-#### [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) (14 kịch bản — FAIL (14 lỗi))
+#### [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) (14 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-API-166` | L99 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments (UC-12 & UC-18: Xem danh sách lịch hẹn) | APPT-API-01: Khách hàng xem danh sách lịch hẹn của chính mình -> 200 OK | 1 | Fail |
-| `AT-API-167` | L129 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments (UC-12 & UC-18: Xem danh sách lịch hẹn) | APPT-API-02: Nhân viên lễ tân xem toàn bộ danh sách lịch hẹn kèm phân trang -> 200 OK | 1 | Fail |
-| `AT-API-168` | L168 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments/:id (Chi tiết lịch hẹn) | APPT-API-03: Khách hàng xem chi tiết lịch hẹn của mình -> 200 OK | 1 | Fail |
-| `AT-API-169` | L191 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments/:id (Chi tiết lịch hẹn) | APPT-API-04: Trả về 404 khi ID lịch hẹn không tồn tại trong hệ thống | 1 | Fail |
-| `AT-API-170` | L204 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-05: Khách hàng tự đặt lịch hẹn thành công -> 201 Created | 1 | Fail |
-| `AT-API-171` | L263 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-06: Báo lỗi 400 khi thiếu thông tin xe hoặc ngày hẹn bắt buộc | 1 | Fail |
-| `AT-API-172` | L275 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-07: Báo lỗi 400 khi chọn giờ hẹn ngoài khung giờ hành chính (8:00 - 17:00) | 1 | Fail |
-| `AT-API-173` | L295 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-08: Chặn trùng lịch hẹn khi xe đã có lịch trong cùng ngày -> 400 Bad Request | 1 | Fail |
-| `AT-API-174` | L323 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PUT /api/appointments/:id (UC-13 & UC-19: Dời lịch hẹn) | APPT-API-09: Dời lịch hẹn thành công -> 200 OK & trạng thái RESCHEDULED | 1 | Fail |
-| `AT-API-175` | L363 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/confirm (UC-17: Lễ tân xác nhận lịch) | APPT-API-10: Xác nhận lịch hẹn thành công -> Status chuyển CONFIRMED | 1 | Fail |
-| `AT-API-176` | L395 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-11: Khách hàng hủy lịch hẹn ở trạng thái REQUESTED thành công -> Status CANCELLED | 1 | Fail |
-| `AT-API-177` | L429 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-12: Báo lỗi 400 khi hủy lịch mà không cung cấp lý do hủy | 1 | Fail |
-| `AT-API-178` | L439 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-13: Chặn khách hàng tự hủy khi lịch đã CONFIRMED -> Báo lỗi 400 | 1 | Fail |
-| `AT-API-179` | L460 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/arrive (UC-21: Tiếp nhận xe từ lịch hẹn) | APPT-API-14: Đánh dấu xe đã đến xưởng -> Sinh IntakeRecord và chuyển ARRIVED | 1 | Fail |
+| `AT-API-166` | L99 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments (UC-12 & UC-18: Xem danh sách lịch hẹn) | APPT-API-01: Khách hàng xem danh sách lịch hẹn của chính mình -> 200 OK | 1 | Pass |
+| `AT-API-167` | L129 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments (UC-12 & UC-18: Xem danh sách lịch hẹn) | APPT-API-02: Nhân viên lễ tân xem toàn bộ danh sách lịch hẹn kèm phân trang -> 200 OK | 1 | Pass |
+| `AT-API-168` | L168 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments/:id (Chi tiết lịch hẹn) | APPT-API-03: Khách hàng xem chi tiết lịch hẹn của mình -> 200 OK | 1 | Pass |
+| `AT-API-169` | L191 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments/:id (Chi tiết lịch hẹn) | APPT-API-04: Trả về 404 khi ID lịch hẹn không tồn tại trong hệ thống | 1 | Pass |
+| `AT-API-170` | L204 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-05: Khách hàng tự đặt lịch hẹn thành công -> 201 Created | 1 | Pass |
+| `AT-API-171` | L263 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-06: Báo lỗi 400 khi thiếu thông tin xe hoặc ngày hẹn bắt buộc | 1 | Pass |
+| `AT-API-172` | L275 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-07: Báo lỗi 400 khi chọn giờ hẹn ngoài khung giờ hành chính (8:00 - 17:00) | 1 | Pass |
+| `AT-API-173` | L295 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-08: Chặn trùng lịch hẹn khi xe đã có lịch trong cùng ngày -> 400 Bad Request | 1 | Pass |
+| `AT-API-174` | L323 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PUT /api/appointments/:id (UC-13 & UC-19: Dời lịch hẹn) | APPT-API-09: Dời lịch hẹn thành công -> 200 OK & trạng thái RESCHEDULED | 1 | Pass |
+| `AT-API-175` | L363 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/confirm (UC-17: Lễ tân xác nhận lịch) | APPT-API-10: Xác nhận lịch hẹn thành công -> Status chuyển CONFIRMED | 1 | Pass |
+| `AT-API-176` | L395 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-11: Khách hàng hủy lịch hẹn ở trạng thái REQUESTED thành công -> Status CANCELLED | 1 | Pass |
+| `AT-API-177` | L429 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-12: Báo lỗi 400 khi hủy lịch mà không cung cấp lý do hủy | 1 | Pass |
+| `AT-API-178` | L439 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-13: Chặn khách hàng tự hủy khi lịch đã CONFIRMED -> Báo lỗi 400 | 1 | Pass |
+| `AT-API-179` | L460 | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/arrive (UC-21: Tiếp nhận xe từ lịch hẹn) | APPT-API-14: Đánh dấu xe đã đến xưởng -> Sinh IntakeRecord và chuyển ARRIVED | 1 | Pass |
 
-#### [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) (5 kịch bản — FAIL (5 lỗi))
+#### [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) (5 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-API-180` | L63 | Customer API Integration Tests (/api/customers) | GET /api/customers returns paginated customer list and handles DB failure with 500 | 1 | Fail |
-| `AT-API-181` | L99 | Customer API Integration Tests (/api/customers) | POST /api/customers creates customer + vehicle (201) and returns 400 on duplicate phone | 1 | Fail |
-| `AT-API-182` | L137 | Customer API Integration Tests (/api/customers) | PUT /api/customers/:id updates customer info (200) and returns 400 when not found | 1 | Fail |
-| `AT-API-183` | L163 | Customer API Integration Tests (/api/customers) | DELETE /api/customers/:id, PATCH /restore, and DELETE /hard enforce guardrails and succeed cleanly | 1 | Fail |
-| `AT-API-184` | L200 | Customer API Integration Tests (/api/customers) | GET /api/customers/:id/service-history returns customer service history (200) and 400 when missing | 1 | Fail |
+| `AT-API-180` | L63 | Customer API Integration Tests (/api/customers) | GET /api/customers returns paginated customer list and handles DB failure with 500 | 1 | Pass |
+| `AT-API-181` | L99 | Customer API Integration Tests (/api/customers) | POST /api/customers creates customer + vehicle (201) and returns 400 on duplicate phone | 1 | Pass |
+| `AT-API-182` | L137 | Customer API Integration Tests (/api/customers) | PUT /api/customers/:id updates customer info (200) and returns 400 when not found | 1 | Pass |
+| `AT-API-183` | L163 | Customer API Integration Tests (/api/customers) | DELETE /api/customers/:id, PATCH /restore, and DELETE /hard enforce guardrails and succeed cleanly | 1 | Pass |
+| `AT-API-184` | L200 | Customer API Integration Tests (/api/customers) | GET /api/customers/:id/service-history returns customer service history (200) and 400 when missing | 1 | Pass |
 
 #### [`src/backend/tests/integration/staff/intake-api.spec.ts`](../../../src/backend/tests/integration/staff/intake-api.spec.ts) (9 kịch bản — PASS)
 
@@ -1203,208 +1288,208 @@
 | `AT-API-214` | L715 | Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, UC-28) > POST /api/payments/sepay/ipn (SPEC-SEPAY: Webhook IPN) | INV-API-21: Từ chối xử lý khi X-Secret-Key không khớp -> 401 Unauthorized | 1 | Pass |
 | `AT-API-215` | L730 | Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, UC-28) > GET /api/invoices/:id/payments/status (Kiểm tra trạng thái hóa đơn) | INV-API-22: Lấy trạng thái hóa đơn thành công -> 200 OK | 1 | Pass |
 
-## 5. Frontend E2E Tests (Playwright Chromium) — 13 files, 99 kịch bản
+## 5. Frontend E2E Tests (Playwright Chromium) — 14 files, 108 kịch bản
 
 ### Vai trò / Phạm vi: Admin (4 files, 25 kịch bản)
 
-#### [`src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts`](../../../src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts) (6 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts`](../../../src/frontend/e2e/admin/admin-catalogs-jobs.spec.ts) (6 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-001` | L36 | Admin Portal E2E: Job Types (/job-types) | E2E-ADM-JOBT-01: Tìm kiếm và phân trang danh sách loại công việc | 1 | Not run (Playwright) |
-| `AT-E2E-002` | L89 | Admin Portal E2E: Job Types (/job-types) | E2E-ADM-JOBT-02: Tạo mới và chỉnh sửa loại công việc | 1 | Not run (Playwright) |
-| `AT-E2E-003` | L165 | Admin Portal E2E: Job Types (/job-types) | E2E-ADM-JOBT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được sử dụng) | 1 | Not run (Playwright) |
-| `AT-E2E-004` | L293 | Admin Portal E2E: System Catalogs (/catalogs) | E2E-ADM-SYSCAT-01: Bento summary interactive filter tiles, dropdown filterType và search đồng bộ | 1 | Not run (Playwright) |
-| `AT-E2E-005` | L348 | Admin Portal E2E: System Catalogs (/catalogs) | E2E-ADM-SYSCAT-02: Tạo danh mục mới và chỉnh sửa (catalogType bị disabled khi edit) | 1 | Not run (Playwright) |
-| `AT-E2E-006` | L441 | Admin Portal E2E: System Catalogs (/catalogs) | E2E-ADM-SYSCAT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được tham chiếu) | 1 | Not run (Playwright) |
+| `AT-E2E-001` | L36 | Admin Portal E2E: Job Types (/job-types) | E2E-ADM-JOBT-01: Tìm kiếm và phân trang danh sách loại công việc | 1 | Pass |
+| `AT-E2E-002` | L89 | Admin Portal E2E: Job Types (/job-types) | E2E-ADM-JOBT-02: Tạo mới và chỉnh sửa loại công việc | 1 | Pass |
+| `AT-E2E-003` | L165 | Admin Portal E2E: Job Types (/job-types) | E2E-ADM-JOBT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được sử dụng) | 1 | Pass |
+| `AT-E2E-004` | L293 | Admin Portal E2E: System Catalogs (/catalogs) | E2E-ADM-SYSCAT-01: Bento summary interactive filter tiles, dropdown filterType và search đồng bộ | 1 | Pass |
+| `AT-E2E-005` | L348 | Admin Portal E2E: System Catalogs (/catalogs) | E2E-ADM-SYSCAT-02: Tạo danh mục mới và chỉnh sửa (catalogType bị disabled khi edit) | 1 | Pass |
+| `AT-E2E-006` | L441 | Admin Portal E2E: System Catalogs (/catalogs) | E2E-ADM-SYSCAT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được tham chiếu) | 1 | Pass |
 
-#### [`src/frontend/e2e/admin/admin-dashboard-config.spec.ts`](../../../src/frontend/e2e/admin/admin-dashboard-config.spec.ts) (5 kịch bản — NOT RUN)
-
-| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
-| :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-007` | L82 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-01: Chuyển đổi DashboardFilterBar gọi lại API với query period tương ứng và cập nhật 4 KPICards | 1 | Not run (Playwright) |
-| `AT-E2E-008` | L124 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-02: Chuyển đổi tabs ALL/ACTIVE/LOCKED trên TelemetryMiniBars và tìm kiếm trên DashboardActionTable | 1 | Not run (Playwright) |
-| `AT-E2E-009` | L153 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-03: Nhấn Chi tiết trên dòng người dùng gọi GET /api/users/:id và hiển thị UserDetailModal | 1 | Not run (Playwright) |
-| `AT-E2E-010` | L211 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-04: Xử lý Empty State và Error State (API 500) không gây crash trang | 1 | Not run (Playwright) |
-| `AT-E2E-011` | L430 | Admin System Configuration Full E2E (2.1 -> 2.5 + Cross-Portal Maintenance) | E2E-ADM-SYSCFG-01: Cấu hình Xưởng, Giao diện, Lịch hẹn nghỉ giữa ca, Thông báo & Hẹn giờ/Bật/Tắt Bảo trì liên thông 2 cổng | 1 | Not run (Playwright) |
-
-#### [`src/frontend/e2e/admin/admin-iam-employees.spec.ts`](../../../src/frontend/e2e/admin/admin-iam-employees.spec.ts) (8 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/admin/admin-dashboard-config.spec.ts`](../../../src/frontend/e2e/admin/admin-dashboard-config.spec.ts) (5 kịch bản — FAIL (2 Pass / 3 Fail))
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-012` | L63 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-01: Lọc theo search input, URL ?search=, role pills, status dropdown và phân trang | 1 | Not run (Playwright) |
-| `AT-E2E-013` | L114 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-02: Tạo tài khoản mới và chỉnh sửa tài khoản (email bị disabled) | 1 | Not run (Playwright) |
-| `AT-E2E-014` | L211 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-03: Đổi mật khẩu qua Reset Password modal (validate >= 6 ký tự) | 1 | Not run (Playwright) |
-| `AT-E2E-015` | L258 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-04: Toggle khóa/mở khóa tài khoản và chặn tự khóa chính mình (isCurrentUser) | 1 | Not run (Playwright) |
-| `AT-E2E-016` | L444 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-01: Bento summary tiles toggle filterStatus, kết hợp search, filterPos và TablePagination | 1 | Not run (Playwright) |
-| `AT-E2E-017` | L549 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-02: Mở EmployeeDetailModal, kiểm tra badge chức vụ, kỹ năng, IAM user và nút Chỉnh sửa hồ sơ | 1 | Not run (Playwright) |
-| `AT-E2E-018` | L613 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-03: Create/Edit nhân viên — ComboBox link/unlink userId & ẩn/hiện skillIds theo role | 1 | Not run (Playwright) |
-| `AT-E2E-019` | L721 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-04: Deactivate gặp lỗi guardrail 400 hiển thị thông báo rõ ràng & Reactivate thành công | 1 | Not run (Playwright) |
+| `AT-E2E-007` | L82 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-01: Chuyển đổi DashboardFilterBar gọi lại API với query period tương ứng và cập nhật 4 KPICards | 1 | Fail |
+| `AT-E2E-008` | L124 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-02: Chuyển đổi tabs ALL/ACTIVE/LOCKED trên TelemetryMiniBars và tìm kiếm trên DashboardActionTable | 1 | Pass |
+| `AT-E2E-009` | L153 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-03: Nhấn Chi tiết trên dòng người dùng gọi GET /api/users/:id và hiển thị UserDetailModal | 1 | Pass |
+| `AT-E2E-010` | L211 | Admin Portal E2E: Admin Dashboard (/admin) | E2E-ADM-DASH-04: Xử lý Empty State và Error State (API 500) không gây crash trang | 1 | Fail |
+| `AT-E2E-011` | L430 | Admin System Configuration Full E2E (2.1 -> 2.5 + Cross-Portal Maintenance) | E2E-ADM-SYSCFG-01: Cấu hình Xưởng, Giao diện, Lịch hẹn nghỉ giữa ca, Thông báo & Hẹn giờ/Bật/Tắt Bảo trì liên thông 2 cổng | 1 | Fail |
 
-#### [`src/frontend/e2e/admin/admin-services.spec.ts`](../../../src/frontend/e2e/admin/admin-services.spec.ts) (6 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/admin/admin-iam-employees.spec.ts`](../../../src/frontend/e2e/admin/admin-iam-employees.spec.ts) (8 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-020` | L45 | Admin Services E2E (/services) (TICKET-ADM-05) | E2E-ADM-SRV-01: Lọc danh sách theo search, dropdown filterCat và phân trang | 1 | Not run (Playwright) |
-| `AT-E2E-021` | L154 | Admin Services E2E (/services) (TICKET-ADM-05) | E2E-ADM-SRV-02: Tạo & Sửa dịch vụ với cả 3 chế độ giá (FIXED, VEHICLE_SIZE, LABOUR_PARTS) | 1 | Not run (Playwright) |
-| `AT-E2E-022` | L308 | Admin Services E2E (/services) (TICKET-ADM-05) | E2E-ADM-SRV-03 & 04: Toggle kích hoạt và Xóa dịch vụ (soft-deactivation vs hard-delete) | 1 | Not run (Playwright) |
-| `AT-E2E-023` | L461 | Admin Service Categories E2E (/service-categories) (TICKET-ADM-04) | E2E-ADM-CAT-01: Tìm kiếm theo tên và phân trang danh sách nhóm dịch vụ | 1 | Not run (Playwright) |
-| `AT-E2E-024` | L552 | Admin Service Categories E2E (/service-categories) (TICKET-ADM-04) | E2E-ADM-CAT-02: Tạo mới và chỉnh sửa nhóm dịch vụ (name, description, isActive) | 1 | Not run (Playwright) |
-| `AT-E2E-025` | L672 | Admin Service Categories E2E (/service-categories) (TICKET-ADM-04) | E2E-ADM-CAT-03: Xóa nhóm dịch vụ qua ConfirmModal (soft-deactivate khi templatesCount > 0 và hard-delete khi === 0) | 1 | Not run (Playwright) |
+| `AT-E2E-012` | L63 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-01: Lọc theo search input, URL ?search=, role pills, status dropdown và phân trang | 1 | Pass |
+| `AT-E2E-013` | L114 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-02: Tạo tài khoản mới và chỉnh sửa tài khoản (email bị disabled) | 1 | Pass |
+| `AT-E2E-014` | L211 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-03: Đổi mật khẩu qua Reset Password modal (validate >= 6 ký tự) | 1 | Pass |
+| `AT-E2E-015` | L258 | Admin Portal E2E: IAM Accounts (/accounts) | E2E-ADM-USR-04: Toggle khóa/mở khóa tài khoản và chặn tự khóa chính mình (isCurrentUser) | 1 | Pass |
+| `AT-E2E-016` | L444 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-01: Bento summary tiles toggle filterStatus, kết hợp search, filterPos và TablePagination | 1 | Pass |
+| `AT-E2E-017` | L549 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-02: Mở EmployeeDetailModal, kiểm tra badge chức vụ, kỹ năng, IAM user và nút Chỉnh sửa hồ sơ | 1 | Pass |
+| `AT-E2E-018` | L613 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-03: Create/Edit nhân viên — ComboBox link/unlink userId & ẩn/hiện skillIds theo role | 1 | Pass |
+| `AT-E2E-019` | L721 | Admin Portal — Employees Management E2E (/employees) [TICKET-ADM-03] | E2E-ADM-EMP-04: Deactivate gặp lỗi guardrail 400 hiển thị thông báo rõ ràng & Reactivate thành công | 1 | Pass |
 
-### Vai trò / Phạm vi: Service Advisor (SA) (2 files, 12 kịch bản)
-
-#### [`src/frontend/e2e/advisor/advisor-portal-queue.spec.ts`](../../../src/frontend/e2e/advisor/advisor-portal-queue.spec.ts) (6 kịch bản — NOT RUN)
-
-| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
-| :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-026` | L100 | Service Advisor Portal E2E: Overview (/advisor) & Analytics Dashboard (/advisor/dashboard) | E2E-SA-OVR-01: /advisor Bento cards, 8-stage bars, WO table, right widget filters, Error + Retry & 5 viewports | 1 | Not run (Playwright) |
-| `AT-E2E-027` | L205 | Service Advisor Portal E2E: Overview (/advisor) & Analytics Dashboard (/advisor/dashboard) | E2E-SA-DASH-01: /advisor/dashboard DashboardFilterBar, scope switcher, no hydration errors & 5 viewports | 1 | Not run (Playwright) |
-| `AT-E2E-028` | L387 | Service Advisor Portal E2E: Intake Queue (/advisor/intake-queue) | E2E-SA-INT-01: Stats, 3 tabs QUEUED/CONVERTED/CANCELLED, IntakeDetailModal với Cỡ vừa & tạo WO redirect | 1 | Not run (Playwright) |
-| `AT-E2E-029` | L452 | Service Advisor Portal E2E: Intake Queue (/advisor/intake-queue) | E2E-SA-INT-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports | 1 | Not run (Playwright) |
-| `AT-E2E-030` | L593 | Service Advisor Portal E2E: Work Orders List (/advisor/work-orders) | E2E-SA-WO-01: ?search= URL sync, status pill & dropdown filters, và TablePagination | 1 | Not run (Playwright) |
-| `AT-E2E-031` | L683 | Service Advisor Portal E2E: Work Orders List (/advisor/work-orders) | E2E-SA-WO-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports | 1 | Not run (Playwright) |
-
-#### [`src/frontend/e2e/advisor/advisor-wo-execution.spec.ts`](../../../src/frontend/e2e/advisor/advisor-wo-execution.spec.ts) (6 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/admin/admin-services.spec.ts`](../../../src/frontend/e2e/admin/admin-services.spec.ts) (6 kịch bản — PASS)
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-032` | L395 | SA Portal E2E: Work Order Detail Tabs (/advisor/work-orders/[id]) | E2E-SA-DET-01: Sticky Header + ChevronPipeline, Keep-Alive 6 Tabs + ?tab= URL sync, 5-viewport overflow check | 1 | Not run (Playwright) |
-| `AT-E2E-033` | L468 | SA Portal E2E: Work Order Detail Tabs (/advisor/work-orders/[id]) | E2E-SA-DET-02: Verify key interactions across all 6 tabs at 960x1440 | 1 | Not run (Playwright) |
-| `AT-E2E-034` | L944 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | UC-44 & UC-05: Service Advisor login and dashboard navigation | 1 | Not run (Playwright) |
-| `AT-E2E-035` | L959 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | UC-16 & UC-18: Service Advisor Work Order Tab Management | 1 | Not run (Playwright) |
-| `AT-E2E-036` | L993 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | UC-72 & UC-18: AI Job Planner with anti-duplication detection and apply flow | 1 | Not run (Playwright) |
-| `AT-E2E-037` | L1034 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | SA Portal Bento Redesign: 3-Tone Hero Cards, Clean WO Detail & 5-Viewport Responsive Verification | 1 | Not run (Playwright) |
+| `AT-E2E-020` | L45 | Admin Services E2E (/services) (TICKET-ADM-05) | E2E-ADM-SRV-01: Lọc danh sách theo search, dropdown filterCat và phân trang | 1 | Pass |
+| `AT-E2E-021` | L154 | Admin Services E2E (/services) (TICKET-ADM-05) | E2E-ADM-SRV-02: Tạo & Sửa dịch vụ với cả 3 chế độ giá (FIXED, VEHICLE_SIZE, LABOUR_PARTS) | 1 | Pass |
+| `AT-E2E-022` | L308 | Admin Services E2E (/services) (TICKET-ADM-05) | E2E-ADM-SRV-03 & 04: Toggle kích hoạt và Xóa dịch vụ (soft-deactivation vs hard-delete) | 1 | Pass |
+| `AT-E2E-023` | L461 | Admin Service Categories E2E (/service-categories) (TICKET-ADM-04) | E2E-ADM-CAT-01: Tìm kiếm theo tên và phân trang danh sách nhóm dịch vụ | 1 | Pass |
+| `AT-E2E-024` | L552 | Admin Service Categories E2E (/service-categories) (TICKET-ADM-04) | E2E-ADM-CAT-02: Tạo mới và chỉnh sửa nhóm dịch vụ (name, description, isActive) | 1 | Pass |
+| `AT-E2E-025` | L672 | Admin Service Categories E2E (/service-categories) (TICKET-ADM-04) | E2E-ADM-CAT-03: Xóa nhóm dịch vụ qua ConfirmModal (soft-deactivate khi templatesCount > 0 và hard-delete khi === 0) | 1 | Pass |
+
+### Vai trò / Phạm vi: Service Advisor (SA) (2 files, 14 kịch bản)
+
+#### [`src/frontend/e2e/advisor/advisor-portal-queue.spec.ts`](../../../src/frontend/e2e/advisor/advisor-portal-queue.spec.ts) (6 kịch bản — PASS)
+
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-E2E-026` | L100 | Service Advisor Portal E2E: Overview (/advisor) & Analytics Dashboard (/advisor/dashboard) | E2E-SA-OVR-01: /advisor Bento cards, 8-stage bars, WO table, right widget filters, Error + Retry & 5 viewports | 1 | Pass |
+| `AT-E2E-027` | L205 | Service Advisor Portal E2E: Overview (/advisor) & Analytics Dashboard (/advisor/dashboard) | E2E-SA-DASH-01: /advisor/dashboard DashboardFilterBar, scope switcher, no hydration errors & 5 viewports | 1 | Pass |
+| `AT-E2E-028` | L387 | Service Advisor Portal E2E: Intake Queue (/advisor/intake-queue) | E2E-SA-INT-01: Stats, 3 tabs QUEUED/CONVERTED/CANCELLED, IntakeDetailModal với Cỡ vừa & tạo WO redirect | 1 | Pass |
+| `AT-E2E-029` | L452 | Service Advisor Portal E2E: Intake Queue (/advisor/intake-queue) | E2E-SA-INT-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports | 1 | Pass |
+| `AT-E2E-030` | L593 | Service Advisor Portal E2E: Work Orders List (/advisor/work-orders) | E2E-SA-WO-01: ?search= URL sync, status pill & dropdown filters, và TablePagination | 1 | Pass |
+| `AT-E2E-031` | L683 | Service Advisor Portal E2E: Work Orders List (/advisor/work-orders) | E2E-SA-WO-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports | 1 | Pass |
+
+#### [`src/frontend/e2e/advisor/advisor-wo-execution.spec.ts`](../../../src/frontend/e2e/advisor/advisor-wo-execution.spec.ts) (8 kịch bản — PASS)
+
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-E2E-032` | L395 | SA Portal E2E: Work Order Detail Tabs (/advisor/work-orders/[id]) | E2E-SA-DET-01: Sticky Header + ChevronPipeline, Keep-Alive 6 Tabs + ?tab= URL sync, 5-viewport overflow check | 1 | Pass |
+| `AT-E2E-033` | L468 | SA Portal E2E: Work Order Detail Tabs (/advisor/work-orders/[id]) | E2E-SA-DET-02: Verify key interactions across all 6 tabs at 960x1440 | 1 | Pass |
+| `AT-E2E-034` | L944 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | UC-44 & UC-05: Service Advisor login and dashboard navigation | 1 | Pass |
+| `AT-E2E-035` | L959 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | UC-16 & UC-18: Service Advisor Work Order Tab Management | 1 | Pass |
+| `AT-E2E-036` | L993 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | UC-72 & UC-18: AI Job Planner with anti-duplication detection and apply flow | 1 | Pass |
+| `AT-E2E-037` | L1034 | E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle | SA Portal Bento Redesign: 3-Tone Hero Cards, Clean WO Detail & 5-Viewport Responsive Verification | 1 | Pass |
+| `AT-E2E-100` | L1111 | SA Portal E2E: Close Work Order (UC-43) | E2E-SA-CLS-01: Cố vấn đóng hồ sơ Phiếu công việc sau khi đã Xuất xưởng (RELEASED -> CLOSED) (UC-43) | 1 | Pass |
+| `AT-E2E-101` | L1175 | SA Portal E2E: Close Work Order (UC-43) | E2E-SA-CLS-02: Hồ sơ đã CLOSED hiển thị chỉ đọc và không cho đóng lại lần nữa (UC-43) | 1 | Pass |
 
 ### Vai trò / Phạm vi: Customer (3 files, 33 kịch bản)
 
-#### [`src/frontend/e2e/customer/customer-ai-chat.spec.ts`](../../../src/frontend/e2e/customer/customer-ai-chat.spec.ts) (8 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/customer/customer-ai-chat.spec.ts`](../../../src/frontend/e2e/customer/customer-ai-chat.spec.ts) (8 kịch bản — FAIL (5 Pass / 3 Fail))
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-038` | L9 | Customer AI Support Chatbot — Dual-Mode Concierge E2E | Guest consults on /home, sees >=44px chips, saves booking intent, and promotes session upon Login | 1 | Not run (Playwright) |
-| `AT-E2E-039` | L92 | Customer AI Support Chatbot — Dual-Mode Concierge E2E | Authenticated customer triggers VIEW_QUOTATION & VIEW_INVOICE with Auto-Minimize, and Logout clears sessionStorage | 1 | Not run (Playwright) |
-| `AT-E2E-040` | L183 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | Mobile 390x844: FAB >= 52x52px, Bottom Sheet has zero horizontal overflow, >= 44px touch targets, unified chips & no duplicate labels | 1 | Not run (Playwright) |
-| `AT-E2E-041` | L325 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | Mobile 390x844: Modal z-50 covers z-40 chat FAB without overlapping CTA footer | 1 | Not run (Playwright) |
-| `AT-E2E-042` | L363 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | 4-State UI: HTTP 500 triggers friendly Vietnamese error + >=44px retry button, and retry recovers without duplicating user message | 1 | Not run (Playwright) |
-| `AT-E2E-043` | L443 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | 4-State UI: HTTP 429 rate-limit renders empathetic Vietnamese cooldown copy and recovers on retry | 1 | Not run (Playwright) |
-| `AT-E2E-044` | L514 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | Fallback Seamless Reply: renders fallback reply cleanly without internal fallback footer tag when is_fallback is true | 1 | Not run (Playwright) |
-| `AT-E2E-045` | L556 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | XSS Safety: Markdown parser escapes <script> and <img onerror> payloads while safely bolding currency | 1 | Not run (Playwright) |
+| `AT-E2E-038` | L9 | Customer AI Support Chatbot — Dual-Mode Concierge E2E | Guest consults on /home, sees >=44px chips, saves booking intent, and promotes session upon Login | 1 | Fail |
+| `AT-E2E-039` | L92 | Customer AI Support Chatbot — Dual-Mode Concierge E2E | Authenticated customer triggers VIEW_QUOTATION & VIEW_INVOICE with Auto-Minimize, and Logout clears sessionStorage | 1 | Fail |
+| `AT-E2E-040` | L183 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | Mobile 390x844: FAB >= 52x52px, Bottom Sheet has zero horizontal overflow, >= 44px touch targets, unified chips & no duplicate labels | 1 | Pass |
+| `AT-E2E-041` | L325 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | Mobile 390x844: Modal z-50 covers z-40 chat FAB without overlapping CTA footer | 1 | Fail |
+| `AT-E2E-042` | L363 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | 4-State UI: HTTP 500 triggers friendly Vietnamese error + >=44px retry button, and retry recovers without duplicating user message | 1 | Pass |
+| `AT-E2E-043` | L443 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | 4-State UI: HTTP 429 rate-limit renders empathetic Vietnamese cooldown copy and recovers on retry | 1 | Pass |
+| `AT-E2E-044` | L514 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | Fallback Seamless Reply: renders fallback reply cleanly without internal fallback footer tag when is_fallback is true | 1 | Pass |
+| `AT-E2E-045` | L556 | Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E | XSS Safety: Markdown parser escapes <script> and <img onerror> payloads while safely bolding currency | 1 | Pass |
 
-#### [`src/frontend/e2e/customer/customer-portal-core.spec.ts`](../../../src/frontend/e2e/customer/customer-portal-core.spec.ts) (13 kịch bản — NOT RUN)
-
-| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
-| :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-046` | L9 | Customer Portal — Public Home (/home) | renders hero, cycles garage photos carousel, and switches process steps | 1 | Not run (Playwright) |
-| `AT-E2E-047` | L39 | Customer Portal — Public Home (/home) | displays 4-state Service Catalog: pricing formats, category filter, search, pagination, and empty reset | 1 | Not run (Playwright) |
-| `AT-E2E-048` | L88 | Customer Portal — Public Home (/home) | handles Service Catalog API error and recovers on retry | 1 | Not run (Playwright) |
-| `AT-E2E-049` | L131 | Customer Portal — Public Home (/home) | supports GPS directions toggle on embedded Google Maps | 1 | Not run (Playwright) |
-| `AT-E2E-050` | L159 | Customer Portal — Authentication, OTP & Session Guards | Login: banners, 401 error, 429 lockout countdown, and successful redirect to /home | 1 | Not run (Playwright) |
-| `AT-E2E-051` | L232 | Customer Portal — Authentication, OTP & Session Guards | Register + Verify OTP flow completes signup and redirects to /home | 1 | Not run (Playwright) |
-| `AT-E2E-052` | L296 | Customer Portal — Authentication, OTP & Session Guards | Forgot Password -> Verify OTP -> Reset Password complete flow | 1 | Not run (Playwright) |
-| `AT-E2E-053` | L346 | Customer Portal — Authentication, OTP & Session Guards | AuthGuard redirects unauthenticated users and SessionWatcher logs out on 401 heartbeat | 1 | Not run (Playwright) |
-| `AT-E2E-054` | L381 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-01 & UC-02: Login redirects customer to /home cleanly | 1 | Not run (Playwright) |
-| `AT-E2E-055` | L435 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | Overview & Profile tabs: displays KPIs and updates customer profile via ConfirmModal | 1 | Not run (Playwright) |
-| `AT-E2E-056` | L475 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-03 Vehicles CRUD: redirect, validation, create, edit, soft-deactivate and restore | 1 | Not run (Playwright) |
-| `AT-E2E-057` | L515 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-04 Lazy CustomerBookingModal (3-step) + Reschedule & Cancel existing appointment | 1 | Not run (Playwright) |
-| `AT-E2E-058` | L565 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-04 Standalone /customer/appointments/new 3-Step Wizard flow | 1 | Not run (Playwright) |
-
-#### [`src/frontend/e2e/customer/customer-post-service.spec.ts`](../../../src/frontend/e2e/customer/customer-post-service.spec.ts) (12 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/customer/customer-portal-core.spec.ts`](../../../src/frontend/e2e/customer/customer-portal-core.spec.ts) (13 kịch bản — FAIL (11 Pass / 2 Fail))
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-059` | L9 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | UC-15 TrackingView: loads CheckIn, QC, and Quotation Approve flow | 1 | Not run (Playwright) |
-| `AT-E2E-060` | L46 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | UC-15 TrackingView: Quotation Reject / Revise flow submits customer feedback | 1 | Not run (Playwright) |
-| `AT-E2E-061` | L71 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | UC-16 InvoicesView: filter, deferred search, lazy InvoiceDetailModal, and SePay sandbox payment | 1 | Not run (Playwright) |
-| `AT-E2E-062` | L112 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | HistoryView & lazy HistoryDetailModal navigate cleanly across all 4 sub-tabs | 1 | Not run (Playwright) |
-| `AT-E2E-063` | L151 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | NotificationBell: marks notification as read and opens lazy NotificationDetailModal | 1 | Not run (Playwright) |
-| `AT-E2E-064` | L246 | Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses) | E2E-CUST-WAR-01: /customer/warranty 4-state error + retry, 2 statuses (Còn hạn / Quá hạn), filter tabs & no ODO input | 1 | Not run (Playwright) |
-| `AT-E2E-065` | L298 | Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses) | E2E-CUST-WAR-02: /customer/profile?tab=warranty embeds WarrantyView without header title | 1 | Not run (Playwright) |
-| `AT-E2E-066` | L322 | Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses) | E2E-CUST-WAR-03: Responsive layout check across 4 viewports (390, 768, 1024, 1440) | 1 | Not run (Playwright) |
-| `AT-E2E-067` | L361 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Stacking-Context Guard: Modals sit above PublicHeader without header overlap | 1 | Not run (Playwright) |
-| `AT-E2E-068` | L395 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Multi-Viewport Zero Horizontal Overflow across Desktop (1440), Tablet (768), and Mobile (390) | 1 | Not run (Playwright) |
-| `AT-E2E-069` | L426 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Mobile Drawer, 2-Col Footer, Horizontal Scrollbars, and Tracking/History UI fixes hold | 1 | Not run (Playwright) |
-| `AT-E2E-070` | L478 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Accessibility: prefers-reduced-motion keeps modals and pages fully visible without stuck opacity | 1 | Not run (Playwright) |
+| `AT-E2E-046` | L9 | Customer Portal — Public Home (/home) | renders hero, cycles garage photos carousel, and switches process steps | 1 | Pass |
+| `AT-E2E-047` | L39 | Customer Portal — Public Home (/home) | displays 4-state Service Catalog: pricing formats, category filter, search, pagination, and empty reset | 1 | Pass |
+| `AT-E2E-048` | L88 | Customer Portal — Public Home (/home) | handles Service Catalog API error and recovers on retry | 1 | Pass |
+| `AT-E2E-049` | L131 | Customer Portal — Public Home (/home) | supports GPS directions toggle on embedded Google Maps | 1 | Fail |
+| `AT-E2E-050` | L159 | Customer Portal — Authentication, OTP & Session Guards | Login: banners, 401 error, 429 lockout countdown, and successful redirect to /home | 1 | Pass |
+| `AT-E2E-051` | L232 | Customer Portal — Authentication, OTP & Session Guards | Register + Verify OTP flow completes signup and redirects to /home | 1 | Pass |
+| `AT-E2E-052` | L296 | Customer Portal — Authentication, OTP & Session Guards | Forgot Password -> Verify OTP -> Reset Password complete flow | 1 | Pass |
+| `AT-E2E-053` | L346 | Customer Portal — Authentication, OTP & Session Guards | AuthGuard redirects unauthenticated users and SessionWatcher logs out on 401 heartbeat | 1 | Fail |
+| `AT-E2E-054` | L381 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-01 & UC-02: Login redirects customer to /home cleanly | 1 | Pass |
+| `AT-E2E-055` | L435 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | Overview & Profile tabs: displays KPIs and updates customer profile via ConfirmModal | 1 | Pass |
+| `AT-E2E-056` | L475 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-03 Vehicles CRUD: redirect, validation, create, edit, soft-deactivate and restore | 1 | Pass |
+| `AT-E2E-057` | L515 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-04 Lazy CustomerBookingModal (3-step) + Reschedule & Cancel existing appointment | 1 | Pass |
+| `AT-E2E-058` | L565 | Customer Portal — Profile, Vehicles CRUD & 3-Step Booking | UC-04 Standalone /customer/appointments/new 3-Step Wizard flow | 1 | Pass |
+
+#### [`src/frontend/e2e/customer/customer-post-service.spec.ts`](../../../src/frontend/e2e/customer/customer-post-service.spec.ts) (12 kịch bản — PASS)
+
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-E2E-059` | L9 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | UC-15 TrackingView: loads CheckIn, QC, and Quotation Approve flow | 1 | Pass |
+| `AT-E2E-060` | L46 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | UC-15 TrackingView: Quotation Reject / Revise flow submits customer feedback | 1 | Pass |
+| `AT-E2E-061` | L71 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | UC-16 InvoicesView: filter, deferred search, lazy InvoiceDetailModal, and SePay sandbox payment | 1 | Pass |
+| `AT-E2E-062` | L112 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | HistoryView & lazy HistoryDetailModal navigate cleanly across all 4 sub-tabs | 1 | Pass |
+| `AT-E2E-063` | L151 | Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications | NotificationBell: marks notification as read and opens lazy NotificationDetailModal | 1 | Pass |
+| `AT-E2E-064` | L246 | Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses) | E2E-CUST-WAR-01: /customer/warranty 4-state error + retry, 2 statuses (Còn hạn / Quá hạn), filter tabs & no ODO input | 1 | Pass |
+| `AT-E2E-065` | L298 | Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses) | E2E-CUST-WAR-02: /customer/profile?tab=warranty embeds WarrantyView without header title | 1 | Pass |
+| `AT-E2E-066` | L322 | Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses) | E2E-CUST-WAR-03: Responsive layout check across 4 viewports (390, 768, 1024, 1440) | 1 | Pass |
+| `AT-E2E-067` | L361 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Stacking-Context Guard: Modals sit above PublicHeader without header overlap | 1 | Pass |
+| `AT-E2E-068` | L395 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Multi-Viewport Zero Horizontal Overflow across Desktop (1440), Tablet (768), and Mobile (390) | 1 | Pass |
+| `AT-E2E-069` | L426 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Mobile Drawer, 2-Col Footer, Horizontal Scrollbars, and Tracking/History UI fixes hold | 1 | Pass |
+| `AT-E2E-070` | L478 | Customer Portal — UI, Responsive & Stacking-Context Regression Guards | Accessibility: prefers-reduced-motion keeps modals and pages fully visible without stuck opacity | 1 | Pass |
+
+### Vai trò / Phạm vi: Manager (1 file, 7 kịch bản)
+
+#### [`src/frontend/e2e/manager/manager-inventory-reports.spec.ts`](../../../src/frontend/e2e/manager/manager-inventory-reports.spec.ts) (7 kịch bản — PASS)
+
+| Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| `AT-E2E-102` | L61 | Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Reports & Read-Only WO | E2E-MGR-CAT-01: Quản lý tạo mới danh mục phụ tùng tại /part-categories (UC-45, UC-46) | 1 | Pass |
+| `AT-E2E-103` | L134 | Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Reports & Read-Only WO | E2E-MGR-SKU-01: Quản lý thêm mới biến thể phụ tùng SKU tại /inventory (UC-47) | 1 | Pass |
+| `AT-E2E-104` | L235 | Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Reports & Read-Only WO | E2E-MGR-SUP-01: Quản lý thêm mới Nhà cung cấp tại tab Nhà cung cấp (UC-50) | 1 | Pass |
+| `AT-E2E-105` | L295 | Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Reports & Read-Only WO | E2E-MGR-GR-01: Lập phiếu nhập kho hiển thị cảnh báo Giá vốn TB dự kiến >= Giá bán và Ghi sổ thành công (UC-51, UC-52) | 1 | Pass |
+| `AT-E2E-106` | L388 | Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Reports & Read-Only WO | E2E-MGR-RPT-01: Quản lý xem đầy đủ 5 thẻ Báo cáo & Thống kê v2 tại /reports (UC-54, UC-86) | 1 | Pass |
+| `AT-E2E-107` | L528 | Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Reports & Read-Only WO | E2E-MGR-ERR-01: Hiển thị trạng thái lỗi & Thử tải lại khi API báo cáo gặp sự cố 500 (UC-54) | 1 | Pass |
+| `AT-E2E-108` | L576 | Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Reports & Read-Only WO | E2E-MGR-RBAC-01: MANAGER giám sát Phiếu công việc ở chế độ Chỉ xem (ReadOnlyROModal) từ Bảng điều hành xưởng | 1 | Pass |
 
 ### Vai trò / Phạm vi: Shared (Auth / RBAC / Dashboard / Notification / Warranty) (2 files, 15 kịch bản)
 
-#### [`src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts`](../../../src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts) (12 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts`](../../../src/frontend/e2e/shared/auth-rbac-dashboards.spec.ts) (12 kịch bản — FAIL (7 Pass / 5 Fail))
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-071` | L8 | E2E Sprint 3: Authentication & RBAC Security Guards | UC-01 & UC-44 RBAC Guard: Block Customer role from logging into Internal Web portal | 1 | Not run (Playwright) |
-| `AT-E2E-072` | L47 | E2E Sprint 3: Authentication & RBAC Security Guards | UC-01 Session Guard: Auto-clear previous Customer session if loaded on Internal Web | 1 | Not run (Playwright) |
-| `AT-E2E-073` | L277 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-01: Admin Dashboard (/admin) - Xác thực cấu trúc KPI, Biểu đồ RBAC và Danh sách tài khoản | 1 | Not run (Playwright) |
-| `AT-E2E-074` | L301 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-02: Manager Dashboard (/dashboard) - Kiểm tra Doanh thu, Lọc chéo trạng thái và Lệnh xe | 1 | Not run (Playwright) |
-| `AT-E2E-075` | L317 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-03: Service Advisor Dashboard (/advisor/dashboard) - Kiểm tra chuyển đổi Scope (Việc của tôi vs Toàn xưởng) | 1 | Not run (Playwright) |
-| `AT-E2E-076` | L334 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-04: Staff Dashboard (/staff/dashboard) - Kiểm tra điều phối công việc và hàng đợi kỹ thuật | 1 | Not run (Playwright) |
-| `AT-E2E-077` | L345 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-05: Visual Taste & Viewport Audit (390px Mobile & 1440px Desktop) | 1 | Not run (Playwright) |
-| `AT-E2E-078` | L590 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 1. Staff Dashboard (/staff): SaaS Shell, Bento Grid, Wave Chart, Collapse & 4-Viewport Audit | 1 | Not run (Playwright) |
-| `AT-E2E-079` | L647 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 2. Manager Dashboard (/dashboard): Blue SaaS Bento, Wave Chart, View Toggle & 4-Viewport Audit | 1 | Not run (Playwright) |
-| `AT-E2E-080` | L683 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 3. Admin Dashboard (/accounts): IAM Bento Hero, Wave Chart, Modal & 4-Viewport Audit | 1 | Not run (Playwright) |
-| `AT-E2E-081` | L724 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 4. Redesigned Sub-Pages & Harmonic Sidebar Tone Switcher Audit (Staff, Manager, Admin) | 1 | Not run (Playwright) |
-| `AT-E2E-082` | L777 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 5. Enterprise Goods Receipt & Inventory 3-Tab Workspace (/inventory): MWA Simulation, Ledger & Stock Card | 1 | Not run (Playwright) |
+| `AT-E2E-071` | L8 | E2E Sprint 3: Authentication & RBAC Security Guards | UC-01 & UC-44 RBAC Guard: Block Customer role from logging into Internal Web portal | 1 | Pass |
+| `AT-E2E-072` | L47 | E2E Sprint 3: Authentication & RBAC Security Guards | UC-01 Session Guard: Auto-clear previous Customer session if loaded on Internal Web | 1 | Pass |
+| `AT-E2E-073` | L277 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-01: Admin Dashboard (/admin) - Xác thực cấu trúc KPI, Biểu đồ RBAC và Danh sách tài khoản | 1 | Fail |
+| `AT-E2E-074` | L301 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-02: Manager Dashboard (/dashboard) - Kiểm tra Doanh thu, Lọc chéo trạng thái và Lệnh xe | 1 | Fail |
+| `AT-E2E-075` | L317 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-03: Service Advisor Dashboard (/advisor/dashboard) - Kiểm tra chuyển đổi Scope (Việc của tôi vs Toàn xưởng) | 1 | Pass |
+| `AT-E2E-076` | L334 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-04: Staff Dashboard (/staff/dashboard) - Kiểm tra điều phối công việc và hàng đợi kỹ thuật | 1 | Pass |
+| `AT-E2E-077` | L345 | Multi-Portal Interactive Dashboard & Taste Audit (SPEC-MULTI-PORTAL-DASHBOARD) | AUDIT-05: Visual Taste & Viewport Audit (390px Mobile & 1440px Desktop) | 1 | Fail |
+| `AT-E2E-078` | L590 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 1. Staff Dashboard (/staff): SaaS Shell, Bento Grid, Wave Chart, Collapse & 4-Viewport Audit | 1 | Pass |
+| `AT-E2E-079` | L647 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 2. Manager Dashboard (/dashboard): Blue SaaS Bento, Wave Chart, View Toggle & 4-Viewport Audit | 1 | Fail |
+| `AT-E2E-080` | L683 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 3. Admin Dashboard (/accounts): IAM Bento Hero, Wave Chart, Modal & 4-Viewport Audit | 1 | Pass |
+| `AT-E2E-081` | L724 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 4. Redesigned Sub-Pages & Harmonic Sidebar Tone Switcher Audit (Staff, Manager, Admin) | 1 | Fail |
+| `AT-E2E-082` | L777 | SaaS Dashboard Redesign E2E: Staff, Manager & Admin Roles | 5. Enterprise Goods Receipt & Inventory 3-Tab Workspace (/inventory): MWA Simulation, Ledger & Stock Card | 1 | Pass |
 
-#### [`src/frontend/e2e/shared/internal-warranty.spec.ts`](../../../src/frontend/e2e/shared/internal-warranty.spec.ts) (3 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/shared/internal-warranty.spec.ts`](../../../src/frontend/e2e/shared/internal-warranty.spec.ts) (3 kịch bản — FAIL (1 Pass / 2 Fail))
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-083` | L44 | Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86) | E2E-INT-WAR-01: Manager Warranty Report (/reports - UC-86) renders KPIs, chart & faulty parts | 1 | Not run (Playwright) |
-| `AT-E2E-084` | L105 | Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86) | E2E-INT-WAR-02: Staff Intake (/staff/intake) months-only WarrantyIntakeModal & Billing 0đ badge | 1 | Not run (Playwright) |
-| `AT-E2E-085` | L267 | Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86) | E2E-INT-WAR-03: Responsive layout check across 4 viewports (390, 768, 1024, 1440) | 1 | Not run (Playwright) |
+| `AT-E2E-083` | L44 | Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86) | E2E-INT-WAR-01: Manager Warranty Report (/reports - UC-86) renders KPIs, chart & faulty parts | 1 | Fail |
+| `AT-E2E-084` | L105 | Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86) | E2E-INT-WAR-02: Staff Intake (/staff/intake) months-only WarrantyIntakeModal & Billing 0đ badge | 1 | Pass |
+| `AT-E2E-085` | L267 | Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86) | E2E-INT-WAR-03: Responsive layout check across 4 viewports (390, 768, 1024, 1440) | 1 | Fail |
 
 ### Vai trò / Phạm vi: Desk Staff (Lễ tân & Thu ngân) (2 files, 14 kịch bản)
 
-#### [`src/frontend/e2e/staff/staff-intake-billing.spec.ts`](../../../src/frontend/e2e/staff/staff-intake-billing.spec.ts) (5 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/staff/staff-intake-billing.spec.ts`](../../../src/frontend/e2e/staff/staff-intake-billing.spec.ts) (5 kịch bản — FAIL (4 Pass / 1 Fail))
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-086` | L108 | Desk-Staff Portal E2E: Vehicle Intake (/staff/intake) | E2E-STF-INT-01: Hiển thị hàng đợi tiếp nhận, chuyển tab trạng thái, tìm kiếm & validate WalkIn/TowIn modals | 1 | Not run (Playwright) |
-| `AT-E2E-087` | L161 | Desk-Staff Portal E2E: Vehicle Intake (/staff/intake) | E2E-STF-INT-02: Error banner Retry khi API 500, Empty state CTA và kiểm tra 4 viewports | 1 | Not run (Playwright) |
-| `AT-E2E-088` | L203 | Desk-Staff Portal E2E: Vehicle Intake (/staff/intake) | E2E-STF-INT-03: Chi tiết phiếu tiếp nhận trạng thái Đã hủy hiển thị Lý do hủy phiếu | 1 | Not run (Playwright) |
-| `AT-E2E-089` | L320 | Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (/staff/billing/[id]) | E2E-STF-BIL-01: /staff/billing chuyển tab, Error Retry, Empty state + Xóa tìm kiếm và phân trang | 1 | Not run (Playwright) |
-| `AT-E2E-090` | L427 | Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (/staff/billing/[id]) | E2E-STF-BIL-02: /staff/billing/101 mở PaymentModal (VietQR SePay & Tiền mặt), tính tiền thối & pass 4 viewports | 1 | Not run (Playwright) |
+| `AT-E2E-086` | L108 | Desk-Staff Portal E2E: Vehicle Intake (/staff/intake) | E2E-STF-INT-01: Hiển thị hàng đợi tiếp nhận, chuyển tab trạng thái, tìm kiếm & validate WalkIn/TowIn modals | 1 | Pass |
+| `AT-E2E-087` | L161 | Desk-Staff Portal E2E: Vehicle Intake (/staff/intake) | E2E-STF-INT-02: Error banner Retry khi API 500, Empty state CTA và kiểm tra 4 viewports | 1 | Pass |
+| `AT-E2E-088` | L203 | Desk-Staff Portal E2E: Vehicle Intake (/staff/intake) | E2E-STF-INT-03: Chi tiết phiếu tiếp nhận trạng thái Đã hủy hiển thị Lý do hủy phiếu | 1 | Pass |
+| `AT-E2E-089` | L320 | Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (/staff/billing/[id]) | E2E-STF-BIL-01: /staff/billing chuyển tab, Error Retry, Empty state + Xóa tìm kiếm và phân trang | 1 | Pass |
+| `AT-E2E-090` | L427 | Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (/staff/billing/[id]) | E2E-STF-BIL-02: /staff/billing/101 mở PaymentModal (VietQR SePay & Tiền mặt), tính tiền thối & pass 4 viewports | 1 | Fail |
 
-#### [`src/frontend/e2e/staff/staff-reception.spec.ts`](../../../src/frontend/e2e/staff/staff-reception.spec.ts) (9 kịch bản — NOT RUN)
+#### [`src/frontend/e2e/staff/staff-reception.spec.ts`](../../../src/frontend/e2e/staff/staff-reception.spec.ts) (9 kịch bản — FAIL (7 Pass / 2 Fail))
 
 | Mã Test | Dòng | Nhóm (`describe`) | Tên kịch bản (`it` / `test`) | Biến thể | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| `AT-E2E-091` | L119 | Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/staff/dashboard) | E2E-STF-OVR-01: /staff hiển thị Bento Grid, Wave Chart, lọc Live Queue và điều hướng tới /staff/intake | 1 | Not run (Playwright) |
-| `AT-E2E-092` | L160 | Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/staff/dashboard) | E2E-STF-OVR-02: /staff hiển thị banner lỗi và nút Thử lại khi API lỗi 500, phục hồi khi Retry | 1 | Not run (Playwright) |
-| `AT-E2E-093` | L197 | Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/staff/dashboard) | E2E-STF-DASH-01: /staff/dashboard render sạch không lỗi hydration, đổi filter scope và pass 4 viewports | 1 | Not run (Playwright) |
-| `AT-E2E-094` | L379 | Desk-Staff Portal E2E: Appointments (/staff/appointments) | E2E-STF-APT-01: Chuyển view Ngày/Tuần/Tháng, lọc nhanh, mở & validate CreateAppointmentModal | 1 | Not run (Playwright) |
-| `AT-E2E-095` | L478 | Desk-Staff Portal E2E: Appointments (/staff/appointments) | E2E-STF-APT-02: Error banner Retry khi API 500, Empty state và audit 4 viewports | 1 | Not run (Playwright) |
-| `AT-E2E-096` | L522 | Desk-Staff Portal E2E: Appointments (/staff/appointments) | E2E-STF-APT-03: Thêm nhanh phương tiện ở Bước 1 khi khách hàng chưa có xe | 1 | Not run (Playwright) |
-| `AT-E2E-097` | L649 | Desk-Staff Portal E2E: Customers (/staff/customers) | E2E-STF-CUS-01: Hiển thị khách hàng, chuyển tab, và inline validation CustomerFormModal (validators.ts) | 1 | Not run (Playwright) |
-| `AT-E2E-098` | L705 | Desk-Staff Portal E2E: Customers (/staff/customers) | E2E-STF-CUS-02: Error banner Retry khi API 500, Empty state + CTA và audit 4 viewports | 1 | Not run (Playwright) |
-| `AT-E2E-099` | L749 | Desk-Staff Portal E2E: Customers (/staff/customers) | E2E-STF-CUS-03: CustomerDetailModal hiển thị Lịch sử dịch vụ tại xưởng & Retry khi lỗi | 1 | Not run (Playwright) |
+| `AT-E2E-091` | L119 | Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/staff/dashboard) | E2E-STF-OVR-01: /staff hiển thị Bento Grid, Wave Chart, lọc Live Queue và điều hướng tới /staff/intake | 1 | Pass |
+| `AT-E2E-092` | L160 | Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/staff/dashboard) | E2E-STF-OVR-02: /staff hiển thị banner lỗi và nút Thử lại khi API lỗi 500, phục hồi khi Retry | 1 | Pass |
+| `AT-E2E-093` | L197 | Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/staff/dashboard) | E2E-STF-DASH-01: /staff/dashboard render sạch không lỗi hydration, đổi filter scope và pass 4 viewports | 1 | Pass |
+| `AT-E2E-094` | L379 | Desk-Staff Portal E2E: Appointments (/staff/appointments) | E2E-STF-APT-01: Chuyển view Ngày/Tuần/Tháng, lọc nhanh, mở & validate CreateAppointmentModal | 1 | Fail |
+| `AT-E2E-095` | L478 | Desk-Staff Portal E2E: Appointments (/staff/appointments) | E2E-STF-APT-02: Error banner Retry khi API 500, Empty state và audit 4 viewports | 1 | Pass |
+| `AT-E2E-096` | L522 | Desk-Staff Portal E2E: Appointments (/staff/appointments) | E2E-STF-APT-03: Thêm nhanh phương tiện ở Bước 1 khi khách hàng chưa có xe | 1 | Fail |
+| `AT-E2E-097` | L649 | Desk-Staff Portal E2E: Customers (/staff/customers) | E2E-STF-CUS-01: Hiển thị khách hàng, chuyển tab, và inline validation CustomerFormModal (validators.ts) | 1 | Pass |
+| `AT-E2E-098` | L705 | Desk-Staff Portal E2E: Customers (/staff/customers) | E2E-STF-CUS-02: Error banner Retry khi API 500, Empty state + CTA và audit 4 viewports | 1 | Pass |
+| `AT-E2E-099` | L749 | Desk-Staff Portal E2E: Customers (/staff/customers) | E2E-STF-CUS-03: CustomerDetailModal hiển thị Lịch sử dịch vụ tại xưởng & Retry khi lỗi | 1 | Pass |
 
 ---
 
-## 6. CHI TIẾT 21 KỊCH BẢN BACKEND FAIL KHI CHẠY NGÀY 2026-12-08
+## 6. TÌNH TRẠNG LỖI ĐÃ XỬ LÝ & 18 KỊCH BẢN PLAYWRIGHT E2E FAIL (2026-12-09)
 
-Khi chạy `npm test` tại `src/backend` (Vitest v5.0.3), có `54/58` file pass và `4` file gặp tổng cộng `21` test case fail do test cũ chưa đồng bộ với logic / middleware bảo mật mới của mã nguồn:
-
-| # | File test | Nhóm (`describe`) | Tên kịch bản fail | Nguyên nhân ghi nhận từ Vitest |
-| :---: | :--- | :--- | :--- | :--- |
-| 1 | [`src/backend/tests/unit/staff/appointment-service.spec.ts`](../../../src/backend/tests/unit/staff/appointment-service.spec.ts) | AppointmentService - Desk-Staff Unit Tests > STF-APT-UT-01: Working Hours & DTO Validation | accepts exact boundary hours 08:00 and 17:00 | Boundary giờ `08:00` / `17:00` không còn khớp ràng buộc hiện hành trong `AppointmentService`. |
-| 2 | [`src/backend/tests/integration/shared/auth-rbac-api.spec.ts`](../../../src/backend/tests/integration/shared/auth-rbac-api.spec.ts) | Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC) > RBAC Authorization Middleware (authorize) | API-RBAC-02: Header x-portal: internal ngăn chặn CUSTOMER truy cập trang quản trị nội bộ | Assertion failed ở test `API-RBAC-02` (`x-portal: internal`). |
-| 3 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments (UC-12 & UC-18: Xem danh sách lịch hẹn) | APPT-API-01: Khách hàng xem danh sách lịch hẹn của chính mình -> 200 OK | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 4 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments (UC-12 & UC-18: Xem danh sách lịch hẹn) | APPT-API-02: Nhân viên lễ tân xem toàn bộ danh sách lịch hẹn kèm phân trang -> 200 OK | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 5 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments/:id (Chi tiết lịch hẹn) | APPT-API-03: Khách hàng xem chi tiết lịch hẹn của mình -> 200 OK | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 6 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > GET /api/appointments/:id (Chi tiết lịch hẹn) | APPT-API-04: Trả về 404 khi ID lịch hẹn không tồn tại trong hệ thống | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 7 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-05: Khách hàng tự đặt lịch hẹn thành công -> 201 Created | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 8 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-06: Báo lỗi 400 khi thiếu thông tin xe hoặc ngày hẹn bắt buộc | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 9 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-07: Báo lỗi 400 khi chọn giờ hẹn ngoài khung giờ hành chính (8:00 - 17:00) | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 10 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > POST /api/appointments (UC-11: Đặt lịch hẹn mới) | APPT-API-08: Chặn trùng lịch hẹn khi xe đã có lịch trong cùng ngày -> 400 Bad Request | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 11 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PUT /api/appointments/:id (UC-13 & UC-19: Dời lịch hẹn) | APPT-API-09: Dời lịch hẹn thành công -> 200 OK & trạng thái RESCHEDULED | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 12 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/confirm (UC-17: Lễ tân xác nhận lịch) | APPT-API-10: Xác nhận lịch hẹn thành công -> Status chuyển CONFIRMED | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 13 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-11: Khách hàng hủy lịch hẹn ở trạng thái REQUESTED thành công -> Status CANCELLED | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 14 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-12: Báo lỗi 400 khi hủy lịch mà không cung cấp lý do hủy | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 15 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn) | APPT-API-13: Chặn khách hàng tự hủy khi lịch đã CONFIRMED -> Báo lỗi 400 | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 16 | [`src/backend/tests/integration/staff/appointment-api.spec.ts`](../../../src/backend/tests/integration/staff/appointment-api.spec.ts) | Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-13, UC-14, UC-17, UC-18, UC-21) > PATCH /api/appointments/:id/arrive (UC-21: Tiếp nhận xe từ lịch hẹn) | APPT-API-14: Đánh dấu xe đã đến xưởng -> Sinh IntakeRecord và chuyển ARRIVED | Trả về `403 Forbidden` (route `/api/appointments` đã gắn `requirePermissions`, test chưa mock permission). |
-| 17 | [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) | Customer API Integration Tests (/api/customers) | GET /api/customers returns paginated customer list and handles DB failure with 500 | Trả về `401 Unauthorized` (route `/api/customers` đã gắn `authenticate` + `requirePermissions`, test gọi không kèm token). |
-| 18 | [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) | Customer API Integration Tests (/api/customers) | POST /api/customers creates customer + vehicle (201) and returns 400 on duplicate phone | Trả về `401 Unauthorized` (route `/api/customers` đã gắn `authenticate` + `requirePermissions`, test gọi không kèm token). |
-| 19 | [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) | Customer API Integration Tests (/api/customers) | PUT /api/customers/:id updates customer info (200) and returns 400 when not found | Trả về `401 Unauthorized` (route `/api/customers` đã gắn `authenticate` + `requirePermissions`, test gọi không kèm token). |
-| 20 | [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) | Customer API Integration Tests (/api/customers) | DELETE /api/customers/:id, PATCH /restore, and DELETE /hard enforce guardrails and succeed cleanly | Trả về `401 Unauthorized` (route `/api/customers` đã gắn `authenticate` + `requirePermissions`, test gọi không kèm token). |
-| 21 | [`src/backend/tests/integration/staff/customer-api.spec.ts`](../../../src/backend/tests/integration/staff/customer-api.spec.ts) | Customer API Integration Tests (/api/customers) | GET /api/customers/:id/service-history returns customer service history (200) and 400 when missing | Trả về `401 Unauthorized` (route `/api/customers` đã gắn `authenticate` + `requirePermissions`, test gọi không kèm token). |
+1. **21 kịch bản Backend Fail trước đó (ngày 2026-12-08):** Đã xử lý triệt để `21/21` trong Phase 0 (`appointment-service.spec.ts`, `auth-rbac-api.spec.ts`, `appointment-api.spec.ts`, `customer-api.spec.ts`). Toàn bộ `62/62` file Backend (`787/787` kịch bản), `2/2` file Frontend Unit (`35/35`) và `1/1` file Infrastructure (`6/6`) đều **PASS 100%**.
+2. **18 kịch bản Playwright E2E Fail (trên `108` tổng kịch bản ngày 2026-12-09 — đều là spec cũ trước các đợt nâng cấp UI gần đây):**
+   - `admin-dashboard-config.spec.ts` (`3` fail: `E2E-ADM-DASH-01`, `DASH-04`, `SYSCFG-01`): không tìm thấy heading cũ (`Tổng quan Hệ thống & Phân quyền IAM`, `Thông tin Xưởng Dịch Vụ`).
+   - `auth-rbac-dashboards.spec.ts` (`5` fail: `AUDIT-01`, `AUDIT-02`, `AUDIT-05`, `2. Manager Dashboard`, `4. Redesigned Sub-Pages`): selector tiêu đề/heading dashboard & sub-page cũ đã thay đổi sau redesign.
+   - `internal-warranty.spec.ts` (`2` fail: `E2E-INT-WAR-01`, `WAR-03`): tìm nút tab v1 `Doanh thu` trên `/reports` đã được thay bằng 5 tab v2 (`Tổng quan`, `Tài chính`, `Vận hành`, `Kho phụ tùng`, `Chất lượng & Bảo hành`) — đã có `AT-E2E-106` kiểm chứng đầy đủ thay thế.
+   - `customer-ai-chat.spec.ts` (`3` fail): timeout tìm text `Nguyễn Văn Khách` và `ai-chat-action-VIEW_QUOTATION` trong `ai-chat-panel`.
+   - `customer-portal-core.spec.ts` (`2` fail): không thấy nút `Xem lại vị trí xưởng` trên bản đồ và `AuthGuard` giữ ở `/customer/profile?tab=overview` thay vì redirect `/login`.
+   - `staff-intake-billing.spec.ts` (`1` fail: `E2E-STF-BIL-02`): không thấy `input[type="number"]` sau khi chọn `Tiền mặt`.
+   - `staff-reception.spec.ts` (`2` fail: `E2E-STF-APT-01`, `APT-03`): badge `30H-123.45` không ổn định khi click và thiếu text `Chưa có phương tiện trong hồ sơ`.

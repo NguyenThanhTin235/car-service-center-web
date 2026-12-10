@@ -149,7 +149,7 @@ Hiện tại `src/backend/tests/integration/` chưa có thư mục `manager/`, c
 
 ## 3. ĐỊNH NGHĨA HOÀN THÀNH (DEFINITION OF DONE) TRƯỚC KHI VIẾT BÁO CÁO ĐỘ PHỦ
 
-- [ ] **0 test case FAIL** trên toàn bộ Backend (`npm test`), Frontend Unit (`npm run test:unit`), Infra (`npm test`) và Playwright E2E (`npm run test:e2e`).
-- [ ] Toàn bộ **88/88** Use Case & `NFR-SYS` trong [`TRACEABILITY_MATRIX.md`](../TRACEABILITY_MATRIX.md) đều có **cả Manual (`355` Excel / `359` `.md`) lẫn Automated (`>= 1` `AT-*`)** (`0` mục chỉ có Manual, `0` mục chỉ có Auto).
-- [ ] Không còn Use Case nào thiếu tầng kiểm thử API/nghiệp vụ cốt lõi (đặc biệt nhóm Manager Kho/Báo cáo, Bảo hành và Work Order `UC-32`, `UC-35`).
-- [ ] Cập nhật lại [`AUTOMATED_TEST_CASES.md`](./AUTOMATED_TEST_CASES.md) và [`TRACEABILITY_MATRIX.md`](../TRACEABILITY_MATRIX.md) sau khi triển khai code test, rồi điền số liệu thực tế vào [`COVERAGE_REPORT_TEMPLATE.md`](../COVERAGE_REPORT_TEMPLATE.md).
+- [ ] **0 test case FAIL** trên toàn bộ Backend (`npm test`), Frontend Unit (`npm run test:unit`), Infra (`npm test`) và Playwright E2E (`npm run test:e2e`). *(Hiện trạng 2026-12-09: Backend `787/787` Pass, Frontend Unit `35/35` Pass, Infra `6/6` Pass; Playwright E2E đạt `90/108` Pass — còn `18` ca pre-existing Fail do lệch selector UI cũ).*
+- [x] Toàn bộ **88/88** Use Case & `NFR-SYS` trong [`TRACEABILITY_MATRIX.md`](../TRACEABILITY_MATRIX.md) đều có **cả Manual (`355` Excel / `359` `.md`) lẫn Automated (`>= 1` `AT-*`)** (`0` mục chỉ có Manual, `0` mục chỉ có Auto).
+- [x] Không còn Use Case nào thiếu tầng kiểm thử API/nghiệp vụ cốt lõi (đặc biệt nhóm Manager Kho/Báo cáo, Bảo hành và Work Order `UC-32`, `UC-35`).
+- [x] Cập nhật lại [`AUTOMATED_TEST_CASES.md`](./AUTOMATED_TEST_CASES.md) và [`TRACEABILITY_MATRIX.md`](../TRACEABILITY_MATRIX.md) sau khi triển khai code test (`COVERAGE_REPORT_TEMPLATE.md` sẵn sàng để điền khi chốt báo cáo độ phủ).
