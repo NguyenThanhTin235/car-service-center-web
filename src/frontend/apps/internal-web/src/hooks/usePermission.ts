@@ -20,7 +20,9 @@ export function usePermission() {
     inFlightSync = rbacApi
       .getMyPermissions()
       .then((data) => {
-        dispatch(setPermissions({ roles: data.roles, permissions: data.permissions }));
+        if (Array.isArray(data?.permissions)) {
+          dispatch(setPermissions({ roles: data.roles, permissions: data.permissions }));
+        }
       })
       .catch(() => {
         // Ignore transient network errors; keep current permissions
@@ -33,7 +35,7 @@ export function usePermission() {
   const hasPermission = useCallback(
     (code: string) => {
       if (!isAuthenticated) return false;
-      if (permissionsLoaded) return permissions.includes(code);
+      if (permissionsLoaded && Array.isArray(permissions)) return permissions.includes(code);
       return Array.isArray(user?.roles) && user.roles.some((r) => r.toUpperCase() === 'ADMIN');
     },
     [isAuthenticated, permissions, permissionsLoaded, user?.roles]
