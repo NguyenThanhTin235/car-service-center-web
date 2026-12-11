@@ -20,7 +20,9 @@ export function usePermission() {
     inFlightSync = rbacApi
       .getMyPermissions()
       .then((data) => {
-        dispatch(setPermissions({ roles: data.roles, permissions: data.permissions }));
+        if (Array.isArray(data?.permissions)) {
+          dispatch(setPermissions({ roles: data.roles, permissions: data.permissions }));
+        }
       })
       .catch(() => {
         // Ignore transient network errors; keep current permissions

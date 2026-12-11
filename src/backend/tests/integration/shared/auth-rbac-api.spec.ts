@@ -118,7 +118,18 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 10,
         is_active: true,
-        roles: [{ role: { name: 'CUSTOMER' } }],
+        roles: [
+          {
+            role: {
+              name: 'CUSTOMER',
+              code: 'CUSTOMER',
+              portal_scope: 'CUSTOMER',
+              is_active: true,
+              is_assignable_permissions: true,
+              permissions: [],
+            },
+          },
+        ],
       });
 
       const response = await request(app)

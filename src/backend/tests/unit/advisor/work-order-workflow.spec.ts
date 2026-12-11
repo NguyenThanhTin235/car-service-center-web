@@ -3,6 +3,7 @@ import { qcService } from '../../../src/services/qc.service';
 import prisma from '../../../src/utils/prisma';
 import { QcResult, JobStatus, ServiceStatus, WorkOrderStatus } from '@prisma/client';
 import { calculatePricingTotals } from '../../../src/utils/pricing-calculator.util';
+import { WorkOrderService } from '../../../src/services/work-order.service';
 
 // ============================================================================
 // Merged from: tests/unit/work-order/work-order-guards.spec.ts
@@ -859,5 +860,252 @@ describe('Quotation Business Rules & Pricing Compliance (SPEC-FIN-02)', () => {
     expect(rejectedQuotation.status).toBe('REJECTED');
     expect(rejectedQuotation.rejectReason).toBeTruthy();
     expect(rejectedQuotation.workOrderStatus).toBe('IN_PLANNING');
+  });
+});
+
+// ============================================================================
+// Phase 1: UC-32 (Remove WoService) & UC-35 (Manual Job & Fixed Labour Price)
+// ============================================================================
+describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
+  const workOrderService = new WorkOrderService();
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('WO-SVC-DEL-01: Xóa hạng mục dịch vụ và dọn các job PLANNED khi chưa duyệt báo giá', async () => {
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING' } as any);
+    vi.spyOn(prisma.woService, 'findUnique').mockResolvedValue({
+      id: 201,
+      work_order_id: 10,
+      name: 'Khắc phục lỗi: Móp méo tại Cản trước',
+      status: 'PENDING',
+      jobs: [
+        {
+          id: 301,
+          name: 'Gò cản trước',
+          status: 'PLANNED',
+          labours: [{ id: 1, employee_id: null }],
+          findings: [{ finding_id: 401 }],
+        },
+      ],
+      inspections: [],
+      quotation_lines: [],
+    } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValue(null);
+    vi.spyOn(prisma.inspection, 'findFirst').mockResolvedValue({ id: 50, findings: [] } as any);
+
+    const txMock = {
+      jobFinding: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }), count: vi.fn().mockResolvedValue(0) },
+      jobLabour: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      jobPart: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      job: { delete: vi.fn().mockResolvedValue({ id: 301 }) },
+      woService: { delete: vi.fn().mockResolvedValue({ id: 201 }) },
+      finding: { delete: vi.fn().mockResolvedValue({ id: 401 }) },
+    };
+    vi.spyOn(prisma, '$transaction').mockImplementation(async (cb: any) => cb(txMock));
+
+    const result = await workOrderService.removeService(10, 201);
+
+    expect(result.deleted).toBe(true);
+    expect(result.serviceName).toBe('Khắc phục lỗi: Móp méo tại Cản trước');
+    expect(txMock.job.delete).toHaveBeenCalledWith({ where: { id: 301 } });
+    expect(txMock.woService.delete).toHaveBeenCalledWith({ where: { id: 201 } });
+    expect(txMock.finding.delete).toHaveBeenCalledWith({ where: { id: 401 } });
+  });
+
+  it('WO-SVC-DEL-02: Chặn xóa WoService khi đã duyệt báo giá, đã phân công KTV hoặc có quotation_lines', async () => {
+    // Trường hợp 1: Có báo giá APPROVED
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'PENDING_APPROVAL' } as any);
+    vi.spyOn(prisma.woService, 'findUnique').mockResolvedValueOnce({
+      id: 201,
+      work_order_id: 10,
+      name: 'Thay dầu động cơ',
+      status: 'PENDING',
+      jobs: [],
+      inspections: [],
+      quotation_lines: [],
+    } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValueOnce({ id: 99 } as any);
+
+    await expect(workOrderService.removeService(10, 201)).rejects.toThrow(
+      'Không thể xóa dịch vụ khi báo giá đã được phê duyệt hoặc dịch vụ đang thực hiện.'
+    );
+
+    // Trường hợp 2: Có job đã phân công thợ (employee_id !== null)
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'IN_PLANNING' } as any);
+    vi.spyOn(prisma.woService, 'findUnique').mockResolvedValueOnce({
+      id: 202,
+      work_order_id: 10,
+      name: 'Bảo dưỡng phanh',
+      status: 'PENDING',
+      jobs: [{ id: 302, name: 'Vệ sinh phanh', status: 'PLANNED', labours: [{ employee_id: 7 }], findings: [] }],
+      inspections: [],
+      quotation_lines: [],
+    } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValueOnce(null);
+
+    await expect(workOrderService.removeService(10, 202)).rejects.toThrow('Không thể xóa dịch vụ "Bảo dưỡng phanh"');
+
+    // Trường hợp 3: Đã gắn quotation_lines
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'IN_PLANNING' } as any);
+    vi.spyOn(prisma.woService, 'findUnique').mockResolvedValueOnce({
+      id: 203,
+      work_order_id: 10,
+      name: 'Cân bằng động',
+      status: 'PENDING',
+      jobs: [],
+      inspections: [],
+      quotation_lines: [{ id: 12 }],
+    } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValueOnce(null);
+
+    await expect(workOrderService.removeService(10, 203)).rejects.toThrow('đã có dòng báo giá (Quotation) liên kết');
+  });
+
+  it('WO-SVC-DEL-03: Ném lỗi khi WO đã đóng/hủy hoặc dịch vụ không thuộc phiếu', async () => {
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'CLOSED' } as any);
+    await expect(workOrderService.removeService(10, 201)).rejects.toThrow('Không thể xóa dịch vụ');
+
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'IN_PLANNING' } as any);
+    vi.spyOn(prisma.woService, 'findUnique').mockResolvedValueOnce({
+      id: 201,
+      work_order_id: 999,
+      jobs: [],
+      inspections: [],
+      quotation_lines: [],
+    } as any);
+    await expect(workOrderService.removeService(10, 201)).rejects.toThrow('không thuộc phiếu công việc này');
+  });
+
+  it('JOB-LAB-UT-01: Lưu đúng giờ công định mức (estimated_hours) và tiền công trọn gói cố định (price)', async () => {
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING', wo_number: 'WO-10', services: [] } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValue(null);
+    vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({
+      id: 7,
+      position: 'TECHNICIAN',
+      is_active: true,
+      full_name: 'Nguyễn Văn Thợ',
+    } as any);
+
+    const jobLabourCreate = vi.fn().mockResolvedValue({ id: 1 });
+    const txMock = {
+      woService: { findFirst: vi.fn().mockResolvedValue({ id: 55, work_order_id: 10 }), findMany: vi.fn().mockResolvedValue([{ status: 'PENDING' }]), update: vi.fn() },
+      jobType: { findFirst: vi.fn().mockResolvedValue({ id: 2 }) },
+      job: {
+        create: vi.fn().mockResolvedValue({ id: 77, name: 'Thay má phanh trước' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 77, name: 'Thay má phanh trước', labours: [{ estimated_hours: 1.5, price: 350000, employee: { user_id: null } }] }),
+        findMany: vi.fn().mockResolvedValue([{ status: 'PLANNED' }]),
+      },
+      jobLabour: { create: jobLabourCreate },
+    };
+    vi.spyOn(prisma, '$transaction').mockImplementation(async (cb: any) => cb(txMock));
+
+    const res = await workOrderService.createManualJob(10, 33, {
+      wo_service_id: 55,
+      name: 'Thay má phanh trước',
+      technician_id: 7,
+      labours: [{ estimated_hours: 1.5, price: 350000, employee_id: 7, job_type_id: 2 }],
+    });
+
+    expect(jobLabourCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        job_id: 77,
+        employee_id: 7,
+        estimated_hours: 1.5,
+        price: 350000,
+      }),
+    });
+    expect(res.job?.id).toBe(77);
+  });
+
+  it('JOB-LAB-UT-02: Chặn khai báo nhân công khi estimated_hours <= 0 hoặc price <= 0', async () => {
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING', services: [] } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValue(null);
+    vi.spyOn(prisma, '$transaction').mockImplementation(async (cb: any) => cb({
+      woService: { findFirst: vi.fn().mockResolvedValue({ id: 55, work_order_id: 10 }) },
+      jobType: { findFirst: vi.fn().mockResolvedValue({ id: 2 }) },
+    }));
+
+    await expect(
+      workOrderService.createManualJob(10, 33, {
+        wo_service_id: 55,
+        name: 'Công việc lỗi giờ công',
+        labours: [{ estimated_hours: 0, price: 200000 }],
+      })
+    ).rejects.toThrow('Số giờ công và đơn giá nhân công phải lớn hơn 0');
+
+    vi.spyOn(prisma.job, 'findUnique').mockResolvedValue({
+      id: 77,
+      status: 'PLANNED',
+      wo_service: { work_order_id: 10 },
+      labours: [],
+    } as any);
+    await expect(
+      workOrderService.updateManualJob(10, 77, 33, { price: -50000 })
+    ).rejects.toThrow('Số giờ công và đơn giá nhân công phải lớn hơn 0');
+  });
+
+  it('JOB-LAB-UT-03: Chặn gán nhân công cho nhân viên không phải TECHNICIAN hoặc đã ngừng hoạt động', async () => {
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING', services: [] } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValue(null);
+    vi.spyOn(prisma.employee, 'findUnique').mockResolvedValueOnce({ id: 5, position: 'ADVISOR', is_active: true } as any);
+
+    await expect(
+      workOrderService.createManualJob(10, 33, { name: 'Kiểm tra gầm', technician_id: 5 })
+    ).rejects.toThrow('phải là kỹ thuật viên (TECHNICIAN)');
+
+    vi.spyOn(prisma.employee, 'findUnique').mockResolvedValueOnce({ id: 6, position: 'TECHNICIAN', is_active: false, full_name: 'Thợ Nghỉ' } as any);
+    await expect(
+      workOrderService.createManualJob(10, 33, { name: 'Kiểm tra gầm', technician_id: 6 })
+    ).rejects.toThrow('đang ở trạng thái ngừng hoạt động');
+  });
+
+  it('JOB-LAB-UT-04: Khóa thêm/sửa nhân công công việc PLANNED khi báo giá đã APPROVED, nhưng vẫn cho phép cập nhật job REWORK', async () => {
+    // Block createManualJob when APPROVED quotation exists
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'APPROVED', services: [] } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValueOnce({ id: 99 } as any);
+    await expect(
+      workOrderService.createManualJob(10, 33, { name: 'Thêm việc ngoài luồng' })
+    ).rejects.toThrow('báo giá đã được phê duyệt');
+
+    // Block updateManualJob for PLANNED job when APPROVED quotation exists
+    vi.spyOn(prisma.job, 'findUnique').mockResolvedValueOnce({
+      id: 77,
+      name: 'Thay dầu',
+      status: 'PLANNED',
+      estimated_hours: 1,
+      wo_service: { work_order_id: 10 },
+      labours: [{ id: 1, employee_id: null }],
+    } as any);
+    vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'IN_PROGRESS' } as any);
+    vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValueOnce({ id: 99 } as any);
+    await expect(
+      workOrderService.updateManualJob(10, 77, 33, { estimated_hours: 2, price: 300000 })
+    ).rejects.toThrow('báo giá đã được phê duyệt');
+
+    // Allow updateManualJob when job.status === 'REWORK'
+    vi.spyOn(prisma.job, 'findUnique').mockResolvedValueOnce({
+      id: 78,
+      name: '[REWORK] Cân chỉnh lái',
+      status: 'REWORK',
+      estimated_hours: 1,
+      job_type_id: 2,
+      wo_service: { work_order_id: 10 },
+      labours: [{ id: 2, employee_id: null }],
+    } as any);
+    vi.spyOn(prisma.employee, 'findUnique').mockResolvedValueOnce({ id: 7, position: 'TECHNICIAN', is_active: true, full_name: 'Thợ Chính' } as any);
+    const txRework = {
+      job: {
+        update: vi.fn().mockResolvedValue({ id: 78, name: '[REWORK] Cân chỉnh lái', labours: [] }),
+        findUnique: vi.fn().mockResolvedValue({ id: 78, name: '[REWORK] Cân chỉnh lái', labours: [{ employee_id: 7, employee: { user_id: null } }], findings: [] }),
+      },
+      jobLabour: { update: vi.fn().mockResolvedValue({}) },
+    };
+    vi.spyOn(prisma, '$transaction').mockImplementation(async (cb: any) => cb(txRework));
+
+    const updatedRework = await workOrderService.updateManualJob(10, 78, 33, { technician_id: 7 });
+    expect(updatedRework?.id).toBe(78);
+    expect(txRework.jobLabour.update).toHaveBeenCalled();
   });
 });

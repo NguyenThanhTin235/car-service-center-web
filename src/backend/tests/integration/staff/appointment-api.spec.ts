@@ -89,14 +89,16 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
             {
               role: {
                 name: 'CUSTOMER',
+                code: 'CUSTOMER',
                 portal_scope: 'CUSTOMER',
                 is_active: true,
+                is_assignable_permissions: true,
                 permissions: [
-                  'booking.appointment.view',
-                  'booking.appointment.create',
-                  'booking.appointment.update',
-                  'booking.appointment.cancel',
-                ].map((code) => ({ permission: { code } })),
+                  { permission: { code: 'booking.appointment.view' } },
+                  { permission: { code: 'booking.appointment.create' } },
+                  { permission: { code: 'booking.appointment.update' } },
+                  { permission: { code: 'booking.appointment.cancel' } },
+                ],
               },
             },
           ],
@@ -112,16 +114,18 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
             {
               role: {
                 name: 'DESK STAFF',
+                code: 'DESK_STAFF',
                 portal_scope: 'INTERNAL',
                 is_active: true,
+                is_assignable_permissions: true,
                 permissions: [
-                  'booking.appointment.view',
-                  'booking.appointment.create',
-                  'booking.appointment.update',
-                  'booking.appointment.confirm',
-                  'booking.appointment.cancel',
-                  'booking.appointment.arrive',
-                ].map((code) => ({ permission: { code } })),
+                  { permission: { code: 'booking.appointment.view' } },
+                  { permission: { code: 'booking.appointment.create' } },
+                  { permission: { code: 'booking.appointment.update' } },
+                  { permission: { code: 'booking.appointment.confirm' } },
+                  { permission: { code: 'booking.appointment.cancel' } },
+                  { permission: { code: 'booking.appointment.arrive' } },
+                ],
               },
             },
           ],
@@ -277,7 +281,10 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         return callback(tx);
       });
 
-      const futureDateIso = getFutureWeekdayIso(7);
+      // Choose a deterministic future Mon-Sat date (never Sunday)
+      const target = new Date(Date.now() + 7 * 86400000);
+      if (target.getUTCDay() === 0) target.setUTCDate(target.getUTCDate() + 1);
+      const futureDateIso = target.toISOString().substring(0, 10) + 'T00:00:00.000Z';
 
       const res = await request(app)
         .post('/api/appointments')
@@ -319,7 +326,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
           vehicle_id: 201,
-          scheduled_date: getFutureWeekdayIso(7),
+          scheduled_date: '2027-12-01T00:00:00.000Z',
           scheduled_time: '20:30', // Ngoài giờ làm việc
         });
 
@@ -345,7 +352,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
           vehicle_id: 201,
-          scheduled_date: getFutureWeekdayIso(7),
+          scheduled_date: '2027-12-01T00:00:00.000Z',
           scheduled_time: '10:00',
         });
 
@@ -375,7 +382,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         customer_id: 101,
         vehicle_id: 201,
         status: 'RESCHEDULED',
-        scheduled_date: new Date('2026-11-12T00:00:00.000Z'),
+        scheduled_date: new Date('2027-12-02T00:00:00.000Z'),
         scheduled_time: new Date('1970-01-01T14:00:00.000Z'),
         notes: 'Dời sang chiều ngày 12',
       });
@@ -384,7 +391,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
         .put('/api/appointments/1')
         .set('Authorization', `Bearer ${customerToken}`)
         .send({
-          scheduled_date: getFutureWeekdayIso(9),
+          scheduled_date: '2027-12-02T00:00:00.000Z',
           scheduled_time: '14:00',
           notes: 'Dời sang chiều ngày 12',
         });

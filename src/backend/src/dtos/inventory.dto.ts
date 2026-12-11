@@ -48,7 +48,7 @@ export const createInventoryItemSchema = Joi.object({
   sku: Joi.string().max(50).optional().allow('', null).messages(viString('Mã SKU', 50)),
   partCategoryId: Joi.number().required().messages(viNumber('Danh mục phụ tùng')),
   brandId: Joi.number().optional().allow(null).messages(viNumber('Thương hiệu')),
-  sellingPrice: Joi.number().min(0).required().messages(viNumber('Giá bán', { min: 0 })),
+  sellingPrice: Joi.number().greater(0).required().messages(viNumber('Giá bán', { greater: 0 })),
   reorderLevel: Joi.number().integer().min(0).default(0).messages(viNumber('Mức tồn tối thiểu', { min: 0, integer: true })),
   warrantyMonths: Joi.number().integer().min(0).optional().allow(null).default(0).messages(viNumber('Thời hạn bảo hành (tháng)', { min: 0, integer: true })),
 });
@@ -57,7 +57,7 @@ export const updateInventoryItemSchema = Joi.object({
   sku: Joi.string().max(50).optional().messages(viString('Mã SKU', 50)),
   partCategoryId: Joi.number().optional().messages(viNumber('Danh mục phụ tùng')),
   brandId: Joi.number().optional().allow(null).messages(viNumber('Thương hiệu')),
-  sellingPrice: Joi.number().min(0).optional().messages(viNumber('Giá bán', { min: 0 })),
+  sellingPrice: Joi.number().greater(0).optional().messages(viNumber('Giá bán', { greater: 0 })),
   reorderLevel: Joi.number().integer().min(0).optional().messages(viNumber('Mức tồn tối thiểu', { min: 0, integer: true })),
   warrantyMonths: Joi.number().integer().min(0).optional().allow(null).messages(viNumber('Thời hạn bảo hành (tháng)', { min: 0, integer: true })),
   isActive: Joi.boolean().optional().messages({

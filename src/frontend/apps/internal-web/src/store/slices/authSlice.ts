@@ -53,10 +53,10 @@ const authSlice = createSlice({
     },
     setPermissions: (
       state,
-      action: PayloadAction<{ roles?: string[]; permissions: string[] }>
+      action: PayloadAction<{ roles?: string[]; permissions?: string[] }>
     ) => {
-      state.permissions = action.payload.permissions;
-      state.permissionsLoaded = true;
+      state.permissions = Array.isArray(action.payload.permissions) ? action.payload.permissions : [];
+      state.permissionsLoaded = Array.isArray(action.payload.permissions);
       if (state.user && action.payload.roles && action.payload.roles.length > 0) {
         state.user = { ...state.user, roles: action.payload.roles };
       }

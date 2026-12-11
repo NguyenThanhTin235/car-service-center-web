@@ -1146,6 +1146,23 @@ export class WorkOrderService {
       throw new Error(`Phiếu công việc đã ở trạng thái ${wo.status}, không thể thêm công việc.`);
     }
 
+    const approvedWoStatuses = [
+      'APPROVED',
+      'IN_PROGRESS',
+      'BILLING_REQUESTED',
+      'FINANCIAL_CLEARED',
+    ];
+    const approvedQuotation =
+      typeof (prisma as any).quotation?.findFirst === 'function'
+        ? await prisma.quotation.findFirst({
+            where: { work_order_id: workOrderId, status: 'APPROVED' },
+            select: { id: true },
+          })
+        : null;
+    if (approvedWoStatuses.includes(wo.status) || approvedQuotation) {
+      throw new Error('Không thể thêm công việc hoặc nhân công khi báo giá đã được phê duyệt.');
+    }
+
     if (!data.name || !data.name.trim()) {
       throw new Error('Tên công việc không được để trống.');
     }
@@ -1436,6 +1453,34 @@ export class WorkOrderService {
       throw new Error(
         `Không thể chỉnh sửa công việc đã ở trạng thái ${job.status}. Chỉ có thể sửa khi chưa phân công hoặc cần làm lại (Rework).`
       );
+    }
+
+    if (job.status === 'PLANNED') {
+      const wo =
+        typeof (prisma as any).workOrder?.findUnique === 'function'
+          ? await prisma.workOrder.findUnique({
+              where: { id: workOrderId },
+              select: { status: true },
+            })
+          : null;
+      const approvedQuotation =
+        typeof (prisma as any).quotation?.findFirst === 'function'
+          ? await prisma.quotation.findFirst({
+              where: { work_order_id: workOrderId, status: 'APPROVED' },
+              select: { id: true },
+            })
+          : null;
+      const approvedWoStatuses = [
+        'APPROVED',
+        'IN_PROGRESS',
+        'BILLING_REQUESTED',
+        'FINANCIAL_CLEARED',
+        'RELEASED',
+        'CLOSED',
+      ];
+      if ((wo && approvedWoStatuses.includes(wo.status)) || approvedQuotation) {
+        throw new Error('Không thể chỉnh sửa công việc và nhân công khi báo giá đã được phê duyệt.');
+      }
     }
 
     if (data.technician_id) {

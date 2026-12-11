@@ -159,7 +159,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
         id: 102,
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: new Date(`${futureDateStr}T00:00:00.000Z`),
+        scheduled_date: new Date('2027-12-02T00:00:00.000Z'),
         scheduled_time: new Date('1970-01-01T17:00:00.000Z'),
         status: 'REQUESTED',
       });
@@ -167,13 +167,13 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       const morning = await service.createAppointment({
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: futureDateStr,
+        scheduled_date: '2027-12-02',
         scheduled_time: '08:00',
       });
       const closing = await service.createAppointment({
         customer_id: 10,
         vehicle_id: 20,
-        scheduled_date: futureDateStr,
+        scheduled_date: '2027-12-02',
         scheduled_time: '17:00',
       });
 
@@ -192,7 +192,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
           service.createAppointment({
             customer_id: 10,
             vehicle_id: 20,
-            scheduled_date: '2026-12-03',
+            scheduled_date: '2027-12-03',
             scheduled_time: invalidTime,
           })
         ).rejects.toThrow('Chỉ có thể đặt lịch trong giờ hành chính (8:00 - 17:00)');
@@ -336,7 +336,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       prismaMock.appointment.update.mockResolvedValue({
         id: 15,
         status: 'RESCHEDULED',
-        scheduled_date: new Date('2026-12-07T00:00:00.000Z'),
+        scheduled_date: new Date('2027-12-07T00:00:00.000Z'),
         scheduled_time: new Date('1970-01-01T11:00:00.000Z'),
         customer: { full_name: 'Tran B', email: 'b@example.com' },
         vehicle: { license_plate: '51A-111.11', make: 'Mazda', model: 'CX-5' },
@@ -344,7 +344,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
 
       const staffRescheduled = await service.updateAppointment(
         15,
-        { scheduled_date: '2026-12-07', scheduled_time: '11:00' },
+        { scheduled_date: '2027-12-07', scheduled_time: '11:00' },
         undefined,
         true
       );

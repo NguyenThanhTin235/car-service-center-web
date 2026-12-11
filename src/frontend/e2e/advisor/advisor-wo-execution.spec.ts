@@ -1078,5 +1078,130 @@ test.describe('E2E Sprint 3: Internal Advisor Work Order & AI Job Lifecycle', ()
       expect(hasOverflow, `Viewport ${vp.name} (${vp.width}x${vp.height}) should not overflow horizontally`).toBe(false);
     }
   });
+
 });
 }
+
+test.describe('SA Portal E2E: Close Work Order (UC-43)', () => {
+  const CLOSE_SA = {
+    id: 2,
+    email: 'advisor@autocare.vn',
+    fullName: 'Trần Cố Vấn',
+    roles: ['SA'],
+  };
+
+  function makeCloseMockWo(status: string, extra: Record<string, any> = {}) {
+    return {
+      id: 101,
+      wo_number: 'WO-261018-001',
+      status,
+      source_type: 'WALK_IN',
+      order_type: 'NORMAL',
+      created_at: new Date().toISOString(),
+      customer: { id: 1, full_name: 'Nguyễn Văn Khách', phone: '0901234567', email: 'khach@example.com' },
+      vehicle: { id: 10, license_plate: '51A-999.99', make: 'Honda', model: 'CR-V', year: 2022, color: 'Trắng', vehicle_size: 'LARGE' },
+      advisor: { id: 2, full_name: 'Trần Cố Vấn' },
+      check_in: { mileage: 45000, fuel_level: '3/4', exterior_condition: 'Bình thường', belongings: '', notes: '', confirmed_at: new Date().toISOString() },
+      services: [],
+      inspections: [],
+      ...extra,
+    };
+  }
+
+  test('E2E-SA-CLS-01: Cố vấn đóng hồ sơ Phiếu công việc sau khi đã Xuất xưởng (RELEASED -> CLOSED) (UC-43)', async ({ page }) => {
+    await page.addInitScript((user) => {
+      localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem('token', 'mock-sa-jwt-token-close');
+    }, CLOSE_SA);
+
+    let woState: any = makeCloseMockWo('RELEASED', {
+      release: {
+        released_at: new Date().toISOString(),
+        released_by: { id: 2, full_name: 'Trần Cố Vấn' },
+        release_notes: JSON.stringify({ returnMileage: 45120, notes: 'Khách đã kiểm tra xe' }),
+      },
+      closed_at: null,
+      close_notes: null,
+    });
+
+    await page.route('**/api/**', async (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) })
+    );
+    await page.route('**/api/auth/me**', async (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: CLOSE_SA }) })
+    );
+    await page.route('**/api/work-orders/101', async (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, code: 200, data: woState }) })
+    );
+    await page.route('**/api/work-orders/101/close', async (route) => {
+      const body = route.request().postDataJSON();
+      woState = {
+        ...woState,
+        status: 'CLOSED',
+        closed_at: new Date().toISOString(),
+        close_notes: body?.notes || 'Hoàn tất bàn giao và lưu trữ hồ sơ',
+      };
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, code: 200, message: 'Đóng hồ sơ thành công', data: woState }),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('http://localhost:3001/advisor/work-orders/101', { waitUntil: 'domcontentloaded' });
+
+    const releaseTab = page.locator('button:has-text("Giao xe")');
+    await expect(releaseTab).toBeVisible({ timeout: 15000 });
+    await releaseTab.click();
+
+    const closeNowBtn = page.locator('button:has-text("Đóng hồ sơ ngay")');
+    await expect(closeNowBtn).toBeVisible({ timeout: 10000 });
+    await closeNowBtn.click();
+
+    await expect(page.locator('text=Đóng Hồ Sơ Phiếu Công Việc')).toBeVisible();
+    await page.fill('textarea[placeholder*="Nhập ghi chú lưu trữ"]', 'Hoàn tất nghiệm thu và hẹn bảo dưỡng 5000km');
+
+    const closeResPromise = page.waitForResponse(
+      (res) => res.url().includes('/api/work-orders/101/close') && res.request().method() === 'POST'
+    );
+    await page.click('button:has-text("Xác nhận đóng hồ sơ")');
+    const closeRes = await closeResPromise;
+    expect(closeRes.status()).toBe(200);
+
+    await expect(page.locator('text=Hồ sơ đã được đóng và lưu trữ vĩnh viễn')).toBeVisible({ timeout: 10000 });
+  });
+
+  test('E2E-SA-CLS-02: Hồ sơ đã CLOSED hiển thị chỉ đọc và không cho đóng lại lần nữa (UC-43)', async ({ page }) => {
+    await page.addInitScript((user) => {
+      localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem('token', 'mock-sa-jwt-token-closed');
+    }, CLOSE_SA);
+
+    const closedWo = makeCloseMockWo('CLOSED', {
+      release: {
+        released_at: new Date().toISOString(),
+        released_by: { id: 2, full_name: 'Trần Cố Vấn' },
+        release_notes: JSON.stringify({ returnMileage: 45120 }),
+      },
+      closed_at: new Date().toISOString(),
+      close_notes: 'Đã khóa lưu trữ',
+    });
+
+    await page.route('**/api/**', async (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) })
+    );
+    await page.route('**/api/auth/me**', async (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: CLOSE_SA }) })
+    );
+    await page.route('**/api/work-orders/101', async (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, code: 200, data: closedWo }) })
+    );
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('http://localhost:3001/advisor/work-orders/101?tab=release', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('text=Hồ sơ đã được đóng và lưu trữ vĩnh viễn')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('button:has-text("Đóng hồ sơ ngay")')).toHaveCount(0);
+  });
+});
