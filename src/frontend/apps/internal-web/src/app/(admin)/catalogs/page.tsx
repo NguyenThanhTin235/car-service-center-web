@@ -9,6 +9,12 @@ import StatusPill from '@/components/shared/StatusPill';
 import toast from 'react-hot-toast';
 import { validateName, validateRequired, validateInteger } from '@/lib/utils/validators';
 import { useDebounce } from '@/hooks/useDebounce';
+import {
+  SharedAdminRowActions,
+  SharedModalActions,
+  SharedTableEmptyRow,
+  SharedTableErrorRow,
+} from '@car-service-center/ui';
 
 const CATALOG_TYPES: Record<string, string> = {
   UOM: 'Đơn vị đo lường',
@@ -16,14 +22,6 @@ const CATALOG_TYPES: Record<string, string> = {
   ADJUST_REASON: 'Lý do điều chỉnh',
   TERMS: 'Điều khoản',
   BRAND: 'Thương hiệu (Brand)',
-};
-
-const TYPE_COLOR: Record<string, string> = {
-  UOM: 'bg-blue-50 text-[#0050cd] border border-blue-200/80',
-  CANCEL_REASON: 'bg-rose-50 text-rose-700 border border-rose-200/80',
-  ADJUST_REASON: 'bg-amber-50 text-amber-800 border border-amber-200/80',
-  TERMS: 'bg-emerald-50 text-emerald-800 border border-emerald-200/80',
-  BRAND: 'bg-purple-50 text-purple-800 border border-purple-200/80',
 };
 
 interface FormData {
@@ -130,9 +128,10 @@ export default function CatalogsPage() {
             setTypeCounts(res.data.typeCounts);
           }
         }
-      } catch (e: any) {
-        if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || signal?.aborted) return;
-        setLoadError(e.response?.data?.message || 'Không thể tải danh mục tham số. Vui lòng thử lại.');
+      } catch (e: unknown) {
+        const err = e as { name?: string; code?: string; response?: { data?: { message?: string } } };
+        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || signal?.aborted) return;
+        setLoadError(err.response?.data?.message || 'Không thể tải danh mục tham số. Vui lòng thử lại.');
       } finally {
         if (!signal?.aborted) {
           setLoading(false);
@@ -144,7 +143,7 @@ export default function CatalogsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    load(1, controller.signal);
+    void Promise.resolve().then(() => load(1, controller.signal));
     return () => controller.abort();
   }, [load]);
 
@@ -205,8 +204,9 @@ export default function CatalogsPage() {
       }
       setShowModal(false);
       load(pagination.currentPage);
-    } catch (e: any) {
-      const errMsg = e.response?.data?.message || 'Có lỗi xảy ra';
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      const errMsg = err.response?.data?.message || 'Có lỗi xảy ra';
       setError(errMsg);
       if (errMsg.includes('Tên danh mục đã tồn tại trong nhóm này')) {
         setFieldErrors({ name: errMsg });
@@ -227,8 +227,9 @@ export default function CatalogsPage() {
       await catalogApi.toggle(confirmCat.id);
       toast.success(confirmCat.isActive ? `Đã vô hiệu hóa danh mục "${confirmCat.name}"` : `Đã kích hoạt danh mục "${confirmCat.name}"`);
       load(pagination.currentPage);
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Có lỗi xảy ra');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra');
     } finally {
       setConfirmCat(null);
     }
@@ -244,8 +245,9 @@ export default function CatalogsPage() {
       await catalogApi.delete(deleteCat.id);
       toast.success(`Đã xóa danh mục "${deleteCat.name}" thành công`);
       load(pagination.currentPage);
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Không thể xóa danh mục này');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Không thể xóa danh mục này');
     } finally {
       setDeleteCat(null);
     }
@@ -385,51 +387,20 @@ export default function CatalogsPage() {
                   </tr>
                 ))
               ) : loadError ? (
-                <tr>
-                  <td colSpan={6} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
-                      <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
-                      <button
-                        type="button"
-                        onClick={() => load(1)}
-                        className="mt-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
-                      >
-                        Thử lại
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableErrorRow colSpan={6} message={loadError} onRetry={() => load(1)} />
               ) : catalogs.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5">
-                      <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">category</span>
-                      <p className="text-xs font-medium text-slate-600">Không tìm thấy danh mục tham số phù hợp</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        {(search || filterType) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSearch('');
-                              setFilterType('');
-                            }}
-                            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                          >
-                            Xóa bộ lọc
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={openCreate}
-                          className="px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 cursor-pointer"
-                        >
-                          Thêm danh mục mới
-                        </button>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableEmptyRow
+                  colSpan={6}
+                  icon="category"
+                  message="Không tìm thấy danh mục tham số phù hợp"
+                  hasFilter={Boolean(search || filterType)}
+                  onClearFilter={() => {
+                    setSearch('');
+                    setFilterType('');
+                  }}
+                  createLabel="Thêm danh mục mới"
+                  onCreate={openCreate}
+                />
               ) : (
                 catalogs.map((c) => (
                   <tr
@@ -473,39 +444,16 @@ export default function CatalogsPage() {
                       />
                     </td>
                     <td className="py-3.5 px-5 pr-6">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(c)}
-                          aria-label={`Chỉnh sửa ${c.name}`}
-                          className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
-                          title="Chỉnh sửa"
-                        >
-                          <span className="material-symbols-outlined text-[17px]">edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggle(c)}
-                          aria-label={c.isActive ? `Vô hiệu hóa ${c.name}` : `Kích hoạt ${c.name}`}
-                          className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
-                            c.isActive
-                              ? 'bg-rose-50 hover:bg-rose-500 hover:text-white border-rose-200/80 text-rose-600'
-                              : 'bg-emerald-50 hover:bg-emerald-500 hover:text-white border-emerald-200/80 text-emerald-600'
-                          }`}
-                          title={c.isActive ? 'Vô hiệu hóa' : 'Kích hoạt'}
-                        >
-                          <ToggleActionIcon isActive={c.isActive} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(c)}
-                          aria-label={`Xóa danh mục ${c.name}`}
-                          className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-rose-500 hover:text-white border border-slate-200/80 hover:border-rose-500 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                          title="Xóa danh mục"
-                        >
-                          <span className="material-symbols-outlined text-[17px]">delete</span>
-                        </button>
-                      </div>
+                      <SharedAdminRowActions
+                        itemName={c.name}
+                        onEdit={() => openEdit(c)}
+                        onToggle={() => handleToggle(c)}
+                        isActive={c.isActive}
+                        toggleIcon={<ToggleActionIcon isActive={c.isActive} />}
+                        onDelete={() => handleDelete(c)}
+                        deleteTitle="Xóa danh mục"
+                        deleteAriaPrefix="Xóa danh mục"
+                      />
                     </td>
                   </tr>
                 ))
@@ -613,22 +561,11 @@ export default function CatalogsPage() {
               placeholder="Mô tả (tùy chọn)"
             />
           </label>
-          <div className="flex gap-2 justify-end pt-2">
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
-            >
-              {submitting ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu lại'}
-            </button>
-          </div>
+          <SharedModalActions
+            onCancel={() => setShowModal(false)}
+            submitting={submitting}
+            submitLabel={editing ? 'Cập nhật' : 'Lưu lại'}
+          />
         </form>
       </Modal>
           <ConfirmModal

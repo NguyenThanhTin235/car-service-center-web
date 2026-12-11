@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import { SharedConfigLoadError } from '@car-service-center/ui';
 import NotificationTemplateModal from '@/components/admin/system-config/NotificationTemplateModal';
 import TablePagination from '@/components/shared/TablePagination';
 import UnsavedChangesBar from '@/components/admin/system-config/UnsavedChangesBar';
@@ -47,9 +48,10 @@ export default function AdminNotificationsConfigPage() {
       const data = await fetchNotificationConfig();
       setConfig(data);
       setSavedConfig(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       setError(
-        err?.response?.data?.message || err?.message || 'Không thể tải cấu hình thông báo.'
+        e?.response?.data?.message || e?.message || 'Không thể tải cấu hình thông báo.'
       );
     } finally {
       setLoading(false);
@@ -57,7 +59,7 @@ export default function AdminNotificationsConfigPage() {
   }, []);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   const filteredEvents = useMemo(() => {
@@ -75,7 +77,7 @@ export default function AdminNotificationsConfigPage() {
   }, [audienceFilter, config, search]);
 
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => setCurrentPage(1));
   }, [search, audienceFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEvents.length / pageSize));
@@ -94,8 +96,9 @@ export default function AdminNotificationsConfigPage() {
       setConfig(updated);
       setSavedConfig(updated);
       toast.success('Đã lưu cấu hình thông báo tự động thành công!');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi lưu cấu hình.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e?.response?.data?.message || e?.message || 'Lỗi khi lưu cấu hình.');
     } finally {
       setSaving(false);
     }
@@ -115,24 +118,7 @@ export default function AdminNotificationsConfigPage() {
   }
 
   if (error || !config) {
-    return (
-      <div
-        role="alert"
-        className="p-6 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex items-center gap-3 text-sm font-semibold text-rose-800">
-          <span className="material-symbols-outlined text-rose-600">error</span>
-          <span>{error || 'Chưa có dữ liệu cấu hình thông báo.'}</span>
-        </div>
-        <button
-          type="button"
-          onClick={loadData}
-          className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-        >
-          Tải lại cấu hình
-        </button>
-      </div>
-    );
+    return <SharedConfigLoadError error={error || 'Chưa có dữ liệu cấu hình thông báo.'} onRetry={loadData} />;
   }
 
   return (

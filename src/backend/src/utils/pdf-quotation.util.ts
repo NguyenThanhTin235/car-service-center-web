@@ -1,7 +1,6 @@
 import PDFDocument from 'pdfkit';
-import path from 'path';
-import fs from 'fs';
 import { numberToWordsVietnamese } from './number-to-words.util';
+import { registerVietnameseFonts } from './pdf-font.util';
 
 export interface QuotationPdfData {
   quotationNumber: string;
@@ -33,26 +32,6 @@ export interface QuotationPdfData {
  */
 export function generateQuotationPdfBuffer(data: QuotationPdfData): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    // Tìm file font TrueType hỗ trợ tiếng Việt
-    const bundledFontRegular = path.join(__dirname, '../../assets/fonts/Arial-Regular.ttf');
-    const bundledFontBold = path.join(__dirname, '../../assets/fonts/Arial-Bold.ttf');
-    const windowsFontRegular = 'C:/Windows/Fonts/arial.ttf';
-    const windowsFontBold = 'C:/Windows/Fonts/arialbd.ttf';
-
-    let fontRegular = 'Helvetica';
-    let fontBold = 'Helvetica-Bold';
-    let isUnicodeSupported = false;
-
-    if (fs.existsSync(bundledFontRegular) && fs.existsSync(bundledFontBold)) {
-      fontRegular = bundledFontRegular;
-      fontBold = bundledFontBold;
-      isUnicodeSupported = true;
-    } else if (fs.existsSync(windowsFontRegular) && fs.existsSync(windowsFontBold)) {
-      fontRegular = windowsFontRegular;
-      fontBold = windowsFontBold;
-      isUnicodeSupported = true;
-    }
-
     const doc = new PDFDocument({
       margins: { top: 32, bottom: 25, left: 40, right: 40 },
       size: 'A4',
@@ -69,24 +48,12 @@ export function generateQuotationPdfBuffer(data: QuotationPdfData): Promise<Buff
     doc.on('end', () => resolve(Buffer.concat(buffers)));
     doc.on('error', reject);
 
-    // Đăng ký font nếu có Unicode TTF
-    if (isUnicodeSupported) {
-      doc.registerFont('AppFont', fontRegular);
-      doc.registerFont('AppFont-Bold', fontBold);
-    }
-
-    const setFontRegular = () => (isUnicodeSupported ? doc.font('AppFont') : doc.font('Helvetica'));
-    const setFontBold = () => (isUnicodeSupported ? doc.font('AppFont-Bold') : doc.font('Helvetica-Bold'));
-
-    const safeText = (text: string | null | undefined): string => {
-      if (!text) return '';
-      if (isUnicodeSupported) return String(text);
-      return String(text)
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D');
-    };
+    const {
+      setRegular: setFontRegular,
+      setBold: setFontBold,
+      safeText,
+      isUnicodeSupported,
+    } = registerVietnameseFonts(doc);
 
     const formatVnd = (val: number) => {
       return Number(val || 0).toLocaleString('vi-VN') + ' đ';
@@ -241,7 +208,7 @@ export function generateQuotationPdfBuffer(data: QuotationPdfData): Promise<Buff
     const amountInWords = safeText(numberToWordsVietnamese(data.grandTotal));
     setFontRegular().fontSize(9).fillColor('#1e293b')
       .text(`${safeText('* Bằng chữ:')} `, 40, wordsTop, { continued: true })
-      .font(isUnicodeSupported ? 'AppFont-Bold' : 'Helvetica-Bold')
+      .font(isUnicodeSupported ? 'ReportFont-Bold' : 'Helvetica-Bold')
       .text(amountInWords, { width: 515 });
 
     const wordsHeight = doc.heightOfString(`* Bằng chữ: ${amountInWords}`, { width: 515 });
@@ -259,12 +226,12 @@ export function generateQuotationPdfBuffer(data: QuotationPdfData): Promise<Buff
 
     setFontBold().fontSize(10).fillColor('#1e293b')
       .text('ĐẠI DIỆN KHÁCH HÀNG', 80, sigTop, { align: 'center', width: 160 })
-      .font(isUnicodeSupported ? 'AppFont' : 'Helvetica').fontSize(8.5).fillColor('#64748b')
+      .font(isUnicodeSupported ? 'ReportFont' : 'Helvetica').fontSize(8.5).fillColor('#64748b')
       .text('(Ký và ghi rõ họ tên)', 80, sigTop + 16, { align: 'center', width: 160 });
 
     setFontBold().fontSize(10).fillColor('#1e293b')
       .text('ĐẠI DIỆN CỐ VẤN DỊCH VỤ', 350, sigTop, { align: 'center', width: 160 })
-      .font(isUnicodeSupported ? 'AppFont' : 'Helvetica').fontSize(8.5).fillColor('#64748b')
+      .font(isUnicodeSupported ? 'ReportFont' : 'Helvetica').fontSize(8.5).fillColor('#64748b')
       .text('(Ký và đóng dấu xác nhận)', 350, sigTop + 16, { align: 'center', width: 160 });
 
     // ================= 8. FOOTER TRANG (DÙNG BUFFERED PAGES, KHÔNG GÂY TRÀN TRANG) =================

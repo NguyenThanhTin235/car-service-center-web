@@ -36,15 +36,16 @@ export default function RolesManagementPage() {
       ]);
       setRoles(rolesRes);
       setTotalCatalogPerms(permsRes.totalPermissions);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể tải danh sách vai trò.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || 'Không thể tải danh sách vai trò.');
     } finally {
       setLoading(false);
     }
   }, [search, statusFilter, typeFilter]);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   const assignableRoles = useMemo(
@@ -76,26 +77,6 @@ export default function RolesManagementPage() {
       toast.success('Đã tạo vai trò mới');
     }
     await loadData();
-  };
-
-  const handleToggleStatus = async (role: RbacRoleListItem) => {
-    try {
-      await rbacApi.toggleRoleStatus(role.id, !role.isActive);
-      toast.success(role.isActive ? 'Đã vô hiệu hóa vai trò' : 'Đã kích hoạt vai trò');
-      await loadData();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể đổi trạng thái vai trò.');
-    }
-  };
-
-  const handleDelete = async (role: RbacRoleListItem) => {
-    try {
-      await rbacApi.deleteRole(role.id);
-      toast.success(`Đã xóa vai trò ${role.displayName}`);
-      await loadData();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể xóa vai trò.');
-    }
   };
 
   return (

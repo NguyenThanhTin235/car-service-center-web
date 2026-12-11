@@ -42,10 +42,40 @@ vi.mock('../../../src/utils/prisma', () => ({
   default: prismaMock,
 }));
 
+const adminToken = generateToken({
+  id: 1,
+  email: 'admin@carservice.vn',
+  fullName: 'System Admin',
+  roles: ['ADMIN'],
+});
+
+const ADMIN_AUTH_USER = {
+  id: 1,
+  is_active: true,
+  roles: [
+    {
+      role: {
+        name: 'ADMIN',
+        portal_scope: 'INTERNAL',
+        is_active: true,
+        permissions: [
+          'crm.customer.view',
+          'crm.customer.create',
+          'crm.customer.update',
+          'crm.customer.delete',
+          'crm.customer.restore',
+          'crm.vehicle.create',
+        ].map((code) => ({ permission: { code } })),
+      },
+    },
+  ],
+};
+
 // ============================================================================
 // Merged from: tests/integration/customer-api.spec.ts
 // ============================================================================
-const { prismaMock } = vi.hoisted(() => {
+const { prismaMock, customerFindUniqueQueue } = vi.hoisted(() => {
+  const queue: any[] = [];
   const mock: any = {
     user: {
       count: vi.fn(),
@@ -84,10 +114,8 @@ const { prismaMock } = vi.hoisted(() => {
   };
   mock.$transaction = vi.fn(async (cb: (tx: any) => Promise<any>) => cb(mock));
 
-  return { prismaMock: mock };
+  return { prismaMock: mock, customerFindUniqueQueue: queue };
 });
-
-
 
 describe('Customer API Integration Tests (/api/customers)', () => {
   const staffToken = generateToken({
@@ -105,7 +133,17 @@ describe('Customer API Integration Tests (/api/customers)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    customerFindUniqueQueue.length = 0;
     prismaMock.$transaction.mockImplementation(async (cb: (tx: any) => Promise<any>) => cb(prismaMock));
+    prismaMock.user.findUnique.mockImplementation((args: any) => {
+      if (args?.select?.roles && args?.where?.id === 1) {
+        return Promise.resolve(ADMIN_AUTH_USER);
+      }
+      if (customerFindUniqueQueue.length > 0) {
+        return Promise.resolve(customerFindUniqueQueue.shift());
+      }
+      return Promise.resolve(null);
+    });
   });
 
   it('GET /api/customers returns paginated customer list and handles DB failure with 500', async () => {
@@ -193,7 +231,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
   });
 
   it('PUT /api/customers/:id updates customer info (200) and returns 400 when not found', async () => {
-    prismaMock.user.findUnique.mockResolvedValueOnce({
+    customerFindUniqueQueue.push({
       id: 2,
       phone: '0987654321',
       email: 'mai@example.com',
@@ -226,7 +264,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
 
   it('DELETE /api/customers/:id, PATCH /restore, and DELETE /hard enforce guardrails and succeed cleanly', async () => {
     // Blocked soft delete due to open WorkOrder
-    prismaMock.user.findUnique.mockResolvedValueOnce({ id: 5, is_active: true });
+    customerFindUniqueQueue.push({ id: 5, is_active: true });
     prismaMock.workOrder.findFirst.mockResolvedValueOnce({ wo_number: 'WO-2026-111' });
 
     const blockedRes = await request(app)
@@ -236,7 +274,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(blockedRes.body.message).toContain('WO-2026-111');
 
     // Clean soft delete
-    prismaMock.user.findUnique.mockResolvedValueOnce({ id: 5, is_active: true });
+    customerFindUniqueQueue.push({ id: 5, is_active: true });
     prismaMock.workOrder.findFirst.mockResolvedValueOnce(null);
     prismaMock.invoice.findFirst.mockResolvedValueOnce(null);
     prismaMock.appointment.findFirst.mockResolvedValueOnce(null);
@@ -249,7 +287,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(deleteRes.body.status).toBe('success');
 
     // Restore
-    prismaMock.user.findUnique.mockResolvedValueOnce({ id: 5, is_active: false });
+    customerFindUniqueQueue.push({ id: 5, is_active: false });
     prismaMock.user.update.mockResolvedValueOnce({ id: 5, is_active: true });
 
     const restoreRes = await request(app)
@@ -259,7 +297,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(restoreRes.body.status).toBe('success');
 
     // Hard delete
-    prismaMock.user.findUnique.mockResolvedValueOnce({ id: 5, is_active: false });
+    customerFindUniqueQueue.push({ id: 5, is_active: false });
     prismaMock.user.delete.mockResolvedValueOnce({ id: 5 });
 
     const hardRes = await request(app)
@@ -270,7 +308,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
   });
 
   it('GET /api/customers/:id/service-history returns customer service history (200) and 400 when missing', async () => {
-    prismaMock.user.findUnique.mockResolvedValueOnce({ id: 21 });
+    customerFindUniqueQueue.push({ id: 21 });
     prismaMock.workOrder.findMany.mockResolvedValueOnce([
       {
         id: 700,

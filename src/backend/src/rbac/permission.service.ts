@@ -40,13 +40,13 @@ export async function resolveUserAuthz(userId: number): Promise<ResolvedUserAuth
   if (!user) return null;
 
   const activeRoles = (user.roles || [])
-    .map((ur: any) => ur.role)
-    .filter((r: any) => r && r.is_active !== false);
+    .map((ur) => ur.role)
+    .filter((r) => r && r.is_active !== false);
 
-  const roles = activeRoles.map((r: any) => r.name);
+  const roles = activeRoles.map((r) => r.name);
   const portalScopes = Array.from(
     new Set(
-      activeRoles.map((r: any) => {
+      activeRoles.map((r) => {
         if (typeof r.portal_scope === 'string' && r.portal_scope.length > 0) {
           return r.portal_scope;
         }
@@ -60,7 +60,7 @@ export async function resolveUserAuthz(userId: number): Promise<ResolvedUserAuth
     )
   );
 
-  const hasPermissionRelations = activeRoles.some((r: any) => Array.isArray(r.permissions));
+  const hasPermissionRelations = activeRoles.some((r) => Array.isArray(r.permissions));
   let permissions: string[] | undefined;
   if (hasPermissionRelations) {
     const permSet = new Set<string>();

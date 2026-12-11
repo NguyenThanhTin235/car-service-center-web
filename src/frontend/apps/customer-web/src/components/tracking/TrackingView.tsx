@@ -53,7 +53,8 @@ const LiveClockOverlay = React.memo(function LiveClockOverlay() {
   );
 });
 
-export default function TrackingView({ isEmbedded = false }: { isEmbedded?: boolean }) {
+export default function TrackingView(props: { isEmbedded?: boolean }) {
+  void props;
   const dispatch = useAppDispatch();
   const { orders, selectedOrder, loading, error } = useAppSelector((state) => state.tracking);
   const [syncTick, setSyncTick] = useState<number>(0);
@@ -76,9 +77,10 @@ export default function TrackingView({ isEmbedded = false }: { isEmbedded?: bool
       downloadPdfBlob(blob, `Hoa_Don_${invNumber || invId}.pdf`);
       setToastType('success');
       setToastMsg(`Đã tải hóa đơn PDF ${invNumber ? '#' + invNumber : ''} thành công!`);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
       setToastType('error');
-      setToastMsg('Không thể xuất file PDF: ' + (err.response?.data?.message || err.message || 'Lỗi hệ thống'));
+      setToastMsg('Không thể xuất file PDF: ' + (apiErr?.response?.data?.message || apiErr?.message || 'Lỗi hệ thống'));
     } finally {
       setDownloadingPdfId(null);
     }
@@ -92,9 +94,10 @@ export default function TrackingView({ isEmbedded = false }: { isEmbedded?: bool
       downloadPdfBlob(blob, `Bien_Ban_Ban_Giao_${activeOrder.woNumber}.pdf`);
       setToastType('success');
       setToastMsg(`Đã tải xuống Biên bản bàn giao xe #${activeOrder.woNumber} thành công!`);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
       setToastType('error');
-      setToastMsg('Không thể xuất file PDF biên bản bàn giao: ' + (err.response?.data?.message || err.message || 'Lỗi hệ thống'));
+      setToastMsg('Không thể xuất file PDF biên bản bàn giao: ' + (apiErr?.response?.data?.message || apiErr?.message || 'Lỗi hệ thống'));
     } finally {
       setDownloadingHandoverPdf(false);
     }
@@ -112,7 +115,9 @@ export default function TrackingView({ isEmbedded = false }: { isEmbedded?: bool
   }, [dispatch]);
 
   useEffect(() => {
-    loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, [loadData]);
 
   // Tự động tải lại dữ liệu định kỳ mỗi 30 giây (chỉ khi tab đang hiển thị)
@@ -156,14 +161,16 @@ export default function TrackingView({ isEmbedded = false }: { isEmbedded?: bool
       const woId = woIdRaw ? Number(woIdRaw) : null;
       const qIdRaw = params.get('quotationId');
       const qId = qIdRaw ? Number(qIdRaw) : null;
-      if (openQuotationFromAction(woId, qId)) {
-        consumedQuotationQueryRef.current = true;
-        params.delete('openQuotation');
-        params.delete('workOrderId');
-        params.delete('quotationId');
-        const nextQuery = params.toString();
-        window.history.replaceState(null, '', `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`);
-      }
+      queueMicrotask(() => {
+        if (openQuotationFromAction(woId, qId)) {
+          consumedQuotationQueryRef.current = true;
+          params.delete('openQuotation');
+          params.delete('workOrderId');
+          params.delete('quotationId');
+          const nextQuery = params.toString();
+          window.history.replaceState(null, '', `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`);
+        }
+      });
     }
   }, [orders, openQuotationFromAction]);
 
@@ -485,7 +492,7 @@ export default function TrackingView({ isEmbedded = false }: { isEmbedded?: bool
                             Quý khách đã từ chối dịch vụ & Yêu cầu nhận lại xe
                           </p>
                           <p className="text-rose-700 text-xs mt-0.5">
-                            Lý do: <i>"{rejectNote}"</i>. Cố vấn dịch vụ đang hoàn tất thủ tục xuất trả xe tại sảnh tiếp nhận.
+                            Lý do: <i>&ldquo;{rejectNote}&rdquo;</i>. Cố vấn dịch vụ đang hoàn tất thủ tục xuất trả xe tại sảnh tiếp nhận.
                           </p>
                         </div>
                       </div>
@@ -510,7 +517,7 @@ export default function TrackingView({ isEmbedded = false }: { isEmbedded?: bool
                             Quý khách đã yêu cầu điều chỉnh báo giá #{activeOrder.activeQuotation.quotationNumber}
                           </p>
                           <p className="text-amber-800 text-xs mt-0.5">
-                            Yêu cầu: <i>"{rejectNote}"</i>. Cố vấn đang điều chỉnh và sẽ gửi phương án mới sớm nhất.
+                            Yêu cầu: <i>&ldquo;{rejectNote}&rdquo;</i>. Cố vấn đang điều chỉnh và sẽ gửi phương án mới sớm nhất.
                           </p>
                         </div>
                       </div>
@@ -1359,9 +1366,17 @@ export default function TrackingView({ isEmbedded = false }: { isEmbedded?: bool
             <CustomerQuotationModal
               isOpen={isQuotationModalOpen}
               onClose={() => setIsQuotationModalOpen(false)}
-              quotation={activeOrder.activeQuotation as any}
+              quotation={
+                activeOrder.activeQuotation as unknown as React.ComponentProps<
+                  typeof CustomerQuotationModal
+                >['quotation']
+              }
               initialQuotationId={requestedQuotationId}
-              allQuotations={activeOrder.quotations as any}
+              allQuotations={
+                activeOrder.quotations as unknown as React.ComponentProps<
+                  typeof CustomerQuotationModal
+                >['allQuotations']
+              }
               cumulativeSummary={activeOrder.cumulativeSummary}
               advisorName={activeOrder.advisor.fullName}
               vehiclePlate={activeOrder.vehicle.licensePlate}

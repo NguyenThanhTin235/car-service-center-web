@@ -14,7 +14,7 @@ export interface SepayPaymentResponse {
   invoiceNumber: string;
   amount: number;
   checkoutUrl: string;
-  fields: Record<string, any>;
+  fields: Record<string, string | number | boolean | null | undefined>;
   expiresAt?: string;
   bankInfo?: {
     bankCode: string;

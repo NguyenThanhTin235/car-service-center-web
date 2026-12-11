@@ -72,7 +72,7 @@ export class AuthController {
       setPortalAuthCookies(res, portal, token, refreshToken);
 
       res.status(200).json({ status: 'success', data: { token, refreshToken, user } });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof LoginLockedError) {
         res.setHeader('Retry-After', String(err.retryAfterSeconds));
         res.status(429).json({
@@ -83,7 +83,8 @@ export class AuthController {
         });
         return;
       }
-      res.status(401).json({ status: 'error', message: err.message || 'Xác thực thất bại' });
+      const msg = err instanceof Error ? err.message : 'Xác thực thất bại';
+      res.status(401).json({ status: 'error', message: msg });
     }
   }
 
@@ -118,7 +119,7 @@ export class AuthController {
         status: 'success',
         data: { token, refreshToken: nextRefreshToken, user },
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (portal === 'internal') {
         res.clearCookie('staff_jwt', BASE_COOKIE_OPTIONS);
         res.clearCookie('staff_refresh_jwt', BASE_COOKIE_OPTIONS);
@@ -130,7 +131,7 @@ export class AuthController {
 
       res.status(401).json({
         status: 'error',
-        message: err.message || 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.',
+        message: err instanceof Error ? err.message : 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.',
       });
     }
   }
@@ -200,11 +201,12 @@ export class AuthController {
         status: 'success',
         message: `Mã OTP đã được gửi về email ${email}. Vui lòng kiểm tra hộp thư.`,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       const isConflict =
-        err.message?.includes('không thể sử dụng') ||
-        err.message?.includes('đã được đăng ký');
-      res.status(isConflict ? 409 : 500).json({ status: 'error', message: err.message });
+        msg.includes('không thể sử dụng') ||
+        msg.includes('đã được đăng ký');
+      res.status(isConflict ? 409 : 500).json({ status: 'error', message: msg });
     }
   }
 
@@ -230,8 +232,9 @@ export class AuthController {
         message: 'Đăng ký tài khoản thành công!',
         data: { token, refreshToken, user },
       });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
@@ -247,8 +250,9 @@ export class AuthController {
     try {
       await authService.resendOtpRegister(email);
       res.status(200).json({ status: 'success', message: 'Mã OTP mới đã được gửi.' });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
@@ -288,8 +292,9 @@ export class AuthController {
     try {
       await authService.verifyResetOtp(value.email, value.otp);
       res.status(200).json({ status: 'success', message: 'Mã OTP hợp lệ.' });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
@@ -310,8 +315,9 @@ export class AuthController {
         status: 'success',
         message: 'Mật khẩu đã được cập nhật thành công. Vui lòng đăng nhập lại.',
       });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
@@ -327,8 +333,9 @@ export class AuthController {
     try {
       await authService.resendOtpReset(email);
       res.status(200).json({ status: 'success', message: 'Mã OTP mới đã được gửi.' });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
@@ -339,12 +346,13 @@ export class AuthController {
     try {
       const data = await authService.getProfile(req.user!.id);
       res.json({ status: 'success', data });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof AuthHttpError) {
         res.status(err.statusCode).json({ status: 'error', message: err.message });
         return;
       }
-      res.status(500).json({ status: 'error', message: err.message || 'Lỗi server.' });
+      const msg = err instanceof Error ? err.message : 'Lỗi server.';
+      res.status(500).json({ status: 'error', message: msg });
     }
   }
 
@@ -379,12 +387,13 @@ export class AuthController {
         message: 'Cập nhật hồ sơ thành công.',
         data,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof AuthHttpError) {
         res.status(err.statusCode).json({ status: 'error', message: err.message });
         return;
       }
-      res.status(500).json({ status: 'error', message: err.message || 'Lỗi server.' });
+      const msg = err instanceof Error ? err.message : 'Lỗi server.';
+      res.status(500).json({ status: 'error', message: msg });
     }
   }
 
@@ -405,12 +414,13 @@ export class AuthController {
         status: 'success',
         message: 'Đổi mật khẩu thành công.',
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof AuthHttpError) {
         res.status(err.statusCode).json({ status: 'error', message: err.message });
         return;
       }
-      res.status(500).json({ status: 'error', message: err.message || 'Lỗi server.' });
+      const msg = err instanceof Error ? err.message : 'Lỗi server.';
+      res.status(500).json({ status: 'error', message: msg });
     }
   }
 }

@@ -32,11 +32,11 @@ export default function PendingAssistantBubble({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReducedMotion) {
-      setVisibleChars(statusText.length);
+      queueMicrotask(() => setVisibleChars(statusText.length));
       return;
     }
 
-    setVisibleChars((prev) => (stageMessage ? 0 : Math.min(prev, 2)));
+    queueMicrotask(() => setVisibleChars((prev) => (stageMessage ? 0 : Math.min(prev, 2))));
 
     const timer = window.setInterval(() => {
       setVisibleChars((prev) => {

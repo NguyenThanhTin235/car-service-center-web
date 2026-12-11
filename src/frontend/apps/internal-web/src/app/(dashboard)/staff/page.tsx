@@ -36,7 +36,6 @@ const APT_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
 export default function StaffDashboardPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { user } = useAppSelector((state) => state.auth);
   const {
     records: intakeRecords,
     loading: intakeLoading,
@@ -56,7 +55,7 @@ export default function StaffDashboardPage() {
 
   const [activeTab, setActiveTab] = useState<QueueTab>('INTAKE');
   const [searchFilter, setSearchFilter] = useState('');
-  const [selectedIntakeRecord, setSelectedIntakeRecord] = useState<any | null>(null);
+  const [selectedIntakeRecord, setSelectedIntakeRecord] = useState<typeof intakeRecords[number] | null>(null);
 
   const loadAllOverviewData = useCallback(() => {
     const now = new Date();
@@ -162,7 +161,7 @@ export default function StaffDashboardPage() {
   const filteredBilling = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
     return billingRecords
-      .filter((b: any) => {
+      .filter((b: typeof billingRecords[number] & { licensePlate?: string; customerName?: string }) => {
         if (!q) return true;
         const plate = (b.vehicle?.licensePlate || b.licensePlate || '').toLowerCase();
         const name = (b.customer?.fullName || b.customerName || '').toLowerCase();
@@ -680,7 +679,7 @@ export default function StaffDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredBilling.map((b: any) => (
+                {filteredBilling.map((b: typeof billingRecords[number] & { customerName?: string; licensePlate?: string; grandTotal?: number }) => (
                   <tr key={b.workOrderId || b.id} className="hover:bg-blue-50/30 transition-colors">
                     <td className="py-3 px-4 font-mono tabular-nums font-bold text-[#0050cd]">
                       {b.woNumber || b.invoiceNumber || `#${b.id}`}

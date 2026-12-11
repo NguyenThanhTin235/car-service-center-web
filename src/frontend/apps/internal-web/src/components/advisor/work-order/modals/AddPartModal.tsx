@@ -41,6 +41,13 @@ function getFreshCachedPartSuggestion(key: string): AIPartSuggestionData | null 
   return entry.data;
 }
 
+function setCachedPartSuggestion(key: string, data: AIPartSuggestionData) {
+  aiPartSuggestionCache.set(key, {
+    data,
+    expiresAt: Date.now() + PART_SUGGESTION_CACHE_TTL_MS,
+  });
+}
+
 export default function AddPartModal({
   isOpen,
   onClose,
@@ -113,47 +120,49 @@ export default function AddPartModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    setIsJobDropdownOpen(false);
-    setJobSearchTerm('');
-    setAiData(null);
-    setLoadingAi(false);
-    setAiExpanded(true);
+    queueMicrotask(() => {
+      setIsJobDropdownOpen(false);
+      setJobSearchTerm('');
+      setAiData(null);
+      setLoadingAi(false);
+      setAiExpanded(true);
 
-    if (editingPart) {
-      setSelectedJobId(editingPart.job_id);
-      setPlannedQuantity(Number(editingPart.planned_quantity) || 1);
-      setUnitPrice(Number(editingPart.unit_price) || 0);
+      if (editingPart) {
+        setSelectedJobId(editingPart.job_id);
+        setPlannedQuantity(Number(editingPart.planned_quantity) || 1);
+        setUnitPrice(Number(editingPart.unit_price) || 0);
 
-      if (editingPart.item) {
-        setSelectedItem({
-          id: editingPart.item.id,
-          sku: editingPart.item.sku,
-          name: editingPart.item.part_category?.name
-            ? `${editingPart.item.part_category.name}${editingPart.item.brand?.name ? ' - ' + editingPart.item.brand.name : ''}`
-            : editingPart.item.sku,
-          sellingPrice: Number(editingPart.item.selling_price) || 0,
-          onHand: editingPart.item.on_hand ?? 0,
-          reserved: editingPart.item.reserved ?? 0,
-          available: editingPart.item.available,
-          isActive: true,
-          uom: editingPart.item.part_category?.uom,
-          brand: editingPart.item.brand,
-          partCategory: editingPart.item.part_category as any,
-        });
+        if (editingPart.item) {
+          setSelectedItem({
+            id: editingPart.item.id,
+            sku: editingPart.item.sku,
+            name: editingPart.item.part_category?.name
+              ? `${editingPart.item.part_category.name}${editingPart.item.brand?.name ? ' - ' + editingPart.item.brand.name : ''}`
+              : editingPart.item.sku,
+            sellingPrice: Number(editingPart.item.selling_price) || 0,
+            onHand: editingPart.item.on_hand ?? 0,
+            reserved: editingPart.item.reserved ?? 0,
+            available: editingPart.item.available,
+            isActive: true,
+            uom: editingPart.item.part_category?.uom,
+            brand: editingPart.item.brand,
+            partCategory: editingPart.item.part_category as AvailableInventoryItem['partCategory'],
+          });
+        }
+      } else {
+        const initialJobId = preselectedJobId || (availableJobs.length > 0 ? availableJobs[0].id : null);
+        setSelectedJobId(initialJobId);
+        setSelectedItem(null);
+        setSelectedParts([]);
+        setSearchTerm('');
+        setPlannedQuantity(1);
+        setUnitPrice(0);
+        if (initialJobId) {
+          const cached = getFreshCachedPartSuggestion(`${workOrder.id}:${initialJobId}`);
+          if (cached) setAiData(cached);
+        }
       }
-    } else {
-      const initialJobId = preselectedJobId || (availableJobs.length > 0 ? availableJobs[0].id : null);
-      setSelectedJobId(initialJobId);
-      setSelectedItem(null);
-      setSelectedParts([]);
-      setSearchTerm('');
-      setPlannedQuantity(1);
-      setUnitPrice(0);
-      if (initialJobId) {
-        const cached = getFreshCachedPartSuggestion(`${workOrder.id}:${initialJobId}`);
-        if (cached) setAiData(cached);
-      }
-    }
+    });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editingPart, preselectedJobId, workOrder.id]);
 
@@ -167,7 +176,7 @@ export default function AddPartModal({
           res.data.items.filter((item) => item.isActive && item.partCategory?.isActive !== false)
         );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load inventory items:', err);
     } finally {
       setLoadingItems(false);
@@ -233,17 +242,15 @@ export default function AddPartModal({
       setAiExpanded(true);
       const res = await getAIPartSuggestions(workOrder.id, jId, refresh);
       if (res.success && res.data) {
-        aiPartSuggestionCache.set(cacheKey, {
-          data: res.data,
-          expiresAt: Date.now() + PART_SUGGESTION_CACHE_TTL_MS,
-        });
+        setCachedPartSuggestion(cacheKey, res.data);
         setAiData(res.data);
       } else {
         toast.error(res.message || 'Không thể tạo gợi ý phụ tùng từ AI');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to get AI part suggestions:', err);
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi gọi AI gợi ý phụ tùng');
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi gọi AI gợi ý phụ tùng');
     } finally {
       setLoadingAi(false);
     }
@@ -367,8 +374,9 @@ export default function AddPartModal({
         toast.success('Cập nhật phụ tùng thành công');
         onSuccess();
         onClose();
-      } catch (err: any) {
-        toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu phụ tùng');
+      } catch (err: unknown) {
+        const e = err as { response?: { data?: { message?: string } }; message?: string };
+        toast.error(e.response?.data?.message || e.message || 'Lỗi khi lưu phụ tùng');
       } finally {
         setSubmitting(false);
       }
@@ -399,9 +407,10 @@ export default function AddPartModal({
             unit_price: part.unitPrice,
           });
           successCount++;
-        } catch (err: any) {
+        } catch (err: unknown) {
           failedParts.push(part);
-          lastErrorMsg = err.response?.data?.message || err.message || 'Lỗi khi thêm phụ tùng';
+          const e = err as { response?: { data?: { message?: string } }; message?: string };
+          lastErrorMsg = e.response?.data?.message || e.message || 'Lỗi khi thêm phụ tùng';
         }
       }
 

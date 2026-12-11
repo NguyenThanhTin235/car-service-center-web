@@ -85,7 +85,7 @@ export default function ApplicationApiMonitoringPage() {
                 unit=" MB"
                 currentValue={appData.runtime.memory.heapUsedMb}
                 threshold={Math.round(appData.runtime.memory.heapLimitMb * 0.85)}
-                datapoints={appData.runtime.series.map((s: any) => ({
+                datapoints={appData.runtime.series.map((s: { timestamp: string; heapUsedMb: number }) => ({
                   timestamp: s.timestamp,
                   value: s.heapUsedMb,
                 }))}
@@ -96,7 +96,7 @@ export default function ApplicationApiMonitoringPage() {
                 unit="ms"
                 currentValue={appData.runtime.eventLoop.p95Ms}
                 threshold={250}
-                datapoints={appData.runtime.series.map((s: any) => ({
+                datapoints={appData.runtime.series.map((s: { timestamp: string; eventLoopP95Ms: number }) => ({
                   timestamp: s.timestamp,
                   value: s.eventLoopP95Ms,
                 }))}
@@ -143,7 +143,7 @@ export default function ApplicationApiMonitoringPage() {
                 unit="ms"
                 currentValue={apiData.summary.p95Ms}
                 threshold={2000}
-                datapoints={apiData.series.map((s: any) => ({
+                datapoints={apiData.series.map((s: { timestamp: string; p95Ms: number }) => ({
                   timestamp: s.timestamp,
                   value: s.p95Ms,
                 }))}
@@ -151,7 +151,7 @@ export default function ApplicationApiMonitoringPage() {
               <MonitoringLineChart
                 title="Lưu lượng yêu cầu HTTP / phút (60 phút)"
                 currentValue={apiData.series[apiData.series.length - 1]?.total ?? 0}
-                datapoints={apiData.series.map((s: any) => ({
+                datapoints={apiData.series.map((s: { timestamp: string; total: number }) => ({
                   timestamp: s.timestamp,
                   value: s.total,
                 }))}
@@ -195,7 +195,7 @@ export default function ApplicationApiMonitoringPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {apiData.topEndpoints.map((ep: any) => (
+                      {apiData.topEndpoints.map((ep: { method: string; route: string; category?: string; count: number; avgMs: number; p95Ms: number; errorCount: number; errorRatePercent: number }) => (
                         <tr key={`${ep.method}-${ep.route}`} className="hover:bg-slate-50">
                           <td className="px-4 py-3 font-mono text-xs text-slate-900">
                             <span className="font-bold text-[#0050cd] mr-2">{ep.method}</span>
@@ -252,7 +252,7 @@ export default function ApplicationApiMonitoringPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
-                      {apiData.slowRequests.map((s: any, i: number) => (
+                      {apiData.slowRequests.map((s: { requestId: string; timestamp: string; method: string; route: string; totalMs: number; appMs?: number; dbMs?: number; dbQueryCount?: number; externalMs?: number }, i: number) => (
                         <tr key={`${s.requestId}-${i}`}>
                           <td className="px-4 py-2 text-slate-500">
                             {new Date(s.timestamp).toLocaleTimeString('vi-VN')}

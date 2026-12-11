@@ -2,8 +2,20 @@
 
 import { useState } from 'react';
 
+interface WorkforcePerson {
+  employeeId?: number;
+  userId?: number;
+  fullName: string;
+  activeJobs?: number;
+  activeWos?: number;
+}
+
 type Props = {
-  workforce?: Record<string, any>;
+  workforce?: {
+    technicians?: WorkforcePerson[];
+    advisors?: WorkforcePerson[];
+    unassignedJobsCount?: number;
+  };
   isLoading: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -66,7 +78,7 @@ export function ManagerInsightsPanel({ workforce = {}, isLoading, error, onRetry
 
           {list.length ? (
             <ul className="mt-3 space-y-2">
-              {list.slice(0, 6).map((person: any) => {
+              {list.slice(0, 6).map((person) => {
                 const active = Number(person.activeJobs ?? person.activeWos) || 0;
                 return (
                   <li
@@ -86,7 +98,7 @@ export function ManagerInsightsPanel({ workforce = {}, isLoading, error, onRetry
                       {active} đang mở
                     </span>
                     <span className="w-16 text-right text-[10px] font-medium text-blue-100 tabular-nums">
-                      {person.completedInPeriod || 0} xong
+                      {(person as { completedInPeriod?: number }).completedInPeriod || 0} xong
                     </span>
                   </li>
                 );

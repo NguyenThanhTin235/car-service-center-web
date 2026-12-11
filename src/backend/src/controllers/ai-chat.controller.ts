@@ -4,7 +4,7 @@ import { aiCustomerChatService } from '../services/ai-chat/ai-customer-chat.serv
 import { getAiMetricsSnapshot } from '../utils/ai-telemetry.util';
 import { getGeminiClientHealth } from '../utils/ai-client.util';
 
-function sendSuccess<T>(res: Response, data: T, message: string, code = 200): void {
+export function sendSuccess<T>(res: Response, data: T, message: string, code = 200): void {
   res.status(code).json({
     success: true,
     code,
@@ -14,7 +14,7 @@ function sendSuccess<T>(res: Response, data: T, message: string, code = 200): vo
   });
 }
 
-function sendError(
+export function sendError(
   res: Response,
   code: number,
   errorCode: string,

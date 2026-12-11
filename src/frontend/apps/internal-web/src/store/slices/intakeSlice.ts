@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '@/lib/axios';
 
 // Types
@@ -97,20 +97,22 @@ export const fetchIntakeQueue = createAsyncThunk(
     try {
       const response = await api.get('/api/intake', { params });
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi tải danh sách tiếp nhận');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi tải danh sách tiếp nhận');
     }
   }
 );
 
 export const createIntakeRecord = createAsyncThunk(
   'intake/create',
-  async (data: any, { rejectWithValue }) => {
+  async (data: Record<string, unknown>, { rejectWithValue }) => {
     try {
       const response = await api.post('/api/intake', data);
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi tạo phiếu tiếp nhận');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi tạo phiếu tiếp nhận');
     }
   }
 );
@@ -140,8 +142,9 @@ export const arriveAppointment = createAsyncThunk(
     try {
       const response = await api.patch(`/api/appointments/${appointmentId}/arrive`, body);
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi đánh dấu đã đến');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi đánh dấu đã đến');
     }
   }
 );
@@ -157,8 +160,9 @@ export const cancelIntakeRecord = createAsyncThunk(
         reason?.trim() ? { reason: reason.trim() } : undefined
       );
       return { id, data: response.data };
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi hủy phiếu tiếp nhận');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi hủy phiếu tiếp nhận');
     }
   }
 );

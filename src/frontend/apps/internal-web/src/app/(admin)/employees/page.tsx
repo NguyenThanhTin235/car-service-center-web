@@ -101,9 +101,10 @@ export default function EmployeesPage() {
         setEmployees(res.data.data);
         setPagination(res.data.pagination);
       }
-    } catch (e: any) {
-      if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || signal?.aborted) return;
-      setLoadError(e.response?.data?.message || 'Không thể tải dữ liệu nhân sự. Vui lòng thử lại.');
+    } catch (e: unknown) {
+      const err = e as { name?: string; code?: string; response?: { data?: { message?: string } } };
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || signal?.aborted) return;
+      setLoadError(err.response?.data?.message || 'Không thể tải dữ liệu nhân sự. Vui lòng thử lại.');
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -113,7 +114,7 @@ export default function EmployeesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadEmployees(1, controller.signal);
+    void Promise.resolve().then(() => loadEmployees(1, controller.signal));
     return () => controller.abort();
   }, [loadEmployees]);
   useEffect(() => { employeeApi.getSkills().then(res => setSkills(res.data.data)).catch(() => {}); }, []);
@@ -202,8 +203,9 @@ export default function EmployeesPage() {
       setShowModal(false);
       loadEmployees(pagination.currentPage);
       loadAvailableUsers(true);
-    } catch (e: any) {
-      const msg = e.response?.data?.message || 'Có lỗi xảy ra';
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      const msg = err.response?.data?.message || 'Có lỗi xảy ra';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -230,8 +232,9 @@ export default function EmployeesPage() {
         toast.success(`Đã kích hoạt lại nhân viên "${confirmEmp.emp.fullName}" thành công`);
       }
       loadEmployees(pagination.currentPage);
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Có lỗi xảy ra');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra');
     } finally {
       setConfirmEmp(null);
     }

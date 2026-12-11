@@ -164,14 +164,6 @@ export const STATUS_PIPELINE = [
   'Đóng',
 ] as const;
 
-export const CLOSED_WO_STATUSES = new Set(['CLOSED', 'CANCELLED', 'RELEASED']);
-export const POST_QC_WO_STATUSES = new Set([
-  'BILLING_REQUESTED',
-  'FINANCIAL_CLEARED',
-  'RELEASED',
-  'CLOSED',
-]);
-
 export type InspectionMarkerType = 'DAMAGE' | 'RUST' | 'MISSING' | 'DENT' | 'SCRATCH';
 
 export interface InspectionMarkerMeta {
@@ -237,5 +229,3 @@ export const INSPECTION_MARKER_META: Record<InspectionMarkerType, InspectionMark
     lightBg: 'bg-slate-100',
   },
 };
-
-export const INSPECTION_TOOLS = Object.values(INSPECTION_MARKER_META);

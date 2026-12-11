@@ -7,12 +7,48 @@ import {
 } from '../services/system-config.service';
 
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+  port: Number(process.env.EMAIL_PORT) || 587,
+  secure: Number(process.env.EMAIL_PORT) === 465,
   auth: {
     user: process.env.GMAIL_USER || process.env.EMAIL_USER,
     pass: process.env.GMAIL_APP_PASSWORD || process.env.EMAIL_PASS,
   },
 });
+
+export async function sendRawEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  fromName?: string;
+}): Promise<void> {
+  const start = Date.now();
+  try {
+    if (process.env.EMAIL_PROVIDER === 'ses') {
+      await sendSesEmail({ to: params.to, subject: params.subject, html: params.html });
+      recordExternalCall('email', true, Date.now() - start);
+      return;
+    }
+
+    const fromEmail = process.env.GMAIL_USER || process.env.EMAIL_USER || 'noreply@carservice.com';
+    const fromName = params.fromName || 'AutoCare Pro';
+    await transporter.sendMail({
+      from: `"${fromName}" <${fromEmail}>`,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+    });
+    recordExternalCall('email', true, Date.now() - start);
+  } catch (err) {
+    recordExternalCall(
+      'email',
+      false,
+      Date.now() - start,
+      err instanceof Error ? err.message : String(err)
+    );
+    throw err;
+  }
+}
 
 export const sendOtpEmail = async (to: string, otp: string, purpose: 'register' | 'reset'): Promise<void> => {
   const isRegister = purpose === 'register';
@@ -128,28 +164,5 @@ export const sendOtpEmail = async (to: string, otp: string, purpose: 'register' 
     </html>
   `;
 
-  const start = Date.now();
-  try {
-    if (process.env.EMAIL_PROVIDER === 'ses') {
-      await sendSesEmail({ to, subject, html });
-      recordExternalCall('email', true, Date.now() - start);
-      return;
-    }
-
-    await transporter.sendMail({
-      from: `"AutoCare Pro" <${process.env.GMAIL_USER || process.env.EMAIL_USER}>`,
-      to,
-      subject,
-      html,
-    });
-    recordExternalCall('email', true, Date.now() - start);
-  } catch (err) {
-    recordExternalCall(
-      'email',
-      false,
-      Date.now() - start,
-      err instanceof Error ? err.message : String(err)
-    );
-    throw err;
-  }
+  await sendRawEmail({ to, subject, html, fromName: 'AutoCare Pro' });
 };

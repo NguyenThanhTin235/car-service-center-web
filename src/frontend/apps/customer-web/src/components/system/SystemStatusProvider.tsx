@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import api from '@/lib/axios';
+import { applyAppearanceThemeToDocument } from '@car-service-center/lib';
 import PreMaintenanceBanner from './PreMaintenanceBanner';
 import CustomerMaintenanceScreen from './CustomerMaintenanceScreen';
 
@@ -235,7 +236,9 @@ export default function SystemStatusProvider({
 
   useEffect(() => {
     mountedRef.current = true;
-    void fetchStatus();
+    queueMicrotask(() => {
+      void fetchStatus();
+    });
 
     const handleMaintenanceEvent = (e: Event) => {
       const detail = (e as CustomEvent<PublicMaintenanceRuntime>).detail;
@@ -278,83 +281,13 @@ export default function SystemStatusProvider({
   }, [fetchStatus]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (appearance.colors.primary) {
-      root.style.setProperty('--theme-primary', appearance.colors.primary);
-      root.style.setProperty(
-        '--theme-primary-hover',
-        `color-mix(in srgb, ${appearance.colors.primary} 86%, #000000)`
-      );
-      root.style.setProperty(
-        '--theme-primary-active',
-        `color-mix(in srgb, ${appearance.colors.primary} 74%, #000000)`
-      );
-      root.style.setProperty('--color-primary', appearance.colors.primary);
-      root.style.setProperty('--color-accent', appearance.colors.primary);
-    }
-    if (appearance.colors.accent) {
-      root.style.setProperty('--theme-accent', appearance.colors.accent);
-      root.style.setProperty('--color-accent-hover', appearance.colors.accent);
-    }
-    if (appearance.colors.secondary) {
-      root.style.setProperty('--theme-secondary', appearance.colors.secondary);
-      root.style.setProperty('--color-secondary', appearance.colors.secondary);
-    }
-    if (appearance.colors.background) {
-      root.style.setProperty('--theme-bg', appearance.colors.background);
-      root.style.setProperty('--color-canvas', appearance.colors.background);
-      root.style.setProperty('--color-background', appearance.colors.background);
-    }
-    if (appearance.colors.text) {
-      root.style.setProperty('--theme-text', appearance.colors.text);
-      root.style.setProperty('--color-ink-primary', appearance.colors.text);
-    }
-    if (appearance.colors.border) {
-      root.style.setProperty('--theme-border', appearance.colors.border);
-      root.style.setProperty('--color-hairline', appearance.colors.border);
-      root.style.setProperty('--color-outline-variant', appearance.colors.border);
-    }
-
-    const primaryFont = appearance.typography.primaryFont || 'Be Vietnam Pro';
-    const secondaryFont = appearance.typography.secondaryFont || 'JetBrains Mono';
-    const baseSize = appearance.typography.baseFontSizePx || 15;
-
-    root.style.setProperty('--theme-font-sans', `"${primaryFont}", "Be Vietnam Pro", sans-serif`);
-    root.style.setProperty(
-      '--theme-font-mono',
-      secondaryFont === 'None'
-        ? `"${primaryFont}", "Be Vietnam Pro", sans-serif`
-        : `"${secondaryFont}", "JetBrains Mono", monospace`
-    );
-    root.style.setProperty('--theme-base-size', `${baseSize}px`);
-
-    const googleFontFamilies: string[] = [];
-    if (primaryFont !== 'Be Vietnam Pro') {
-      googleFontFamilies.push(`family=${encodeURIComponent(primaryFont)}:wght@400;500;600;700`);
-    }
-    if (secondaryFont !== 'JetBrains Mono' && secondaryFont !== 'None') {
-      googleFontFamilies.push(`family=${encodeURIComponent(secondaryFont)}:wght@500;600;700`);
-    }
-    if (googleFontFamilies.length > 0) {
-      let fontLink = document.getElementById('autocare-dynamic-fonts') as HTMLLinkElement | null;
-      if (!fontLink) {
-        fontLink = document.createElement('link');
-        fontLink.id = 'autocare-dynamic-fonts';
-        fontLink.rel = 'stylesheet';
-        document.head.appendChild(fontLink);
-      }
-      fontLink.href = `https://fonts.googleapis.com/css2?${googleFontFamilies.join('&')}&display=swap`;
-    }
-
-    if (appearance.faviconUrl) {
-      let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.head.appendChild(link);
-      }
-      link.href = appearance.faviconUrl;
-    }
+    applyAppearanceThemeToDocument(appearance, (colors, root) => {
+      if (colors.primary) root.style.setProperty('--color-accent', colors.primary);
+      if (colors.accent) root.style.setProperty('--color-accent-hover', colors.accent);
+      if (colors.background) root.style.setProperty('--color-canvas', colors.background);
+      if (colors.text) root.style.setProperty('--color-ink-primary', colors.text);
+      if (colors.border) root.style.setProperty('--color-hairline', colors.border);
+    });
   }, [appearance]);
 
   useEffect(() => {

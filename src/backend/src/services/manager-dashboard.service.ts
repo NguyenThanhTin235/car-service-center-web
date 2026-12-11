@@ -108,10 +108,6 @@ function buildTrend(invoices: Array<{ paid_at: Date | null; issued_at: Date | nu
   return points;
 }
 
-function groupCount<T extends { _count: { id?: number; _all?: number } }>(rows: T[]) {
-  return rows.reduce((total, row) => total + Number(row._count.id ?? row._count._all ?? 0), 0);
-}
-
 class ManagerDashboardService {
   private async withCache<T>(key: string, load: () => Promise<T>): Promise<T> {
     if (process.env.NODE_ENV !== 'test') {

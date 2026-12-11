@@ -12,7 +12,7 @@ export interface AuthSplitShellProps {
   children: React.ReactNode;
 }
 
-export default function AuthSplitShell({ topAction, children }: AuthSplitShellProps) {
+export default function AuthSplitShell({ children }: AuthSplitShellProps) {
   const { brandLogoUrl, brandName, runtime } = useSystemMaintenanceWatch();
   const hotline = runtime.config.supportHotline || '1900 6868';
   const customerHomeUrl = `${(

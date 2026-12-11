@@ -18,7 +18,7 @@ interface InspectionFindingRowProps {
   onTriggerUpload: (findingId: number) => void;
   onRemoveFinding: (findingId: number) => void;
   onNoteChange: (findingId: number, note: string) => void;
-  onOpenJobModal: (finding: InspectionFinding, job: any | null) => void;
+  onOpenJobModal: (finding: InspectionFinding, job: { id: number; name: string; [key: string]: unknown } | null) => void;
   onPromptDeleteJob: (jobId: number, jobName: string) => void;
 }
 
@@ -42,7 +42,9 @@ const InspectionFindingRow = React.memo(function InspectionFindingRow({
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    setLocalNote(finding.description || '');
+    queueMicrotask(() => {
+      setLocalNote(finding.description || '');
+    });
   }, [finding.id, finding.description]);
 
   useEffect(() => {
@@ -69,15 +71,15 @@ const InspectionFindingRow = React.memo(function InspectionFindingRow({
     }
   };
 
-  const linkedJobsMap = new Map<number, { id: number; name: string; status?: string; serviceName?: string; fullJob?: any }>();
+  const linkedJobsMap = new Map<number, { id: number; name: string; status?: string; serviceName?: string; fullJob?: { id: number; name: string; [key: string]: unknown } }>();
 
   finding.job_findings?.forEach((jf) => {
     if (jf.job) {
       linkedJobsMap.set(jf.job.id, {
         id: jf.job.id,
         name: jf.job.name,
-        status: (jf.job as any).status,
-        fullJob: jf.job,
+        status: (jf.job as { status?: string }).status,
+        fullJob: jf.job as unknown as { id: number; name: string; [key: string]: unknown },
       });
     }
   });
@@ -85,7 +87,8 @@ const InspectionFindingRow = React.memo(function InspectionFindingRow({
   workOrderServices?.forEach((srv) => {
     srv.jobs?.forEach((job) => {
       const isMatched = job.findings?.some(
-        (f: any) => f.finding_id === finding.id || f.finding?.id === finding.id
+        (f: { finding_id?: number; finding?: { id?: number } }) =>
+          f.finding_id === finding.id || f.finding?.id === finding.id
       );
       if (isMatched) {
         linkedJobsMap.set(job.id, {
@@ -93,7 +96,7 @@ const InspectionFindingRow = React.memo(function InspectionFindingRow({
           name: job.name,
           status: job.status,
           serviceName: srv.name,
-          fullJob: job,
+          fullJob: job as unknown as { id: number; name: string; [key: string]: unknown },
         });
       }
     });
@@ -286,7 +289,7 @@ interface InspectionFindingListProps {
   onTriggerUpload: (findingId: number) => void;
   onRemoveFinding: (findingId: number) => void;
   onNoteChange: (findingId: number, note: string) => void;
-  onOpenJobModal: (finding: InspectionFinding, job: any | null) => void;
+  onOpenJobModal: (finding: InspectionFinding, job: { id: number; name: string; [key: string]: unknown } | null) => void;
   onPromptDeleteJob: (jobId: number, jobName: string) => void;
 }
 

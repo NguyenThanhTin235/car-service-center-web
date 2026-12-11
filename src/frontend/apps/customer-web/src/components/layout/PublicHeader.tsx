@@ -56,7 +56,7 @@ export default function PublicHeader() {
   };
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => setMounted(true));
   }, []);
 
   useEffect(() => {

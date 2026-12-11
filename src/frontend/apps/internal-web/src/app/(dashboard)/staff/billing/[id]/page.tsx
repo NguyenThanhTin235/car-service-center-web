@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import {
   getInvoiceById,
@@ -35,7 +35,6 @@ const ConfirmModal = dynamic(
 
 export default function InvoiceDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const invoiceId = Number(params?.id);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -49,24 +48,25 @@ export default function InvoiceDetailPage() {
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [paymentPage, setPaymentPage] = useState<number>(1);
 
-  useEffect(() => {
-    if (invoiceId) {
-      loadInvoice();
-    }
-  }, [invoiceId]);
-
-  const loadInvoice = async () => {
+  const loadInvoice = React.useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await getInvoiceById(invoiceId);
       setInvoice(data);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Không thể tải chi tiết hóa đơn.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      setError(e.response?.data?.message || e.message || 'Không thể tải chi tiết hóa đơn.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [invoiceId]);
+
+  useEffect(() => {
+    if (invoiceId) {
+      void Promise.resolve().then(() => loadInvoice());
+    }
+  }, [invoiceId, loadInvoice]);
 
   const handleConfirmIssue = async () => {
     setIsIssueConfirmOpen(false);
@@ -75,8 +75,9 @@ export default function InvoiceDetailPage() {
       await issueInvoice(invoiceId);
       toast.success('Phát hành hóa đơn chính thức thành công! Đã gửi thông báo cho khách hàng.');
       await loadInvoice();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi phát hành hóa đơn');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi phát hành hóa đơn');
     } finally {
       setActionLoading(false);
     }
@@ -88,8 +89,9 @@ export default function InvoiceDetailPage() {
       await cancelInvoice(invoiceId, reason);
       toast.success('Đã hủy hóa đơn thành công.');
       await loadInvoice();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi hủy hóa đơn');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi hủy hóa đơn');
       throw err;
     } finally {
       setActionLoading(false);
@@ -109,8 +111,9 @@ export default function InvoiceDetailPage() {
       link.remove();
       setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       toast.success('Đã tải hóa đơn PDF thành công', { id: 'pdf-toast' });
-    } catch (err: any) {
-      toast.error('Không thể xuất file PDF: ' + err.message, { id: 'pdf-toast' });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
+      toast.error('Không thể xuất file PDF: ' + msg, { id: 'pdf-toast' });
     }
   };
 

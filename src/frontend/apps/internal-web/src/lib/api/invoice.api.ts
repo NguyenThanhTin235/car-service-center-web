@@ -129,19 +129,6 @@ export interface BillingQueueRecord {
   } | null;
 }
 
-export interface BillingQueueResponse {
-  tab: 'PENDING' | 'DRAFT' | 'ISSUED' | 'PAID' | 'ALL';
-  summary: BillingQueueSummary;
-  records: BillingQueueRecord[];
-  pagination: {
-    total: number;
-    count: number;
-    totalPages: number;
-    currentPage: number;
-    perPage: number;
-  };
-}
-
 export interface InvoicePreview {
   workOrderId: number;
   woNumber: string;
@@ -237,7 +224,7 @@ export async function getInvoicePreview(workOrderId: number) {
 export async function createInvoiceDraft(payload: { workOrderId: number; notes?: string }) {
   const res = await api.post<{
     success: boolean;
-    data: any;
+    data: InvoiceDetail;
     message: string;
   }>('/api/invoices', payload);
   return res.data;
@@ -257,7 +244,7 @@ export async function updateInvoiceDraft(
 ) {
   const res = await api.patch<{
     success: boolean;
-    data: any;
+    data: InvoiceDetail;
     message: string;
   }>(`/api/invoices/${id}`, payload);
   return res.data;
@@ -269,7 +256,7 @@ export async function updateInvoiceDraft(
 export async function issueInvoice(id: number) {
   const res = await api.post<{
     success: boolean;
-    data: any;
+    data: InvoiceDetail;
     message: string;
   }>(`/api/invoices/${id}/issue`);
   return res.data;
@@ -281,7 +268,7 @@ export async function issueInvoice(id: number) {
 export async function cancelInvoice(id: number, reason: string) {
   const res = await api.post<{
     success: boolean;
-    data: any;
+    data: InvoiceDetail;
     message: string;
   }>(`/api/invoices/${id}/cancel`, { reason });
   return res.data;

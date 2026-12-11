@@ -150,6 +150,10 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
         make: 'Honda',
         model: 'Civic',
       });
+      const future = new Date(Date.now() + 7 * 86_400_000);
+      if (future.getDay() === 0) future.setDate(future.getDate() + 1);
+      const futureDateStr = future.toISOString().slice(0, 10);
+
       prismaMock.appointment.findFirst.mockResolvedValue(null);
       prismaMock.appointment.create.mockResolvedValue({
         id: 102,

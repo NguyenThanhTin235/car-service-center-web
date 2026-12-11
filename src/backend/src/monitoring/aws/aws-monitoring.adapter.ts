@@ -232,11 +232,12 @@ export class AwsMonitoringAdapter {
             : null,
         },
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { message?: string; name?: string };
       return {
         sourceStatus: 'DEGRADED' as AwsSourceStatus,
-        reason: err?.message || 'Không thể truy vấn CloudWatch Metrics',
-        errorCode: err?.name || 'CLOUDWATCH_METRICS_ERROR',
+        reason: e?.message || 'Không thể truy vấn CloudWatch Metrics',
+        errorCode: e?.name || 'CLOUDWATCH_METRICS_ERROR',
         sharedHostNotice: 'Staging & Production chạy chung 1 EC2 và 1 RDS',
         data: null,
       };
@@ -334,11 +335,12 @@ export class AwsMonitoringAdapter {
           nextToken: eventsRes.nextToken || null,
         },
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { message?: string; name?: string };
       return {
         sourceStatus: 'DEGRADED' as AwsSourceStatus,
-        reason: err?.message || 'Không thể truy vấn CloudWatch Logs',
-        errorCode: err?.name || 'CLOUDWATCH_LOGS_ERROR',
+        reason: e?.message || 'Không thể truy vấn CloudWatch Logs',
+        errorCode: e?.name || 'CLOUDWATCH_LOGS_ERROR',
         data: {
           logGroupName,
           streams: [] as string[],
@@ -412,11 +414,12 @@ export class AwsMonitoringAdapter {
         reason: null,
         data: { alarms, history },
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { message?: string; name?: string };
       return {
         sourceStatus: 'DEGRADED' as AwsSourceStatus,
-        reason: err?.message || 'Không thể tải CloudWatch Alarms',
-        errorCode: err?.name || 'CLOUDWATCH_ALARMS_ERROR',
+        reason: e?.message || 'Không thể tải CloudWatch Alarms',
+        errorCode: e?.name || 'CLOUDWATCH_ALARMS_ERROR',
         data: { alarms: [], history: [] },
       };
     }
@@ -482,11 +485,12 @@ export class AwsMonitoringAdapter {
           lastUpdatedAt: budget?.LastUpdatedTime?.toISOString() || null,
         },
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { message?: string; name?: string };
       return {
         sourceStatus: 'DEGRADED' as AwsSourceStatus,
-        reason: err?.message || 'Không thể truy vấn AWS Budgets',
-        errorCode: err?.name || 'AWS_BUDGETS_ERROR',
+        reason: e?.message || 'Không thể truy vấn AWS Budgets',
+        errorCode: e?.name || 'AWS_BUDGETS_ERROR',
         data: null,
       };
     }

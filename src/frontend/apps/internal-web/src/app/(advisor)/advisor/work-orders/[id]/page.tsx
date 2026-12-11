@@ -80,8 +80,9 @@ export default function WorkOrderDetailPage() {
           pending: qPending,
         });
       }
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Lỗi khi tải phiếu công việc';
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      const msg = e?.response?.data?.message || e?.message || 'Lỗi khi tải phiếu công việc';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -90,7 +91,7 @@ export default function WorkOrderDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    fetchWO();
+    void Promise.resolve().then(() => fetchWO());
   }, [fetchWO]);
 
   // Separate Prev/Next navigation list fetch so refetchWO() never re-fetches 100 WOs
@@ -309,7 +310,6 @@ export default function WorkOrderDetailPage() {
     servicesCount,
     jobsTotal,
     jobsCompleted,
-    jobsActive,
     partsTotal,
     progressPct,
     remainingPct,
@@ -320,11 +320,12 @@ export default function WorkOrderDetailPage() {
       ? quoStats.approved
       : quoStats.total > 0
       ? quoStats.total
-      : (workOrder.check_in as any)?.intake_cost_estimate || 0;
+      : (workOrder.check_in as { intake_cost_estimate?: number } | undefined)?.intake_cost_estimate || 0;
 
   const mappedStatus = WO_STATUS_META[workOrder.status]?.pipelineLabel || workOrder.status;
+  const orderType = (workOrder as { order_type?: string }).order_type;
   const hasExtraHeaderBadges =
-    (workOrder as any).order_type === 'WARRANTY' ||
+    orderType === 'WARRANTY' ||
     workOrder.order_type === 'MIXED' ||
     Boolean(workOrder.parent_work_order_id);
 
@@ -352,7 +353,7 @@ export default function WorkOrderDetailPage() {
               {workOrder.wo_number}
             </h1>
 
-            {(workOrder as any).order_type === 'WARRANTY' && (
+            {orderType === 'WARRANTY' && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300 whitespace-nowrap shrink-0">
                 <span className="material-symbols-outlined text-[14px]">verified_user</span>
                 Bảo hành (0đ)

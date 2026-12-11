@@ -39,7 +39,7 @@ export function useReportFilters() {
   const [filters, setFilters] = useState<ReportFilters>(() => fromParams(new URLSearchParams(searchParams.toString())));
 
   useEffect(() => {
-    setFilters(fromParams(new URLSearchParams(searchParams.toString())));
+    queueMicrotask(() => setFilters(fromParams(new URLSearchParams(searchParams.toString()))));
   }, [searchParams]);
 
   const updateFilters = useCallback((partial: Partial<ReportFilters>) => {

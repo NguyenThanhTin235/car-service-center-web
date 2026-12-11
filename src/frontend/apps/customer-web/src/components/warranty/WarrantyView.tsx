@@ -77,7 +77,7 @@ export default function WarrantyView({
 
   useEffect(() => {
     if (!selectedVehicleId && vehicles.length > 0) {
-      setSelectedVehicleId(initialVehicleId || vehicles[0].id);
+      queueMicrotask(() => setSelectedVehicleId(initialVehicleId || vehicles[0].id));
     }
   }, [vehicles, selectedVehicleId, initialVehicleId]);
 
@@ -95,16 +95,17 @@ export default function WarrantyView({
       );
       if (controller.signal.aborted) return;
       setEligibilityData(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiErr = err as { name?: string; code?: string; message?: string; response?: { data?: { message?: string } } };
       if (
         controller.signal.aborted ||
-        err?.name === 'CanceledError' ||
-        err?.code === 'ERR_CANCELED'
+        apiErr?.name === 'CanceledError' ||
+        apiErr?.code === 'ERR_CANCELED'
       ) {
         return;
       }
       setErrorMsg(
-        err.response?.data?.message || err.message || 'Không thể tải thông tin bảo hành xe.'
+        apiErr?.response?.data?.message || apiErr?.message || 'Không thể tải thông tin bảo hành xe.'
       );
       setEligibilityData(null);
     } finally {
@@ -116,7 +117,9 @@ export default function WarrantyView({
 
   useEffect(() => {
     if (selectedVehicleId) {
-      loadWarrantyData(selectedVehicleId);
+      queueMicrotask(() => {
+        void loadWarrantyData(selectedVehicleId);
+      });
     }
     return () => {
       abortRef.current?.abort();
@@ -154,8 +157,6 @@ export default function WarrantyView({
     if (filterType === 'PART') return item.type === 'PART';
     return true;
   });
-
-  const validCount = eligibilityData?.summary?.validItems ?? 0;
 
   return (
     <div className={`space-y-6 min-w-0 overflow-x-hidden ${isEmbedded ? '' : 'max-w-[1320px] mx-auto'}`}>
@@ -262,7 +263,7 @@ export default function WarrantyView({
             <button
               key={tab.key}
               type="button"
-              onClick={() => setFilterType(tab.key as any)}
+              onClick={() => setFilterType(tab.key as 'ALL' | 'VALID' | 'EXPIRED' | 'SERVICE' | 'PART')}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 filterType === tab.key
                   ? 'bg-accent text-white shadow-xs'

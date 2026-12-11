@@ -43,15 +43,16 @@ export default function PermissionsMatrixPage() {
       setModules(catalogRes.modules);
       setInitialByRole(map);
       setDraftByRole(map);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể tải ma trận phân quyền.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || 'Không thể tải ma trận phân quyền.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadMatrix();
+    void Promise.resolve().then(() => loadMatrix());
   }, [loadMatrix]);
 
   const totalPermissions = useMemo(
@@ -169,8 +170,9 @@ export default function PermissionsMatrixPage() {
       });
       setConfirmCriticalOpen(false);
       toast.success(`Đã cập nhật phân quyền cho ${updatedDetails.length} vai trò`);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể lưu ma trận phân quyền.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e?.response?.data?.message || 'Không thể lưu ma trận phân quyền.');
     } finally {
       setSaving(false);
     }

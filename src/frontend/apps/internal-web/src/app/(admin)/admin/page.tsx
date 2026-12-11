@@ -82,11 +82,25 @@ export default function AdminDashboardPage() {
     initialPeriod: '7days',
   });
 
-  const [selectedUserDetail, setSelectedUserDetail] = useState<any | null>(null);
+  const [selectedUserDetail, setSelectedUserDetail] = useState<{
+    id: number | string;
+    title: string;
+    subtitle?: string;
+    status?: string;
+    timestamp: string;
+    [key: string]: unknown;
+  } | null>(null);
   const [showUserModal, setShowUserModal] = useState<boolean>(false);
   const [telemetryTab, setTelemetryTab] = useState<'ALL' | 'ACTIVE' | 'LOCKED'>('ALL');
 
-  const recentUserColumns = useMemo<TableColumn<any>[]>(() => [
+  const recentUserColumns = useMemo<TableColumn<{
+    id: number | string;
+    title: string;
+    subtitle?: string;
+    status?: string;
+    timestamp: string;
+    [key: string]: unknown;
+  }>[]>(() => [
     {
       key: 'title',
       label: 'Họ và tên',
@@ -150,9 +164,9 @@ export default function AdminDashboardPage() {
 
   // Phân bổ vai trò người dùng hệ thống theo chuẩn Stage Bars từ dữ liệu API thực tế
   const adminStageBars = useMemo(() => {
-    const rbac = data?.charts?.rbacDistribution || [];
+    const rbac = (data?.charts?.rbacDistribution || []) as Array<{ role: string; count: number }>;
     const countMap: Record<string, number> = {};
-    rbac.forEach((item: any) => {
+    rbac.forEach((item: { role: string; count: number }) => {
       countMap[item.role] = Number(item.count) || 0;
     });
 
@@ -360,7 +374,14 @@ export default function AdminDashboardPage() {
       <DashboardActionTable
         title="Nhật ký tài khoản người dùng mới nhất"
         columns={recentUserColumns}
-        data={data?.actionableList || []}
+        data={(data?.actionableList || []) as unknown as Array<{
+          id: string | number;
+          title: string;
+          subtitle?: string;
+          status?: string;
+          timestamp: string;
+          [key: string]: unknown;
+        }>}
         searchPlaceholder="Tìm theo tên hoặc email..."
         searchFilterKey="title"
         pageSize={5}
@@ -376,8 +397,13 @@ export default function AdminDashboardPage() {
             setShowUserModal(false);
             setSelectedUserDetail(null);
           }}
-          userId={selectedUserDetail?.id || null}
-          fallbackData={selectedUserDetail}
+          userId={Number(selectedUserDetail.id) || null}
+          fallbackData={{
+            ...selectedUserDetail,
+            id: Number(selectedUserDetail.id),
+            subtitle: selectedUserDetail.subtitle ?? '',
+            status: selectedUserDetail.status ?? '',
+          }}
         />
       )}
     </div>

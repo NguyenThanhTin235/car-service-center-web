@@ -2,21 +2,9 @@ import prisma from '../utils/prisma';
 import * as redisUtil from '../utils/redis.util';
 import { auditLogService } from './audit-log.service';
 import { AuditAction, AuditStatus } from '@prisma/client';
+import { safeInvalidateCatalogCache } from '../utils/http-response.util';
 
-const invalidateCatalogCache = () => {
-  try {
-    if (
-      Object.prototype.hasOwnProperty.call(redisUtil, 'deleteCacheByPrefix') &&
-      typeof (redisUtil as { deleteCacheByPrefix?: (p: string) => Promise<void> }).deleteCacheByPrefix === 'function'
-    ) {
-      void (redisUtil as { deleteCacheByPrefix: (p: string) => Promise<void> })
-        .deleteCacheByPrefix('catalog:')
-        .catch(() => {});
-    }
-  } catch {
-    // Ignore when mocked without deleteCacheByPrefix
-  }
-};
+const invalidateCatalogCache = () => safeInvalidateCatalogCache(redisUtil);
 
 export interface CreateCategoryDto {
   name: string;
@@ -35,7 +23,7 @@ export class ServiceCategoryService {
    * Lấy danh sách tất cả category (bao gồm cả phân trang hoặc filter nếu cần)
    */
   async getCategories(search?: string, page = 1, limit = 10) {
-    const where: any = {};
+    const where: { name?: { contains: string } } = {};
     if (search) where.name = { contains: search };
 
     const skip = (page - 1) * limit;

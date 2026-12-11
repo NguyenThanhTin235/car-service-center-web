@@ -52,13 +52,6 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   ACCESSORY: 'Phụ kiện',
 };
 
-const ITEM_TYPE_BADGE: Record<string, string> = {
-  PART: 'bg-blue-50 text-[#0050cd] border-blue-200/80',
-  CONSUMABLE: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
-  CHEMICAL: 'bg-amber-50 text-amber-800 border-amber-200/80',
-  ACCESSORY: 'bg-purple-50 text-purple-800 border-purple-200/80',
-};
-
 const RECEIPT_STATUS_BADGE: Record<string, { label: string; className: string }> = {
   POSTED: {
     label: 'Đã ghi sổ',
@@ -139,27 +132,7 @@ export default function InventoryPage() {
   const receiptsLoadedRef = useRef(false);
   const suppliersLoadedRef = useRef(false);
 
-  useEffect(() => {
-    loadData(1);
-    dispatch(fetchPartCategories());
-    dispatch(fetchBrands());
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'receipts' && !receiptsLoadedRef.current) {
-      receiptsLoadedRef.current = true;
-      loadReceipts(1);
-      if (!suppliersLoadedRef.current) {
-        suppliersLoadedRef.current = true;
-        dispatch(fetchSuppliers({ includeInactive: true }));
-      }
-    } else if (activeTab === 'suppliers' && !suppliersLoadedRef.current) {
-      suppliersLoadedRef.current = true;
-      dispatch(fetchSuppliers({ includeInactive: true }));
-    }
-  }, [activeTab]);
-
-  const loadData = (page = currentPage) => {
+  const loadData = useCallback((page = currentPage) => {
     setCurrentPage(page);
     dispatch(
       fetchInventoryItems({
@@ -171,9 +144,9 @@ export default function InventoryPage() {
         limit,
       })
     );
-  };
+  }, [categoryId, currentPage, dispatch, itemType, limit, search, stockStatus]);
 
-  const loadReceipts = (page = receiptPage) => {
+  const loadReceipts = useCallback((page = receiptPage) => {
     setReceiptPage(page);
     dispatch(
       fetchReceipts({
@@ -185,7 +158,35 @@ export default function InventoryPage() {
         status: receiptStatusFilter !== 'all' ? receiptStatusFilter : undefined,
       })
     );
-  };
+  }, [dispatch, receiptPage, receiptSearch, receiptStatusFilter, receiptSupplierId, receiptTypeFilter]);
+
+  useEffect(() => {
+    dispatch(fetchInventoryItems({ page: 1, limit }));
+    dispatch(fetchPartCategories());
+    dispatch(fetchBrands());
+    if (!receiptsLoadedRef.current) {
+      receiptsLoadedRef.current = true;
+      dispatch(fetchReceipts({ page: 1, limit: 10 }));
+    }
+    if (!suppliersLoadedRef.current) {
+      suppliersLoadedRef.current = true;
+      dispatch(fetchSuppliers({ includeInactive: true }));
+    }
+  }, [dispatch, limit]);
+
+  useEffect(() => {
+    if (activeTab === 'receipts' && !receiptsLoadedRef.current) {
+      receiptsLoadedRef.current = true;
+      queueMicrotask(() => loadReceipts(1));
+      if (!suppliersLoadedRef.current) {
+        suppliersLoadedRef.current = true;
+        dispatch(fetchSuppliers({ includeInactive: true }));
+      }
+    } else if (activeTab === 'suppliers' && !suppliersLoadedRef.current) {
+      suppliersLoadedRef.current = true;
+      dispatch(fetchSuppliers({ includeInactive: true }));
+    }
+  }, [activeTab, dispatch, loadReceipts]);
 
   const refreshAllInventoryData = useCallback(() => {
     loadData(currentPage);
@@ -195,7 +196,7 @@ export default function InventoryPage() {
     if (suppliersLoadedRef.current || activeTab === 'suppliers') {
       dispatch(fetchSuppliers({ includeInactive: true }));
     }
-  }, [activeTab, currentPage, receiptPage]);
+  }, [activeTab, currentPage, dispatch, loadData, loadReceipts, receiptPage]);
 
   const handleFilterReset = () => {
     setSearch('');
@@ -950,17 +951,17 @@ export default function InventoryPage() {
 
           <div className="saas-card overflow-hidden">
             <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-              <table className="w-full text-left border-collapse min-w-[940px]">
+              <table className="w-full text-left border-collapse min-w-[1060px]">
                 <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur">
-                  <tr className="h-11 border-b border-slate-200/80 text-xs text-slate-600 font-bold uppercase tracking-wider">
-                    <th className="py-3 px-5 font-mono">Số Phiếu Nhập</th>
-                    <th className="py-3 px-5">Ngày nhập</th>
-                    <th className="py-3 px-5">Nhà cung cấp / Loại</th>
-                    <th className="py-3 px-5">Số Hóa đơn VAT</th>
-                    <th className="py-3 px-5 text-center">Mặt hàng</th>
-                    <th className="py-3 px-5 text-right">Tổng thanh toán</th>
-                    <th className="py-3 px-5 text-center">Trạng thái</th>
-                    <th className="py-3 px-5 text-center">Thao tác</th>
+                  <tr className="h-11 border-b border-slate-200/80 text-xs text-slate-600 font-bold uppercase tracking-wider whitespace-nowrap">
+                    <th className="py-3 px-4 font-mono">Số Phiếu Nhập</th>
+                    <th className="py-3 px-4">Ngày nhập</th>
+                    <th className="py-3 px-4">Nhà cung cấp / Loại</th>
+                    <th className="py-3 px-4">Số Hóa đơn VAT</th>
+                    <th className="py-3 px-4 text-center">Mặt hàng</th>
+                    <th className="py-3 px-4 text-right">Tổng thanh toán</th>
+                    <th className="py-3 px-4 text-center">Trạng thái</th>
+                    <th className="py-3 px-4 text-center">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 text-xs">
@@ -983,7 +984,7 @@ export default function InventoryPage() {
                       const totalQty = r.items.reduce((acc, i) => acc + i.quantity, 0);
                       return (
                         <tr key={r.id} className="hover:bg-blue-50/25 transition-colors">
-                          <td className="py-3.5 px-5">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
                             <span className="font-mono text-xs font-bold text-[#0866ff]">
                               {r.receiptNumber}
                             </span>
@@ -991,23 +992,23 @@ export default function InventoryPage() {
                               Lập bởi: {r.createdBy?.fullName || 'Quản lý kho'}
                             </div>
                           </td>
-                          <td className="py-3.5 px-5 font-mono text-xs text-slate-700">
+                          <td className="py-3.5 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
                             {new Date(r.receivedDate).toLocaleDateString('vi-VN')}
                           </td>
-                          <td className="py-3.5 px-5">
+                          <td className="py-3.5 px-4">
                             <div className="font-semibold text-slate-900">
                               {r.supplier?.name || '— Nhập tồn đầu kỳ —'}
                             </div>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-slate-500 whitespace-nowrap">
                               {r.receiptType === 'OPENING_STOCK'
                                 ? 'Nhập số dư đầu kỳ'
                                 : 'Nhập mua hàng NCC'}
                             </span>
                           </td>
-                          <td className="py-3.5 px-5 font-mono text-xs font-semibold text-slate-700">
+                          <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
                             {r.referenceNo || '—'}
                           </td>
-                          <td className="py-3.5 px-5 text-center text-xs">
+                          <td className="py-3.5 px-4 text-center text-xs whitespace-nowrap">
                             <span className="font-mono font-bold text-slate-900">
                               {r.items.length} SKU
                             </span>
@@ -1015,7 +1016,7 @@ export default function InventoryPage() {
                               Tổng SL: {totalQty}
                             </div>
                           </td>
-                          <td className="py-3.5 px-5 text-right font-mono font-extrabold text-slate-900">
+                          <td className="py-3.5 px-4 text-right font-mono font-extrabold text-slate-900 whitespace-nowrap">
                             {r.grandTotal.toLocaleString('vi-VN')} ₫
                             {r.taxRate > 0 && (
                               <div className="text-[10px] font-normal text-slate-500">
@@ -1023,20 +1024,20 @@ export default function InventoryPage() {
                               </div>
                             )}
                           </td>
-                          <td className="py-3.5 px-5 text-center">
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusBadge.className}`}
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap ${statusBadge.className}`}
                             >
                               {statusBadge.label}
                             </span>
                           </td>
-                          <td className="py-3.5 px-5 text-center">
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1.5">
                               {r.status === 'DRAFT' && (
                                 <button
                                   type="button"
                                   onClick={() => handleQuickPostDraft(r)}
-                                  className="h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                  className="h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                                   title="Xác nhận ghi sổ và cộng tồn kho ngay"
                                 >
                                   <span className="material-symbols-outlined text-[15px]">
@@ -1051,7 +1052,7 @@ export default function InventoryPage() {
                                   setSelectedReceipt(r);
                                   setIsReceiptDetailOpen(true);
                                 }}
-                                className="h-8 px-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                className="h-8 px-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                               >
                                 <span className="material-symbols-outlined text-[16px]">
                                   visibility

@@ -1,25 +1,13 @@
-import { AuditAction, AuditStatus, PricingType } from '@prisma/client';
+import { AuditAction, AuditStatus, Prisma, PricingType, VehicleSize } from '@prisma/client';
 import prisma from '../utils/prisma';
 import * as redisUtil from '../utils/redis.util';
 import { auditLogService } from './audit-log.service';
+import { safeInvalidateCatalogCache } from '../utils/http-response.util';
 
 const CATALOG_CACHE_TTL_SECONDS = 300;
 const isCatalogCacheEnabled = (): boolean => process.env.NODE_ENV !== 'test';
 
-const invalidateCatalogCache = () => {
-  try {
-    if (
-      Object.prototype.hasOwnProperty.call(redisUtil, 'deleteCacheByPrefix') &&
-      typeof (redisUtil as { deleteCacheByPrefix?: (p: string) => Promise<void> }).deleteCacheByPrefix === 'function'
-    ) {
-      void (redisUtil as { deleteCacheByPrefix: (p: string) => Promise<void> })
-        .deleteCacheByPrefix('catalog:')
-        .catch(() => {});
-    }
-  } catch {
-    // Ignore when mocked without deleteCacheByPrefix
-  }
-};
+const invalidateCatalogCache = () => safeInvalidateCatalogCache(redisUtil);
 
 export interface CreateServiceDto {
   categoryId: number;
@@ -47,7 +35,7 @@ export class ServiceService {
    * UC-59: Lấy danh sách danh mục dịch vụ
    */
   async getServices(search?: string, categoryId?: number, page = 1, limit = 10, all = false, isActive?: boolean) {
-    const where: any = {};
+    const where: Prisma.ServiceWhereInput = {};
     if (search) where.name = { contains: search };
     if (categoryId) where.category_id = categoryId;
     if (isActive !== undefined) where.is_active = isActive;
@@ -162,7 +150,7 @@ export class ServiceService {
         await tx.vehicleSizePrice.createMany({
           data: data.sizePrices.map((s) => ({
             service_id: template.id,
-            vehicle_size: s.vehicleSize as any,
+            vehicle_size: s.vehicleSize as VehicleSize,
             price: s.price,
           })),
           skipDuplicates: true,
@@ -256,7 +244,7 @@ export class ServiceService {
           await tx.vehicleSizePrice.createMany({
             data: data.sizePrices.map((s) => ({
               service_id: id,
-              vehicle_size: s.vehicleSize as any,
+              vehicle_size: s.vehicleSize as VehicleSize,
               price: s.price,
             })),
             skipDuplicates: true,

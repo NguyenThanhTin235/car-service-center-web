@@ -24,8 +24,9 @@ export default function ForgotPasswordPage() {
       sessionStorage.setItem('pendingEmail', email);
       sessionStorage.setItem('otpPurpose', 'reset');
       setSent(true);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Đã xảy ra lỗi. Vui lòng thử lại.');
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      setError(apiErr?.response?.data?.message || 'Đã xảy ra lỗi. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }

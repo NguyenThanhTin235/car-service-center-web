@@ -27,10 +27,6 @@ export const runMaintenanceSchedulerTick = async (now = new Date()) => {
   }
 };
 
-export const resetMaintenanceSchedulerObserver = () => {
-  lastObservedStatus = null;
-};
-
 export const startMaintenanceSchedulerJob = () => {
   cron.schedule('*/30 * * * * *', () => {
     void runMaintenanceSchedulerTick();

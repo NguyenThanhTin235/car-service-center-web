@@ -37,7 +37,9 @@ export default function NotificationBell({ variant = 'default' }: NotificationBe
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => {
+      setMounted(true);
+    });
   }, []);
 
   useEffect(() => {

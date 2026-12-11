@@ -372,7 +372,16 @@ class ReportService {
 
     // 6. Truy vấn thông tin Nhà cung cấp (Supplier) cho các phụ tùng lỗi
     const itemIds = Array.from(faultyPartsMap.keys());
-    const supplierInfoMap = new Map<number, any>();
+    const supplierInfoMap = new Map<
+      number,
+      {
+        id: number;
+        name: string;
+        phone: string | null;
+        email: string | null;
+        contact_person: string | null;
+      }
+    >();
 
     if (itemIds.length > 0) {
       const receiptItems = await prisma.goodsReceiptItem.findMany({

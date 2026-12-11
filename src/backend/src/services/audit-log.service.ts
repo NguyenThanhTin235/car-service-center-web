@@ -115,7 +115,24 @@ function buildCreateInput(input: RecordAuditInput): Prisma.AuditLogUncheckedCrea
   };
 }
 
-function mapListItem(row: any) {
+function mapListItem(row: {
+  id: number;
+  user_id: number | null;
+  actor_name: string | null;
+  actor_email: string | null;
+  actor_role: string | null;
+  module: string;
+  action: string;
+  entity_type: string | null;
+  entity_id: number | null;
+  entity_key: string | null;
+  status: string;
+  summary: string;
+  error_code: string | null;
+  ip_address: string | null;
+  request_id: string | null;
+  created_at: Date;
+}) {
   return {
     id: row.id,
     userId: row.user_id,
@@ -218,7 +235,7 @@ export class AuditLogService {
   async listAuditLogs(query: AuditLogFilterParams) {
     const now = new Date();
     let fromDate = query.fromDate;
-    let toDate = query.toDate;
+    const toDate = query.toDate;
 
     // Enforce bounded query window when no specific correlation/entity filter is set
     if (!fromDate && !toDate && !query.requestId && query.entityId === undefined) {

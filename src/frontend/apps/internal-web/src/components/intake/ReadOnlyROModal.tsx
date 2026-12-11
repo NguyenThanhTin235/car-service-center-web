@@ -29,15 +29,16 @@ export default function ReadOnlyROModal({ workOrderId, onClose }: Props) {
       } else {
         setError(res.message || 'Không tìm thấy phiếu công việc');
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Lỗi khi tải chi tiết phiếu công việc');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || 'Lỗi khi tải chi tiết phiếu công việc');
     } finally {
       setLoading(false);
     }
   }, [workOrderId]);
 
   useEffect(() => {
-    fetchWO();
+    void Promise.resolve().then(() => fetchWO());
   }, [fetchWO]);
 
   if (loading) {
@@ -82,29 +83,58 @@ export default function ReadOnlyROModal({ workOrderId, onClose }: Props) {
     );
   }
 
-  const woAny = workOrder as any;
-  const allJobs = (workOrder.services || []).flatMap((s: any) => s.jobs || []);
-  const jobsInProgress = allJobs.filter((j: any) => j.status === 'IN_PROGRESS').length;
-  const jobsPending = allJobs.filter((j: any) => ['PLANNED', 'PENDING'].includes(j.status)).length;
+  interface ROServicePart {
+    status: string;
+    [key: string]: unknown;
+  }
+  interface ROServiceJob {
+    status: string;
+    parts?: ROServicePart[];
+    [key: string]: unknown;
+  }
+  interface ROServiceItem {
+    jobs?: ROServiceJob[];
+    [key: string]: unknown;
+  }
+  interface ROQuotationItem {
+    status: string;
+    total_amount?: number | string;
+  }
+  interface ROInvoiceItem {
+    status: string;
+    total_amount?: number | string;
+  }
 
-  const allParts = allJobs.flatMap((j: any) => j.parts || []);
-  const partsIn = allParts.filter((p: any) => ['ISSUED', 'INSTALLED', 'COMPLETED'].includes(p.status)).length;
+  const woExtras = workOrder as unknown as {
+    quotations?: ROQuotationItem[];
+    invoices?: ROInvoiceItem[];
+    advisor?: { full_name?: string };
+    updated_at?: string;
+    check_in?: { mileage?: number | string };
+    order_type?: string;
+  };
+  const allJobs = ((workOrder.services || []) as unknown as ROServiceItem[]).flatMap((s) => s.jobs || []);
+  const jobsInProgress = allJobs.filter((j) => j.status === 'IN_PROGRESS').length;
+  const jobsPending = allJobs.filter((j) => ['PLANNED', 'PENDING'].includes(j.status)).length;
 
-  const quotations = Array.isArray(woAny.quotations) ? woAny.quotations : [];
-  const quotationTotal = quotations.reduce((sum: number, q: any) => sum + Number(q.total_amount || 0), 0);
+  const allParts = allJobs.flatMap((j) => j.parts || []);
+  const partsIn = allParts.filter((p) => ['ISSUED', 'INSTALLED', 'COMPLETED'].includes(p.status)).length;
+
+  const quotations = Array.isArray(woExtras.quotations) ? woExtras.quotations : [];
+  const quotationTotal = quotations.reduce((sum, q) => sum + Number(q.total_amount || 0), 0);
   const quotationApproved = quotations
-    .filter((q: any) => q.status === 'APPROVED')
-    .reduce((sum: number, q: any) => sum + Number(q.total_amount || 0), 0);
+    .filter((q) => q.status === 'APPROVED')
+    .reduce((sum, q) => sum + Number(q.total_amount || 0), 0);
   const quotationPending = quotations
-    .filter((q: any) => ['SENT', 'PENDING_APPROVAL', 'DRAFT'].includes(q.status))
-    .reduce((sum: number, q: any) => sum + Number(q.total_amount || 0), 0);
+    .filter((q) => ['SENT', 'PENDING_APPROVAL', 'DRAFT'].includes(q.status))
+    .reduce((sum, q) => sum + Number(q.total_amount || 0), 0);
 
-  const invoices = (Array.isArray(woAny.invoices) ? woAny.invoices : []).filter(
-    (inv: any) => inv.status !== 'CANCELLED'
+  const invoices = (Array.isArray(woExtras.invoices) ? woExtras.invoices : []).filter(
+    (inv) => inv.status !== 'CANCELLED'
   );
   const billingCollected = invoices
-    .filter((inv: any) => inv.status === 'PAID')
-    .reduce((sum: number, inv: any) => sum + Number(inv.total_amount || 0), 0);
+    .filter((inv) => inv.status === 'PAID')
+    .reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
 
   const realOverview = {
     checkInTime: new Date(workOrder.created_at).toLocaleString('vi-VN', {
@@ -114,8 +144,8 @@ export default function ReadOnlyROModal({ workOrderId, onClose }: Props) {
       hour: '2-digit',
       minute: '2-digit',
     }),
-    bay: woAny.check_in?.mileage
-      ? `ODO: ${Number(woAny.check_in.mileage).toLocaleString('vi-VN')} km`
+    bay: woExtras.check_in?.mileage
+      ? `ODO: ${Number(woExtras.check_in.mileage).toLocaleString('vi-VN')} km`
       : 'Chưa ghi nhận ODO',
     jobsTotal: allJobs.length,
     jobsInProgress,
@@ -189,7 +219,7 @@ export default function ReadOnlyROModal({ workOrderId, onClose }: Props) {
               vehicle={{ vin: 'Chưa ghi nhận', color: workOrder.vehicle?.color || 'Chưa rõ', class: formatVehicleSize(workOrder.vehicle?.vehicle_size), classDesc: '' }} 
               customer={customerInfo} 
               workOrderInfo={{
-                type: woAny.order_type === 'WARRANTY' ? 'Bảo hành' : 'Dịch vụ & Sửa chữa',
+                type: woExtras.order_type === 'WARRANTY' ? 'Bảo hành' : 'Dịch vụ & Sửa chữa',
                 advisor: workOrder.advisor?.full_name || 'Đang cập nhật',
                 planDate: new Date(workOrder.created_at).toLocaleDateString('vi-VN'),
               }}

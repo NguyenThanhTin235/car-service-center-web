@@ -21,7 +21,16 @@ export class RbacHttpError extends Error {
 
 export class RbacService {
   async listRoles(params: { search?: string; type?: string; status?: string }) {
-    const where: any = {};
+    const where: {
+      is_system?: boolean;
+      is_active?: boolean;
+      OR?: Array<{
+        name?: { contains: string };
+        code?: { contains: string };
+        display_name?: { contains: string };
+        description?: { contains: string };
+      }>;
+    } = {};
     if (params.type === 'SYSTEM') where.is_system = true;
     if (params.type === 'CUSTOM') where.is_system = false;
     if (params.status === 'ACTIVE') where.is_active = true;

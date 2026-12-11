@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { getInvoicePreview, createInvoiceDraft, InvoicePreview } from '@/lib/api/invoice.api';
 import InvoiceLinesTable from './InvoiceLinesTable';
@@ -28,26 +28,27 @@ export default function CreateInvoiceDraftModal({
   const [notes, setNotes] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (isOpen && workOrderId) {
-      loadPreview();
-    }
-  }, [isOpen, workOrderId]);
-
-  const loadPreview = async () => {
+  const loadPreview = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await getInvoicePreview(workOrderId);
       setPreview(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       setError(
-        err.response?.data?.message || err.message || 'Không thể tải bản xem trước hóa đơn.'
+        e.response?.data?.message || e.message || 'Không thể tải bản xem trước hóa đơn.'
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [workOrderId]);
+
+  useEffect(() => {
+    if (isOpen && workOrderId) {
+      void Promise.resolve().then(() => loadPreview());
+    }
+  }, [isOpen, workOrderId, loadPreview]);
 
   if (!isOpen) return null;
 
@@ -66,8 +67,9 @@ export default function CreateInvoiceDraftModal({
       if (res.data?.id) {
         router.push(`/staff/billing/${res.data.id}`);
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi tạo hóa đơn nháp');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi tạo hóa đơn nháp');
     } finally {
       setSubmitting(false);
     }
@@ -164,7 +166,7 @@ export default function CreateInvoiceDraftModal({
                   <h3 className="text-sm font-bold text-on-surface">Bảng chi tiết các hạng mục thanh toán ({preview.lines.length})</h3>
                   <span className="text-xs text-on-surface-variant">Quy chế Không Thuế (VAT 0%)</span>
                 </div>
-                <InvoiceLinesTable lines={preview.lines as any} />
+                <InvoiceLinesTable lines={preview.lines as unknown as React.ComponentProps<typeof InvoiceLinesTable>['lines']} />
               </div>
 
               {/* Cost Summary */}

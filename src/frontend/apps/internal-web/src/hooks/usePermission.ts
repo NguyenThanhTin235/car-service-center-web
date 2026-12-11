@@ -32,13 +32,16 @@ export function usePermission() {
       });
   }, [dispatch, isAuthenticated, permissionsLoaded]);
 
+  const userRoles = user?.roles;
   const hasPermission = useCallback(
     (code: string) => {
       if (!isAuthenticated) return false;
-      if (permissionsLoaded && Array.isArray(permissions)) return permissions.includes(code);
-      return Array.isArray(user?.roles) && user.roles.some((r) => r.toUpperCase() === 'ADMIN');
+      if (permissionsLoaded && Array.isArray(permissions)) {
+        return permissions.includes(code);
+      }
+      return Array.isArray(userRoles) && userRoles.some((r) => r.toUpperCase() === 'ADMIN');
     },
-    [isAuthenticated, permissions, permissionsLoaded, user?.roles]
+    [isAuthenticated, permissions, permissionsLoaded, userRoles]
   );
 
   const hasAnyPermission = useCallback(
@@ -52,7 +55,7 @@ export function usePermission() {
   );
 
   return {
-    permissions,
+    permissions: Array.isArray(permissions) ? permissions : [],
     isLoading: isAuthenticated && !permissionsLoaded,
     hasPermission,
     hasAnyPermission,

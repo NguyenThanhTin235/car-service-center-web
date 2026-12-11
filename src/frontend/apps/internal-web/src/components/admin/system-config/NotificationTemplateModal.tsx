@@ -45,7 +45,7 @@ export default function NotificationTemplateModal({
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   React.useEffect(() => {
-    setDraft(event ? structuredClone(event) : null);
+    queueMicrotask(() => setDraft(event ? structuredClone(event) : null));
   }, [event]);
 
   const unknownVars = useMemo(() => {

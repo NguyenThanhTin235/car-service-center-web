@@ -77,8 +77,9 @@ export default function QuotationHistoryModal({
       toast.loading('Đang khởi tạo bản in...', { id: 'pdf-toast' });
       await exportOrPrintQuotationPdf(q.id, q.quotationNumber, 'print');
       toast.success('Đã mở xem trước bản in thành công', { id: 'pdf-toast' });
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi xuất file PDF', { id: 'pdf-toast' });
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi xuất file PDF', { id: 'pdf-toast' });
     } finally {
       setExportingId(null);
     }

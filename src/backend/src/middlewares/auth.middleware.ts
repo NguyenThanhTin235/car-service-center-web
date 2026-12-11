@@ -16,7 +16,7 @@ import { resolveUserAuthz } from '../rbac/permission.service';
 const FORBIDDEN_DEDUP_MS = 60_000;
 const forbiddenDedupMap = new Map<string, number>();
 
-function shouldLogForbidden(key: string): boolean {
+export function shouldLogForbidden(key: string): boolean {
   const now = Date.now();
   if (forbiddenDedupMap.size > 1000) {
     for (const [k, exp] of forbiddenDedupMap.entries()) {
@@ -51,14 +51,12 @@ async function readCacheBatch(keys: string[]): Promise<(string | null)[]> {
 }
 
 // Extend Express Request to include user
-declare global {
-  namespace Express {
-    interface Request {
-      user?: JwtPayload & {
-        permissions?: string[];
-        portalScopes?: string[];
-      };
-    }
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: JwtPayload & {
+      permissions?: string[];
+      portalScopes?: string[];
+    };
   }
 }
 
@@ -340,7 +338,7 @@ export const optionalAuthenticate = async (
       }
 
       isActive = user.is_active;
-      liveRoles = user.roles.map((r: any) => r.role.name);
+      liveRoles = user.roles.map((r: { role: { name: string } }) => r.role.name);
 
       if (cacheUserAuth && typeof redisUtil.setCache === 'function') {
         void redisUtil.setCache(
@@ -374,9 +372,9 @@ export const optionalAuthenticate = async (
       actorRole: resolvedRoles?.[0],
     });
     next();
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (isBearerToken) {
-      const errorCode = err?.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'UNAUTHORIZED';
+      const errorCode = (err as { name?: string })?.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'UNAUTHORIZED';
       sendOptionalAuthError(
         res,
         errorCode,

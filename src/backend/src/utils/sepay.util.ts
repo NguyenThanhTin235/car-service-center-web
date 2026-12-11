@@ -24,7 +24,7 @@ export interface CreateSepayPaymentParams {
   custom_data?: string;
 }
 
-export interface SepayPaymentFields extends Record<string, any> {
+export interface SepayPaymentFields extends Record<string, string | number | undefined> {
   merchant: string;
   operation: 'PURCHASE';
   payment_method: string;
@@ -51,7 +51,7 @@ export interface SepayIpnPayload {
     order_amount: string | number;
     order_invoice_number: string;
     order_description?: string;
-    custom_data?: any;
+    custom_data?: string | Record<string, unknown>;
   };
   transaction?: {
     id?: string;
@@ -121,7 +121,7 @@ export function createSepayPgClient(config?: SepayConfig): SePayPgClient {
  * Computes canonical HMAC-SHA256 Base64 signature for SePay Checkout
  * Matching the exact algorithm in sepay-pg-node
  */
-export function signSepayFields(fields: Record<string, any>, secretKey: string): string {
+export function signSepayFields(fields: Record<string, string | number | undefined>, secretKey: string): string {
   const canonicalOrder = [
     'merchant',
     'env',
@@ -173,7 +173,7 @@ export function initSepayOneTimePaymentFields(
   const cfg = { ...getSepayConfig(), ...config };
   const client = createSepayPgClient(cfg);
 
-  const rawFields: any = {
+  const rawFields: Parameters<typeof client.checkout.initOneTimePaymentFields>[0] = {
     operation: 'PURCHASE',
     payment_method: params.payment_method || 'BANK_TRANSFER',
     order_invoice_number: params.order_invoice_number,

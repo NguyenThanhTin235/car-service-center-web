@@ -49,9 +49,10 @@ export default function AdminBookingSettingsPage() {
       const normalized = { ...data, breakIntervals: data.breakIntervals || [] };
       setConfig(normalized);
       setSavedConfig(normalized);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       setError(
-        err?.response?.data?.message || err?.message || 'Không thể tải cấu hình lịch hẹn.'
+        e?.response?.data?.message || e?.message || 'Không thể tải cấu hình lịch hẹn.'
       );
     } finally {
       setLoading(false);
@@ -59,7 +60,7 @@ export default function AdminBookingSettingsPage() {
   }, []);
 
   useEffect(() => {
-    void loadConfig();
+    void Promise.resolve().then(() => loadConfig());
   }, [loadConfig]);
 
   const breakIntervals = useMemo(() => config.breakIntervals || [], [config.breakIntervals]);
@@ -178,9 +179,10 @@ export default function AdminBookingSettingsPage() {
       setConfig(normalized);
       setSavedConfig(normalized);
       toast.success('Đã lưu cấu hình vận hành lịch hẹn thành công!');
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       toast.error(
-        err?.response?.data?.message || err?.message || 'Lỗi khi lưu cấu hình lịch hẹn.'
+        e?.response?.data?.message || e?.message || 'Lỗi khi lưu cấu hình lịch hẹn.'
       );
     } finally {
       setSaving(false);

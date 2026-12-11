@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import toast from 'react-hot-toast';
+import { Icon } from '@car-service-center/ui';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
 import { InvoiceDetail } from '@/lib/api/invoice.api';
 import { parseVndMoneyInput } from '@/lib/utils/number-input';
@@ -55,7 +57,9 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
 
   useEffect(() => {
     if (isOpen) {
-      setTenderedInput(String(invoice.amountDue));
+      queueMicrotask(() => {
+        setTenderedInput(String(invoice.amountDue));
+      });
     }
   }, [isOpen, invoice.amountDue]);
 
@@ -68,31 +72,34 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
   };
 
   // Khởi tạo phiên SePay (Hiển thị mã VietQR trực tiếp tại modal, không điều hướng ra trang ngoài)
-  const handleCreateSepay = async () => {
+  const handleCreateSepay = useCallback(async () => {
     try {
       setSepayLoading(true);
       const res = await createSepayPayment(invoice.id);
       setSepayData(res);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi tạo phiên SePay');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi tạo phiên SePay');
     } finally {
       setSepayLoading(false);
     }
-  };
+  }, [invoice.id]);
 
   // Tự động tải mã SePay VietQR khi chuyển sang tab SEPAY nếu chưa có
   useEffect(() => {
     if (isOpen && tab === 'SEPAY' && !sepayData && !sepayLoading) {
-      handleCreateSepay();
+      void Promise.resolve().then(() => handleCreateSepay());
     }
-  }, [isOpen, tab]);
+  }, [isOpen, tab, sepayData, sepayLoading, handleCreateSepay]);
 
   // Reset SePay state khi đóng modal & dọn dẹp timer
   useEffect(() => {
     if (!isOpen) {
-      setSepayData(null);
-      setSepayPaid(false);
-      setCopiedField(null);
+      queueMicrotask(() => {
+        setSepayData(null);
+        setSepayPaid(false);
+        setCopiedField(null);
+      });
       if (copyTimeoutRef.current) {
         clearTimeout(copyTimeoutRef.current);
         copyTimeoutRef.current = null;
@@ -121,8 +128,9 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
         onSuccessRef.current();
         onCloseRef.current();
       }, 1500);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi giả lập thanh toán');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi giả lập thanh toán');
     } finally {
       setSimulating(false);
     }
@@ -197,8 +205,9 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
       );
       onSuccess();
       onClose();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi ghi nhận thanh toán');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi ghi nhận thanh toán');
     } finally {
       setSubmitting(false);
     }
@@ -326,9 +335,12 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                   <div className="md:col-span-5 bg-slate-50/80 p-4 rounded-2xl border border-outline-variant shadow-2xs text-center flex flex-col justify-center items-center">
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-xs">
                       {sepayData.bankInfo?.qrCodeUrl ? (
-                        <img
+                        <Image
+                          unoptimized
                           src={sepayData.bankInfo.qrCodeUrl}
                           alt="VietQR SePay"
+                          width={224}
+                          height={224}
                           className="w-56 max-w-full h-auto mx-auto object-contain rounded-lg"
                         />
                       ) : (
@@ -363,14 +375,9 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                               title="Sao chép số tài khoản"
                             >
                               {copiedField === 'acc' ? (
-                                <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <path d="M20 6 9 17l-5-5" />
-                                </svg>
+                                <Icon name="check" className="text-[16px] text-emerald-600" />
                               ) : (
-                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                                </svg>
+                                <Icon name="content_copy" className="text-[16px]" />
                               )}
                             </button>
                           </div>
@@ -396,14 +403,9 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                               title="Sao chép nội dung chuyển khoản"
                             >
                               {copiedField === 'memo' ? (
-                                <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <path d="M20 6 9 17l-5-5" />
-                                </svg>
+                                <Icon name="check" className="text-[16px] text-emerald-600" />
                               ) : (
-                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                                </svg>
+                                <Icon name="content_copy" className="text-[16px]" />
                               )}
                             </button>
                           </div>

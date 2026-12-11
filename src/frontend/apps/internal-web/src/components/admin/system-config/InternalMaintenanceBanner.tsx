@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useSystemMaintenanceWatch } from '@/hooks/useSystemMaintenanceWatch';
 
@@ -15,13 +15,15 @@ function formatCountdown(totalSeconds: number | null): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export default function InternalMaintenanceBanner({ isAdmin }: { isAdmin: boolean }) {
-  const [mounted, setMounted] = useState(false);
-  const { runtime, liveSecondsToStart, liveSecondsToEnd } = useSystemMaintenanceWatch();
+const emptySubscribe = () => () => {};
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+export default function InternalMaintenanceBanner({ isAdmin }: { isAdmin: boolean }) {
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const { runtime, liveSecondsToStart, liveSecondsToEnd } = useSystemMaintenanceWatch();
 
   if (!mounted || runtime.status === 'ONLINE' || runtime.status === 'SCHEDULED') {
     return null;

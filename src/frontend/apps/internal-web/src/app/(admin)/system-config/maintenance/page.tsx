@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { SharedConfigLoadError, SharedConfigLoadingSkeleton } from '@car-service-center/ui';
 import LogoUploaderCard from '@/components/admin/system-config/LogoUploaderCard';
 import MaintenanceConfirmModal from '@/components/admin/system-config/MaintenanceConfirmModal';
 import UnsavedChangesBar from '@/components/admin/system-config/UnsavedChangesBar';
@@ -35,7 +36,6 @@ export default function AdminMaintenanceConfigPage() {
   const [config, setConfig] = useState<MaintenanceConfig>(DEFAULT_MAINTENANCE_CONFIG);
   const [savedConfig, setSavedConfig] = useState<MaintenanceConfig>(DEFAULT_MAINTENANCE_CONFIG);
   const [runtime, setRuntime] = useState<MaintenanceRuntimeState | null>(null);
-  const [workshopLogo, setWorkshopLogo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -50,17 +50,17 @@ export default function AdminMaintenanceConfigPage() {
     setLoading(true);
     setError(null);
     try {
-      const [rt, workshop] = await Promise.all([
+      const [rt] = await Promise.all([
         fetchMaintenanceRuntime(),
         fetchWorkshopConfig().catch(() => null),
       ]);
       setRuntime(rt);
       setConfig(rt.config);
       setSavedConfig(rt.config);
-      if (workshop?.logoUrl) setWorkshopLogo(workshop.logoUrl);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       setError(
-        err?.response?.data?.message || err?.message || 'Không thể tải cấu hình chế độ bảo trì.'
+        e?.response?.data?.message || e?.message || 'Không thể tải cấu hình chế độ bảo trì.'
       );
     } finally {
       setLoading(false);
@@ -68,7 +68,7 @@ export default function AdminMaintenanceConfigPage() {
   }, []);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   const persistMaintenance = async (nextConfig: MaintenanceConfig, successMsg: string) => {
@@ -79,8 +79,9 @@ export default function AdminMaintenanceConfigPage() {
       setConfig(updatedRt.config);
       setSavedConfig(updatedRt.config);
       toast.success(successMsg);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi lưu cấu hình bảo trì.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e?.response?.data?.message || e?.message || 'Lỗi khi lưu cấu hình bảo trì.');
     } finally {
       setSaving(false);
       setConfirmMode(null);
@@ -95,7 +96,6 @@ export default function AdminMaintenanceConfigPage() {
   const handleSyncContactFromWorkshop = async () => {
     try {
       const workshop = await fetchWorkshopConfig();
-      setWorkshopLogo(workshop.logoUrl);
       setConfig((prev) => ({
         ...prev,
         supportHotline: workshop.hotline,
@@ -107,38 +107,9 @@ export default function AdminMaintenanceConfigPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-28 bg-slate-100 rounded-2xl border border-slate-200" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 h-96 bg-slate-100 rounded-2xl border border-slate-200" />
-          <div className="lg:col-span-7 h-96 bg-slate-100 rounded-2xl border border-slate-200" />
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <SharedConfigLoadingSkeleton />;
 
-  if (error) {
-    return (
-      <div
-        role="alert"
-        className="p-6 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex items-center gap-3 text-sm font-semibold text-rose-800">
-          <span className="material-symbols-outlined text-rose-600">error</span>
-          <span>{error}</span>
-        </div>
-        <button
-          type="button"
-          onClick={loadData}
-          className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-        >
-          Tải lại cấu hình
-        </button>
-      </div>
-    );
-  }
+  if (error) return <SharedConfigLoadError error={error} onRetry={loadData} />;
 
   const effectiveStatus = runtime?.status || 'ONLINE';
   const isMaintenance = effectiveStatus === 'MAINTENANCE';

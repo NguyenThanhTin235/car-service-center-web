@@ -62,24 +62,26 @@ export function PartItemModal({
 
   useEffect(() => {
     if (isOpen) {
-      if (item) {
-        setFormData({
-          partCategoryId: item.partCategoryId.toString(),
-          brandId: item.brandId?.toString() || '',
-          sellingPrice: Math.round(item.sellingPrice || 0).toString(),
-          reorderLevel: (item.reorderLevel ?? 0).toString(),
-          warrantyMonths: item.warrantyMonths != null ? item.warrantyMonths.toString() : '',
-        });
-      } else {
-        setFormData({
-          partCategoryId: '',
-          brandId: '',
-          sellingPrice: '',
-          reorderLevel: '5',
-          warrantyMonths: '',
-        });
-      }
-      dispatch(clearActionError());
+      queueMicrotask(() => {
+        if (item) {
+          setFormData({
+            partCategoryId: item.partCategoryId.toString(),
+            brandId: item.brandId?.toString() || '',
+            sellingPrice: Math.round(item.sellingPrice || 0).toString(),
+            reorderLevel: (item.reorderLevel ?? 0).toString(),
+            warrantyMonths: item.warrantyMonths != null ? item.warrantyMonths.toString() : '',
+          });
+        } else {
+          setFormData({
+            partCategoryId: '',
+            brandId: '',
+            sellingPrice: '',
+            reorderLevel: '5',
+            warrantyMonths: '',
+          });
+        }
+        dispatch(clearActionError());
+      });
     }
   }, [isOpen, item, dispatch]);
 

@@ -1,5 +1,6 @@
 'use client';
-import React, { useState, useEffect, useRef, useMemo, useDeferredValue } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { WorkOrder, saveCheckIn, addServiceToWO, removeServiceFromWO, ServiceTemplateOption } from '@/lib/api/work-order.api';
 import { getCachedServiceCatalog } from '@/lib/cache/sa-catalogs';
 import toast from 'react-hot-toast';
@@ -55,7 +56,10 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
 
     // 2. Nếu Work Order chưa có services, lấy từ phiếu tiếp nhận intake_record
     if (workOrder?.intake_record?.services && workOrder.intake_record.services.length > 0) {
-      for (const s of workOrder.intake_record.services as any[]) {
+      for (const s of workOrder.intake_record.services as Array<{
+        id: number;
+        service?: { name?: string; fixed_price?: number | string; category?: { name?: string } };
+      }>) {
         const name = (s.service?.name || s.service?.category?.name || 'Dịch vụ yêu cầu').trim();
         const key = name.toLowerCase();
         if (!seenNames.has(key)) {
@@ -89,10 +93,11 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
           for (const job of svc.jobs) {
             if (job.parts && job.parts.length > 0) {
               for (const p of job.parts) {
-                const price = (p as any).unit_price || (p as any).item?.selling_price || 0;
-                const qty = (p as any).quantity || 1;
+                const partObj = p as { unit_price?: number | string; quantity?: number | string; item?: { selling_price?: number | string } };
+                const price = Number(partObj.unit_price || partObj.item?.selling_price || 0);
+                const qty = Number(partObj.quantity || 1);
                 if (price > 0) {
-                  total += Number(price) * Number(qty);
+                  total += price * qty;
                   hasPrice = true;
                 }
               }
@@ -104,7 +109,7 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
 
     // 2. Tính từ intake_record.services nếu chưa có wo.services
     if (!hasPrice && workOrder.intake_record?.services) {
-      for (const s of workOrder.intake_record.services as any[]) {
+      for (const s of workOrder.intake_record.services as Array<{ service?: { fixed_price?: number | string } }>) {
         if (s.service?.fixed_price) {
           total += Number(s.service.fixed_price);
           hasPrice = true;
@@ -184,23 +189,7 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
   const [removingServiceId, setRemovingServiceId] = useState<number | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Load catalog when dropdown opens
-  useEffect(() => {
-    if (isAdding && catalog.length === 0) {
-      loadCatalog();
-    }
-  }, [isAdding]);
-
-  useClickOutside(
-    dropdownRef,
-    () => {
-      setIsAdding(false);
-      setSearchTerm('');
-    },
-    isAdding
-  );
-
-  const loadCatalog = async () => {
+  const loadCatalog = useCallback(async () => {
     try {
       setLoadingCatalog(true);
       const data = await getCachedServiceCatalog();
@@ -210,7 +199,23 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
     } finally {
       setLoadingCatalog(false);
     }
-  };
+  }, []);
+
+  // Load catalog when dropdown opens
+  useEffect(() => {
+    if (isAdding && catalog.length === 0) {
+      void Promise.resolve().then(() => loadCatalog());
+    }
+  }, [isAdding, catalog.length, loadCatalog]);
+
+  useClickOutside(
+    dropdownRef,
+    () => {
+      setIsAdding(false);
+      setSearchTerm('');
+    },
+    isAdding
+  );
 
   const handleAddService = async (templateId: number) => {
     if (!workOrder || submittingService) return;
@@ -222,8 +227,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
       } else {
         toast.error(res.message || 'Lỗi khi thêm dịch vụ');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi thêm dịch vụ');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi thêm dịch vụ');
     } finally {
       setSubmittingService(false);
     }
@@ -239,8 +245,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
       } else {
         toast.error(res.message || 'Lỗi khi xóa dịch vụ');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi xóa dịch vụ');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi xóa dịch vụ');
     } finally {
       setRemovingServiceId(null);
     }
@@ -300,15 +307,17 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
 
   // Initialize from workOrder if check_in exists
   useEffect(() => {
-    resetCheckInFields(workOrder);
-    if (workOrder?.check_in) {
-      // If it's already confirmed or pending confirmation, show read-only view by default
-      if (workOrder.check_in.status === 'CONFIRMED' || workOrder.check_in.status === 'PENDING_CONFIRMATION') {
-        setIsEditing(false);
+    queueMicrotask(() => {
+      resetCheckInFields(workOrder);
+      if (workOrder?.check_in) {
+        // If it's already confirmed or pending confirmation, show read-only view by default
+        if (workOrder.check_in.status === 'CONFIRMED' || workOrder.check_in.status === 'PENDING_CONFIRMATION') {
+          setIsEditing(false);
+        }
+      } else if (workOrder?.intake_record?.notes) {
+        setIsEditing(true);
       }
-    } else if (workOrder?.intake_record?.notes) {
-      setIsEditing(true);
-    }
+    });
   }, [workOrder]);
 
   const handleCancelEdit = () => {
@@ -363,8 +372,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
       } else {
         toast.error(res.message || 'Lỗi khi lưu');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi hệ thống');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi hệ thống');
     } finally {
       setIsSaving(false);
     }
@@ -397,14 +407,14 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
             <div className="flex flex-wrap gap-2 items-center">
               {workOrder?.services?.map(svc => {
                 const hasApprovedQuotation =
-                  ((workOrder as any)?.quotations as Array<{ status: string }> | undefined)?.some(
+                  ((workOrder as { quotations?: Array<{ status: string }> })?.quotations)?.some(
                     (q) => q.status === 'APPROVED'
                   ) ?? false;
                 const isServiceDeleteLocked =
                   isCustomerApproved ||
                   hasApprovedQuotation ||
                   svc.status === 'IN_PROGRESS' ||
-                  (svc.jobs?.some((j: any) => j.status === 'IN_PROGRESS') ?? false);
+                  (svc.jobs?.some((j: { status: string }) => j.status === 'IN_PROGRESS') ?? false);
 
                 return (
                 <div key={svc.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border bg-surface-container-high border-outline text-on-surface text-body-sm font-medium transition-colors hover:bg-surface-container-highest">
@@ -707,13 +717,14 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
                   <span className="text-body-sm text-on-surface-variant">Hình ảnh</span>
                   <div className="flex gap-2 flex-wrap">
                     {evidenceUrls.map((url, idx) => (
-                      <img 
-                        key={idx} 
-                        src={url} 
-                        alt="Evidence" 
-                        loading="lazy"
-                        decoding="async"
-                        className="w-16 h-16 object-cover rounded-xl border border-outline-variant cursor-pointer hover:opacity-90 transition-opacity" 
+                      <Image
+                        key={idx}
+                        unoptimized
+                        src={url}
+                        alt="Evidence"
+                        width={64}
+                        height={64}
+                        className="w-16 h-16 object-cover rounded-xl border border-outline-variant cursor-pointer hover:opacity-90 transition-opacity"
                         onClick={() => setPreviewImage(url)}
                       />
                     ))}

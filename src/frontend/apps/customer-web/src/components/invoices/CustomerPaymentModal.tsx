@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
+import { Icon } from '@car-service-center/ui';
 import {
   createSepayPayment,
   getInvoicePaymentStatus,
@@ -45,7 +47,7 @@ export default function CustomerPaymentModal({
   };
 
   // Khởi tạo phiên thanh toán SePay
-  const handleStartPayment = async () => {
+  const handleStartPayment = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMsg(null);
@@ -55,20 +57,23 @@ export default function CustomerPaymentModal({
 
       const res = await createSepayPayment(invoice.id, returnUrl, cancelUrl);
       setSepayData(res);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to create SePay session:', err);
-      setErrorMsg(err.response?.data?.message || 'Không thể tạo phiên thanh toán SePay. Vui lòng thử lại.');
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      setErrorMsg(apiErr?.response?.data?.message || 'Không thể tạo phiên thanh toán SePay. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [invoice.id]);
 
   // Tự động khởi tạo phiên thanh toán khi mở modal
   useEffect(() => {
     if (isOpen) {
-      handleStartPayment();
+      queueMicrotask(() => {
+        void handleStartPayment();
+      });
     }
-  }, [isOpen, invoice.id]);
+  }, [isOpen, handleStartPayment]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,9 +90,11 @@ export default function CustomerPaymentModal({
   useEffect(() => {
     if (!isOpen) {
       if (pollingRef.current) clearInterval(pollingRef.current);
-      setSepayData(null);
-      setIsPaid(false);
-      setErrorMsg(null);
+      queueMicrotask(() => {
+        setSepayData(null);
+        setIsPaid(false);
+        setErrorMsg(null);
+      });
       return;
     }
 
@@ -126,9 +133,10 @@ export default function CustomerPaymentModal({
         onSuccess();
         onClose();
       }, 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to simulate payment:', err);
-      setErrorMsg(err.response?.data?.message || 'Giả lập thanh toán thất bại');
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      setErrorMsg(apiErr?.response?.data?.message || 'Giả lập thanh toán thất bại');
     } finally {
       setSimulating(false);
     }
@@ -217,11 +225,12 @@ export default function CustomerPaymentModal({
               <div className="md:col-span-5 flex flex-col items-center justify-center bg-slate-50/80 p-4 rounded-2xl border border-surface-container-highest shadow-2xs text-center">
                 <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
                   {sepayData.bankInfo?.qrCodeUrl ? (
-                    <img
+                    <Image
                       src={sepayData.bankInfo.qrCodeUrl}
                       alt="VietQR SePay"
                       width={224}
                       height={224}
+                      unoptimized
                       className="w-56 h-56 max-w-full aspect-square mx-auto object-contain rounded-lg"
                     />
                   ) : (
@@ -267,14 +276,9 @@ export default function CustomerPaymentModal({
                           title="Sao chép số tài khoản"
                         >
                           {copiedField === 'acc' ? (
-                            <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M20 6 9 17l-5-5" />
-                            </svg>
+                            <Icon name="check" className="text-[16px] text-emerald-600" />
                           ) : (
-                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                            </svg>
+                            <Icon name="content_copy" className="text-[16px]" />
                           )}
                         </button>
                       </div>
@@ -300,14 +304,9 @@ export default function CustomerPaymentModal({
                           title="Sao chép nội dung"
                         >
                           {copiedField === 'content' ? (
-                            <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M20 6 9 17l-5-5" />
-                            </svg>
+                            <Icon name="check" className="text-[16px] text-emerald-600" />
                           ) : (
-                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                            </svg>
+                            <Icon name="content_copy" className="text-[16px]" />
                           )}
                         </button>
                       </div>

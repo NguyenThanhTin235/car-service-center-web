@@ -62,7 +62,7 @@ export default function SecurityAlertsMonitoringPage() {
               {
                 theme: MONITORING_TILE_THEMES.indigo,
                 label: 'Cảnh báo AWS đang kích hoạt',
-                value: alerts?.awsAlarms.alarms.filter((a: any) => a.stateValue === 'ALARM').length ?? 0,
+                value: alerts?.awsAlarms.alarms.filter((a: { stateValue: string }) => a.stateValue === 'ALARM').length ?? 0,
               },
             ].map((tile) => (
               <div
@@ -134,7 +134,7 @@ export default function SecurityAlertsMonitoringPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono text-xs">
-                      {sec.spikes.suspiciousIps.map((row: any) => (
+                      {sec.spikes.suspiciousIps.map((row: { ip: string; count401: number; count403: number; count429: number }) => (
                         <tr key={row.ip} className="hover:bg-slate-50">
                           <td className="px-4 py-2.5 text-slate-900">{row.ip}</td>
                           <td className="px-4 py-2.5 text-right">{row.count401}</td>
@@ -161,7 +161,7 @@ export default function SecurityAlertsMonitoringPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                {Object.entries(sec.componentAvailability).map(([comp, st]: [string, any]) => (
+                {(Object.entries(sec.componentAvailability) as [string, string][]).map(([comp, st]) => (
                   <div
                     key={comp}
                     className="rounded-xl bg-slate-50 border border-slate-200/70 px-3.5 py-2.5 flex items-center justify-between gap-3"
@@ -184,7 +184,7 @@ export default function SecurityAlertsMonitoringPage() {
                       Chuỗi kiểm tra gần nhất ({sec.availability.sampleCount} mẫu)
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {sec.availability.history.map((pt: any, idx: number) => (
+                      {sec.availability.history.map((pt: { timestamp: string; overall: string; latencyMs: number }, idx: number) => (
                         <span
                           key={idx}
                           title={`${new Date(pt.timestamp).toLocaleTimeString('vi-VN')} - ${formatAvailabilityStatus(pt.overall)} (${pt.latencyMs}ms)`}
@@ -247,7 +247,7 @@ export default function SecurityAlertsMonitoringPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {alerts.awsAlarms.alarms.map((a: any) => (
+                    {alerts.awsAlarms.alarms.map((a: { alarmName: string; stateValue: string; metricName: string; threshold: number; snsTopicConnected: boolean; stateUpdatedTimestamp?: string }) => (
                       <tr key={a.alarmName} className="hover:bg-slate-50">
                         <td className="px-4 py-3 font-mono font-semibold text-slate-900">
                           {a.alarmName}
@@ -294,7 +294,7 @@ export default function SecurityAlertsMonitoringPage() {
                 <p className="text-xs text-slate-500">Chưa có cảnh báo nội bộ nào được phát sinh.</p>
               ) : (
                 <div className="space-y-1.5">
-                  {alerts.internalAlerts.slice(0, 8).map((n: any) => (
+                  {alerts.internalAlerts.slice(0, 8).map((n: { id: number; title: string; message: string; createdAt: string }) => (
                     <div
                       key={n.id}
                       className="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 flex items-center justify-between gap-3 text-xs"

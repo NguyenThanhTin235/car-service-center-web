@@ -45,11 +45,13 @@ export default function WarrantyArrivalModal({
       appointment.symptoms_description ||
       formatDisplayNotes(appointment.notes) ||
       '';
-    setSymptoms(initialSymptoms);
-    setSelectedKeys(appointment.warranty_context?.warrantyItemKeys || []);
+    queueMicrotask(() => {
+      setSymptoms(initialSymptoms);
+      setSelectedKeys(appointment.warranty_context?.warrantyItemKeys || []);
+      setLoadingOrders(true);
+    });
 
     const controller = new AbortController();
-    setLoadingOrders(true);
     Promise.all([
       warrantyApi.getCompletedWorkOrders(appointment.vehicle_id, controller.signal),
       warrantyApi.getVehicleWarrantyEligibility(appointment.vehicle_id, controller.signal),

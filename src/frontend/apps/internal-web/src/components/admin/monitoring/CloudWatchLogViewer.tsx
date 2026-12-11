@@ -42,8 +42,9 @@ export default function CloudWatchLogViewer() {
         });
         setData(res);
         setEvents((prev) => (nextToken ? [...prev, ...res.data.events] : res.data.events));
-      } catch (err: any) {
-        setError(err?.response?.data?.message || 'Không thể truy vấn CloudWatch Logs.');
+      } catch (err: unknown) {
+        const e = err as { response?: { data?: { message?: string } } };
+        setError(e?.response?.data?.message || 'Không thể truy vấn CloudWatch Logs.');
       } finally {
         setLoading(false);
         setLoadingMore(false);
@@ -53,7 +54,7 @@ export default function CloudWatchLogViewer() {
   );
 
   useEffect(() => {
-    void runQuery();
+    void Promise.resolve().then(() => runQuery());
   }, [group, level, runQuery]);
 
   return (

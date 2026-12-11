@@ -126,25 +126,69 @@ export function buildEmailLayout(title: string, badgeText: string, badgeBg: stri
   `;
 }
 
+function renderVehicleInfoCell(
+  details: EmailAppointmentDetails,
+  plateBorderColor: string,
+  plateFontSize = '14px',
+  plateWeight = '700'
+): string {
+  return `
+              <td width="50%" valign="top" style="padding-left: 20px;">
+                <p style="margin: 0 0 4px 0; font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">THÔNG TIN PHƯƠNG TIỆN</p>
+                <div style="margin: 0;">
+                  ${details.licensePlate ? `
+                    <span style="display: inline-block; background-color: #ffffff; color: #0f172a; font-weight: ${plateWeight}; font-size: ${plateFontSize}; padding: 3px 10px; border-radius: 6px; border: 1.5px solid ${plateBorderColor}; font-family: monospace; letter-spacing: 0.5px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                      ${details.licensePlate}
+                    </span>
+                  ` : '<span style="color: #64748b;">Chưa có biển số</span>'}
+                </div>
+                ${details.vehicleModel ? `
+                  <p style="margin: 6px 0 0 0; font-size: 13.5px; color: #334155; font-weight: 600;">
+                    ${details.vehicleModel}
+                  </p>
+                ` : ''}
+              </td>`;
+}
+
+function renderServicesBlock(
+  services: string[] | undefined,
+  checkColor: string,
+  emptyText: string,
+  headingText: string
+): string {
+  const rowsHtml = services && services.length > 0
+    ? services.map(s => `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 10px 12px; color: ${checkColor}; font-size: 16px; width: 24px;" valign="top">✓</td>
+          <td style="padding: 10px 12px; color: #1e293b; font-size: 14px; font-weight: 500;">${s}</td>
+        </tr>
+      `).join('')
+    : `<tr><td colspan="2" style="padding: 12px; color: #64748b; font-size: 13.5px; font-style: italic;">${emptyText}</td></tr>`;
+
+  return `
+    <div style="margin-bottom: 24px;">
+      <h3 style="margin: 0 0 12px 0; color: #0f172a; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+        ${headingText}
+      </h3>
+      <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+        ${rowsHtml}
+      </table>
+    </div>`;
+}
+
+function renderNotesBlock(notes?: string): string {
+  if (!notes) return '';
+  return `
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px;">
+      <p style="margin: 0 0 4px 0; font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase;">Ghi chú yêu cầu của khách hàng:</p>
+      <p style="margin: 0; font-size: 13.5px; color: #334155; line-height: 1.5; white-space: pre-line;">${notes}</p>
+    </div>`;
+}
+
 /**
  * 1. Template: Tạo lịch hẹn thành công (UC-11 & UC-17)
  */
 export function renderAppointmentCreatedTemplate(details: EmailAppointmentDetails): string {
-  const servicesListHtml = details.services && details.services.length > 0
-    ? details.services.map(s => `
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 10px 12px; color: #0050cd; font-size: 16px; width: 24px;" valign="top">✓</td>
-          <td style="padding: 10px 12px; color: #1e293b; font-size: 14px; font-weight: 500;">${s}</td>
-        </tr>
-      `).join('')
-    : `
-        <tr>
-          <td colspan="2" style="padding: 12px; color: #64748b; font-size: 13.5px; font-style: italic;">
-            Chưa chỉ định trước dịch vụ chi tiết (Cố vấn sẽ kiểm tra tổng thể khi xe đến xưởng).
-          </td>
-        </tr>
-      `;
-
   const content = `
     <!-- GREETING -->
     <h2 style="margin: 0 0 14px 0; color: #0f172a; font-size: 18px; font-weight: 700;">
@@ -169,44 +213,15 @@ export function renderAppointmentCreatedTemplate(details: EmailAppointmentDetail
                   ${details.scheduledDate}
                 </p>
               </td>
-              <td width="50%" valign="top" style="padding-left: 20px;">
-                <p style="margin: 0 0 4px 0; font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">THÔNG TIN PHƯƠNG TIỆN</p>
-                <div style="margin: 0;">
-                  ${details.licensePlate ? `
-                    <span style="display: inline-block; background-color: #ffffff; color: #0f172a; font-weight: 700; font-size: 14px; padding: 3px 10px; border-radius: 6px; border: 1.5px solid #94a3b8; font-family: monospace; letter-spacing: 0.5px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-                      ${details.licensePlate}
-                    </span>
-                  ` : '<span style="color: #64748b;">Chưa có biển số</span>'}
-                </div>
-                ${details.vehicleModel ? `
-                  <p style="margin: 6px 0 0 0; font-size: 13.5px; color: #334155; font-weight: 600;">
-                    ${details.vehicleModel}
-                  </p>
-                ` : ''}
-              </td>
+              ${renderVehicleInfoCell(details, '#94a3b8')}
             </tr>
           </table>
         </td>
       </tr>
     </table>
 
-    <!-- SERVICES REQUESTED -->
-    <div style="margin-bottom: 24px;">
-      <h3 style="margin: 0 0 12px 0; color: #0f172a; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-        HẠNG MỤC DỊCH VỤ ĐĂNG KÝ:
-      </h3>
-      <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
-        ${servicesListHtml}
-      </table>
-    </div>
-
-    ${details.notes ? `
-    <!-- NOTES -->
-    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px;">
-      <p style="margin: 0 0 4px 0; font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase;">Ghi chú yêu cầu của khách hàng:</p>
-      <p style="margin: 0; font-size: 13.5px; color: #334155; line-height: 1.5; white-space: pre-line;">${details.notes}</p>
-    </div>
-    ` : ''}
+    ${renderServicesBlock(details.services, '#0050cd', 'Chưa chỉ định trước dịch vụ chi tiết (Cố vấn sẽ kiểm tra tổng thể khi xe đến xưởng).', 'HẠNG MỤC DỊCH VỤ ĐĂNG KÝ:')}
+    ${renderNotesBlock(details.notes)}
 
     <!-- IMPORTANT ADVICE -->
     <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #eff6ff; border-left: 4px solid #0050cd; border-radius: 0 8px 8px 0; margin-bottom: 8px;">
@@ -374,21 +389,6 @@ export function renderAppointmentCancelledTemplate(details: EmailAppointmentDeta
  * 4. Template: Xác nhận lịch hẹn thành công (UC-12 Cố vấn/Lễ tân xác nhận)
  */
 export function renderAppointmentConfirmedTemplate(details: EmailAppointmentDetails): string {
-  const servicesListHtml = details.services && details.services.length > 0
-    ? details.services.map(s => `
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 10px 12px; color: #059669; font-size: 16px; width: 24px;" valign="top">✓</td>
-          <td style="padding: 10px 12px; color: #1e293b; font-size: 14px; font-weight: 500;">${s}</td>
-        </tr>
-      `).join('')
-    : `
-        <tr>
-          <td colspan="2" style="padding: 12px; color: #64748b; font-size: 13.5px; font-style: italic;">
-            Kiểm tra và bảo dưỡng tổng quát theo quy chuẩn của trung tâm.
-          </td>
-        </tr>
-      `;
-
   const content = `
     <!-- GREETING -->
     <h2 style="margin: 0 0 14px 0; color: #0f172a; font-size: 18px; font-weight: 700;">
@@ -416,44 +416,15 @@ export function renderAppointmentConfirmedTemplate(details: EmailAppointmentDeta
                   Khoang ưu tiên sẵn sàng
                 </span>
               </td>
-              <td width="50%" valign="top" style="padding-left: 20px;">
-                <p style="margin: 0 0 4px 0; font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">THÔNG TIN PHƯƠNG TIỆN</p>
-                <div style="margin: 0;">
-                  ${details.licensePlate ? `
-                    <span style="display: inline-block; background-color: #ffffff; color: #0f172a; font-weight: 800; font-size: 15px; padding: 3px 10px; border-radius: 6px; border: 1.5px solid #059669; font-family: monospace; letter-spacing: 0.5px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-                      ${details.licensePlate}
-                    </span>
-                  ` : '<span style="color: #64748b;">Chưa có biển số</span>'}
-                </div>
-                ${details.vehicleModel ? `
-                  <p style="margin: 6px 0 0 0; font-size: 13.5px; color: #334155; font-weight: 600;">
-                    ${details.vehicleModel}
-                  </p>
-                ` : ''}
-              </td>
+              ${renderVehicleInfoCell(details, '#059669', '15px', '800')}
             </tr>
           </table>
         </td>
       </tr>
     </table>
 
-    <!-- SERVICES REQUESTED -->
-    <div style="margin-bottom: 24px;">
-      <h3 style="margin: 0 0 12px 0; color: #0f172a; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-        HẠNG MỤC DỊCH VỤ DỰ KIẾN:
-      </h3>
-      <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
-        ${servicesListHtml}
-      </table>
-    </div>
-
-    ${details.notes ? `
-    <!-- NOTES -->
-    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px;">
-      <p style="margin: 0 0 4px 0; font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase;">Ghi chú yêu cầu của khách hàng:</p>
-      <p style="margin: 0; font-size: 13.5px; color: #334155; line-height: 1.5; white-space: pre-line;">${details.notes}</p>
-    </div>
-    ` : ''}
+    ${renderServicesBlock(details.services, '#059669', 'Kiểm tra và bảo dưỡng tổng quát theo quy chuẩn của trung tâm.', 'HẠNG MỤC DỊCH VỤ DỰ KIẾN:')}
+    ${renderNotesBlock(details.notes)}
 
     <!-- SERVICE ADVANTAGES & TIPS -->
     <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-left: 4px solid #059669; border-radius: 0 8px 8px 0; margin-bottom: 16px;">

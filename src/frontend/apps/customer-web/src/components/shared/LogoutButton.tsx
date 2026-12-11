@@ -32,7 +32,7 @@ export default function LogoutButton({ className = '', iconOnly = false }: Logou
             ch.close();
           } catch {}
         }
-        window.location.href = '/login';
+        router.replace('/login');
       } else {
         router.push('/login');
       }

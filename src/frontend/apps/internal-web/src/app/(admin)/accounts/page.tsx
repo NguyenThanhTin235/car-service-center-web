@@ -13,11 +13,9 @@ import TablePagination from '@/components/shared/TablePagination';
 import { useDebounce } from '@/hooks/useDebounce';
 import toast from 'react-hot-toast';
 import {
-  EMAIL_REGEX,
   validateEmail,
   validatePhone,
   validateName,
-  validatePassword,
   validateRequired,
 } from '@/lib/utils/validators';
 
@@ -83,23 +81,9 @@ const ROLE_LABELS: Record<string, string> = {
   CUSTOMER: 'Khách hàng',
 };
 
-const ROLE_BG: Record<string, string> = {
-  ADMIN: 'bg-purple-50 text-purple-700 border border-purple-200/80',
-  MANAGER: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
-  ADVISOR: 'bg-blue-50 text-[#0050cd] border border-blue-200/80',
-  FRONT_DESK: 'bg-sky-50 text-sky-700 border border-sky-200/80',
-  TECHNICIAN: 'bg-amber-50 text-amber-800 border border-amber-200/80',
-  CUSTOMER: 'bg-slate-100 text-slate-700 border border-slate-200',
-};
-
 const getRoleLabel = (role: string): string => {
   const key = normalizeRoleKey(role);
   return ROLE_LABELS[key] || role;
-};
-
-const getRoleBg = (role: string): string => {
-  const key = normalizeRoleKey(role);
-  return ROLE_BG[key] || 'bg-slate-100 text-slate-700 border border-slate-200';
 };
 
 const getPositionLabel = (pos?: string, roles?: string[]): string => {
@@ -154,7 +138,7 @@ function AccountsContent() {
 
   useEffect(() => {
     if (initialSearch) {
-      setSearch(initialSearch);
+      queueMicrotask(() => setSearch(initialSearch));
     }
   }, [initialSearch]);
   const [filterRole, setFilterRole] = useState('');
@@ -207,9 +191,10 @@ function AccountsContent() {
             setPagination(res.data.pagination);
           }
         }
-      } catch (e: any) {
-        if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || signal?.aborted) return;
-        setPageError(e.response?.data?.message || 'Không thể tải danh sách tài khoản.');
+      } catch (e: unknown) {
+        const err = e as { name?: string; code?: string; response?: { data?: { message?: string } } };
+        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || signal?.aborted) return;
+        setPageError(err.response?.data?.message || 'Không thể tải danh sách tài khoản.');
       } finally {
         if (!signal?.aborted) {
           setLoading(false);
@@ -221,7 +206,7 @@ function AccountsContent() {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadUsers(1, controller.signal);
+    void Promise.resolve().then(() => loadUsers(1, controller.signal));
     return () => controller.abort();
   }, [loadUsers]);
 
@@ -262,8 +247,9 @@ function AccountsContent() {
     if (!editingUser) {
       if (!formData.email || !formData.email.trim()) {
         errors.email = 'Email không được để trống';
-      } else if (!EMAIL_REGEX.test(formData.email.trim())) {
-        errors.email = 'Định dạng email không hợp lệ.';
+      } else {
+        const emailErr = validateEmail(formData.email.trim());
+        if (emailErr) errors.email = emailErr;
       }
 
       if (!formData.password) {
@@ -309,8 +295,9 @@ function AccountsContent() {
       }
       setShowModal(false);
       loadUsers(pagination.currentPage);
-    } catch (e: any) {
-      const msg = e.response?.data?.message || 'Có lỗi xảy ra khi lưu tài khoản';
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      const msg = err.response?.data?.message || 'Có lỗi xảy ra khi lưu tài khoản';
       if (
         msg.toLowerCase().includes('email đã tồn tại') ||
         msg.toLowerCase().includes('email exists') ||
@@ -372,8 +359,9 @@ function AccountsContent() {
       setShowToggleConfirmModal(false);
       setToggleTargetUser(null);
       loadUsers(pagination.currentPage);
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Không thể thay đổi trạng thái tài khoản');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Không thể thay đổi trạng thái tài khoản');
     } finally {
       setTogglingStatus(false);
     }
@@ -392,8 +380,9 @@ function AccountsContent() {
       setShowResetModal(false);
       setNewPassword('');
       toast.success('Đặt lại mật khẩu thành công.');
-    } catch (e: any) {
-      setResetError(e.response?.data?.message || 'Không thể đặt lại mật khẩu');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      setResetError(err.response?.data?.message || 'Không thể đặt lại mật khẩu');
     } finally {
       setSubmitting(false);
     }

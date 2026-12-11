@@ -100,11 +100,12 @@ export class PublicController {
         },
         timestamp: new Date().toISOString(),
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể tải cấu hình đặt lịch hẹn.';
       res.status(500).json({
         success: false,
         code: 500,
-        message: err?.message || 'Không thể tải cấu hình đặt lịch hẹn.',
+        message: msg,
         error: { code: 'BOOKING_CONFIG_READ_ERROR' },
         timestamp: new Date().toISOString(),
       });
@@ -135,11 +136,12 @@ export class PublicController {
         },
         timestamp: new Date().toISOString(),
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể tải trạng thái hệ thống.';
       res.status(500).json({
         success: false,
         code: 500,
-        message: err?.message || 'Không thể tải trạng thái hệ thống.',
+        message: msg,
         error: { code: 'SYSTEM_STATUS_READ_ERROR' },
         timestamp: new Date().toISOString(),
       });

@@ -28,7 +28,7 @@ export function ManagerFinancialSummaryCard({
   financialSummary = {},
   isLoading,
 }: {
-  financialSummary?: Record<string, any>;
+  financialSummary?: Record<string, unknown>;
   isLoading: boolean;
 }) {
   if (isLoading) {

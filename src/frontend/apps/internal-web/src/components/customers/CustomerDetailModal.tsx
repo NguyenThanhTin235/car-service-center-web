@@ -68,10 +68,35 @@ const INVOICE_STATUS_META: Record<string, { label: string; className: string }> 
   DRAFT: { label: 'Nháp', className: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
 
+interface CustomerModalVehicle {
+  id?: number;
+  licensePlate?: string;
+  make?: string;
+  model?: string;
+  color?: string;
+  vehicleSize?: string;
+}
+
+interface CustomerModalData {
+  id: number;
+  fullName?: string;
+  phone?: string;
+  email?: string | null;
+  address?: string | null;
+  isActive?: boolean;
+  createdAt?: string;
+  vehicles?: CustomerModalVehicle[];
+  stats?: {
+    totalSpent?: number | string;
+    totalVisits?: number | string;
+  };
+  [key: string]: unknown;
+}
+
 interface CustomerDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
-  customerData: any;
+  customerData: CustomerModalData | null;
 }
 
 export default function CustomerDetailModal({ isOpen, onClose, customerData }: CustomerDetailModalProps) {
@@ -91,9 +116,10 @@ export default function CustomerDetailModal({ isOpen, onClose, customerData }: C
       const data = res.data?.data;
       setRecords(Array.isArray(data?.records) ? data.records : []);
       setSummary(data?.summary ?? null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (isCancelled?.()) return;
-      setError(err?.response?.data?.message || 'Không thể tải lịch sử dịch vụ tại xưởng.');
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || 'Không thể tải lịch sử dịch vụ tại xưởng.');
       setRecords([]);
     } finally {
       if (!isCancelled?.()) {
@@ -104,15 +130,21 @@ export default function CustomerDetailModal({ isOpen, onClose, customerData }: C
 
   useEffect(() => {
     if (!isOpen || !customerData?.id) {
-      setRecords([]);
-      setSummary(null);
-      setError(null);
-      setSelectedWorkOrderId(null);
+      queueMicrotask(() => {
+        setRecords([]);
+        setSummary(null);
+        setError(null);
+        setSelectedWorkOrderId(null);
+      });
       return;
     }
 
     let cancelled = false;
-    fetchHistory(customerData.id, () => cancelled);
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchHistory(customerData.id, () => cancelled);
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -168,21 +200,21 @@ export default function CustomerDetailModal({ isOpen, onClose, customerData }: C
         <div className="p-6 overflow-y-auto flex flex-col gap-6 styled-scrollbar">
           {/* Main Info Hero Box */}
           <div className="flex flex-col md:flex-row gap-5 bg-gradient-to-br from-slate-50 to-blue-50/30 p-5 rounded-2xl border border-slate-200/80 items-start md:items-center justify-between">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 min-w-0 flex-1">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#0050cd] to-[#0866ff] text-white font-extrabold flex items-center justify-center text-2xl shrink-0 shadow-md shadow-blue-500/20">
-                {getInitial(customerData.fullName)}
+                {getInitial(customerData.fullName || '')}
               </div>
-              <div className="flex flex-col">
+              <div className="flex flex-col min-w-0">
                 <h3 className="text-lg font-extrabold text-slate-900">{customerData.fullName}</h3>
-                <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-600 flex-wrap">
-                  <div className="flex items-center gap-1 font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded-md border border-slate-200/70">
+                <div className="flex items-center gap-x-3 gap-y-1.5 mt-1.5 text-xs text-slate-600 flex-wrap">
+                  <div className="flex items-center gap-1 font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded-md border border-slate-200/70 whitespace-nowrap">
                     <span className="material-symbols-outlined text-[15px] text-[#0050cd]">phone_iphone</span>
                     <span>{customerData.phone}</span>
                   </div>
                   {customerData.email && (
                     <div className="flex items-center gap-1 text-slate-600">
                       <span className="material-symbols-outlined text-[15px] text-slate-400">mail</span>
-                      <span>{customerData.email}</span>
+                      <span className="break-all">{customerData.email}</span>
                     </div>
                   )}
                   {customerData.address && (
@@ -196,11 +228,11 @@ export default function CustomerDetailModal({ isOpen, onClose, customerData }: C
             </div>
 
             {/* Quick Financial Aggregates */}
-            <div className="flex md:flex-col gap-4 md:gap-2.5 md:border-l md:border-slate-200/80 md:pl-6 w-full md:w-auto pt-3 md:pt-0 border-t border-slate-200/60 md:border-t-0">
+            <div className="flex md:flex-col gap-6 md:gap-2.5 md:border-l md:border-slate-200/80 md:pl-6 w-full md:w-auto md:min-w-[160px] shrink-0 pt-3 md:pt-0 border-t border-slate-200/60 md:border-t-0 whitespace-nowrap">
               <div>
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Tổng chi tiêu</span>
                 <div className="text-base font-extrabold text-[#0050cd] font-mono tabular-nums">
-                  {formatVND(displayTotalSpent)}
+                  {formatVND(Number(displayTotalSpent || 0))}
                 </div>
               </div>
               <div>
@@ -223,7 +255,7 @@ export default function CustomerDetailModal({ isOpen, onClose, customerData }: C
             
             {customerData.vehicles && customerData.vehicles.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {customerData.vehicles.map((v: any, idx: number) => (
+                {customerData.vehicles.map((v: CustomerModalVehicle, idx: number) => (
                   <div key={idx} className="p-4 rounded-xl border border-slate-200/80 bg-white flex items-center gap-3.5 hover:border-blue-300 transition-all shadow-2xs">
                     <div className="w-11 h-11 rounded-xl bg-slate-100/90 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
                       <span className="material-symbols-outlined text-[22px]">directions_car</span>

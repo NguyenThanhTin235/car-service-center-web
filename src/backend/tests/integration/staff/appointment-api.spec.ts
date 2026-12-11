@@ -68,6 +68,12 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
     roles: ['DESK STAFF'],
   });
 
+  const getFutureWeekdayIso = (daysAhead = 7) => {
+    const d = new Date(Date.now() + daysAhead * 86_400_000);
+    if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    return `${d.toISOString().substring(0, 10)}T00:00:00.000Z`;
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
 

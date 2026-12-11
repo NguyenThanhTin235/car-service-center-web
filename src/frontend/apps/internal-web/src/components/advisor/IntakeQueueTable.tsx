@@ -4,10 +4,8 @@ import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { IntakeQueueItem, createWorkOrder } from '@/lib/api/work-order.api';
-import { formatVehicleSize } from '@/components/advisor/work-order/work-order.constants';
 import {
   calcWaitTime,
-  getIntakeTypeBadge,
   getEffectiveServices,
 } from './IntakeDetailModal';
 import toast from 'react-hot-toast';
@@ -46,7 +44,9 @@ export default function IntakeQueueTable({ items, onWorkOrderCreated }: IntakeQu
   const [itemsPerPage, setItemsPerPage] = useState(6);
 
   React.useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => {
+      setCurrentPage(1);
+    });
   }, [items]);
 
   const handleCreateWorkOrder = async (intakeId: number) => {
@@ -59,8 +59,9 @@ export default function IntakeQueueTable({ items, onWorkOrderCreated }: IntakeQu
         setSelectedIntake(null);
         router.push(`/advisor/work-orders/${response.data.id}`);
       }
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'Lỗi khi tạo phiếu công việc';
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      const message = e.response?.data?.message || 'Lỗi khi tạo phiếu công việc';
       toast.error(message);
     } finally {
       setLoadingId(null);

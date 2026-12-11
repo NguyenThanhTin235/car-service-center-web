@@ -105,7 +105,7 @@ export default function IntegrationsMonitoringPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono text-xs">
-                    {db.slowQueries.map((q: any, i: number) => (
+                    {db.slowQueries.map((q: { timestamp: string; model: string; operation: string; durationMs?: number }, i: number) => (
                       <tr key={i} className="hover:bg-slate-50">
                         <td className="px-4 py-3 text-slate-500">
                           {new Date(q.timestamp).toLocaleTimeString('vi-VN')}
@@ -280,7 +280,14 @@ export default function IntegrationsMonitoringPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono text-xs">
-                    {aiWorkflows.map(([wfName, stats]: [string, any]) => (
+                    {(aiWorkflows as [string, {
+                      totalRequests?: number;
+                      cacheHitRate?: number;
+                      errorCount?: number;
+                      timeoutCount?: number;
+                      latency?: { avgMs?: number; p95Ms?: number };
+                      totalEstimatedCostUsd?: number;
+                    }][]).map(([wfName, stats]) => (
                       <tr key={wfName} className="hover:bg-slate-50">
                         <td className="px-4 py-3 font-semibold text-slate-900">{wfName}</td>
                         <td className="px-4 py-3 text-right">{stats.totalRequests}</td>

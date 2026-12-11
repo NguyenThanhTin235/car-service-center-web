@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import logger from '../loggers/logger';
+import { executeWithGeminiFailover, GeminiFailoverAttemptMeta } from './ai-client.util';
+import { stripJsonCodeFence } from './vi-text.util';
 
 export type AiWorkflowName = 'customer_chat' | 'customer_welcome' | 'job_planner' | 'part_planner';
 
@@ -38,16 +40,6 @@ interface WorkflowAccumulator {
   totalOutputTokens: number;
   totalEstimatedCostUsd: number;
   latenciesMs: number[];
-}
-
-let inFlightAiRequests = 0;
-
-export function incrementAiInFlight(): void {
-  inFlightAiRequests += 1;
-}
-
-export function decrementAiInFlight(): void {
-  inFlightAiRequests = Math.max(0, inFlightAiRequests - 1);
 }
 
 const MAX_LATENCY_WINDOW = 200;
@@ -173,11 +165,62 @@ export function getAiMetricsSnapshot() {
   }
   return {
     generatedAt: new Date().toISOString(),
-    inFlightRequests: inFlightAiRequests,
+    inFlightRequests: 0,
     workflows,
   };
 }
 
 export function resetAiMetricsForTest(): void {
   workflowStats.clear();
+}
+
+export async function executeGeminiJsonPrompt<T extends object>(options: {
+  systemInstruction: string;
+  userPrompt: string;
+  temperature: number;
+  timeoutMs?: number;
+  invalidJsonMessage: string;
+}): Promise<{
+  parsed: T;
+  attemptMeta?: GeminiFailoverAttemptMeta;
+  inputTokens: number;
+  outputTokens: number;
+}> {
+  let attemptMeta: GeminiFailoverAttemptMeta | undefined;
+  let inputTokens = 0;
+  let outputTokens = 0;
+
+  const llmOutput = await executeWithGeminiFailover(
+    async (ai, _, model, abortSignal) => {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: 'user', parts: [{ text: options.userPrompt }] }],
+        config: {
+          systemInstruction: { parts: [{ text: options.systemInstruction }] },
+          responseMimeType: 'application/json',
+          temperature: options.temperature,
+          ...(abortSignal ? { abortSignal } : {}),
+        },
+      });
+      return { text: response.text || '', usage: response.usageMetadata };
+    },
+    options.timeoutMs ?? 12000,
+    {
+      onAttemptMeta: (meta) => {
+        attemptMeta = meta;
+      },
+    }
+  );
+
+  const rawText = typeof llmOutput === 'string' ? llmOutput : llmOutput.text;
+  if (typeof llmOutput !== 'string' && llmOutput.usage) {
+    inputTokens = llmOutput.usage.promptTokenCount || 0;
+    outputTokens = llmOutput.usage.candidatesTokenCount || 0;
+  }
+
+  const parsedObj = JSON.parse(stripJsonCodeFence(rawText) || '{}');
+  if (!parsedObj || typeof parsedObj !== 'object' || Array.isArray(parsedObj)) {
+    throw new Error(options.invalidJsonMessage);
+  }
+  return { parsed: parsedObj as T, attemptMeta, inputTokens, outputTokens };
 }

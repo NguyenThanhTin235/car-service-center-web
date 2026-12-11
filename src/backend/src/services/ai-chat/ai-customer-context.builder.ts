@@ -205,18 +205,18 @@ export class AiCustomerContextBuilder {
         },
       });
 
-      const categories = (categoriesRaw || []).map((cat: any) => ({
+      const categories = (categoriesRaw || []).map((cat) => ({
         id: cat.id,
         name: cat.name,
         description: cat.description ?? null,
-        services: (cat.services || []).map((svc: any) => ({
+        services: (cat.services || []).map((svc) => ({
           id: svc.id,
           name: svc.name,
           categoryName: cat.name,
           description: svc.description ?? null,
           pricingType: svc.pricing_type,
           fixedPrice: svc.fixed_price !== null && svc.fixed_price !== undefined ? Number(svc.fixed_price) : null,
-          sizePrices: (svc.size_prices || []).map((sp: any) => ({
+          sizePrices: (svc.size_prices || []).map((sp) => ({
             vehicleSize: sp.vehicle_size,
             price: Number(sp.price),
           })),
@@ -442,7 +442,7 @@ export class AiCustomerContextBuilder {
       return null;
     }
 
-    const vehicles = (vehiclesRaw || []).map((v: any) => ({
+    const vehicles = (vehiclesRaw || []).map((v) => ({
       id: v.id,
       licensePlate: v.license_plate,
       make: v.make,
@@ -451,7 +451,7 @@ export class AiCustomerContextBuilder {
       vehicleSize: v.vehicle_size,
     }));
 
-    const upcomingAppointments = (appointmentsRaw || []).map((apt: any) => ({
+    const upcomingAppointments = (appointmentsRaw || []).map((apt) => ({
       id: apt.id,
       scheduledDate: formatDateOnly(apt.scheduled_date),
       scheduledTime: formatTimeOnly(apt.scheduled_time),
@@ -465,18 +465,18 @@ export class AiCustomerContextBuilder {
         model: apt.vehicle?.model,
       },
       serviceNames: (apt.services || [])
-        .map((as: any) => as.service?.name)
+        .map((as) => as.service?.name)
         .filter(Boolean),
     }));
 
-    const activeWorkOrders = (activeWorkOrdersRaw || []).map((wo: any) => {
-      const quotations = (wo.quotations || []).map((q: any) => ({
+    const activeWorkOrders = (activeWorkOrdersRaw || []).map((wo) => {
+      const quotations = (wo.quotations || []).map((q) => ({
         id: q.id,
         quotationNumber: q.quotation_number,
         quotationType: q.quotation_type,
         status: q.status,
         grandTotal: Number(q.grand_total || 0),
-        lines: (q.lines || []).map((line: any) => ({
+        lines: (q.lines || []).map((line) => ({
           description: line.description,
           lineType: line.line_type,
           quantity: Number(line.quantity || 0),
@@ -487,8 +487,8 @@ export class AiCustomerContextBuilder {
 
       const quotationSummary = computeQuotationSummary(wo.quotations || []);
 
-      const findings = (wo.inspections || []).flatMap((insp: any) =>
-        (insp.findings || []).map((f: any) => ({
+      const findings = (wo.inspections || []).flatMap((insp) =>
+        (insp.findings || []).map((f) => ({
           id: f.id,
           description: f.description,
           severity: f.severity,
@@ -513,7 +513,7 @@ export class AiCustomerContextBuilder {
         advisorPhone: wo.advisor?.phone ?? null,
         mileage: wo.check_in?.mileage ?? null,
         complaint: wo.check_in?.complaint ?? null,
-        services: (wo.services || []).map((s: any) => ({
+        services: (wo.services || []).map((s) => ({
           id: s.id,
           name: s.name || s.service?.name || 'Dịch vụ',
           status: s.status,
@@ -523,7 +523,7 @@ export class AiCustomerContextBuilder {
         findings,
         quotations,
         quotationSummary,
-        invoices: (wo.invoices || []).map((inv: any) => ({
+        invoices: (wo.invoices || []).map((inv) => ({
           id: inv.id,
           invoiceNumber: inv.invoice_number,
           status: inv.status,
@@ -537,11 +537,11 @@ export class AiCustomerContextBuilder {
     const warrantyRecords: DerivedWarrantyRecord[] = [];
     const claimedParentWoIds = new Set<number>(
       [...(completedWorkOrdersRaw || []), ...(activeWorkOrdersRaw || [])]
-        .filter((wo: any) => wo.order_type === 'WARRANTY' && wo.parent_work_order_id != null)
-        .map((wo: any) => Number(wo.parent_work_order_id))
+        .filter((wo) => wo.order_type === 'WARRANTY' && wo.parent_work_order_id != null)
+        .map((wo) => Number(wo.parent_work_order_id))
     );
 
-    const recentCompletedOrders = (completedWorkOrdersRaw || []).map((wo: any) => {
+    const recentCompletedOrders = (completedWorkOrdersRaw || []).map((wo) => {
       const baseDate = new Date(
         wo.release?.released_at || wo.closed_at || wo.updated_at || now
       );
@@ -621,8 +621,10 @@ export class AiCustomerContextBuilder {
           make: wo.vehicle?.make,
           model: wo.vehicle?.model,
         },
-        serviceNames: (wo.services || []).map((s: any) => s.name || s.service?.name).filter(Boolean),
-        invoices: (wo.invoices || []).map((inv: any) => ({
+        serviceNames: (wo.services || [])
+          .map((s) => s.name || s.service?.name)
+          .filter((n): n is string => Boolean(n)),
+        invoices: (wo.invoices || []).map((inv) => ({
           id: inv.id,
           invoiceNumber: inv.invoice_number,
           status: inv.status,

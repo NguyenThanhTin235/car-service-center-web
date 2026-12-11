@@ -8,9 +8,7 @@ import type {
   QualityData,
   QualityWarrantyData,
   ReportExportDocument,
-  ReportExportJob,
   ReportFilters,
-  ReportScope,
   ReportTab,
 } from './types';
 
@@ -59,40 +57,6 @@ export async function fetchReportTab(tab: ReportTab, filters: ReportFilters, sig
   }
 }
 
-export async function downloadReportFile(
-  scope: ReportScope,
-  filters: ReportFilters,
-  format: 'csv' | 'pdf',
-  signal?: AbortSignal,
-  table?: string
-): Promise<{ blob: Blob; fileName?: string; rowCount: number; truncated: boolean }> {
-  const response = await api.get('/api/v2/reports/export', {
-    params: {
-      scope,
-      format,
-      startDate: filters.startDate,
-      endDate: filters.endDate,
-      basis: filters.basis,
-      granularity: filters.granularity,
-      compare: 'none',
-      page: 1,
-      limit: 100,
-      groupBy: scope === 'quality' ? 'item' : scope === 'warranty' ? 'CATEGORY' : undefined,
-      table,
-    },
-    responseType: 'blob',
-    signal,
-  });
-  const disposition = response.headers?.['content-disposition'] as string | undefined;
-  const fileName = disposition?.match(/filename="?([^";]+)"?/i)?.[1];
-  return {
-    blob: response.data as Blob,
-    fileName,
-    rowCount: Number(response.headers?.['x-report-row-count'] ?? 0),
-    truncated: String(response.headers?.['x-report-truncated'] ?? 'false') === 'true',
-  };
-}
-
 export async function fetchReportExportPayload(
   scope: ReportTab,
   filters: ReportFilters,
@@ -118,60 +82,4 @@ export async function fetchReportExportPayload(
     rowCount: Number(response.headers?.['x-report-row-count'] ?? response.data.data.totalRows ?? 0),
     truncated: String(response.headers?.['x-report-truncated'] ?? String(response.data.data.truncated)) === 'true',
   };
-}
-
-export async function createReportExportJob(
-  scope: ReportTab,
-  filters: ReportFilters,
-  format: 'csv' | 'pdf' | 'json',
-  table?: string
-): Promise<ReportExportJob> {
-  const response = await api.post<ApiEnvelope<ReportExportJob>>('/api/v2/reports/export-jobs', {
-    scope,
-    format,
-    startDate: filters.startDate,
-    endDate: filters.endDate,
-    basis: filters.basis,
-    granularity: filters.granularity,
-    compare: 'none',
-    page: 1,
-    limit: 100,
-    groupBy: scope === 'quality-warranty' ? 'PART' : undefined,
-    table: format === 'csv' ? table : undefined,
-  });
-  if (!response.data?.success) throw new Error(response.data?.message || 'Không thể tạo tác vụ xuất báo cáo.');
-  return response.data.data;
-}
-
-export async function listReportExportJobs(): Promise<ReportExportJob[]> {
-  const response = await api.get<ApiEnvelope<ReportExportJob[]>>('/api/v2/reports/export-jobs');
-  if (!response.data?.success) throw new Error(response.data?.message || 'Không thể tải tệp báo cáo gần đây.');
-  return response.data.data;
-}
-
-export async function downloadReportExportJob(jobId: string): Promise<void> {
-  const response = await api.get<Blob>(`/api/v2/reports/export-jobs/${encodeURIComponent(jobId)}/download`, {
-    responseType: 'blob',
-  });
-  const blob = response.data;
-  const contentType = String(response.headers?.['content-type'] ?? '');
-  if (contentType.includes('application/json')) {
-    const envelope = JSON.parse(await blob.text()) as ApiEnvelope<{ downloadUrl: string; fileName: string }>;
-    if (!envelope.success || !envelope.data?.downloadUrl) throw new Error(envelope.message || 'Không thể tải tệp báo cáo.');
-    window.location.assign(envelope.data.downloadUrl);
-    return;
-  }
-  const disposition = response.headers?.['content-disposition'] as string | undefined;
-  const fileName = disposition?.match(/filename="?([^";]+)"?/i)?.[1] || `bao-cao-${jobId}.csv`;
-  const url = URL.createObjectURL(blob);
-  try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }

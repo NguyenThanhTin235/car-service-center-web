@@ -1,4 +1,6 @@
-import { AuditAction, AuditStatus, IntakeType, IntakeStatus } from '@prisma/client';
+import bcrypt from 'bcrypt';
+import crypto from 'node:crypto';
+import { AuditAction, AuditStatus, IntakeType, VehicleSize } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { IntakeRepository, IntakeFilters } from '../repositories/intake.repository';
 import { WarrantyService } from './warranty.service';
@@ -66,8 +68,7 @@ export class IntakeService {
           throw new Error(`Số điện thoại ${dto.newCustomer.phone} đã tồn tại trong hệ thống.`);
         }
 
-        const bcrypt = require('bcrypt');
-        const crypto = require('node:crypto');
+        // Replaced inline require with top-level imports
         const hashedPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
 
         const newUser = await tx.user.create({
@@ -108,7 +109,7 @@ export class IntakeService {
             model: dto.newVehicle.model,
             year: dto.newVehicle.year,
             color: dto.newVehicle.color,
-            vehicle_size: (dto.newVehicle.vehicleSize as any) || 'MEDIUM',
+            vehicle_size: (dto.newVehicle.vehicleSize as VehicleSize) || 'MEDIUM',
           },
         });
         vehicleId = newVehicle.id;
@@ -259,7 +260,7 @@ export class IntakeService {
     const enrichedData = await attachWarrantyContextToRecords(
       prisma,
       result.data,
-      (r: any) => r.intake_type === 'WARRANTY'
+      (r) => r.intake_type === 'WARRANTY'
     );
     return {
       ...result,
@@ -276,7 +277,7 @@ export class IntakeService {
     const [enriched] = await attachWarrantyContextToRecords(
       prisma,
       [record],
-      (r: any) => r.intake_type === 'WARRANTY'
+      (r) => r.intake_type === 'WARRANTY'
     );
     return enriched;
   }

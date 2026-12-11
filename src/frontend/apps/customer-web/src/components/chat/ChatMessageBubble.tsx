@@ -26,7 +26,7 @@ function formatDisplayDate(dateStr?: string | null): string {
   return dateStr;
 }
 
-export function renderInlineSpans(spans: MarkdownInlineSpan[]) {
+function renderInlineSpans(spans: MarkdownInlineSpan[]) {
   return spans.map((span, idx) => {
     if (span.type === 'bold') {
       const hasMonetaryOrCode = /[0-9].*[₫]|WO-|QT-|INV-|[0-9]{2}[A-Z]/i.test(span.value);

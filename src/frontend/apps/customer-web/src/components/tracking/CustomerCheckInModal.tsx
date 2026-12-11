@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { parseComplaintData, parseSafeText } from '@/utils/customerHelpers';
 
 interface CustomerCheckInModalProps {
@@ -15,7 +16,7 @@ interface CustomerCheckInModalProps {
     exteriorCondition: string;
     status?: string;
     confirmedAt?: string | null;
-    evidenceUrls?: any;
+    evidenceUrls?: unknown;
     createdAt?: string;
   };
   vehicle: {
@@ -45,7 +46,6 @@ export default function CustomerCheckInModal({
 
   if (!isOpen || !checkIn) return null;
 
-  // Format fuel level
   const getFuelInfo = (level: string) => {
     switch (level?.toUpperCase()) {
       case 'EMPTY':
@@ -67,9 +67,8 @@ export default function CustomerCheckInModal({
 
   const fuelInfo = getFuelInfo(checkIn.fuelLevel);
 
-  // Parse evidence images
   let photos: string[] = [];
-  const rawUrls: any = checkIn.evidenceUrls;
+  const rawUrls: unknown = checkIn.evidenceUrls;
   if (Array.isArray(rawUrls)) {
     photos = rawUrls.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
   } else if (typeof rawUrls === 'string') {
@@ -86,7 +85,6 @@ export default function CustomerCheckInModal({
     }
   }
 
-  // Format time
   const checkInTimestamp = checkIn.confirmedAt || checkIn.createdAt;
   const formattedTime = checkInTimestamp
     ? new Date(checkInTimestamp).toLocaleString('vi-VN', {
@@ -339,11 +337,13 @@ export default function CustomerCheckInModal({
                       onClick={() => setPreviewImage(url)}
                       className="group relative aspect-video rounded-lg overflow-hidden border border-surface-container-highest bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary"
                     >
-                      <img
+                      <Image
                         src={url}
                         alt={`Ảnh kiểm tra tiếp nhận ${idx + 1}`}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        loading="lazy"
+                        fill
+                        unoptimized
+                        sizes="(max-width: 768px) 50vw, 25vw"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <span className="material-symbols-outlined text-white text-[22px] drop-shadow">zoom_in</span>
@@ -400,10 +400,13 @@ export default function CustomerCheckInModal({
           onClick={() => setPreviewImage(null)}
         >
           <div className="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
-            <img
+            <Image
               src={previewImage}
               alt="Hình ảnh hiện trạng phóng to"
-              className="max-w-full max-h-[82vh] rounded-xl object-contain shadow-2xl border border-white/20"
+              width={1200}
+              height={800}
+              unoptimized
+              className="max-w-full max-h-[82vh] w-auto h-auto rounded-xl object-contain shadow-2xl border border-white/20"
             />
             <div className="mt-3 flex items-center gap-3">
               <a

@@ -66,8 +66,6 @@ type SidebarTone = 'sapphire' | 'light';
 
 export default function SaaSDashboardShell({
   roleTitle,
-  roleBadge,
-  brandSubtitle,
   navSectionTitle = 'Điều hướng',
   navItems,
   telemetryTitle = 'Trạng thái hệ thống',
@@ -92,59 +90,7 @@ export default function SaaSDashboardShell({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [sidebarTone, setSidebarTone] = useState<SidebarTone>('sapphire');
 
-  useEffect(() => {
-    setMounted(true);
-    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    const savedTone = window.localStorage.getItem('autocare_sidebar_tone') as SidebarTone | null;
-    if (savedTone === 'sapphire' || savedTone === 'light') {
-      setSidebarTone(savedTone);
-    }
-    const initialGroups: Record<string, boolean> = {};
-    navItems.forEach((item) => {
-      if (item.children) {
-        const hasActiveChild = item.children.some((c) => isHrefActive(c.href));
-        initialGroups[item.label] = hasActiveChild;
-      }
-    });
-    setOpenGroups(initialGroups);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const toggleSidebarTone = () => {
-    const nextTone: SidebarTone = sidebarTone === 'sapphire' ? 'light' : 'sapphire';
-    setSidebarTone(nextTone);
-    window.localStorage.setItem('autocare_sidebar_tone', nextTone);
-  };
-
-  // Close mobile drawer when route changes
-  useEffect(() => {
-    setMobileDrawerOpen(false);
-  }, [pathname]);
-
-  // Keyboard shortcut Ctrl+K / Cmd+K to focus sidebar search
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCollapsed(false);
-        const inputEl = document.getElementById('saas-sidebar-search-input');
-        inputEl?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const isHrefActive = (href?: string) => {
+  const isHrefActive = React.useCallback((href?: string) => {
     if (!href) return false;
     const qIndex = href.indexOf('?');
     if (qIndex !== -1) {
@@ -161,25 +107,80 @@ export default function SaaSDashboardShell({
       return pathname === href;
     }
     return pathname === href || pathname.startsWith(`${href}/`);
-  };
-
-  useEffect(() => {
-    setOpenGroups((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      navItems.forEach((item) => {
-        if (item.children?.some((c) => isHrefActive(c.href)) && !next[item.label]) {
-          next[item.label] = true;
-          changed = true;
-        }
-      });
-      return changed ? next : prev;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, searchParams]);
 
+  useEffect(() => {
+    queueMicrotask(() => {
+      setMounted(true);
+      setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+      const savedTone = window.localStorage.getItem('autocare_sidebar_tone') as SidebarTone | null;
+      if (savedTone === 'sapphire' || savedTone === 'light') {
+        setSidebarTone(savedTone);
+      }
+      const initialGroups: Record<string, boolean> = {};
+      navItems.forEach((item) => {
+        if (item.children) {
+          const hasActiveChild = item.children.some((c) => isHrefActive(c.href));
+          initialGroups[item.label] = hasActiveChild;
+        }
+      });
+      setOpenGroups(initialGroups);
+    });
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [isHrefActive, navItems]);
+
+  const toggleSidebarTone = () => {
+    const nextTone: SidebarTone = sidebarTone === 'sapphire' ? 'light' : 'sapphire';
+    setSidebarTone(nextTone);
+    window.localStorage.setItem('autocare_sidebar_tone', nextTone);
+  };
+
+  // Close mobile drawer when route changes
+  useEffect(() => {
+    queueMicrotask(() => {
+      setMobileDrawerOpen(false);
+    });
+  }, [pathname]);
+
+  // Keyboard shortcut Ctrl+K / Cmd+K to focus sidebar search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCollapsed(false);
+        const inputEl = document.getElementById('saas-sidebar-search-input');
+        inputEl?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setOpenGroups((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        navItems.forEach((item) => {
+          if (item.children?.some((c) => isHrefActive(c.href)) && !next[item.label]) {
+            next[item.label] = true;
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+    });
+  }, [isHrefActive, navItems]);
+
   // Determine current active page title and icon for Top Context Bar
-  const activePageMeta = useMemo(() => {
+  const activePageMeta = (() => {
     if (pathname.endsWith('/profile')) {
       return { label: 'Thông tin cá nhân', icon: 'account_circle' };
     }
@@ -199,7 +200,7 @@ export default function SaaSDashboardShell({
       }
     }
     return { label: navItems[0]?.label || 'Tổng quan', icon: navItems[0]?.icon || 'grid_view' };
-  }, [navItems, pathname, searchParams]);
+  })();
 
   // Filter nav items by permission (only after mount to prevent SSR/client hydration mismatch) and sidebar quick search
   const filteredNavItems = useMemo(() => {

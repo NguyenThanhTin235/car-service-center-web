@@ -134,12 +134,12 @@ export function WarrantyAnalysisBarChart({
   dataKey,
   fill,
 }: {
-  data: any[];
+  data: Array<Record<string, unknown>>;
   dataKey: 'technicianName' | 'categoryName';
   fill: string;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const getCount = (row: any) => Number(row?.warrantyCasesCount ?? row?.count ?? 0);
+  const getCount = (row: Record<string, unknown>) => Number(row?.warrantyCasesCount ?? row?.count ?? 0);
   const maxVal = Math.max(...data.map(getCount), 1);
   const ticks = [1, 0.5, 0];
 

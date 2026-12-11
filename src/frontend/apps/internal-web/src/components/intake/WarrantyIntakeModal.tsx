@@ -9,12 +9,28 @@ import warrantyApi, {
 import Modal from '@/components/shared/Modal';
 import toast from 'react-hot-toast';
 
+interface WarrantyVehicleOption {
+  id: number | string;
+  licensePlate?: string;
+  license_plate?: string;
+  make?: string;
+  model?: string;
+}
+
+interface WarrantyCustomerOption {
+  id: number | string;
+  fullName?: string;
+  phone?: string;
+  vehicles?: WarrantyVehicleOption[];
+  [key: string]: unknown;
+}
+
 export interface WarrantyIntakeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => Promise<void> | void;
+  onSubmit: (data: Record<string, unknown>) => Promise<void> | void;
   loading?: boolean;
-  customers?: any[];
+  customers?: WarrantyCustomerOption[];
 }
 
 export default function WarrantyIntakeModal({
@@ -48,25 +64,31 @@ export default function WarrantyIntakeModal({
 
   useEffect(() => {
     if (!isOpen) {
-      setSelectedCustomerId('');
-      setSelectedVehicleId('');
-      setParentWoId('');
-      setSelectedItemKeys([]);
-      setNotes('');
-      setHistoryOrders([]);
-      setWarrantyEligibility({ tested: false, loading: false, hasValidItems: false, items: [] });
+      queueMicrotask(() => {
+        setSelectedCustomerId('');
+        setSelectedVehicleId('');
+        setParentWoId('');
+        setSelectedItemKeys([]);
+        setNotes('');
+        setHistoryOrders([]);
+        setWarrantyEligibility({ tested: false, loading: false, hasValidItems: false, items: [] });
+      });
     }
   }, [isOpen]);
 
   // Load completed work orders history when vehicle is selected
   useEffect(() => {
     if (!selectedVehicleId) {
-      setHistoryOrders([]);
+      queueMicrotask(() => {
+        setHistoryOrders([]);
+      });
       return;
     }
     const controller = new AbortController();
-    setLoadingHistory(true);
-    setParentWoId('');
+    queueMicrotask(() => {
+      setLoadingHistory(true);
+      setParentWoId('');
+    });
     warrantyApi
       .getCompletedWorkOrders(Number(selectedVehicleId), controller.signal)
       .then((orders) => {
@@ -102,8 +124,9 @@ export default function WarrantyIntakeModal({
         hasValidItems: hasValid,
         items: woItems,
       });
-    } catch (err: any) {
-      if (err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') {
+    } catch (err: unknown) {
+      const e = err as { name?: string; code?: string };
+      if (e?.name === 'CanceledError' || e?.name === 'AbortError' || e?.code === 'ERR_CANCELED') {
         return;
       }
       setWarrantyEligibility({ tested: true, loading: false, hasValidItems: false, items: [] });
@@ -113,11 +136,15 @@ export default function WarrantyIntakeModal({
   useEffect(() => {
     if (parentWoId && selectedVehicleId) {
       const controller = new AbortController();
-      checkEligibility(Number(selectedVehicleId), Number(parentWoId), controller.signal);
+      void Promise.resolve().then(() => {
+        void checkEligibility(Number(selectedVehicleId), Number(parentWoId), controller.signal);
+      });
       return () => controller.abort();
     } else {
-      setSelectedItemKeys([]);
-      setWarrantyEligibility({ tested: false, loading: false, hasValidItems: false, items: [] });
+      queueMicrotask(() => {
+        setSelectedItemKeys([]);
+        setWarrantyEligibility({ tested: false, loading: false, hasValidItems: false, items: [] });
+      });
     }
   }, [parentWoId, selectedVehicleId, checkEligibility]);
 
@@ -222,7 +249,7 @@ export default function WarrantyIntakeModal({
                 <option value="">-- Chọn khách hàng --</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.fullName || c.full_name} ({c.phone})
+                    {String(c.fullName || c.full_name || '')} ({c.phone})
                   </option>
                 ))}
               </select>
@@ -245,9 +272,9 @@ export default function WarrantyIntakeModal({
                       ? '-- Khách chưa có xe --'
                       : '-- Chọn xe --'}
                 </option>
-                {availableVehicles.map((v: any) => (
+                {availableVehicles.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.licensePlate || v.license_plate} ({v.make} {v.model})
+                    {String(v.licensePlate || v.license_plate || '')} ({String(v.make || '')} {String(v.model || '')})
                   </option>
                 ))}
               </select>

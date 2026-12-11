@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import Image from 'next/image';
 import { MarkerType } from '../tabs/InteractiveCarSVG';
 import { InspectionFinding } from '@/lib/api/inspection.api';
 import ModalPortal from '@/components/advisor/common/ModalPortal';
@@ -72,11 +73,12 @@ export function PhotoLibraryModal({
                     className="group relative border border-outline-variant/60 rounded-lg overflow-hidden bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow cursor-pointer"
                     onClick={() => onPreviewImage(url)}
                   >
-                    <img
+                    <Image
+                      unoptimized
                       src={url}
                       alt={finding.part_name}
-                      loading="lazy"
-                      decoding="async"
+                      width={320}
+                      height={128}
                       className="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                     <div className="p-2 text-[11px] bg-white border-t border-outline-variant/30 flex flex-col gap-0.5">
@@ -280,12 +282,13 @@ export function InspectionLogModal({
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-slate-600 font-medium">Ảnh minh chứng:</span>
                               {f.evidence_urls.map((imgUrl, i) => (
-                                <img
+                                <Image
                                   key={i}
+                                  unoptimized
                                   src={imgUrl}
                                   alt="Minh chứng"
-                                  loading="lazy"
-                                  decoding="async"
+                                  width={40}
+                                  height={40}
                                   className="w-10 h-10 object-cover rounded border border-outline-variant hover:scale-105 transition-transform cursor-pointer"
                                   onClick={() => onPreviewImage(imgUrl)}
                                   title="Bấm để xem ảnh phóng to"

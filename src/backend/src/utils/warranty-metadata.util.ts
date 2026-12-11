@@ -1,3 +1,5 @@
+import type { Prisma, PrismaClient } from '@prisma/client';
+
 export interface ParsedWarrantyNotesMetadata {
   parentWoRef: string | null;
   warrantyItemKeys: string[];
@@ -120,10 +122,39 @@ export function parseWarrantyMetadataFromNotes(
   };
 }
 
+interface WarrantyWoServiceRecord {
+  id: number;
+  name: string;
+  service_id?: number | null;
+  work_order_id?: number;
+  work_order?: { id: number; wo_number: string };
+}
+
+interface WarrantyJobPartRecord {
+  id: number;
+  item_id: number;
+  item?: {
+    sku?: string | null;
+    part_category?: { name: string } | null;
+  } | null;
+  job?: {
+    wo_service_id?: number;
+    wo_service?: {
+      id: number;
+      name: string;
+      service_id?: number | null;
+      work_order_id?: number;
+      work_order?: { id: number; wo_number: string };
+    };
+  };
+}
+
+type WarrantyPrismaLikeClient = PrismaClient | Prisma.TransactionClient;
+
 function buildSelectedItemsForKeys(
   keys: string[],
-  woServiceById: Map<number, any>,
-  jobPartById: Map<number, any>
+  woServiceById: Map<number, WarrantyWoServiceRecord>,
+  jobPartById: Map<number, WarrantyJobPartRecord>
 ): WarrantySelectedItemSummary[] {
   const result: WarrantySelectedItemSummary[] = [];
   const addedKeys = new Set<string>();
@@ -186,8 +217,8 @@ function buildSelectedItemsForKeys(
  * Làm giàu danh sách Appointment hoặc IntakeRecord với trường `warranty_context`
  * (truy vấn batch tối đa 3 query để tránh N+1, an toàn với mock Prisma ở unit test).
  */
-export async function attachWarrantyContextToRecords<T extends Record<string, any>>(
-  client: any,
+export async function attachWarrantyContextToRecords<T extends Record<string, unknown>>(
+  client: WarrantyPrismaLikeClient,
   records: T[],
   isWarrantyPredicate: (rec: T) => boolean
 ): Promise<Array<T & { warranty_context?: WarrantyContext }>> {
@@ -203,7 +234,7 @@ export async function attachWarrantyContextToRecords<T extends Record<string, an
   for (const rec of records) {
     if (!isWarrantyPredicate(rec)) continue;
     hasWarranty = true;
-    const meta = parseWarrantyMetadataFromNotes(rec.notes);
+    const meta = parseWarrantyMetadataFromNotes(typeof rec.notes === 'string' ? rec.notes : null);
     parsedMap.set(rec, meta);
 
     if (meta.parentWoRef) {
@@ -228,8 +259,8 @@ export async function attachWarrantyContextToRecords<T extends Record<string, an
 
   if (!hasWarranty) return records;
 
-  const woServiceById = new Map<number, any>();
-  const jobPartById = new Map<number, any>();
+  const woServiceById = new Map<number, WarrantyWoServiceRecord>();
+  const jobPartById = new Map<number, WarrantyJobPartRecord>();
   const workOrderById = new Map<number, { id: number; wo_number: string }>();
   const workOrderByNumber = new Map<string, { id: number; wo_number: string }>();
 
@@ -295,7 +326,7 @@ export async function attachWarrantyContextToRecords<T extends Record<string, an
     const missingWoIds = Array.from(woIds).filter((id) => !workOrderById.has(id));
     const missingWoNumbers = Array.from(woNumbers).filter((num) => !workOrderByNumber.has(num));
     if ((missingWoIds.length > 0 || missingWoNumbers.length > 0) && client?.workOrder?.findMany) {
-      const orClauses: any[] = [];
+      const orClauses: Array<{ id?: { in: number[] }; wo_number?: { in: string[] } }> = [];
       if (missingWoIds.length > 0) orClauses.push({ id: { in: missingWoIds } });
       if (missingWoNumbers.length > 0) orClauses.push({ wo_number: { in: missingWoNumbers } });
       const wos = await client.workOrder.findMany({

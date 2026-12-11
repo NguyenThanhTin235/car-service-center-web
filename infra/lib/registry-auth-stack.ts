@@ -81,10 +81,19 @@ export class RegistryAuthStack extends cdk.Stack {
     this.githubDeployRole.addToPolicy(
       new iam.PolicyStatement({
         actions: ['ssm:SendCommand'],
-        resources: [
-          `arn:aws:ssm:${this.region}::document/AWS-RunShellScript`,
-          `arn:aws:ec2:${this.region}:${this.account}:instance/*`,
-        ],
+        resources: [`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`],
+      }),
+    );
+
+    this.githubDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['ssm:SendCommand'],
+        resources: [`arn:aws:ec2:${this.region}:${this.account}:instance/*`],
+        conditions: {
+          StringEquals: {
+            'aws:ResourceTag/Project': 'car-service',
+          },
+        },
       }),
     );
 
