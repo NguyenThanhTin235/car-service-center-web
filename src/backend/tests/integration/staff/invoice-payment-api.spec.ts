@@ -124,7 +124,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('GET /api/invoices/my-invoices (UC-16: Khách hàng xem danh sách hóa đơn)', () => {
-    it('INV-API-01: Khách hàng lấy danh sách hóa đơn và thống kê Bento thành công -> 200 OK', async () => {
+    it("[AT-API-240][UC-16,UC-27] INV-API-01: Khách hàng lấy danh sách hóa đơn và thống kê Bento thành công -> 200 OK", async () => {
       (prisma.invoice.findMany as any).mockResolvedValueOnce([
         { status: 'PAID', total_amount: 5000000, amount_due: 0 },
         { status: 'ISSUED', total_amount: 2500000, amount_due: 2500000 },
@@ -173,12 +173,12 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.invoices[0].invoiceNumber).toBe('INV-202611-001');
     });
 
-    it('INV-API-02: Báo lỗi 401 Unauthorized khi không gửi Access Token', async () => {
+    it("[AT-API-241][UC-16,UC-27] INV-API-02: Báo lỗi 401 Unauthorized khi không gửi Access Token", async () => {
       const res = await request(app).get('/api/invoices/my-invoices');
       expect(res.status).toBe(401);
     });
 
-    it('INV-API-03: Chặn nhân viên (SA) truy cập endpoint /my-invoices của khách hàng -> 403 Forbidden', async () => {
+    it("[AT-API-242][UC-16,UC-27] INV-API-03: Chặn nhân viên (SA) truy cập endpoint /my-invoices của khách hàng -> 403 Forbidden", async () => {
       const res = await request(app)
         .get('/api/invoices/my-invoices')
         .set('Authorization', `Bearer ${saToken}`);
@@ -188,7 +188,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('GET /api/invoices/:id (Chi tiết hóa đơn & Security Ownership Check)', () => {
-    it('INV-API-04: Khách hàng xem chi tiết hóa đơn của chính mình -> 200 OK', async () => {
+    it("[AT-API-243][UC-16,UC-27] INV-API-04: Khách hàng xem chi tiết hóa đơn của chính mình -> 200 OK", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 201,
         work_order_id: 10,
@@ -227,7 +227,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.totalAmount).toBe(900000);
     });
 
-    it('INV-API-05: Chặn Customer xem hóa đơn của khách hàng khác -> 403 Forbidden', async () => {
+    it("[AT-API-244][UC-16,UC-27] INV-API-05: Chặn Customer xem hóa đơn của khách hàng khác -> 403 Forbidden", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 201,
         work_order: {
@@ -243,7 +243,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.message).toContain('Bạn không có quyền truy cập hóa đơn này');
     });
 
-    it('INV-API-06: Nhân viên (DESK STAFF) được phép xem hóa đơn của bất kỳ khách nào -> 200 OK', async () => {
+    it("[AT-API-245][UC-16,UC-27] INV-API-06: Nhân viên (DESK STAFF) được phép xem hóa đơn của bất kỳ khách nào -> 200 OK", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 201,
         work_order_id: 10,
@@ -275,7 +275,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.id).toBe(201);
     });
 
-    it('INV-API-07: Báo lỗi 400 khi ID hóa đơn trên URL không hợp lệ', async () => {
+    it("[AT-API-246][UC-16,UC-27] INV-API-07: Báo lỗi 400 khi ID hóa đơn trên URL không hợp lệ", async () => {
       const res = await request(app)
         .get('/api/invoices/invalid-id')
         .set('Authorization', `Bearer ${customer101Token}`);
@@ -284,7 +284,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.message).toContain('Mã hóa đơn không hợp lệ');
     });
 
-    it('INV-API-08: Trả về 404 khi không tìm thấy hóa đơn', async () => {
+    it("[AT-API-247][UC-16,UC-27] INV-API-08: Trả về 404 khi không tìm thấy hóa đơn", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue(null);
 
       const res = await request(app)
@@ -297,7 +297,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('GET /api/invoices/billing-queue (UC-27: Hàng chờ lập hóa đơn)', () => {
-    it('INV-API-09: Nhân viên quầy lấy danh sách hàng chờ và counters thành công -> 200 OK', async () => {
+    it("[AT-API-248][UC-27] INV-API-09: Nhân viên quầy lấy danh sách hàng chờ và counters thành công -> 200 OK", async () => {
       (prisma.workOrder.count as any).mockResolvedValue(2);
       (prisma.invoice.count as any).mockResolvedValue(1);
       (prisma.invoice.findMany as any).mockResolvedValueOnce([
@@ -329,7 +329,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.records[0].woNumber).toBe('WO-202611-001');
     });
 
-    it('INV-API-10: Chặn Khách hàng truy cập hàng chờ lập hóa đơn -> 403 Forbidden', async () => {
+    it("[AT-API-249][UC-27] INV-API-10: Chặn Khách hàng truy cập hàng chờ lập hóa đơn -> 403 Forbidden", async () => {
       const res = await request(app)
         .get('/api/invoices/billing-queue')
         .set('Authorization', `Bearer ${customer101Token}`);
@@ -339,7 +339,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('GET /api/invoices/preview (UC-27: Xem trước hóa đơn dự kiến)', () => {
-    it('INV-API-11: Lấy thông tin preview thành công khi Work Order đủ điều kiện -> 200 OK', async () => {
+    it("[AT-API-250][UC-27] INV-API-11: Lấy thông tin preview thành công khi Work Order đủ điều kiện -> 200 OK", async () => {
       (prisma.workOrder.findUnique as any).mockResolvedValue({
         id: 10,
         wo_number: 'WO-202611-001',
@@ -386,7 +386,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.totalAmount).toBe(150000);
     });
 
-    it('INV-API-12: Báo lỗi 400 khi thiếu workOrderId hoặc workOrderId không hợp lệ', async () => {
+    it("[AT-API-251][UC-27] INV-API-12: Báo lỗi 400 khi thiếu workOrderId hoặc workOrderId không hợp lệ", async () => {
       const res = await request(app)
         .get('/api/invoices/preview')
         .set('Authorization', `Bearer ${staffToken}`);
@@ -396,7 +396,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('POST /api/invoices (UC-27: Tạo hóa đơn nháp)', () => {
-    it('INV-API-13: Tạo hóa đơn nháp thành công -> 201 Created', async () => {
+    it("[AT-API-252][UC-27] INV-API-13: Tạo hóa đơn nháp thành công -> 201 Created", async () => {
       (prisma.workOrder.findUnique as any).mockResolvedValue({
         id: 10,
         wo_number: 'WO-202611-001',
@@ -464,7 +464,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('POST /api/invoices/:id/issue (UC-27: Phát hành hóa đơn)', () => {
-    it('INV-API-14: Phát hành hóa đơn nháp thành công -> 200 OK', async () => {
+    it("[AT-API-253][UC-27] INV-API-14: Phát hành hóa đơn nháp thành công -> 200 OK", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 301,
         invoice_number: 'INV-202611-001',
@@ -498,7 +498,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('POST /api/invoices/:id/payments (UC-28: Ghi nhận thanh toán thủ công)', () => {
-    it('INV-API-15: Ghi nhận thanh toán tiền mặt thành công -> 201 Created', async () => {
+    it("[AT-API-254][UC-28] INV-API-15: Ghi nhận thanh toán tiền mặt thành công -> 201 Created", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 301,
         invoice_number: 'INV-202611-001',
@@ -563,7 +563,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.invoiceStatus).toBe('PAID');
     });
 
-    it('INV-API-16: Báo lỗi 422 khi số tiền thanh toán không bằng amount_due', async () => {
+    it("[AT-API-255][UC-28] INV-API-16: Báo lỗi 422 khi số tiền thanh toán không bằng amount_due", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 301,
         status: 'ISSUED',
@@ -583,7 +583,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.message).toContain('Số tiền thanh toán phải bằng đúng số tiền còn phải trả');
     });
 
-    it('INV-API-17: Chặn SA ghi nhận thanh toán -> 403 Forbidden', async () => {
+    it("[AT-API-256][UC-28] INV-API-17: Chặn SA ghi nhận thanh toán -> 403 Forbidden", async () => {
       const res = await request(app)
         .post('/api/invoices/301/payments')
         .set('Authorization', `Bearer ${saToken}`)
@@ -597,7 +597,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('POST /api/invoices/:id/payments/sepay (SPEC-SEPAY: Tạo phiên thanh toán SePay)', () => {
-    it('INV-API-18: Khởi tạo phiên thanh toán SePay thành công -> 201 Created', async () => {
+    it("[AT-API-257][UC-28] INV-API-18: Khởi tạo phiên thanh toán SePay thành công -> 201 Created", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 301,
         invoice_number: 'INV-202611-001',
@@ -630,7 +630,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.amount).toBe(1425000);
     });
 
-    it('INV-API-19: Chặn khách hàng khác tạo thanh toán cho hóa đơn không thuộc về mình -> 403 Forbidden', async () => {
+    it("[AT-API-258][UC-28] INV-API-19: Chặn khách hàng khác tạo thanh toán cho hóa đơn không thuộc về mình -> 403 Forbidden", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 301,
         invoice_number: 'INV-202611-001',
@@ -650,7 +650,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('POST /api/payments/sepay/ipn (SPEC-SEPAY: Webhook IPN)', () => {
-    it('INV-API-20: Xử lý IPN thành công khi X-Secret-Key hợp lệ -> 200 OK & FINANCIAL_CLEARED', async () => {
+    it("[AT-API-259][UC-28] INV-API-20: Xử lý IPN thành công khi X-Secret-Key hợp lệ -> 200 OK & FINANCIAL_CLEARED", async () => {
       process.env.SEPAY_SECRET_KEY = 'test_secret_key_12345';
 
       (prisma.payment.findUnique as any).mockResolvedValue({
@@ -712,7 +712,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.success).toBe(true);
     });
 
-    it('INV-API-21: Từ chối xử lý khi X-Secret-Key không khớp -> 401 Unauthorized', async () => {
+    it("[AT-API-260][UC-28] INV-API-21: Từ chối xử lý khi X-Secret-Key không khớp -> 401 Unauthorized", async () => {
       const res = await request(app)
         .post('/api/payments/sepay/ipn')
         .set('X-Secret-Key', 'WRONG_SECRET_KEY')
@@ -727,7 +727,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
   });
 
   describe('GET /api/invoices/:id/payments/status (Kiểm tra trạng thái hóa đơn)', () => {
-    it('INV-API-22: Lấy trạng thái hóa đơn thành công -> 200 OK', async () => {
+    it("[AT-API-261][UC-28] INV-API-22: Lấy trạng thái hóa đơn thành công -> 200 OK", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 301,
         invoice_number: 'INV-202611-001',

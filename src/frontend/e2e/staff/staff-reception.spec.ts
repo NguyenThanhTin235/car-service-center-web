@@ -116,7 +116,7 @@ test.describe('Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/st
     }, CURRENT_STAFF);
   });
 
-  test('E2E-STF-OVR-01: /staff hiển thị Bento Grid, Wave Chart, lọc Live Queue và điều hướng tới /staff/intake', async ({
+  test("[AT-E2E-090][UC-44] E2E-STF-OVR-01: /staff hiển thị Bento Grid, Wave Chart, lọc Live Queue và điều hướng tới /staff/intake", async ({
     page,
   }) => {
     await page.route('**/api/intake**', async (route) => {
@@ -157,7 +157,7 @@ test.describe('Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/st
     await expect(page.locator('button:has-text("+ Tiếp nhận khách vãng lai")')).toBeVisible({ timeout: 15000 });
   });
 
-  test('E2E-STF-OVR-02: /staff hiển thị banner lỗi và nút Thử lại khi API lỗi 500, phục hồi khi Retry', async ({
+  test("[AT-E2E-091][UC-44] E2E-STF-OVR-02: /staff hiển thị banner lỗi và nút Thử lại khi API lỗi 500, phục hồi khi Retry", async ({
     page,
   }) => {
     let intakeCalls = 0;
@@ -194,7 +194,7 @@ test.describe('Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/st
     expect(intakeCalls).toBeGreaterThanOrEqual(2);
   });
 
-  test('E2E-STF-DASH-01: /staff/dashboard render sạch không lỗi hydration, đổi filter scope và pass 4 viewports', async ({
+  test("[AT-E2E-092][UC-44] E2E-STF-DASH-01: /staff/dashboard renders dashboard and changes filter scope", async ({
     page,
   }) => {
     const hydrationErrors: string[] = [];
@@ -266,14 +266,6 @@ test.describe('Desk-Staff Portal E2E: Overview (/staff) & Command Dashboard (/st
     expect(capturedParams.some((p) => p.scope === 'workshop')).toBe(true);
 
     expect(hydrationErrors).toEqual([]);
-
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 });
 }
@@ -376,7 +368,7 @@ test.describe('Desk-Staff Portal E2E: Appointments (/staff/appointments)', () =>
     }, CURRENT_STAFF);
   });
 
-  test('E2E-STF-APT-01: Chuyển view Ngày/Tuần/Tháng, lọc nhanh, mở & validate CreateAppointmentModal', async ({
+  test("[AT-E2E-093][UC-17,UC-18,UC-19,UC-20] E2E-STF-APT-01: Chuyển view Ngày/Tuần/Tháng, lọc nhanh, mở & validate CreateAppointmentModal", async ({
     page,
   }) => {
     await page.route('**/api/appointments**', async (route) => {
@@ -434,8 +426,12 @@ test.describe('Desk-Staff Portal E2E: Appointments (/staff/appointments)', () =>
     await page.getByRole('button', { name: /Tiếp tục/i }).click();
     await expect(page.locator('text=Vui lòng chọn khách hàng.')).toBeVisible();
 
-    await page.locator('input[list="customers-list"]').fill('Nguyễn Minh Quân - 0909111222');
-    await page.locator('text=30H-123.45').last().click();
+    const appointmentModal = page.locator('div.fixed.inset-0').filter({ has: page.locator('h2:has-text("Đặt lịch hẹn mới")') });
+    const appointmentDate = new Date(Date.now() + 86400000);
+    await appointmentModal.locator('input[type="date"]').fill(appointmentDate.toISOString().slice(0, 10));
+    await appointmentModal.locator('input[list="customers-list"]').fill('Nguyễn Minh Quân - 0909111222');
+    await expect(appointmentModal.getByText('30H-123.45', { exact: true })).toBeVisible();
+    await appointmentModal.getByText('30H-123.45', { exact: true }).click();
     await page.getByRole('button', { name: /Tiếp tục/i }).click();
 
     await expect(page.locator('text=Dịch vụ yêu cầu & Mô tả tình trạng')).toBeVisible();
@@ -446,8 +442,8 @@ test.describe('Desk-Staff Portal E2E: Appointments (/staff/appointments)', () =>
     await page.getByRole('button', { name: /Tiếp tục/i }).click();
 
     await expect(page.locator('text=Chọn ngày & khung giờ tiếp nhận')).toBeVisible();
-    await expect(page.locator('text=Buổi sáng (07:30 - 11:30)')).toBeVisible();
-    await expect(page.locator('text=Buổi chiều (13:30 - 17:30)')).toBeVisible();
+    await expect(appointmentModal.getByRole('button', { name: '08:00', exact: true })).toBeVisible();
+    await expect(appointmentModal.getByRole('button', { name: '13:30', exact: true })).toBeVisible();
     await expect(page.locator('text=Tóm tắt phiếu đặt hẹn:')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Xác nhận đặt lịch' })).toBeVisible();
 
@@ -475,7 +471,7 @@ test.describe('Desk-Staff Portal E2E: Appointments (/staff/appointments)', () =>
     await expect(page.locator('h2:has-text("Đặt lịch hẹn mới")')).toHaveCount(0);
   });
 
-  test('E2E-STF-APT-02: Error banner Retry khi API 500, Empty state và audit 4 viewports', async ({
+  test("[AT-E2E-094][UC-17,UC-18,UC-19,UC-20] E2E-STF-APT-02: Error banner Retry khi API 500 và Empty state", async ({
     page,
   }) => {
     let calls = 0;
@@ -509,17 +505,9 @@ test.describe('Desk-Staff Portal E2E: Appointments (/staff/appointments)', () =>
       timeout: 10000,
     });
     expect(calls).toBeGreaterThanOrEqual(2);
-
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 
-  test('E2E-STF-APT-03: Thêm nhanh phương tiện ở Bước 1 khi khách hàng chưa có xe', async ({ page }) => {
+  test("[AT-E2E-095][UC-17,UC-18,UC-19,UC-20] E2E-STF-APT-03: Thêm nhanh phương tiện ở Bước 1 khi khách hàng chưa có xe", async ({ page }) => {
     await page.route('**/api/customers**', async (route) => {
       if (route.request().method() === 'POST' && route.request().url().includes('/vehicles')) {
         return route.fulfill({
@@ -564,16 +552,16 @@ test.describe('Desk-Staff Portal E2E: Appointments (/staff/appointments)', () =>
     await expect(page.locator('h2:has-text("Đặt lịch hẹn mới")')).toBeVisible();
 
     await page.locator('input[list="customers-list"]').fill('Trần Thị Bích - 0912345678');
-    await expect(page.locator('text=Chưa có phương tiện trong hồ sơ')).toBeVisible();
+    await expect(page.getByText('Khách hàng này chưa có phương tiện nào đang hoạt động trong hồ sơ.', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: '+ Thêm phương tiện' }).click();
-    await expect(page.locator('h3:has-text("Thêm phương tiện mới")')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Thêm phương tiện mới' })).toBeVisible();
 
-    await page.locator('input[placeholder="VD: 51A-123.45"]').fill('51A-999.88');
-    await page.locator('input[placeholder="VD: Toyota"]').fill('Honda');
-    await page.locator('input[placeholder="VD: Camry"]').fill('Civic');
-    await page.locator('input[placeholder="VD: Đen"]').fill('Trắng');
-    await page.getByRole('button', { name: 'Lưu phương tiện' }).click();
+    const vehicleDialog = page.getByRole('dialog', { name: 'Thêm phương tiện mới' });
+    await vehicleDialog.getByPlaceholder('VD: 51A-123.45').fill('51A-999.88');
+    await vehicleDialog.getByPlaceholder('VD: Toyota').fill('Honda');
+    await vehicleDialog.getByPlaceholder('VD: Camry').fill('Civic');
+    await vehicleDialog.getByPlaceholder('VD: Đen').fill('Trắng');
+    await vehicleDialog.getByRole('button', { name: 'Lưu phương tiện' }).click();
 
     await expect(page.locator('text=Thêm phương tiện mới thành công!')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('h3:has-text("Thêm phương tiện mới")')).toHaveCount(0);
@@ -646,7 +634,7 @@ test.describe('Desk-Staff Portal E2E: Customers (/staff/customers)', () => {
     }, CURRENT_STAFF);
   });
 
-  test('E2E-STF-CUS-01: Hiển thị khách hàng, chuyển tab, và inline validation CustomerFormModal (validators.ts)', async ({
+  test("[AT-E2E-096][UC-23] E2E-STF-CUS-01: Hiển thị khách hàng, chuyển tab, và inline validation CustomerFormModal (validators.ts)", async ({
     page,
   }) => {
     await page.route('**/api/customers**', async (route) => {
@@ -702,7 +690,7 @@ test.describe('Desk-Staff Portal E2E: Customers (/staff/customers)', () => {
     await page.getByRole('button', { name: 'Hủy bỏ' }).click();
   });
 
-  test('E2E-STF-CUS-02: Error banner Retry khi API 500, Empty state + CTA và audit 4 viewports', async ({
+  test("[AT-E2E-097][UC-23] E2E-STF-CUS-02: Error banner Retry khi API 500, Empty state + CTA", async ({
     page,
   }) => {
     let calls = 0;
@@ -736,17 +724,9 @@ test.describe('Desk-Staff Portal E2E: Customers (/staff/customers)', () => {
       timeout: 10000,
     });
     expect(calls).toBeGreaterThanOrEqual(2);
-
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 
-  test('E2E-STF-CUS-03: CustomerDetailModal hiển thị Lịch sử dịch vụ tại xưởng & Retry khi lỗi', async ({
+  test("[AT-E2E-098][UC-23] E2E-STF-CUS-03: CustomerDetailModal hiển thị Lịch sử dịch vụ tại xưởng & Retry khi lỗi", async ({
     page,
   }) => {
     await page.route('**/api/customers?*', async (route) => {

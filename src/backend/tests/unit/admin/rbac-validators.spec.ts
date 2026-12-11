@@ -41,7 +41,7 @@ describe('RBAC Permission Middleware & Service Guards', () => {
     vi.clearAllMocks();
   });
 
-  it('requirePermissions returns 401 when unauthenticated', () => {
+  it("[AT-UT-049][UC-56] requirePermissions returns 401 when unauthenticated", () => {
     const mw = requirePermissions('rbac.role.view');
     const req: any = { method: 'GET', baseUrl: '/api/rbac', path: '/roles' };
     const res = mockRes();
@@ -52,7 +52,7 @@ describe('RBAC Permission Middleware & Service Guards', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('requirePermissions returns 403 when user lacks required permission', () => {
+  it("[AT-UT-050][UC-56] requirePermissions returns 403 when user lacks required permission", () => {
     const mw = requirePermissions('rbac.role.assign_permission');
     const req: any = {
       method: 'PUT',
@@ -73,7 +73,7 @@ describe('RBAC Permission Middleware & Service Guards', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('requireAnyPermission allows when at least one permission matches', () => {
+  it("[AT-UT-051][UC-56] requireAnyPermission allows when at least one permission matches", () => {
     const mw = requireAnyPermission('crm.vehicle.delete', 'crm.vehicle.update');
     const req: any = {
       method: 'DELETE',
@@ -93,7 +93,7 @@ describe('RBAC Permission Middleware & Service Guards', () => {
     expect(next).toHaveBeenCalledOnce();
   });
 
-  it('rejects assigning permissions to identity-only TECHNICIAN role', async () => {
+  it("[AT-UT-052][UC-56] rejects assigning permissions to identity-only TECHNICIAN role", async () => {
     vi.mocked(prisma.role.findUnique).mockResolvedValueOnce({
       id: 5,
       name: 'TECHNICIAN',
@@ -108,7 +108,7 @@ describe('RBAC Permission Middleware & Service Guards', () => {
     ).rejects.toThrow(RbacHttpError);
   });
 
-  it('rejects revoking locked_for_admin permissions from ADMIN role', async () => {
+  it("[AT-UT-053][UC-56] rejects revoking locked_for_admin permissions from ADMIN role", async () => {
     vi.mocked(prisma.role.findUnique).mockResolvedValueOnce({
       id: 1,
       name: 'ADMIN',
@@ -262,13 +262,13 @@ export function validateInteger(
 
 describe('Unit Test - Portal Admin Input Validation Suite', () => {
   describe('VAL-01: Kiểm tra định dạng Email', () => {
-    it('Chấp nhận các email hợp lệ', () => {
+    it("[AT-UT-054][UC-55] Chấp nhận các email hợp lệ", () => {
       expect(validateEmail('admin@carservice.vn')).toBeNull();
       expect(validateEmail('tech.viet@gmail.com')).toBeNull();
       expect(validateEmail('advisor_01@toyota.com.vn')).toBeNull();
     });
 
-    it('Từ chối email rỗng hoặc sai cú pháp', () => {
+    it("[AT-UT-055][UC-55] Từ chối email rỗng hoặc sai cú pháp", () => {
       expect(validateEmail('')).toContain('không được để trống');
       expect(validateEmail('   ')).toContain('không được để trống');
       expect(validateEmail('admin')).toContain('không đúng định dạng');
@@ -278,7 +278,7 @@ describe('Unit Test - Portal Admin Input Validation Suite', () => {
   });
 
   describe('VAL-02: Kiểm tra số điện thoại Việt Nam', () => {
-    it('Chấp nhận các số điện thoại 10 số hợp lệ', () => {
+    it("[AT-UT-056][UC-55] Chấp nhận các số điện thoại 10 số hợp lệ", () => {
       expect(validatePhone('0901234567')).toBeNull();
       expect(validatePhone('0987654321')).toBeNull();
       expect(validatePhone('0398765432')).toBeNull();
@@ -286,16 +286,16 @@ describe('Unit Test - Portal Admin Input Validation Suite', () => {
       expect(validatePhone('090 123 4567')).toBeNull();
     });
 
-    it('Cho phép bỏ trống khi không bắt buộc', () => {
+    it("[AT-UT-057][UC-55] Cho phép bỏ trống khi không bắt buộc", () => {
       expect(validatePhone('', false)).toBeNull();
       expect(validatePhone(undefined, false)).toBeNull();
     });
 
-    it('Bắt buộc nhập khi required = true', () => {
+    it("[AT-UT-058][UC-55] Bắt buộc nhập khi required = true", () => {
       expect(validatePhone('', true)).toContain('không được để trống');
     });
 
-    it('Từ chối số điện thoại sai độ dài hoặc chứa chữ cái', () => {
+    it("[AT-UT-059][UC-55] Từ chối số điện thoại sai độ dài hoặc chứa chữ cái", () => {
       expect(validatePhone('012345678')).toContain('không hợp lệ');
       expect(validatePhone('090123456789')).toContain('không hợp lệ');
       expect(validatePhone('09012abcde')).toContain('không hợp lệ');
@@ -303,12 +303,12 @@ describe('Unit Test - Portal Admin Input Validation Suite', () => {
   });
 
   describe('VAL-03: Kiểm tra Họ và tên / Tên dịch vụ', () => {
-    it('Chấp nhận tên hợp lệ có độ dài >= 2', () => {
+    it("[AT-UT-060][UC-55] Chấp nhận tên hợp lệ có độ dài >= 2", () => {
       expect(validateName('Nguyễn Văn A')).toBeNull();
       expect(validateName('Thay dầu động cơ', 'Tên dịch vụ')).toBeNull();
     });
 
-    it('Từ chối tên rỗng hoặc toàn khoảng trắng', () => {
+    it("[AT-UT-061][UC-55] Từ chối tên rỗng hoặc toàn khoảng trắng", () => {
       expect(validateName('')).toContain('không được để trống');
       expect(validateName('   ')).toContain('không được để trống');
       expect(validateName('A')).toContain('tối thiểu 2 ký tự');
@@ -316,12 +316,12 @@ describe('Unit Test - Portal Admin Input Validation Suite', () => {
   });
 
   describe('VAL-04: Kiểm tra Mật khẩu', () => {
-    it('Chấp nhận mật khẩu >= 6 ký tự', () => {
+    it("[AT-UT-062][UC-55] Chấp nhận mật khẩu >= 6 ký tự", () => {
       expect(validatePassword('123456')).toBeNull();
       expect(validatePassword('Pass@123')).toBeNull();
     });
 
-    it('Từ chối mật khẩu < 6 ký tự hoặc toàn khoảng trắng', () => {
+    it("[AT-UT-063][UC-55] Từ chối mật khẩu < 6 ký tự hoặc toàn khoảng trắng", () => {
       expect(validatePassword('')).toContain('không được để trống');
       expect(validatePassword('12345')).toContain('tối thiểu 6 ký tự');
       expect(validatePassword('      ')).toContain('không được chỉ chứa ký tự khoảng trắng');
@@ -329,41 +329,41 @@ describe('Unit Test - Portal Admin Input Validation Suite', () => {
   });
 
   describe('VAL-05: Kiểm tra Đơn giá & Số nguyên', () => {
-    it('Chấp nhận giá tiền nguyên dương tròn nghìn hợp lệ (bội số 1.000 ₫)', () => {
+    it("[AT-UT-064][UC-55] Chấp nhận giá tiền nguyên dương tròn nghìn hợp lệ (bội số 1.000 ₫)", () => {
       expect(validatePrice(0, 'Đơn giá', true)).toBeNull();
       expect(validatePrice('250000', 'Đơn giá', false)).toBeNull();
       expect(validatePrice(1500000, 'Đơn giá', false)).toBeNull();
       expect(validatePrice('1000000', 'Đơn giá', false)).toBeNull();
     });
 
-    it('Từ chối chữ cái và ký tự không phải số', () => {
+    it("[AT-UT-065][UC-55] Từ chối chữ cái và ký tự không phải số", () => {
       expect(validatePrice('abc', 'Đơn giá')).toContain('không được chứa ký tự chữ');
       expect(validatePrice('150k', 'Đơn giá')).toContain('không được chứa ký tự chữ');
       expect(validatePrice('200triệu', 'Đơn giá')).toContain('không được chứa ký tự chữ');
       expect(validatePrice('', 'Giá cố định')).toContain('không được để trống');
     });
 
-    it('Từ chối số thập phân (tiền tệ VNĐ phải là số nguyên)', () => {
+    it("[AT-UT-066][UC-55] Từ chối số thập phân (tiền tệ VNĐ phải là số nguyên)", () => {
       expect(validatePrice('250000.5', 'Đơn giá', false, false)).toContain('không được là số thập phân');
       expect(validatePrice('150.75', 'Đơn giá', false, false)).toContain('không được là số thập phân');
       expect(validatePrice('200,5', 'Đơn giá', false, false)).toContain('không được là số thập phân');
       expect(validatePrice(250.5, 'Đơn giá', false, false)).toContain('không được là số thập phân');
     });
 
-    it('Từ chối số lẻ nhỏ hơn nghìn đồng (ví dụ 1000232 hoặc 25500 hoặc 500)', () => {
+    it("[AT-UT-067][UC-55] Từ chối số lẻ nhỏ hơn nghìn đồng (ví dụ 1000232 hoặc 25500 hoặc 500)", () => {
       expect(validatePrice('1000232', 'Đơn giá', false, false, true)).toContain('phải tròn theo đơn vị nghìn đồng');
       expect(validatePrice(1000232, 'Đơn giá', false, false, true)).toContain('phải tròn theo đơn vị nghìn đồng');
       expect(validatePrice('25500', 'Đơn giá', false, false, true)).toContain('phải tròn theo đơn vị nghìn đồng');
       expect(validatePrice('500', 'Đơn giá', false, false, true)).toContain('tối thiểu phải từ 1.000 ₫ trở lên');
     });
 
-    it('Từ chối số âm hoặc bằng 0 khi allowZero=false', () => {
+    it("[AT-UT-068][UC-55] Từ chối số âm hoặc bằng 0 khi allowZero=false", () => {
       expect(validatePrice(-1000, 'Đơn giá')).toContain('không được là số âm');
       expect(validatePrice(0, 'Đơn giá', false)).toContain('phải lớn hơn 0 ₫');
       expect(validatePrice('0', 'Đơn giá', false)).toContain('phải lớn hơn 0 ₫');
     });
 
-    it('Kiểm tra số nguyên thứ tự hiển thị', () => {
+    it("[AT-UT-069][UC-55] Kiểm tra số nguyên thứ tự hiển thị", () => {
       expect(validateInteger(1)).toBeNull();
       expect(validateInteger(0)).toBeNull();
       expect(validateInteger(-1, 'Thứ tự', 0)).toContain('không được nhỏ hơn 0');

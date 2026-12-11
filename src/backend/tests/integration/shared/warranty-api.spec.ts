@@ -94,7 +94,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     (notificationService.sendInApp as any).mockResolvedValue(undefined);
   });
 
-  it('WRT-API-01: GET /api/warranty/lookup trả 400 khi thiếu tham số và 404 khi không tìm thấy xe (UC-81)', async () => {
+  it("[AT-API-204][UC-81] WRT-API-01: GET /api/warranty/lookup trả 400 khi thiếu tham số và 404 khi không tìm thấy xe (UC-81)", async () => {
     mockAuth(100, 'CUSTOMER');
     const missingParam = await request(app)
       .get('/api/warranty/lookup')
@@ -108,7 +108,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     expect(notFound.status).toBe(404);
   });
 
-  it('WRT-API-02: GET /api/warranty/lookup trả VALID/EXPIRED cho chính chủ xe (200) và chặn CUSTOMER khác (403) (UC-81)', async () => {
+  it("[AT-API-205][UC-81] WRT-API-02: GET /api/warranty/lookup trả VALID/EXPIRED cho chính chủ xe (200) và chặn CUSTOMER khác (403) (UC-81)", async () => {
     const vehicleMock = {
       id: 50,
       license_plate: '51G-12345',
@@ -192,7 +192,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     expect(ownerRes.body.data.summary.expiredItems).toBe(1);
   });
 
-  it('WRT-API-03: GET /api/warranty/vehicles/:vehicleId/eligibility validate ID (400) và trả kết quả cho SA (200)', async () => {
+  it("[AT-API-206][UC-82,UC-83] WRT-API-03: GET /api/warranty/vehicles/:vehicleId/eligibility validate ID (400) và trả kết quả cho SA (200)", async () => {
     mockAuth(20, 'SA');
     const badId = await request(app)
       .get('/api/warranty/vehicles/abc/eligibility')
@@ -216,7 +216,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     expect(emptyHistory.body.data.hasHistory).toBe(false);
   });
 
-  it('WRT-API-04: GET /api/warranty/vehicles/:vehicleId/history chặn CUSTOMER (403) và cho phép SA lấy phiếu gốc (200) (UC-83)', async () => {
+  it("[AT-API-207][UC-83] WRT-API-04: GET /api/warranty/vehicles/:vehicleId/history chặn CUSTOMER (403) và cho phép SA lấy phiếu gốc (200) (UC-83)", async () => {
     mockAuth(100, 'CUSTOMER');
     const custRes = await request(app)
       .get('/api/warranty/vehicles/50/history')
@@ -244,7 +244,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     expect(saRes.body.data[0].woNumber).toBe('WO-2026-500');
   });
 
-  it('WRT-API-05: POST /api/appointments với is_warranty=true chặn xe hết bảo hành (400) và tạo lịch hẹn bảo hành khi còn hạn (201) (UC-82)', async () => {
+  it("[AT-API-208][UC-82] WRT-API-05: POST /api/appointments với is_warranty=true chặn xe hết bảo hành (400) và tạo lịch hẹn bảo hành khi còn hạn (201) (UC-82)", async () => {
     mockAuth(100, 'CUSTOMER', ['booking.appointment.create']);
 
     // Missing warranty_item_ids -> Joi 400
@@ -337,7 +337,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     expect(okRes.body.data.is_warranty).toBe(true);
   });
 
-  it('WRT-API-06: POST /api/intake với intakeType=WARRANTY bắt buộc parentWorkOrderId (400) và tiếp nhận bảo hành thành công (201) (UC-83)', async () => {
+  it("[AT-API-209][UC-83] WRT-API-06: POST /api/intake với intakeType=WARRANTY bắt buộc parentWorkOrderId (400) và tiếp nhận bảo hành thành công (201) (UC-83)", async () => {
     mockAuth(30, 'DESK STAFF');
 
     const missingParentRes = await request(app)
@@ -411,7 +411,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     expect(okIntake.body.data.intake_type).toBe('WARRANTY');
   });
 
-  it('WRT-API-07: Báo giá có cả hạng mục bảo hành (0đ) và hạng mục tính phí tự động phân loại WorkOrder thành MIXED (UC-84)', async () => {
+  it("[AT-API-210][UC-84] WRT-API-07: Báo giá có cả hạng mục bảo hành (0đ) và hạng mục tính phí tự động phân loại WorkOrder thành MIXED (UC-84)", async () => {
     mockAuth(20, 'SA');
     const txWoUpdate = vi.fn().mockResolvedValue({});
 
@@ -499,7 +499,7 @@ describe('Integration API - Warranty Eligibility, Booking, Intake, Mixed Quotati
     expect(res.body.data.grandTotal ?? res.body.data.grand_total).toBe(350000);
   });
 
-  it('WRT-API-08: POST /api/invoices/:id/issue với hóa đơn bảo hành 0đ tự động chuyển Invoice -> PAID và WorkOrder -> FINANCIAL_CLEARED (UC-85)', async () => {
+  it("[AT-API-211][UC-85] WRT-API-08: POST /api/invoices/:id/issue với hóa đơn bảo hành 0đ tự động chuyển Invoice -> PAID và WorkOrder -> FINANCIAL_CLEARED (UC-85)", async () => {
     mockAuth(30, 'DESK STAFF');
     const txWoUpdate = vi.fn().mockResolvedValue({});
     const txInvUpdate = vi.fn().mockResolvedValue({

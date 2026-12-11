@@ -33,7 +33,7 @@ test.describe('Admin Portal E2E: Job Types (/job-types)', () => {
     });
   });
 
-  test('E2E-ADM-JOBT-01: Tìm kiếm và phân trang danh sách loại công việc', async ({ page }) => {
+  test("[AT-E2E-001][UC-72] E2E-ADM-JOBT-01: Tìm kiếm và phân trang danh sách loại công việc", async ({ page }) => {
     const page1Items = [
       { id: 1, name: 'Thay dầu động cơ', description: 'Bảo dưỡng định kỳ', isActive: true },
       { id: 2, name: 'Kiểm tra hệ thống phanh', description: 'Phanh đĩa & tang trống', isActive: true },
@@ -86,7 +86,7 @@ test.describe('Admin Portal E2E: Job Types (/job-types)', () => {
     await expect(page.locator('text=Thay dầu động cơ')).not.toBeVisible();
   });
 
-  test('E2E-ADM-JOBT-02: Tạo mới và chỉnh sửa loại công việc', async ({ page }) => {
+  test("[AT-E2E-002][UC-71,UC-73] E2E-ADM-JOBT-02: Tạo mới và chỉnh sửa loại công việc", async ({ page }) => {
     let items = [
       { id: 1, name: 'Thay dầu động cơ', description: 'Định kỳ 5.000km', isActive: true },
     ];
@@ -162,7 +162,7 @@ test.describe('Admin Portal E2E: Job Types (/job-types)', () => {
     await expect(page.locator('text=Vệ sinh kim phun xăng điện tử')).toBeVisible();
   });
 
-  test('E2E-ADM-JOBT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được sử dụng)', async ({
+  test("[AT-E2E-003][UC-73,UC-74] E2E-ADM-JOBT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được sử dụng)", async ({
     page,
   }) => {
     let items = [
@@ -290,7 +290,7 @@ test.describe('Admin Portal E2E: System Catalogs (/catalogs)', () => {
     });
   });
 
-  test('E2E-ADM-SYSCAT-01: Bento summary interactive filter tiles, dropdown filterType và search đồng bộ', async ({
+  test("[AT-E2E-004][UC-76] E2E-ADM-SYSCAT-01: Bento summary interactive filter tiles, dropdown filterType và search đồng bộ", async ({
     page,
   }) => {
     const allItems = [
@@ -345,7 +345,7 @@ test.describe('Admin Portal E2E: System Catalogs (/catalogs)', () => {
     await expect(page.locator('text=Lít')).not.toBeVisible();
   });
 
-  test('E2E-ADM-SYSCAT-02: Tạo danh mục mới và chỉnh sửa (catalogType bị disabled khi edit)', async ({
+  test("[AT-E2E-005][UC-75,UC-77] E2E-ADM-SYSCAT-02: Tạo danh mục mới và chỉnh sửa (catalogType bị disabled khi edit)", async ({
     page,
   }) => {
     let items = [
@@ -438,7 +438,7 @@ test.describe('Admin Portal E2E: System Catalogs (/catalogs)', () => {
     await expect(page.getByText('Thanh toán chuyển khoản', { exact: true })).toBeVisible();
   });
 
-  test('E2E-ADM-SYSCAT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được tham chiếu)', async ({
+  test("[AT-E2E-006][UC-77,UC-78] E2E-ADM-SYSCAT-03: Toggle active & Delete qua ConfirmModal (bao gồm lỗi 400 khi đang được tham chiếu)", async ({
     page,
   }) => {
     let items = [

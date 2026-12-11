@@ -34,7 +34,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
   });
 
   describe('UC-81: checkVehicleWarrantyEligibility', () => {
-    it('báo lỗi khi không tìm thấy phương tiện trong hệ thống', async () => {
+    it("[AT-UT-156][UC-83] báo lỗi khi không tìm thấy phương tiện trong hệ thống", async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -42,7 +42,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       ).rejects.toThrow('Không tìm thấy phương tiện trong hệ thống.');
     });
 
-    it('chặn khách hàng tra cứu xe không thuộc quyền sở hữu của mình (RBAC Customer)', async () => {
+    it("[AT-UT-157][UC-83] chặn khách hàng tra cứu xe không thuộc quyền sở hữu của mình (RBAC Customer)", async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 10,
         customer_id: 100,
@@ -59,7 +59,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       ).rejects.toThrow('Bạn không có quyền truy cập dữ liệu bảo hành của phương tiện này.');
     });
 
-    it('cho phép nhân viên xưởng (DESK STAFF / SA / MANAGER) tra cứu xe của bất kỳ khách hàng nào', async () => {
+    it("[AT-UT-158][UC-83] cho phép nhân viên xưởng (DESK STAFF / SA / MANAGER) tra cứu xe của bất kỳ khách hàng nào", async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 10,
         customer_id: 100,
@@ -82,7 +82,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       expect(saResult.hasHistory).toBe(false);
     });
 
-    it('tính chính xác trạng thái VALID (Còn hạn) và EXPIRED (Quá hạn) chỉ dựa theo tháng', async () => {
+    it("[AT-UT-159][UC-83] tính chính xác trạng thái VALID (Còn hạn) và EXPIRED (Quá hạn) chỉ dựa theo tháng", async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 10,
         customer_id: 100,
@@ -183,7 +183,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       expect(expiredSvc?.daysRemaining).toBe(0);
     });
 
-    it('hỗ trợ tra cứu linh hoạt theo biển số xe (licensePlate)', async () => {
+    it("[AT-UT-160][UC-83] hỗ trợ tra cứu linh hoạt theo biển số xe (licensePlate)", async () => {
       prismaMock.vehicle.findFirst.mockResolvedValue({
         id: 15,
         customer_id: 100,
@@ -205,7 +205,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       );
     });
 
-    it('dịch vụ trọn gói (FIXED / VEHICLE_SIZE) chỉ xét bảo hành dịch vụ, bỏ qua phụ tùng đi kèm', async () => {
+    it("[AT-UT-161][UC-83] dịch vụ trọn gói (FIXED / VEHICLE_SIZE) chỉ xét bảo hành dịch vụ, bỏ qua phụ tùng đi kèm", async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 16,
         customer_id: 100,
@@ -262,7 +262,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       expect(result.items[0].warrantyMonths).toBe(6);
     });
 
-    it('Phương án A: phiếu WARRANTY hoàn tất không sinh chu kỳ bảo hành mới và phiếu gốc còn hạn vẫn giữ nguyên VALID', async () => {
+    it("[AT-UT-162][UC-83] Phương án A: phiếu WARRANTY hoàn tất không sinh chu kỳ bảo hành mới và phiếu gốc còn hạn vẫn giữ nguyên VALID", async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 17,
         customer_id: 100,
@@ -332,7 +332,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
       expect(warrantyItem).toBeUndefined();
     });
 
-    it('Phương án A: phiếu MIXED chỉ cấp hạn bảo hành cho các hạng mục tính phí, loại trừ các hạng mục bảo hành 0đ (is_warranty = true)', async () => {
+    it("[AT-UT-163][UC-83] Phương án A: phiếu MIXED chỉ cấp hạn bảo hành cho các hạng mục tính phí, loại trừ các hạng mục bảo hành 0đ (is_warranty = true)", async () => {
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 18,
         customer_id: 100,
@@ -437,7 +437,7 @@ describe('Unit Tests - Phân hệ Bảo hành theo Tháng (UC-81 & UC-83)', () =
   });
 
   describe('UC-83: getCompletedWorkOrdersForVehicle', () => {
-    it('trả về danh sách phiếu có thu phí đã hoàn tất để nhân viên chọn phiếu gốc (loại trừ phiếu WARRANTY thuần túy và không kèm ODO check)', async () => {
+    it("[AT-UT-164][UC-83] trả về danh sách phiếu có thu phí đã hoàn tất để nhân viên chọn phiếu gốc (loại trừ phiếu WARRANTY thuần túy và không kèm ODO check)", async () => {
       const releasedAt = new Date('2026-10-01T10:00:00.000Z');
       prismaMock.workOrder.findMany.mockResolvedValue([
         {

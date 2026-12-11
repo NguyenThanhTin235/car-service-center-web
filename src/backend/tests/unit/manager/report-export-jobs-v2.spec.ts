@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe('Asynchronous report export jobs', () => {
-  it('enqueues, completes, lists and provides an owner-only signed download', async () => {
+  it("[AT-UT-346][UC-54] enqueues, completes, lists and provides an owner-only signed download", async () => {
     const queued = await reportExportJobService.enqueueExportJob(query, actor);
     expect(queued.status).toBe('queued');
     const completed = await waitForStatus(queued.id, 'completed');
@@ -89,7 +89,7 @@ describe('Asynchronous report export jobs', () => {
     expect(emitToUserMock).toHaveBeenCalledWith(actor.id, 'report:export:ready', expect.objectContaining({ id: queued.id }));
   });
 
-  it('denies a different user access to an existing job', async () => {
+  it("[AT-UT-347][UC-54] denies a different user access to an existing job", async () => {
     const queued = await reportExportJobService.enqueueExportJob(query, actor);
     await waitForStatus(queued.id, 'completed');
 
@@ -100,7 +100,7 @@ describe('Asynchronous report export jobs', () => {
     await expect(reportExportJobService.getExportJobDownload(queued.id, actor.id + 1)).rejects.toBeInstanceOf(ReportError);
   });
 
-  it('returns 410 for an owned job whose expiry timestamp has passed', async () => {
+  it("[AT-UT-348][UC-54] returns 410 for an owned job whose expiry timestamp has passed", async () => {
     const queued = await reportExportJobService.enqueueExportJob(query, actor);
     await waitForStatus(queued.id, 'completed');
     const cacheKey = `report:export-job:${queued.id}`;
@@ -113,7 +113,7 @@ describe('Asynchronous report export jobs', () => {
     });
   });
 
-  it('records a sanitized failed status when report generation fails', async () => {
+  it("[AT-UT-349][UC-54] records a sanitized failed status when report generation fails", async () => {
     exportReportMock.mockRejectedValue(new Error('database details must not leak'));
     const queued = await reportExportJobService.enqueueExportJob(query, actor);
     const failed = await waitForStatus(queued.id, 'failed');

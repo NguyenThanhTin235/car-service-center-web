@@ -58,7 +58,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     });
   });
 
-  test('E2E-MGR-CAT-01: Quản lý tạo mới danh mục phụ tùng tại /part-categories (UC-45, UC-46)', async ({ page }) => {
+  test("[AT-E2E-071][UC-45,UC-46] E2E-MGR-CAT-01: Quản lý tạo mới danh mục phụ tùng tại /part-categories (UC-45, UC-46)", async ({ page }) => {
     let categories = [
       {
         id: 1,
@@ -131,7 +131,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     await expect(page.locator('text=LOC-GIO-DIEU-HOA')).toBeVisible({ timeout: 10000 });
   });
 
-  test('E2E-MGR-SKU-01: Quản lý thêm mới biến thể phụ tùng SKU tại /inventory (UC-47)', async ({ page }) => {
+  test("[AT-E2E-072][UC-47] E2E-MGR-SKU-01: Quản lý thêm mới biến thể phụ tùng SKU tại /inventory (UC-47)", async ({ page }) => {
     let items = [
       {
         id: 1,
@@ -232,7 +232,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     expect(postRes.request().postDataJSON().sellingPrice).toBe(280000);
   });
 
-  test('E2E-MGR-SUP-01: Quản lý thêm mới Nhà cung cấp tại tab Nhà cung cấp (UC-50)', async ({ page }) => {
+  test("[AT-E2E-073][UC-50] E2E-MGR-SUP-01: Quản lý thêm mới Nhà cung cấp tại tab Nhà cung cấp (UC-50)", async ({ page }) => {
     let suppliers = [
       {
         id: 1,
@@ -292,7 +292,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     await expect(page.locator('text=NCC-002')).toBeVisible({ timeout: 10000 });
   });
 
-  test('E2E-MGR-GR-01: Lập phiếu nhập kho hiển thị cảnh báo Giá vốn TB dự kiến >= Giá bán và Ghi sổ thành công (UC-51, UC-52)', async ({ page }) => {
+  test("[AT-E2E-074][UC-51,UC-52] E2E-MGR-GR-01: Lập phiếu nhập kho hiển thị cảnh báo Giá vốn TB dự kiến >= Giá bán và Ghi sổ thành công (UC-51, UC-52)", async ({ page }) => {
     await page.route('**/api/inventory-items**', async (route) =>
       route.fulfill({
         status: 200,
@@ -374,8 +374,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     // Nhập đơn giá 700.000 -> giá vốn TB dự kiến = (20*200k + 10*700k)/30 = 366.667 >= 350.000 -> cảnh báo
     await row.locator('input[inputmode="numeric"]').first().fill('700000');
 
-    await expect(modal.locator('text=Giá vốn ≥ Giá bán!')).toBeVisible({ timeout: 5000 });
-    await expect(modal.locator('text=Cảnh báo: Có 1 mặt hàng')).toBeVisible();
+    await expect(modal.locator('text=Cảnh báo: Có 1 mặt hàng có Giá vốn bình quân mới ≥ Giá bán hiện tại!')).toBeVisible({ timeout: 5000 });
 
     const postPromise = page.waitForResponse(
       (res) => res.url().includes('/api/inventory/receipts') && res.request().method() === 'POST'
@@ -385,7 +384,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     expect(postRes.status()).toBe(201);
   });
 
-  test('E2E-MGR-RPT-01: Quản lý xem đầy đủ 5 thẻ Báo cáo & Thống kê v2 tại /reports (UC-54, UC-86)', async ({ page }) => {
+  test("[AT-E2E-075][UC-54,UC-86] E2E-MGR-RPT-01: Quản lý xem đầy đủ 5 thẻ Báo cáo & Thống kê v2 tại /reports (UC-54, UC-86)", async ({ page }) => {
     const period = { startDate: '2026-12-01', endDate: '2026-12-09', timezone: 'Asia/Ho_Chi_Minh' };
     const execPayload = {
       period,
@@ -525,11 +524,10 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     }
   });
 
-  test('E2E-MGR-ERR-01: Hiển thị trạng thái lỗi & Thử tải lại khi API báo cáo gặp sự cố 500 (UC-54)', async ({ page }) => {
+  test("[AT-E2E-076][UC-54] E2E-MGR-ERR-01: Hiển thị trạng thái lỗi & Thử tải lại khi API báo cáo gặp sự cố 500 (UC-54)", async ({ page }) => {
     let failFirst = true;
     await page.route('**/api/v2/reports/executive**', async (route) => {
       if (failFirst) {
-        failFirst = false;
         return route.fulfill({
           status: 500,
           contentType: 'application/json',
@@ -569,11 +567,12 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     await page.goto('http://localhost:3001/reports?tab=executive', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('text=Báo cáo chưa tải được')).toBeVisible({ timeout: 20000 });
+    failFirst = false;
     await page.click('button:has-text("Thử tải lại")');
     await expect(page.locator('text=Báo cáo chưa tải được')).toHaveCount(0, { timeout: 10000 });
   });
 
-  test('E2E-MGR-RBAC-01: MANAGER giám sát Phiếu công việc ở chế độ Chỉ xem (ReadOnlyROModal) từ Bảng điều hành xưởng', async ({ page }) => {
+  test("[AT-E2E-077][UC-26,UC-44] E2E-MGR-RBAC-01: MANAGER giám sát Phiếu công việc ở chế độ Chỉ xem (ReadOnlyROModal) từ Bảng điều hành xưởng", async ({ page }) => {
     await page.route('**/api/dashboard/manager**', async (route) =>
       route.fulfill({
         status: 200,

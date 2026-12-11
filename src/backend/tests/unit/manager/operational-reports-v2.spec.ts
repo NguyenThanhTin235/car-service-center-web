@@ -22,13 +22,14 @@ import { capExportRows, reportExportService, toCsv } from '../../../src/services
 import { requirePermissionSets, requirePermissions } from '../../../src/middlewares/permission.middleware';
 import { withReportCache } from '../../../src/services/reports/report-cache.util';
 import { escapeCsvCell } from '../../../src/utils/audit-sanitizer.util';
+import { maskExportRows } from '../../../src/services/reports/report-pii-masker.util';
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe('Operational report date range seam', () => {
-  it('maps a GMT+7 date-only day to a half-open UTC interval', () => {
+  it("[AT-UT-321][UC-54] maps a GMT+7 date-only day to a half-open UTC interval", () => {
     const range = parseReportDateRange('2026-12-04', '2026-12-04', new Date('2026-12-05T00:00:00.000Z'));
 
     expect(range.startUtc.toISOString()).toBe('2026-12-03T17:00:00.000Z');
@@ -37,7 +38,7 @@ describe('Operational report date range seam', () => {
     expect(range.previousPeriod.endExclusiveUtc.toISOString()).toBe('2026-12-03T17:00:00.000Z');
   });
 
-  it('accepts 366 inclusive days and rejects 367 days or impossible dates', () => {
+  it("[AT-UT-322][UC-54] accepts 366 inclusive days and rejects 367 days or impossible dates", () => {
     expect(parseReportDateRange('2024-01-01', '2024-12-31').dayCount).toBe(366);
     expect(() => parseReportDateRange('2023-01-01', '2024-01-02')).toThrow(/tối đa là 366 ngày/);
     expect(() => parseReportDateRange('2026-02-30', '2026-03-01')).toThrow(/ngày lịch hợp lệ/);
@@ -45,7 +46,7 @@ describe('Operational report date range seam', () => {
 });
 
 describe('Operational report calculations', () => {
-  it('normalizes negative ISSUE and positive RETURN quantities into net-positive cost and quantity', () => {
+  it("[AT-UT-323][UC-54] normalizes negative ISSUE and positive RETURN quantities into net-positive cost and quantity", () => {
     const totals = calculateStockMovementTotals([
       { movementType: MovementType.ISSUE, quantity: -2, unitCost: 100 },
       { movementType: MovementType.RETURN, quantity: 1, unitCost: 100 },
@@ -54,7 +55,7 @@ describe('Operational report calculations', () => {
     expect(totals.netIssuedCost).toBe(100);
   });
 
-  it('allocates actual hours by estimated weights and uses equal split only when weights are missing', () => {
+  it("[AT-UT-324][UC-54] allocates actual hours by estimated weights and uses equal split only when weights are missing", () => {
     expect(allocateActualHours(6, [
       { employeeId: 1, estimatedHours: 1 },
       { employeeId: 2, estimatedHours: 2 },
@@ -68,7 +69,7 @@ describe('Operational report calculations', () => {
     ]).map((row) => row.actualHours)).toEqual([2, 2]);
   });
 
-  it('uses only release/close completion events for cycle time and keeps denominator coverage consistent', () => {
+  it("[AT-UT-325][UC-54] uses only release/close completion events for cycle time and keeps denominator coverage consistent", () => {
     const rows = [
       {
         createdAt: new Date('2026-12-01T00:00:00Z'),
@@ -86,12 +87,12 @@ describe('Operational report calculations', () => {
     expect(summarizeCycleTime(rows)).toEqual({ cycleTimeHours: 2, measuredCount: 1, totalCompletedCount: 2 });
   });
 
-  it('derives inventory item labels from category and optional brand', () => {
+  it("[AT-UT-326][UC-54] derives inventory item labels from category and optional brand", () => {
     expect(formatInventoryItemName('Lọc gió', 'Denso')).toBe('Lọc gió - Denso');
     expect(formatInventoryItemName('Lọc gió', null)).toBe('Lọc gió');
   });
 
-  it('calculates period stock ledger and flags a movement mismatch', () => {
+  it("[AT-UT-327][UC-54] calculates period stock ledger and flags a movement mismatch", () => {
     expect(calculatePeriodLedgerRow({
       itemId: 1, sku: 'F-1', name: 'Lọc gió', onHand: 9, receiptQty: 5,
       issueQty: 2, returnQty: 1, adjustmentQty: -1, netChange: 3,
@@ -99,7 +100,7 @@ describe('Operational report calculations', () => {
     })).toMatchObject({ openingOnHand: 5, closingOnHand: 8, reconciled: false });
   });
 
-  it('rolls daily revenue into GMT+7 week and month buckets', () => {
+  it("[AT-UT-328][UC-54] rolls daily revenue into GMT+7 week and month buckets", () => {
     const daily = [
       { date: '2026-11-30', revenue: 100, invoiceCount: 1 },
       { date: '2026-12-02', revenue: 200, invoiceCount: 2 },
@@ -117,7 +118,7 @@ describe('Operational report calculations', () => {
 });
 
 describe('Warranty report rules', () => {
-  it('includes WARRANTY orders and MIXED orders only when warranty jobs or parts exist', () => {
+  it("[AT-UT-329][UC-54] includes WARRANTY orders and MIXED orders only when warranty jobs or parts exist", () => {
     const where = buildWarrantyWorkOrderFilter(new Date('2026-12-01T17:00:00Z'), new Date('2026-12-02T17:00:00Z'));
     expect(where.OR[0].order_type).toBe(WorkOrderType.WARRANTY);
     const mixedRule = where.OR[1] as { order_type: WorkOrderType; services: unknown };
@@ -125,7 +126,7 @@ describe('Warranty report rules', () => {
     expect(JSON.stringify(mixedRule.services)).toContain('is_warranty');
   });
 
-  it('attributes only to original-job technicians and counts null or unstaffed originals as unattributed', () => {
+  it("[AT-UT-330][UC-54] attributes only to original-job technicians and counts null or unstaffed originals as unattributed", () => {
     const result = attributeWarrantyJobs(
       [
         { id: 50, originalJobId: 10 },
@@ -144,18 +145,18 @@ describe('Warranty report rules', () => {
 });
 
 describe('Report export safety', () => {
-  it('neutralizes spreadsheet formulas in CSV cells', () => {
+  it("[AT-UT-331][UC-54] neutralizes spreadsheet formulas in CSV cells", () => {
     const csv = toCsv([{ label: 'Doanh thu', value: '=SUM(A1)' }]);
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain("'=SUM(A1)");
   });
 
-  it('neutralizes pipe formulas and removes NUL bytes from CSV cells', () => {
+  it("[AT-UT-332][UC-54] neutralizes pipe formulas and removes NUL bytes from CSV cells", () => {
     expect(escapeCsvCell('|cmd')).toBe('"\'|cmd"');
     expect(escapeCsvCell('SKU\0-1')).toBe('"SKU-1"');
   });
 
-  it('preserves export filters and accepts combined scopes plus JSON format', () => {
+  it("[AT-UT-333][UC-54] preserves export filters and accepts combined scopes plus JSON format", () => {
     const query = validateReportQuery<ReportQuery>(reportExportQuerySchema, {
       scope: 'operations',
       format: 'json',
@@ -172,7 +173,7 @@ describe('Report export safety', () => {
     });
   });
 
-  it('accepts actual report sheet keys for CSV selection without dropping legacy keys', () => {
+  it("[AT-UT-334][UC-54] accepts actual report sheet keys for CSV selection without dropping legacy keys", () => {
     const acceptedSheets = [
       'paymentMethodMix', 'revenueByLineType', 'dailyPaymentReconciliation', 'services',
       'periodLedgerSummary', 'warrantyRows', 'executiveSummary', 'topConsumedItems',
@@ -190,7 +191,7 @@ describe('Report export safety', () => {
     }).table).toBe('rows');
   });
 
-  it('shares one in-flight report load for concurrent cache misses', async () => {
+  it("[AT-UT-335][UC-54] shares one in-flight report load for concurrent cache misses", async () => {
     let resolveLoad!: (value: string) => void;
     const load = vi.fn(() => new Promise<string>((resolve) => { resolveLoad = resolve; }));
     const first = withReportCache('single-flight-test', { day: 1 }, 60, load);
@@ -201,13 +202,13 @@ describe('Report export safety', () => {
     await expect(Promise.all([first, second])).resolves.toEqual(['loaded', 'loaded']);
   });
 
-  it('caps exports at 5,000 rows', () => {
+  it("[AT-UT-336][UC-54] caps exports at 5,000 rows", () => {
     const capped = capExportRows(Array.from({ length: 5005 }, (_, index) => index));
     expect(capped.rows).toHaveLength(5000);
     expect(capped.truncated).toBe(true);
   });
 
-  it('requires both view and export permissions for a report export', () => {
+  it("[AT-UT-337][UC-54] requires both view and export permissions for a report export", () => {
     const middleware = requirePermissions('analytics.report.view', 'analytics.report.export');
     const req = {
       user: { id: 5, email: 'manager@example.test', roles: ['MANAGER'], permissions: ['analytics.report.view'] },
@@ -220,7 +221,7 @@ describe('Report export safety', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('allows matching granular domain permissions without global report grants', () => {
+  it("[AT-UT-338][UC-54] allows matching granular domain permissions without global report grants", () => {
     const middleware = requirePermissionSets(
       ['analytics.report.view', 'analytics.report.export'],
       ['analytics.report.financial.view', 'analytics.report.financial.export']
@@ -238,7 +239,7 @@ describe('Report export safety', () => {
     expect(res.status).not.toHaveBeenCalled();
   });
 
-  it('rejects unrelated granular domain permissions and retains legacy global grants', () => {
+  it("[AT-UT-339][UC-54] rejects unrelated granular domain permissions and retains legacy global grants", () => {
     const middleware = requirePermissionSets(
       ['analytics.report.view', 'analytics.report.export'],
       ['analytics.report.financial.view', 'analytics.report.financial.export']
@@ -262,7 +263,7 @@ describe('Report export safety', () => {
     expect(legacyNext).toHaveBeenCalledOnce();
   });
 
-  it('audits an invalid export attempt through the safe audit service', async () => {
+  it("[AT-UT-340][UC-54] audits an invalid export attempt through the safe audit service", async () => {
     await expect(reportExportService.exportReport({ scope: 'not-a-report', format: 'csv' }, { id: 5, roles: ['MANAGER'] }))
       .rejects.toThrow(/Bộ lọc báo cáo không hợp lệ/);
     expect(recordSafeMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -271,5 +272,19 @@ describe('Report export safety', () => {
       entityType: 'OPERATIONAL_REPORT',
       status: 'FAILURE',
     }));
+  });
+});
+
+describe('Report PII export guardrail', () => {
+  it("[AT-UT-341][UC-54] masks PII recursively in nested objects and arrays unless the actor has pii.export", () => {
+    const rows = [{
+      customer: { phone_number: '0912345678', contact: { email: 'alice@example.com' } },
+      vehicles: [{ license_plate: '51H-123.12' }],
+    }];
+    expect(maskExportRows(rows, [])).toEqual([{
+      customer: { phone_number: '0912***678', contact: { email: 'a***@example.com' } },
+      vehicles: [{ license_plate: '51H-***12' }],
+    }]);
+    expect(maskExportRows(rows, ['pii.export'])).toBe(rows);
   });
 });

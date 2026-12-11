@@ -52,12 +52,12 @@ describe('Integration API - System Audit Log (/api/audit-logs)', () => {
     vi.mocked(prisma.auditLog.create).mockResolvedValue({ id: 999 } as any);
   });
 
-  it('401 when unauthenticated', async () => {
+  it("[AT-API-156][NFR-SYS] 401 when unauthenticated", async () => {
     const res = await request(app).get('/api/audit-logs');
     expect(res.status).toBe(401);
   });
 
-  it('403 when non-ADMIN (MANAGER or CUSTOMER) accesses /api/audit-logs', async () => {
+  it("[AT-API-157][NFR-SYS] 403 when non-ADMIN (MANAGER or CUSTOMER) accesses /api/audit-logs", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [{ role: { name: 'MANAGER' } }],
@@ -77,7 +77,7 @@ describe('Integration API - System Audit Log (/api/audit-logs)', () => {
     expect(resCustomer.status).toBe(403);
   });
 
-  it('200 for ADMIN listing with standard envelope and WITHOUT heavy beforeData/afterData', async () => {
+  it("[AT-API-158][NFR-SYS] 200 for ADMIN listing with standard envelope and WITHOUT heavy beforeData/afterData", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [{ role: { name: 'ADMIN' } }],
@@ -116,7 +116,7 @@ describe('Integration API - System Audit Log (/api/audit-logs)', () => {
     expect(res.body.data[0].afterData).toBeUndefined();
   });
 
-  it('200 for ADMIN detail including beforeData & afterData', async () => {
+  it("[AT-API-159][NFR-SYS] 200 for ADMIN detail including beforeData & afterData", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [{ role: { name: 'ADMIN' } }],
@@ -153,7 +153,7 @@ describe('Integration API - System Audit Log (/api/audit-logs)', () => {
     expect(res.body.data.afterData).toEqual({ enabled: true });
   });
 
-  it('Enforces append-only immutability (rejects POST/PUT/PATCH/DELETE)', async () => {
+  it("[AT-API-160][NFR-SYS] Enforces append-only immutability (rejects POST/PUT/PATCH/DELETE)", async () => {
     for (const method of ['post', 'put', 'patch', 'delete'] as const) {
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         is_active: true,
@@ -165,7 +165,7 @@ describe('Integration API - System Audit Log (/api/audit-logs)', () => {
     }
   });
 
-  it('Exports UTF-8 BOM CSV with formula injection neutralized', async () => {
+  it("[AT-API-161][NFR-SYS] Exports UTF-8 BOM CSV with formula injection neutralized", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [{ role: { name: 'ADMIN' } }],

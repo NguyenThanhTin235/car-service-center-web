@@ -79,7 +79,7 @@ test.describe('Admin Portal E2E: Admin Dashboard (/admin)', () => {
     }, ADMIN_USER);
   });
 
-  test('E2E-ADM-DASH-01: Chuyển đổi DashboardFilterBar gọi lại API với query period tương ứng và cập nhật 4 KPICards', async ({
+  test("[AT-E2E-007][UC-44] E2E-ADM-DASH-01: Chuyển đổi DashboardFilterBar gọi lại API với query period tương ứng và cập nhật 4 KPICards", async ({
     page,
   }) => {
     const requestedPeriods: string[] = [];
@@ -98,7 +98,7 @@ test.describe('Admin Portal E2E: Admin Dashboard (/admin)', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('http://localhost:3001/admin', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('h1:has-text("Tổng quan Hệ thống & Phân quyền IAM")')).toBeVisible({
+    await expect(page.getByTestId('saas-topbar').getByText('Tổng quan hệ thống')).toBeVisible({
       timeout: 20000,
     });
     const main = page.getByRole('main');
@@ -121,7 +121,7 @@ test.describe('Admin Portal E2E: Admin Dashboard (/admin)', () => {
     await expect.poll(() => requestedPeriods).toContain('this_month');
   });
 
-  test('E2E-ADM-DASH-02: Chuyển đổi tabs ALL/ACTIVE/LOCKED trên TelemetryMiniBars và tìm kiếm trên DashboardActionTable', async ({
+  test("[AT-E2E-008][UC-44] E2E-ADM-DASH-02: Chuyển đổi tabs ALL/ACTIVE/LOCKED trên TelemetryMiniBars và tìm kiếm trên DashboardActionTable", async ({
     page,
   }) => {
     await page.route('**/api/dashboard/admin**', async (route) => {
@@ -150,7 +150,7 @@ test.describe('Admin Portal E2E: Admin Dashboard (/admin)', () => {
     await expect(page.locator('text=Phạm Cố Vấn')).toBeHidden();
   });
 
-  test('E2E-ADM-DASH-03: Nhấn Chi tiết trên dòng người dùng gọi GET /api/users/:id và hiển thị UserDetailModal', async ({
+  test("[AT-E2E-009][UC-44] E2E-ADM-DASH-03: Nhấn Chi tiết trên dòng người dùng gọi GET /api/users/:id và hiển thị UserDetailModal", async ({
     page,
   }) => {
     await page.route('**/api/dashboard/admin**', async (route) => {
@@ -208,7 +208,7 @@ test.describe('Admin Portal E2E: Admin Dashboard (/admin)', () => {
     await expect(page.locator('h2:has-text("Chi tiết Tài khoản Người dùng")')).toBeHidden();
   });
 
-  test('E2E-ADM-DASH-04: Xử lý Empty State và Error State (API 500) không gây crash trang', async ({
+  test("[AT-E2E-010][UC-44] E2E-ADM-DASH-04: Xử lý Empty State và Error State (API 500) không gây crash trang", async ({
     page,
   }) => {
     // 1. Empty State
@@ -240,7 +240,7 @@ test.describe('Admin Portal E2E: Admin Dashboard (/admin)', () => {
     });
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('h1:has-text("Tổng quan Hệ thống & Phân quyền IAM")')).toBeVisible({
+    await expect(page.getByTestId('saas-topbar').getByText('Tổng quan hệ thống')).toBeVisible({
       timeout: 20000,
     });
   });
@@ -427,7 +427,7 @@ function computeRuntime(cfg: ReturnType<typeof createInitialState>['maintenanceC
 }
 
 test.describe('Admin System Configuration Full E2E (2.1 -> 2.5 + Cross-Portal Maintenance)', () => {
-  test('E2E-ADM-SYSCFG-01: Cấu hình Xưởng, Giao diện, Lịch hẹn nghỉ giữa ca, Thông báo & Hẹn giờ/Bật/Tắt Bảo trì liên thông 2 cổng', async ({
+  test("[AT-E2E-011][UC-57] E2E-ADM-SYSCFG-01: Cấu hình Xưởng, Giao diện, Lịch hẹn nghỉ giữa ca, Thông báo & Hẹn giờ/Bật/Tắt Bảo trì liên thông 2 cổng", async ({
     page,
     context,
   }) => {
@@ -533,13 +533,18 @@ test.describe('Admin System Configuration Full E2E (2.1 -> 2.5 + Cross-Portal Ma
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: true, status: 'success', data: [] }),
+        body: JSON.stringify({
+          success: true,
+          status: 'success',
+          data: [],
+          pagination: { totalRecords: 0, totalPages: 1, currentPage: 1, limit: 10 },
+        }),
       });
     });
 
     // 1. Màn hình 2.1: Workshop Information + Unsaved Guard
     await page.goto('http://localhost:3001/system-config/workshop', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Thông tin Xưởng Dịch Vụ' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A. Thông tin nhận diện' })).toBeVisible();
     const workshopInput = page.locator('input[value="AutoCare Pro Thủ Đức"]');
     await workshopInput.fill('AutoCare Pro Quận 9');
     await expect(page.getByText('Bạn có thay đổi chưa được lưu')).toBeVisible();
@@ -548,18 +553,20 @@ test.describe('Admin System Configuration Full E2E (2.1 -> 2.5 + Cross-Portal Ma
 
     // 2. Màn hình 2.2: Website Appearance + Live Preview + Contrast Badge
     await page.goto('http://localhost:3001/system-config/appearance', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByTestId('appearance-live-preview')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A. Branding (Nhận diện Website)' })).toBeVisible();
     await expect(page.getByTestId('wcag-contrast-badge')).toContainText('Đạt chuẩn dễ đọc WCAG AA');
     await page.getByLabel('Mã HEX Primary Color').fill('#1D4ED8');
     await page.getByRole('button', { name: 'Lưu thay đổi' }).first().click();
     expect(state.appearance.colors.primary).toBe('#1D4ED8');
 
-    // 3. Màn hình 2.3: Booking Settings (Sync từ Workshop + Nghỉ giữa ca)
+    // 3. Màn hình 2.3: Thêm khung giờ nhận lịch và lưu cấu hình
     await page.goto('http://localhost:3001/booking-settings', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Đồng bộ từ Thông tin xưởng' }).click();
-    await expect(page.getByRole('button', { name: 'Xóa khoảng nghỉ 12:00-13:30' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Khung giờ nhận lịch' })).toBeVisible();
+    await page.locator('input[type="time"]').nth(2).fill('11:30');
+    await page.getByRole('button', { name: '+ Thêm', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Xóa khung giờ 11:30' })).toBeVisible();
     await page.getByRole('button', { name: 'Lưu cấu hình lịch hẹn' }).first().click();
-    expect(state.booking.breakIntervals).toEqual([{ start: '12:00', end: '13:30' }]);
+    expect(state.booking.timeSlots).toContain('11:30');
 
     // 4. Màn hình 2.4: Notification Config + Template Editor + Preview
     await page.goto('http://localhost:3001/system-config/notifications', {
@@ -588,7 +595,7 @@ test.describe('Admin System Configuration Full E2E (2.1 -> 2.5 + Cross-Portal Ma
     await dtInputs.nth(0).fill(toLocal(startSoon));
     await dtInputs.nth(1).fill(toLocal(endLater));
     await page.getByRole('button', { name: '15p', exact: true }).click();
-    await page.getByRole('button', { name: 'Lưu cấu hình & Lịch bảo trì' }).first().click();
+    await page.getByRole('button', { name: 'Lưu cấu hình', exact: true }).click();
     await expect(page.getByTestId('maintenance-status-badge')).toContainText('Sắp bảo trì');
 
     // Kiểm tra trang khác trên internal-web (/catalogs) hiển thị banner đếm ngược sắp bảo trì
@@ -601,7 +608,7 @@ test.describe('Admin System Configuration Full E2E (2.1 -> 2.5 + Cross-Portal Ma
     const customerPage = await context.newPage();
     await customerPage.goto('http://localhost:3000/home', { waitUntil: 'domcontentloaded' });
     await expect(customerPage.getByTestId('customer-pre-maintenance-banner')).toContainText(
-      'Hệ thống sẽ tạm ngưng để bảo trì sau'
+            'Thông báo bảo trì:'
     );
 
     // 6. Bật bảo trì tức thời -> customer-web bị khóa sang Maintenance Screen, Admin vẫn bình thường

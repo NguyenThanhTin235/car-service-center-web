@@ -1,10 +1,11 @@
 # TỔNG HỢP TIÊU CHÍ CHẤP NHẬN (ACCEPTANCE CRITERIA)
 ## HỆ THỐNG QUẢN LÝ TRUNG TÂM DỊCH VỤ Ô TÔ (CAR SERVICE CENTER)
 
-- **Ngày cập nhật:** 2026-12-08
+- **Ngày cập nhật:** 2026-12-11
 - **Tài liệu tham chiếu:** [`Requirement v3.md`](../requirements/Requirement%20v3.md), [`UseCase V2.md`](../requirements/UseCase%20V2.md), [`TestPlan.md`](./TestPlan.md), [`TRACEABILITY_MATRIX.md`](./TRACEABILITY_MATRIX.md)
 - **Quy mô:** **10** Tiêu chí Nghiệm thu Hệ thống (`AC-01` → `AC-10`) và **133** Tiêu chí Chấp nhận Chi tiết theo Use Case (`AC-01.1` → `AC-87.2` + `AC-NFR.1..3`).
 - **Các tiêu chí vừa được rà soát & định nghĩa bổ sung chi tiết (2026-12-08):** `AC-08.2`, `AC-09.2`, `AC-15.2`, `AC-16.2`, `AC-26.2`, `AC-31.2`, `AC-35.2`, `AC-41.2`, `AC-46.2`, `AC-57.2`, `AC-84.2`, `AC-NFR.2`, `AC-NFR.3` (tách bạch trạng thái rỗng/lỗi, phân quyền sở hữu dữ liệu, quy tắc chống trùng/khóa sau duyệt, phiếu bảo hành hỗn hợp và audit/health/infra).
+- **Kiểm thử tự động:** tham chiếu ma trận [`TRACEABILITY_MATRIX.md`](./TRACEABILITY_MATRIX.md) và danh mục [`AUTOMATED_TEST_CASES.md`](./automatic/AUTOMATED_TEST_CASES.md), được sinh/kiểm tra từ test title có mã `[AT-*][UC-*|NFR-SYS]`. Tại 2026-12-11, có 926 khai báo test truy vết trên 88/88 UC/NFR; đây là chỉ số liên kết test, không thay thế việc đánh giá độ sâu của từng acceptance criterion.
 
 ---
 

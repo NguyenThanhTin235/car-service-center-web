@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 describe('Executive customer retention', () => {
-  it('reports the eligible returning-customer count and rate from aggregated database counts', async () => {
+  it("[AT-UT-282][UC-54] reports the eligible returning-customer count and rate from aggregated database counts", async () => {
     const report = await executiveReportService.getExecutiveReport({
       startDate: '2026-12-01',
       endDate: '2026-12-07',

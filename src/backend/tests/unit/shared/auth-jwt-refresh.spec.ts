@@ -41,7 +41,7 @@ describe('JWT Access & Refresh Token Rotation + Revocation', () => {
     cacheStore.clear();
   });
 
-  it('prevents using a refresh token as an access token and vice versa', () => {
+  it("[AT-UT-416][UC-03] prevents using a refresh token as an access token and vice versa", () => {
     const access = generateAccessToken({
       id: 1,
       email: 'a@b.com',
@@ -58,7 +58,7 @@ describe('JWT Access & Refresh Token Rotation + Revocation', () => {
     expect(() => verifyRefreshToken(access)).toThrow('Invalid token type');
   });
 
-  it('rotates refresh tokens and triggers reuse detection if old refresh token is replayed', async () => {
+  it("[AT-UT-417][UC-03] rotates refresh tokens and triggers reuse detection if old refresh token is replayed", async () => {
     const hash = await bcrypt.hash('Pass1234', 4);
     prismaMock.user.findUnique.mockResolvedValue({
       id: 10,
@@ -98,7 +98,7 @@ describe('JWT Access & Refresh Token Rotation + Revocation', () => {
     ).rejects.toThrow('Phiên làm việc đã hết hạn hoặc bị thu hồi');
   });
 
-  it('blacklists access token jti and deletes refresh family on logout', async () => {
+  it("[AT-UT-418][UC-04] blacklists access token jti and deletes refresh family on logout", async () => {
     const hash = await bcrypt.hash('Pass1234', 4);
     prismaMock.user.findUnique.mockResolvedValue({
       id: 11,
@@ -122,7 +122,7 @@ describe('JWT Access & Refresh Token Rotation + Revocation', () => {
     expect(cacheStore.has(`rt_family:11:${refreshDecoded.familyId}`)).toBe(false);
   });
 
-  it('rejects refresh token issued before token_invalid_before timestamp', async () => {
+  it("[AT-UT-419][UC-03] rejects refresh token issued before token_invalid_before timestamp", async () => {
     const { token: oldRefresh } = generateRefreshToken({
       id: 12,
       familyId: 'fam-old',

@@ -66,7 +66,7 @@ function createAllStacks(options?: { withDns?: boolean; instanceTypeStr?: string
 }
 
 describe('Car Service Center CDK Infrastructure', () => {
-  it('NetworkStack provisions VPC 10.0.0.0/16 with 0 NAT gateways, HTTP/HTTPS on EC2 SG (no SSH), and 3306-only on RDS SG', () => {
+  it("[AT-INFRA-001][NFR-SYS] NetworkStack provisions VPC 10.0.0.0/16 with 0 NAT gateways, HTTP/HTTPS on EC2 SG (no SSH), and 3306-only on RDS SG", () => {
     const { networkStack } = createAllStacks();
     const template = Template.fromStack(networkStack);
 
@@ -126,7 +126,7 @@ describe('Car Service Center CDK Infrastructure', () => {
     });
   });
 
-  it('DataStack provisions private db.t4g.micro MySQL 8.4 LTS RDS and S3 bucket blocking all public access', () => {
+  it("[AT-INFRA-002][NFR-SYS] DataStack provisions private db.t4g.micro MySQL 8.4 LTS RDS and S3 bucket blocking all public access", () => {
     const { dataStack } = createAllStacks();
     const template = Template.fromStack(dataStack);
 
@@ -148,7 +148,7 @@ describe('Car Service Center CDK Infrastructure', () => {
     });
   });
 
-  it('RegistryAuthStack provisions 3 ECR repositories with LifecyclePolicy and GitHub OIDC IAM Role', () => {
+  it("[AT-INFRA-003][NFR-SYS] RegistryAuthStack provisions 3 ECR repositories with LifecyclePolicy and GitHub OIDC IAM Role", () => {
     const { registryAuthStack } = createAllStacks();
     const template = Template.fromStack(registryAuthStack);
 
@@ -194,7 +194,7 @@ describe('Car Service Center CDK Infrastructure', () => {
     });
   });
 
-  it('ComputeStack defaults EC2 InstanceType to t3.small, creates EIP, and tags Project=car-service', () => {
+  it("[AT-INFRA-004][NFR-SYS] ComputeStack defaults EC2 InstanceType to t3.small, creates EIP, and tags Project=car-service", () => {
     const { computeStack } = createAllStacks();
     const template = Template.fromStack(computeStack);
 
@@ -211,7 +211,7 @@ describe('Car Service Center CDK Infrastructure', () => {
     template.resourceCountIs('AWS::EC2::EIP', 1);
   });
 
-  it('DnsStack creates 6 A records, SES Domain Identity, DKIM CNAMEs, and SPF/DMARC TXT records', () => {
+  it("[AT-INFRA-005][NFR-SYS] DnsStack creates 6 A records, SES Domain Identity, DKIM CNAMEs, and SPF/DMARC TXT records", () => {
     const { dnsStack } = createAllStacks({ withDns: true });
     expect(dnsStack).toBeDefined();
 
@@ -220,7 +220,7 @@ describe('Car Service Center CDK Infrastructure', () => {
     template.resourceCountIs('AWS::Route53::RecordSet', 11);
   });
 
-  it('ObservabilityStack provisions 3 LogGroups (14-day retention), SSM CWAgent param, 1 SNS Topic, 7 CloudWatch Alarms, and Monthly Cost Budget', () => {
+  it("[AT-INFRA-006][NFR-SYS] ObservabilityStack provisions 3 LogGroups (14-day retention), SSM CWAgent param, 1 SNS Topic, 7 CloudWatch Alarms, and Monthly Cost Budget", () => {
     const { observabilityStack } = createAllStacks();
     const template = Template.fromStack(observabilityStack);
 

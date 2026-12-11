@@ -4,6 +4,10 @@ import { JobTypeService } from '../../../src/services/job-type.service';
 import prisma from '../../../src/utils/prisma';
 import { SystemCatalogService } from '../../../src/services/system-catalog.service';
 
+vi.mock('../../../src/services/audit-log.service', () => ({
+  auditLogService: { recordSafe: vi.fn().mockResolvedValue(undefined) },
+}));
+
 // ============================================================================
 // Merged from: tests/unit/admin/job-type-service.spec.ts
 // ============================================================================
@@ -15,7 +19,7 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
   });
 
   describe('ADM-JOBT-UT-01: createJobType', () => {
-    it('ném lỗi khi tên loại công việc đã tồn tại', async () => {
+    it("[AT-UT-026][UC-71] ném lỗi khi tên loại công việc đã tồn tại", async () => {
       const findFirstSpy = vi
         .spyOn(prisma.jobType, 'findFirst')
         .mockResolvedValue({ id: 1, name: 'Thay dầu động cơ' } as any);
@@ -29,7 +33,7 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
       expect(createSpy).not.toHaveBeenCalled();
     });
 
-    it('tạo mới loại công việc thành công khi tên chưa tồn tại', async () => {
+    it("[AT-UT-027][UC-71] tạo mới loại công việc thành công khi tên chưa tồn tại", async () => {
       vi.spyOn(prisma.jobType, 'findFirst').mockResolvedValue(null);
       const created = {
         id: 10,
@@ -55,7 +59,7 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
   });
 
   describe('ADM-JOBT-UT-02: updateJobType', () => {
-    it('ném lỗi "Không tìm thấy loại công việc." khi ID không tồn tại', async () => {
+    it("[AT-UT-028][UC-73,UC-74] ném lỗi \"Không tìm thấy loại công việc.\" khi ID không tồn tại", async () => {
       vi.spyOn(prisma.jobType, 'findUnique').mockResolvedValue(null);
       const updateSpy = vi.spyOn(prisma.jobType, 'update');
 
@@ -65,7 +69,7 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
       expect(updateSpy).not.toHaveBeenCalled();
     });
 
-    it('ném lỗi khi đổi sang tên đã tồn tại ở bản ghi khác', async () => {
+    it("[AT-UT-029][UC-73] ném lỗi khi đổi sang tên đã tồn tại ở bản ghi khác", async () => {
       vi.spyOn(prisma.jobType, 'findUnique').mockResolvedValue({
         id: 2,
         name: 'Kiểm tra phanh',
@@ -84,7 +88,7 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
       expect(updateSpy).not.toHaveBeenCalled();
     });
 
-    it('cập nhật thành công khi giữ nguyên tên hoặc đổi sang tên chưa tồn tại', async () => {
+    it("[AT-UT-030][UC-73] cập nhật thành công khi giữ nguyên tên hoặc đổi sang tên chưa tồn tại", async () => {
       vi.spyOn(prisma.jobType, 'findUnique').mockResolvedValue({
         id: 2,
         name: 'Kiểm tra phanh',
@@ -122,13 +126,13 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
   });
 
   describe('ADM-JOBT-UT-03: deleteJobType (Business Guard)', () => {
-    it('ném lỗi "Không tìm thấy loại công việc." khi ID không tồn tại', async () => {
+    it("[AT-UT-031][UC-73,UC-74] ném lỗi \"Không tìm thấy loại công việc.\" khi ID không tồn tại", async () => {
       vi.spyOn(prisma.jobType, 'findUnique').mockResolvedValue(null);
 
       await expect(service.deleteJobType(404)).rejects.toThrow('Không tìm thấy loại công việc.');
     });
 
-    it('chặn xóa khi totalRefs > 0 (có JobTemplate, Job hoặc JobLabour tham chiếu)', async () => {
+    it("[AT-UT-032][UC-74] chặn xóa khi totalRefs > 0 (có JobTemplate, Job hoặc JobLabour tham chiếu)", async () => {
       vi.spyOn(prisma.jobType, 'findUnique').mockResolvedValue({
         id: 3,
         name: 'Sửa chữa điện',
@@ -145,7 +149,7 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
       expect(deleteSpy).not.toHaveBeenCalled();
     });
 
-    it('hard-delete thành công khi totalRefs === 0', async () => {
+    it("[AT-UT-033][UC-74] hard-delete thành công khi totalRefs === 0", async () => {
       vi.spyOn(prisma.jobType, 'findUnique').mockResolvedValue({
         id: 4,
         name: 'Loại công việc nháp',
@@ -164,7 +168,7 @@ describe('Unit - JobTypeService (TICKET-ADM-06)', () => {
   });
 
   describe('getJobTypes pagination & search', () => {
-    it('lọc theo search và trả về đúng cấu trúc phân trang', async () => {
+    it("[AT-UT-034][UC-72] lọc theo search và trả về đúng cấu trúc phân trang", async () => {
       vi.spyOn(prisma.jobType, 'count').mockResolvedValue(1);
       vi.spyOn(prisma.jobType, 'findMany').mockResolvedValue([
         { id: 1, name: 'Thay dầu', description: 'Động cơ', is_active: true } as any,
@@ -195,7 +199,7 @@ describe('UC-65: Toggle JobType & Filter Inactive From Selection', () => {
     vi.clearAllMocks();
   });
 
-  it('TOGGLE-JT-01: Tạm ngưng hoạt động loại công việc chuyển sang is_active = false', async () => {
+  it("[AT-UT-035][UC-73] TOGGLE-JT-01: Tạm ngưng hoạt động loại công việc chuyển sang is_active = false", async () => {
     const mockJobType = {
       id: 3,
       name: 'Chẩn đoán điện động cơ',
@@ -219,7 +223,7 @@ describe('UC-65: Toggle JobType & Filter Inactive From Selection', () => {
     expect(result.isActive).toBe(false);
   });
 
-  it('TOGGLE-JT-02: Kích hoạt lại loại công việc chuyển sang is_active = true', async () => {
+  it("[AT-UT-036][UC-73] TOGGLE-JT-02: Kích hoạt lại loại công việc chuyển sang is_active = true", async () => {
     const mockJobType = {
       id: 3,
       name: 'Chẩn đoán điện động cơ',
@@ -242,7 +246,7 @@ describe('UC-65: Toggle JobType & Filter Inactive From Selection', () => {
     expect(result.isActive).toBe(true);
   });
 
-  it('FILTER-JT-01: Lọc loại công việc với isActive = true khi thêm công việc vào phiếu dịch vụ', async () => {
+  it("[AT-UT-037][UC-72] FILTER-JT-01: Lọc loại công việc với isActive = true khi thêm công việc vào phiếu dịch vụ", async () => {
     const countSpy = vi.spyOn(prisma.jobType, 'count').mockResolvedValue(1);
     const findManySpy = vi.spyOn(prisma.jobType, 'findMany').mockResolvedValue([
       {
@@ -279,7 +283,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
   });
 
   describe('ADM-SYSCAT-UT-01: getCatalogs', () => {
-    it('lọc theo search, catalogType, phân trang và trả đúng typeCounts', async () => {
+    it("[AT-UT-038][UC-76] lọc theo search, catalogType, phân trang và trả đúng typeCounts", async () => {
       const countSpy = vi.spyOn(prisma.systemCatalog, 'count').mockResolvedValue(1);
       const findManySpy = vi.spyOn(prisma.systemCatalog, 'findMany').mockResolvedValue([
         {
@@ -335,7 +339,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
   });
 
   describe('ADM-SYSCAT-UT-02: createCatalog', () => {
-    it('chặn tạo khi trùng cặp (catalog_type, name)', async () => {
+    it("[AT-UT-039][UC-75] chặn tạo khi trùng cặp (catalog_type, name)", async () => {
       const findFirstSpy = vi
         .spyOn(prisma.systemCatalog, 'findFirst')
         .mockResolvedValue({ id: 2, catalog_type: 'UOM', name: 'Cái' } as any);
@@ -356,7 +360,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
       expect(createSpy).not.toHaveBeenCalled();
     });
 
-    it('cho phép tạo khi cùng name nhưng khác catalog_type', async () => {
+    it("[AT-UT-040][UC-75] cho phép tạo khi cùng name nhưng khác catalog_type", async () => {
       const findFirstSpy = vi.spyOn(prisma.systemCatalog, 'findFirst').mockResolvedValue(null);
       const created = {
         id: 15,
@@ -391,7 +395,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
   });
 
   describe('ADM-SYSCAT-UT-03: updateCatalog', () => {
-    it('ném lỗi "Không tìm thấy danh mục chung." khi ID không tồn tại', async () => {
+    it("[AT-UT-041][UC-77] ném lỗi \"Không tìm thấy danh mục chung.\" khi ID không tồn tại", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue(null);
 
       await expect(service.updateCatalog(999, { name: 'Bộ' })).rejects.toThrow(
@@ -399,7 +403,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
       );
     });
 
-    it('chặn cập nhật khi đổi sang tên đã tồn tại trong cùng catalog_type', async () => {
+    it("[AT-UT-042][UC-77] chặn cập nhật khi đổi sang tên đã tồn tại trong cùng catalog_type", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue({
         id: 3,
         catalog_type: 'UOM',
@@ -418,7 +422,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
       expect(updateSpy).not.toHaveBeenCalled();
     });
 
-    it('cập nhật name, description, isActive, sortOrder thành công', async () => {
+    it("[AT-UT-043][UC-77] cập nhật name, description, isActive, sortOrder thành công", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue({
         id: 3,
         catalog_type: 'UOM',
@@ -456,7 +460,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
   });
 
   describe('ADM-SYSCAT-UT-04: toggleCatalog', () => {
-    it('đảo trạng thái is_active từ true sang false', async () => {
+    it("[AT-UT-044][UC-77] đảo trạng thái is_active từ true sang false", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue({
         id: 4,
         is_active: true,
@@ -475,7 +479,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
       expect(result).toEqual({ isActive: false });
     });
 
-    it('ném lỗi khi không tìm thấy danh mục', async () => {
+    it("[AT-UT-045][UC-77,UC-78] ném lỗi khi không tìm thấy danh mục", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue(null);
 
       await expect(service.toggleCatalog(404)).rejects.toThrow('Không tìm thấy danh mục chung.');
@@ -483,13 +487,13 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
   });
 
   describe('ADM-SYSCAT-UT-05: deleteCatalog (Business Guard)', () => {
-    it('ném lỗi khi không tìm thấy danh mục', async () => {
+    it("[AT-UT-046][UC-77,UC-78] ném lỗi khi không tìm thấy danh mục", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue(null);
 
       await expect(service.deleteCatalog(404)).rejects.toThrow('Không tìm thấy danh mục chung.');
     });
 
-    it('chặn xóa khi _count.part_categories > 0 hoặc _count.brand_items > 0', async () => {
+    it("[AT-UT-047][UC-78] chặn xóa khi _count.part_categories > 0 hoặc _count.brand_items > 0", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue({
         id: 5,
         name: 'Lít',
@@ -503,7 +507,7 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
       expect(deleteSpy).not.toHaveBeenCalled();
     });
 
-    it('hard-delete thành công khi part_categories === 0 và brand_items === 0', async () => {
+    it("[AT-UT-048][UC-78] hard-delete thành công khi part_categories === 0 và brand_items === 0", async () => {
       vi.spyOn(prisma.systemCatalog, 'findUnique').mockResolvedValue({
         id: 8,
         name: 'Danh mục nháp',

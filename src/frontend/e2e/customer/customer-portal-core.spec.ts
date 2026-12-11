@@ -6,7 +6,7 @@ import { CUSTOMER_BASE_URL, attachPageErrorGuard, setupCustomerApiMocks, MOCK_PU
 // ============================================================================
 {
 test.describe('Customer Portal — Public Home (/home)', () => {
-  test('renders hero, cycles garage photos carousel, and switches process steps', async ({ page }) => {
+  test("[AT-E2E-048][UC-01] renders hero, cycles garage photos carousel, and switches process steps", async ({ page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await setupCustomerApiMocks(page);
 
@@ -36,7 +36,7 @@ test.describe('Customer Portal — Public Home (/home)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('displays 4-state Service Catalog: pricing formats, category filter, search, pagination, and empty reset', async ({
+  test("[AT-E2E-049][UC-01] displays 4-state Service Catalog: pricing formats, category filter, search, pagination, and empty reset", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -85,7 +85,7 @@ test.describe('Customer Portal — Public Home (/home)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('handles Service Catalog API error and recovers on retry', async ({ page }) => {
+  test("[AT-E2E-050][UC-01] handles Service Catalog API error and recovers on retry", async ({ page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await setupCustomerApiMocks(page);
 
@@ -128,7 +128,7 @@ test.describe('Customer Portal — Public Home (/home)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('supports GPS directions toggle on embedded Google Maps', async ({ context, page }) => {
+  test("[AT-E2E-051][UC-01] supports GPS directions toggle on embedded Google Maps", async ({ context, page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await context.grantPermissions(['geolocation'], { origin: CUSTOMER_BASE_URL });
     await context.setGeolocation({ latitude: 10.8411, longitude: 106.8098 });
@@ -156,7 +156,7 @@ test.describe('Customer Portal — Public Home (/home)', () => {
 // ============================================================================
 {
 test.describe('Customer Portal — Authentication, OTP & Session Guards', () => {
-  test('Login: banners, 401 error, 429 lockout countdown, and successful redirect to /home', async ({
+  test("[AT-E2E-052][UC-03] Login: banners, 401 error, 429 lockout countdown, and successful redirect to /home", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -229,7 +229,7 @@ test.describe('Customer Portal — Authentication, OTP & Session Guards', () => 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Register + Verify OTP flow completes signup and redirects to /home', async ({ page }) => {
+  test("[AT-E2E-053][UC-02] Register + Verify OTP flow completes signup and redirects to /home", async ({ page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await setupCustomerApiMocks(page);
 
@@ -293,7 +293,7 @@ test.describe('Customer Portal — Authentication, OTP & Session Guards', () => 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Forgot Password -> Verify OTP -> Reset Password complete flow', async ({ page }) => {
+  test("[AT-E2E-054][UC-05] Forgot Password -> Verify OTP -> Reset Password complete flow", async ({ page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await setupCustomerApiMocks(page);
 
@@ -343,7 +343,7 @@ test.describe('Customer Portal — Authentication, OTP & Session Guards', () => 
     expect(pageErrors).toEqual([]);
   });
 
-  test('AuthGuard redirects unauthenticated users and SessionWatcher logs out on 401 heartbeat', async ({
+  test("[AT-E2E-055][UC-03] AuthGuard redirects unauthenticated users and SessionWatcher logs out on 401 heartbeat", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -365,6 +365,7 @@ test.describe('Customer Portal — Authentication, OTP & Session Guards', () => 
 
     // Simulate backend token revocation / account lock on next SessionWatcher poll
     mockState.authMeStatus = 401;
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page).toHaveURL(/\/login(\?.*)?$/, { timeout: 10000 });
     expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull();
 
@@ -378,7 +379,7 @@ test.describe('Customer Portal — Authentication, OTP & Session Guards', () => 
 // ============================================================================
 {
 test.describe('Customer Portal — Profile, Vehicles CRUD & 3-Step Booking', () => {
-  test('UC-01 & UC-02: Login redirects customer to /home cleanly', async ({ page }) => {
+  test("[AT-E2E-056][UC-01,UC-02] UC-01 & UC-02: Login redirects customer to /home cleanly", async ({ page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await setupCustomerApiMocks(page);
 
@@ -432,7 +433,7 @@ test.describe('Customer Portal — Profile, Vehicles CRUD & 3-Step Booking', () 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Overview & Profile tabs: displays KPIs and updates customer profile via ConfirmModal', async ({
+  test("[AT-E2E-057][UC-06] Overview & Profile tabs: displays KPIs and updates customer profile via ConfirmModal", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -472,7 +473,7 @@ test.describe('Customer Portal — Profile, Vehicles CRUD & 3-Step Booking', () 
     expect(pageErrors).toEqual([]);
   });
 
-  test('UC-03 Vehicles CRUD: redirect, validation, create, edit, soft-deactivate and restore', async ({
+  test("[AT-E2E-058][UC-03] UC-03 Vehicles CRUD: redirect, validation, create, edit, soft-deactivate and restore", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -512,7 +513,7 @@ test.describe('Customer Portal — Profile, Vehicles CRUD & 3-Step Booking', () 
     expect(pageErrors).toEqual([]);
   });
 
-  test('UC-04 Lazy CustomerBookingModal (3-step) + Reschedule & Cancel existing appointment', async ({
+  test("[AT-E2E-059][UC-04] UC-04 Lazy CustomerBookingModal (3-step) + Reschedule & Cancel existing appointment", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -562,7 +563,7 @@ test.describe('Customer Portal — Profile, Vehicles CRUD & 3-Step Booking', () 
     expect(pageErrors).toEqual([]);
   });
 
-  test('UC-04 Standalone /customer/appointments/new 3-Step Wizard flow', async ({ page }) => {
+  test("[AT-E2E-060][UC-04] UC-04 Standalone /customer/appointments/new 3-Step Wizard flow", async ({ page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await injectCustomerSession(page);
     await setupCustomerApiMocks(page);

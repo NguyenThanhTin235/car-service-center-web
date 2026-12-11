@@ -42,7 +42,7 @@ test.describe('Admin Services E2E (/services) (TICKET-ADM-05)', () => {
     });
   });
 
-  test('E2E-ADM-SRV-01: Lọc danh sách theo search, dropdown filterCat và phân trang', async ({
+  test("[AT-E2E-020][UC-64] E2E-ADM-SRV-01: Lọc danh sách theo search, dropdown filterCat và phân trang", async ({
     page,
   }) => {
     const queryLog: string[] = [];
@@ -151,7 +151,7 @@ test.describe('Admin Services E2E (/services) (TICKET-ADM-05)', () => {
     await expect.poll(() => queryLog.some((q) => q.includes('search=Ceramic'))).toBe(true);
   });
 
-  test('E2E-ADM-SRV-02: Tạo & Sửa dịch vụ với cả 3 chế độ giá (FIXED, VEHICLE_SIZE, LABOUR_PARTS)', async ({
+  test("[AT-E2E-021][UC-63,UC-65] E2E-ADM-SRV-02: Tạo & Sửa dịch vụ với cả 3 chế độ giá (FIXED, VEHICLE_SIZE, LABOUR_PARTS)", async ({
     page,
   }) => {
     let services = [
@@ -305,7 +305,7 @@ test.describe('Admin Services E2E (/services) (TICKET-ADM-05)', () => {
     });
   });
 
-  test('E2E-ADM-SRV-03 & 04: Toggle kích hoạt và Xóa dịch vụ (soft-deactivation vs hard-delete)', async ({
+  test("[AT-E2E-022][UC-65,UC-66] E2E-ADM-SRV-03 & 04: Toggle kích hoạt và Xóa dịch vụ (soft-deactivation vs hard-delete)", async ({
     page,
   }) => {
     let services = [
@@ -458,7 +458,7 @@ test.describe('Admin Service Categories E2E (/service-categories) (TICKET-ADM-04
     });
   });
 
-  test('E2E-ADM-CAT-01: Tìm kiếm theo tên và phân trang danh sách nhóm dịch vụ', async ({ page }) => {
+  test("[AT-E2E-023][UC-68] E2E-ADM-CAT-01: Tìm kiếm theo tên và phân trang danh sách nhóm dịch vụ", async ({ page }) => {
     const requestedUrls: string[] = [];
 
     await page.route('**/api/service-categories**', async (route) => {
@@ -549,7 +549,7 @@ test.describe('Admin Service Categories E2E (/service-categories) (TICKET-ADM-04
     expect(requestedUrls.some((q) => q.includes('search='))).toBe(true);
   });
 
-  test('E2E-ADM-CAT-02: Tạo mới và chỉnh sửa nhóm dịch vụ (name, description, isActive)', async ({
+  test("[AT-E2E-024][UC-67,UC-69] E2E-ADM-CAT-02: Tạo mới và chỉnh sửa nhóm dịch vụ (name, description, isActive)", async ({
     page,
   }) => {
     let categories = [
@@ -669,7 +669,7 @@ test.describe('Admin Service Categories E2E (/service-categories) (TICKET-ADM-04
     });
   });
 
-  test('E2E-ADM-CAT-03: Xóa nhóm dịch vụ qua ConfirmModal (soft-deactivate khi templatesCount > 0 và hard-delete khi === 0)', async ({
+  test("[AT-E2E-025][UC-70] E2E-ADM-CAT-03: Xóa nhóm dịch vụ qua ConfirmModal (soft-deactivate khi templatesCount > 0 và hard-delete khi === 0)", async ({
     page,
   }) => {
     let categories = [

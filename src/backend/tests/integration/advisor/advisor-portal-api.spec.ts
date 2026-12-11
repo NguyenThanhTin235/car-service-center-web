@@ -118,7 +118,7 @@ describe('Integration API - Advisor Portal (SA-API-01..03)', () => {
   });
 
   describe('SA-API-01: RBAC Guard (SA vs CUSTOMER -> 403 Forbidden)', () => {
-    it('chặn CUSTOMER gọi các endpoint Check-in, Inspection, Handover, Cancel-Release, Close -> 403', async () => {
+    it("[AT-API-081][UC-30] chặn CUSTOMER gọi các endpoint Check-in, Inspection, Handover, Cancel-Release, Close -> 403", async () => {
       const endpoints = [
         { method: 'post', path: '/api/work-orders/50/check-in' },
         { method: 'post', path: '/api/work-orders/50/check-in/confirm' },
@@ -139,14 +139,14 @@ describe('Integration API - Advisor Portal (SA-API-01..03)', () => {
       }
     });
 
-    it('chặn request không có token -> 401 Unauthorized', async () => {
+    it("[AT-API-082][UC-43] chặn request không có token -> 401 Unauthorized", async () => {
       const res = await request(app).post('/api/work-orders/50/handover').send({});
       expect(res.status).toBe(401);
     });
   });
 
   describe('SA-API-02: HTTP Contracts cho Check-in, Inspection, Handover/Release & Close', () => {
-    it('POST /api/work-orders/:id/check-in trả về 400 khi thiếu dữ liệu bắt buộc', async () => {
+    it("[AT-API-083][UC-30] POST /api/work-orders/:id/check-in trả về 400 khi thiếu dữ liệu bắt buộc", async () => {
       mockSaAuth();
 
       const res = await request(app)
@@ -160,7 +160,7 @@ describe('Integration API - Advisor Portal (SA-API-01..03)', () => {
       expect(res.body.errors).toBeDefined();
     });
 
-    it('POST /api/work-orders/:id/check-in & /confirm trả về 200 với envelope chuẩn', async () => {
+    it("[AT-API-084][UC-30] POST /api/work-orders/:id/check-in & /confirm trả về 200 với envelope chuẩn", async () => {
       mockSaAuth();
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 50,
@@ -211,7 +211,7 @@ describe('Integration API - Advisor Portal (SA-API-01..03)', () => {
       expect(confirmRes.body.data.status).toBe('CONFIRMED');
     });
 
-    it('POST /api/work-orders/:id/inspection/findings trả về 201 khi tạo Finding hợp lệ', async () => {
+    it("[AT-API-085][UC-33] POST /api/work-orders/:id/inspection/findings trả về 201 khi tạo Finding hợp lệ", async () => {
       mockSaAuth();
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 50,
@@ -253,7 +253,7 @@ describe('Integration API - Advisor Portal (SA-API-01..03)', () => {
       expect(res.body.data.id).toBe(101);
     });
 
-    it('POST /api/work-orders/:id/handover trả về 200 khi FINANCIAL_CLEARED và 400 khi chưa quyết toán', async () => {
+    it("[AT-API-086][UC-43] POST /api/work-orders/:id/handover trả về 200 khi FINANCIAL_CLEARED và 400 khi chưa quyết toán", async () => {
       mockSaAuth();
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 50,
@@ -309,7 +309,7 @@ describe('Integration API - Advisor Portal (SA-API-01..03)', () => {
       expect(okRes.body.data.release.id).toBe(12);
     });
 
-    it('POST /api/work-orders/:id/cancel-release & /close trả về 200 với envelope chuẩn', async () => {
+    it("[AT-API-087][UC-43] POST /api/work-orders/:id/cancel-release & /close trả về 200 với envelope chuẩn", async () => {
       mockSaAuth();
       const woDraft = {
         id: 51,
@@ -372,7 +372,7 @@ describe('Integration API - Advisor Portal (SA-API-01..03)', () => {
   });
 
   describe('SA-API-03: GET /api/work-orders (WorkOrderRepository.findAll lighter payload)', () => {
-    it('sử dụng workOrderListInclude nhẹ (không include inspections/release/invoices/jobs) và trả về pagination', async () => {
+    it("[AT-API-088][UC-26] sử dụng workOrderListInclude nhẹ (không include inspections/release/invoices/jobs) và trả về pagination", async () => {
       mockSaAuth();
       prismaMock.workOrder.count.mockResolvedValue(1);
       prismaMock.workOrder.findMany.mockResolvedValue([

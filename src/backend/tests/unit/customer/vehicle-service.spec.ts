@@ -49,7 +49,7 @@ describe('VehicleService — createVehicle notification', () => {
     vi.clearAllMocks();
   });
 
-  it('creates vehicle and sends in-app notification to the customer', async () => {
+  it("[AT-UT-279][UC-07] creates vehicle and sends in-app notification to the customer", async () => {
     prismaMock.vehicle.findUnique.mockResolvedValue(null);
     prismaMock.vehicle.create.mockResolvedValue({
       id: 42,
@@ -85,7 +85,7 @@ describe('VehicleService — createVehicle notification', () => {
     );
   });
 
-  it('hard-deletes vehicle when it has no work orders/intakes and all appointments are CANCELLED', async () => {
+  it("[AT-UT-280][UC-10] hard-deletes vehicle when it has no work orders/intakes and all appointments are CANCELLED", async () => {
     prismaMock.vehicle.findUnique.mockResolvedValue({ id: 42, customer_id: 10, status: 'ACTIVE' });
     prismaMock.workOrder.findFirst.mockResolvedValue(null);
     prismaMock.appointment.count.mockResolvedValue(0);
@@ -112,7 +112,7 @@ describe('VehicleService — createVehicle notification', () => {
     expect(prismaMock.vehicle.update).not.toHaveBeenCalled();
   });
 
-  it('soft-deactivates vehicle when it has at least one non-cancelled appointment', async () => {
+  it("[AT-UT-281][UC-10] soft-deactivates vehicle when it has at least one non-cancelled appointment", async () => {
     prismaMock.vehicle.findUnique.mockResolvedValue({ id: 42, customer_id: 10, status: 'ACTIVE' });
     prismaMock.workOrder.findFirst.mockResolvedValue(null);
     prismaMock.appointment.count.mockResolvedValue(1);

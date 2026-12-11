@@ -108,12 +108,12 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     (prisma.notification.createMany as any).mockResolvedValue({ count: 0 });
   });
 
-  it('INV-API-01: Chặn truy cập danh mục và vật tư khi không có JWT token (401)', async () => {
+  it("[AT-API-132][UC-45,UC-46] INV-API-01: Chặn truy cập danh mục và vật tư khi không có JWT token (401)", async () => {
     const res = await request(app).get('/api/part-categories');
     expect(res.status).toBe(401);
   });
 
-  it('INV-API-02: Cho phép SA xem danh mục và tồn kho phụ tùng ở chế độ chỉ đọc (200)', async () => {
+  it("[AT-API-133][UC-45,UC-46,UC-50] INV-API-02: Cho phép SA xem danh mục và tồn kho phụ tùng ở chế độ chỉ đọc (200)", async () => {
     mockAuthUser(20, 'SA');
     (prisma.partCategory.findMany as any).mockResolvedValue([
       {
@@ -141,7 +141,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(catRes.body.data.categories[0].code).toBe('LOC');
   });
 
-  it('INV-API-03: Chặn SA và CUSTOMER thực hiện thao tác ghi kho, NCC và nhập kho (403)', async () => {
+  it("[AT-API-134][UC-45,UC-53] INV-API-03: Chặn SA và CUSTOMER thực hiện thao tác ghi kho, NCC và nhập kho (403)", async () => {
     mockAuthUser(20, 'SA');
     const saPostCat = await request(app)
       .post('/api/part-categories')
@@ -162,7 +162,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(custReceipts.status).toBe(403);
   });
 
-  it('INV-API-04: MANAGER tạo mới danh mục phụ tùng (UC-45) và bị từ chối khi trùng mã (400)', async () => {
+  it("[AT-API-135][UC-45] INV-API-04: MANAGER tạo mới danh mục phụ tùng (UC-45) và bị từ chối khi trùng mã (400)", async () => {
     mockAuthUser(10, 'MANAGER');
     (prisma.partCategory.findUnique as any).mockResolvedValueOnce(null);
     (prisma.partCategory.create as any).mockResolvedValueOnce({
@@ -207,7 +207,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(dupRes.body.message).toContain('Mã danh mục đã tồn tại');
   });
 
-  it('INV-API-05: MANAGER cập nhật, chuyển trạng thái và bị chặn xóa danh mục đang có biến thể (UC-46)', async () => {
+  it("[AT-API-136][UC-46] INV-API-05: MANAGER cập nhật, chuyển trạng thái và bị chặn xóa danh mục đang có biến thể (UC-46)", async () => {
     mockAuthUser(10, 'MANAGER');
     (prisma.partCategory.findUnique as any).mockResolvedValueOnce({ id: 11, code: 'LOC_GIO', name: 'Old' });
     (prisma.partCategory.update as any).mockResolvedValueOnce({
@@ -260,7 +260,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(delRes.status).toBe(400);
   });
 
-  it('INV-API-06: POST /api/inventory-items validate DTO sellingPrice > 0 và tạo SKU mới (UC-47)', async () => {
+  it("[AT-API-137][UC-47] INV-API-06: POST /api/inventory-items validate DTO sellingPrice > 0 và tạo SKU mới (UC-47)", async () => {
     mockAuthUser(10, 'MANAGER');
     const badPriceRes = await request(app)
       .post('/api/inventory-items')
@@ -311,7 +311,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(okRes.body.data.sellingPrice).toBe(250000);
   });
 
-  it('INV-API-07: Chặn xóa biến thể SKU khi đã có phát sinh biến động kho (UC-48)', async () => {
+  it("[AT-API-138][UC-48] INV-API-07: Chặn xóa biến thể SKU khi đã có phát sinh biến động kho (UC-48)", async () => {
     mockAuthUser(10, 'MANAGER');
     (prisma.inventoryItem.findUnique as any).mockResolvedValueOnce({ id: 101, sku: 'BOSCH-001' });
     (prisma.jobPart.count as any).mockResolvedValueOnce(0);
@@ -328,7 +328,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(res.body.message).toContain('Không thể xóa phụ tùng');
   });
 
-  it('INV-API-08: GET /api/inventory-items/:id/movements trả về thẻ kho kèm mã phiếu nhập/công việc (UC-49)', async () => {
+  it("[AT-API-139][UC-49] INV-API-08: GET /api/inventory-items/:id/movements trả về thẻ kho kèm mã phiếu nhập/công việc (UC-49)", async () => {
     mockAuthUser(10, 'MANAGER');
     (prisma.inventoryItem.findUnique as any).mockResolvedValueOnce({
       id: 101,
@@ -390,7 +390,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(res.body.data.movements[1].referenceCode).toBe('WO-2026-005');
   });
 
-  it('INV-API-09: Tạo mới nhà cung cấp (201) và chặn trùng Mã số thuế (400) (UC-50)', async () => {
+  it("[AT-API-140][UC-50] INV-API-09: Tạo mới nhà cung cấp (201) và chặn trùng Mã số thuế (400) (UC-50)", async () => {
     mockAuthUser(10, 'MANAGER');
     (prisma.supplier.count as any).mockResolvedValueOnce(6);
     (prisma.supplier.findFirst as any).mockResolvedValueOnce(null);
@@ -435,7 +435,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(dupTaxRes.body.message).toContain('Mã số thuế');
   });
 
-  it('INV-API-10: Chặn xóa nhà cung cấp đã có phiếu nhập kho liên kết (400) (UC-50)', async () => {
+  it("[AT-API-141][UC-50] INV-API-10: Chặn xóa nhà cung cấp đã có phiếu nhập kho liên kết (400) (UC-50)", async () => {
     mockAuthUser(10, 'MANAGER');
     (prisma.supplier.findUnique as any).mockResolvedValueOnce({
       id: 7,
@@ -452,7 +452,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(delRes.body.message).toContain('Không thể xóa nhà cung cấp');
   });
 
-  it('INV-API-11: Lập phiếu nhập kho ở trạng thái DRAFT không làm thay đổi tồn kho thực tế (UC-51)', async () => {
+  it("[AT-API-142][UC-51] INV-API-11: Lập phiếu nhập kho ở trạng thái DRAFT không làm thay đổi tồn kho thực tế (UC-51)", async () => {
     mockAuthUser(10, 'MANAGER');
     (prisma.supplier.findUnique as any).mockResolvedValueOnce({ id: 7, is_active: true });
 
@@ -507,7 +507,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(txMock.stockMovement.create).not.toHaveBeenCalled();
   });
 
-  it('INV-API-12: Ghi sổ phiếu nhập DRAFT -> POSTED tính lại giá vốn bình quân CT-INV01 và tăng tồn kho (UC-52)', async () => {
+  it("[AT-API-143][UC-52] INV-API-12: Ghi sổ phiếu nhập DRAFT -> POSTED tính lại giá vốn bình quân CT-INV01 và tăng tồn kho (UC-52)", async () => {
     mockAuthUser(10, 'MANAGER');
     const txInventoryUpdate = vi.fn().mockResolvedValue({});
     const txMovementCreate = vi.fn().mockResolvedValue({});
@@ -570,7 +570,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(txMovementCreate).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-API-13: Từ chối lập phiếu PURCHASE thiếu nhà cung cấp hoặc NCC đã ngừng hợp tác (400) (UC-51)', async () => {
+  it("[AT-API-144][UC-51] INV-API-13: Từ chối lập phiếu PURCHASE thiếu nhà cung cấp hoặc NCC đã ngừng hợp tác (400) (UC-51)", async () => {
     mockAuthUser(10, 'MANAGER');
     const missingSupplierRes = await request(app)
       .post('/api/inventory/receipts')
@@ -598,7 +598,7 @@ describe('Integration API - Manager Inventory, Categories, Suppliers & Receipts 
     expect(inactiveSupplierRes.body.message).toContain('ngừng hợp tác');
   });
 
-  it('INV-API-14: Hủy phiếu POSTED thất bại khi lý do < 3 ký tự hoặc thiếu tồn hoàn; thành công khi hợp lệ (UC-53)', async () => {
+  it("[AT-API-145][UC-53] INV-API-14: Hủy phiếu POSTED thất bại khi lý do < 3 ký tự hoặc thiếu tồn hoàn; thành công khi hợp lệ (UC-53)", async () => {
     mockAuthUser(10, 'MANAGER');
     const shortReasonRes = await request(app)
       .post('/api/inventory/receipts/90/cancel')

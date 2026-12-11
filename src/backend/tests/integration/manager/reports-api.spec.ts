@@ -73,7 +73,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     vi.clearAllMocks();
   });
 
-  it('RPT-API-01: Chặn truy cập cả báo cáo v1 và v2 khi không có token (401)', async () => {
+  it("[AT-API-146][UC-54] RPT-API-01: Chặn truy cập cả báo cáo v1 và v2 khi không có token (401)", async () => {
     const v1Res = await request(app).get('/api/reports/operational?type=revenue');
     expect(v1Res.status).toBe(401);
 
@@ -81,7 +81,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(v2Res.status).toBe(401);
   });
 
-  it('RPT-API-02: Chặn người dùng thiếu permission analytics.report.view (403)', async () => {
+  it("[AT-API-147][UC-54] RPT-API-02: Chặn người dùng thiếu permission analytics.report.view (403)", async () => {
     mockUserWithPermissions(20, 'SA', ['work_order.view']);
 
     const v1Res = await request(app)
@@ -95,7 +95,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(v2Res.status).toBe(403);
   });
 
-  it('RPT-API-03: Kiểm soát quyền theo domain: financial.view xem được /financial (200) nhưng bị chặn tại /inventory & /executive (403)', async () => {
+  it("[AT-API-148][UC-54] RPT-API-03: Kiểm soát quyền theo domain: financial.view xem được /financial (200) nhưng bị chặn tại /inventory & /executive (403)", async () => {
     mockUserWithPermissions(15, 'ACCOUNTANT', ['analytics.report.financial.view']);
     vi.spyOn(financialReportService, 'getFinancialReport').mockResolvedValue({
       summary: { totalRevenue: 150000000, invoiceCount: 25 },
@@ -119,7 +119,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(deniedExec.status).toBe(403);
   });
 
-  it('RPT-API-04: GET /api/reports/operational trả 200 cho type=revenue|services|inventory với quyền hợp lệ (UC-54)', async () => {
+  it("[AT-API-149][UC-54] RPT-API-04: GET /api/reports/operational trả 200 cho type=revenue|services|inventory với quyền hợp lệ (UC-54)", async () => {
     mockUserWithPermissions(10, 'MANAGER', ['analytics.report.view']);
     const spy = vi.spyOn(reportService, 'getOperationalReport').mockResolvedValue({
       summary: { totalRevenue: 88000000 },
@@ -136,7 +136,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(spy).toHaveBeenCalledWith('revenue', '2026-12-01', '2026-12-09');
   });
 
-  it('RPT-API-05: GET /api/reports/warranty kiểm tra role check controller (SA -> 403), Joi schema (400) và MANAGER -> 200 (UC-86)', async () => {
+  it("[AT-API-150][UC-86] RPT-API-05: GET /api/reports/warranty kiểm tra role check controller (SA -> 403), Joi schema (400) và MANAGER -> 200 (UC-86)", async () => {
     // SA dù được cấp analytics.report.view vẫn bị chặn bởi role check chuyên trách ở report.controller
     mockUserWithPermissions(20, 'SA', ['analytics.report.view']);
     const saRes = await request(app)
@@ -163,7 +163,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(okRes.body.data.summary.totalWarrantyCases).toBe(4);
   });
 
-  it('RPT-API-06: Các endpoint /api/v2/reports/* (executive, services, inventory, workshop, workforce, quality, warranty) trả 200 (UC-54, UC-86)', async () => {
+  it("[AT-API-151][UC-54,UC-86] RPT-API-06: Các endpoint /api/v2/reports/* (executive, services, inventory, workshop, workforce, quality, warranty) trả 200 (UC-54, UC-86)", async () => {
     mockUserWithPermissions(10, 'MANAGER', ['analytics.report.view']);
     vi.spyOn(executiveReportService, 'getExecutiveReport').mockResolvedValue({ kpis: { revenue: 100 } } as any);
     vi.spyOn(operationsReportService, 'getServicesReport').mockResolvedValue({ rows: [] } as any);
@@ -190,7 +190,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     }
   });
 
-  it('RPT-API-07: Validate khoảng thời gian báo cáo v2 thực tế trả 400 INVALID_REPORT_PERIOD khi startDate > endDate hoặc > 366 ngày', async () => {
+  it("[AT-API-152][UC-54] RPT-API-07: Validate khoảng thời gian báo cáo v2 thực tế trả 400 INVALID_REPORT_PERIOD khi startDate > endDate hoặc > 366 ngày", async () => {
     mockUserWithPermissions(10, 'MANAGER', ['analytics.report.view']);
 
     const reversedRange = await request(app)
@@ -206,7 +206,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(overMaxRange.body.error.code).toBe('INVALID_REPORT_PERIOD');
   });
 
-  it('RPT-API-08: Chặn xuất báo cáo (403) khi user có quyền .view nhưng thiếu quyền .export', async () => {
+  it("[AT-API-153][UC-54] RPT-API-08: Chặn xuất báo cáo (403) khi user có quyền .view nhưng thiếu quyền .export", async () => {
     mockUserWithPermissions(15, 'ACCOUNTANT', ['analytics.report.financial.view']);
 
     const exportRes = await request(app)
@@ -221,7 +221,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(jobRes.status).toBe(403);
   });
 
-  it('RPT-API-09: GET /api/v2/reports/export?scope=financial&format=csv trả 200 với headers tệp xuất và metadata dòng (UC-54)', async () => {
+  it("[AT-API-154][UC-54] RPT-API-09: GET /api/v2/reports/export?scope=financial&format=csv trả 200 với headers tệp xuất và metadata dòng (UC-54)", async () => {
     mockUserWithPermissions(15, 'ACCOUNTANT', [
       'analytics.report.financial.view',
       'analytics.report.financial.export',
@@ -245,7 +245,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(res.headers['content-disposition']).toContain('bao-cao-tai-chinh-20261209.csv');
   });
 
-  it('RPT-API-10: Vòng đời tác vụ xuất báo cáo bất đồng bộ: POST /export-jobs (202), GET list/status và download URL (200)', async () => {
+  it("[AT-API-155][UC-54] RPT-API-10: Vòng đời tác vụ xuất báo cáo bất đồng bộ: POST /export-jobs (202), GET list/status và download URL (200)", async () => {
     mockUserWithPermissions(10, 'MANAGER', ['analytics.report.view', 'analytics.report.export']);
 
     vi.spyOn(reportExportJobService, 'enqueueExportJob').mockResolvedValue({

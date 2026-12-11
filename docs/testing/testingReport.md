@@ -132,7 +132,19 @@ _Bảng 5. Nhận diện rủi ro và kế hoạch giảm thiểu_
 
 ---
 
-## 2. Quy trình kiểm thử
+## 2. Kết quả thực thi Automated Test (2026-12-11)
+
+| Suite | Kết quả xác minh |
+| :--- | :--- |
+| Backend Unit + Integration | 797/797 pass (`npm test`) |
+| Frontend Unit | 40/40 pass (Customer 28, Internal 12) |
+| AWS CDK Infra | 6/6 pass |
+| Playwright E2E | 98/98 pass ở lần chạy T4; sau đó xác nhận 98 test được discover bằng `npx playwright test --list` |
+| Test IDs và traceability | 926 declarations, 926 ID duy nhất, đủ mapping; 88/88 UC/NFR có ít nhất một AT |
+
+Coverage Frontend được đo bằng Node V8 coverage. Backend coverage lần này không thu được vì thiếu `@vitest/coverage-v8`; không cài dependency. Chi tiết tại [`COVERAGE_REPORT_TEMPLATE.md`](./COVERAGE_REPORT_TEMPLATE.md). Danh mục hiện hành được sinh bởi [`sync-test-docs.mjs`](../../.agents/scripts/sync-test-docs.mjs).
+
+## 3. Quy trình kiểm thử
 
 Quy trình kiểm thử của nhóm được thực hiện tuần tự qua 6 bước chuẩn:
 

@@ -24,7 +24,7 @@ describe('Unit - SystemConfigService & BookingConfig Break Intervals', () => {
     vi.restoreAllMocks();
   });
 
-  it('trả về default configs khi chưa có bản ghi trong systemCatalog', async () => {
+  it("[AT-UT-095][UC-57] trả về default configs khi chưa có bản ghi trong systemCatalog", async () => {
     vi.spyOn(prisma.systemCatalog, 'findFirst').mockResolvedValue(null);
 
     const [workshop, appearance, notifications, maintenance] = await Promise.all([
@@ -40,7 +40,7 @@ describe('Unit - SystemConfigService & BookingConfig Break Intervals', () => {
     expect(maintenance.enabled).toBe(false);
   });
 
-  it('validate WorkshopConfig: chặn mã số thuế sai hoặc giờ nghỉ giữa ca nằm ngoài giờ mở cửa', () => {
+  it("[AT-UT-096][UC-57] validate WorkshopConfig: chặn mã số thuế sai hoặc giờ nghỉ giữa ca nằm ngoài giờ mở cửa", () => {
     expect(() =>
       svc.sanitizeWorkshopConfig({ ...DEFAULT_WORKSHOP_CONFIG, taxCode: '123' }, true)
     ).toThrow('Mã số thuế');
@@ -60,7 +60,7 @@ describe('Unit - SystemConfigService & BookingConfig Break Intervals', () => {
     ).toThrow('Thời gian nghỉ giữa ca');
   });
 
-  it('validate AppearanceConfig: chặn mã HEX không hợp lệ', () => {
+  it("[AT-UT-097][UC-57] validate AppearanceConfig: chặn mã HEX không hợp lệ", () => {
     expect(() =>
       svc.sanitizeAppearanceConfig(
         {
@@ -72,7 +72,7 @@ describe('Unit - SystemConfigService & BookingConfig Break Intervals', () => {
     ).toThrow('Mã màu primary');
   });
 
-  it('validate BookingConfigService: chặn slot nằm trong khoảng nghỉ giữa ca', () => {
+  it("[AT-UT-098][UC-57] validate BookingConfigService: chặn slot nằm trong khoảng nghỉ giữa ca", () => {
     expect(() =>
       bookingSvc.sanitizeAndValidate(
         {
@@ -98,7 +98,7 @@ describe('Unit - SystemConfigService & BookingConfig Break Intervals', () => {
     );
   });
 
-  it('phát hiện biến động lạ và render template thông báo an toàn HTML', () => {
+  it("[AT-UT-099][UC-57] phát hiện biến động lạ và render template thông báo an toàn HTML", () => {
     const unknown = findUnknownTemplateVariables('Xin chào {{customerName}}, mã {{unknownVar}}');
     expect(unknown).toEqual(['unknownVar']);
 
@@ -112,7 +112,7 @@ describe('Unit - SystemConfigService & BookingConfig Break Intervals', () => {
     expect(DEFAULT_NOTIFICATION_CONFIG.events.some((e) => e.eventKey === 'QC_FAILED')).toBe(true);
   });
 
-  it('resolveMaintenanceRuntime chuyển đúng 4 trạng thái: ONLINE -> SCHEDULED -> PRE_MAINTENANCE_WARNING -> MAINTENANCE -> ONLINE', () => {
+  it("[AT-UT-100][UC-57] resolveMaintenanceRuntime chuyển đúng 4 trạng thái: ONLINE -> SCHEDULED -> PRE_MAINTENANCE_WARNING -> MAINTENANCE -> ONLINE", () => {
     const baseTime = new Date('2026-12-01T10:00:00.000Z');
     const scheduledStartAt = new Date(baseTime.getTime() + 20 * 60_000).toISOString(); // +20m
     const estimatedEndAt = new Date(baseTime.getTime() + 80 * 60_000).toISOString(); // +80m
@@ -162,7 +162,7 @@ describe('Unit - BookingConfigService (Admin Dynamic Appointment Schedule)', () 
     vi.restoreAllMocks();
   });
 
-  it('trả về DEFAULT_BOOKING_CONFIG (nghỉ Chủ nhật, lễ tân không được đặt CN) khi chưa có bản ghi cấu hình', async () => {
+  it("[AT-UT-101][UC-57] trả về DEFAULT_BOOKING_CONFIG (nghỉ Chủ nhật, lễ tân không được đặt CN) khi chưa có bản ghi cấu hình", async () => {
     vi.spyOn(prisma.systemCatalog, 'findFirst').mockResolvedValue(null);
 
     const config = await svc.getConfig();
@@ -176,7 +176,7 @@ describe('Unit - BookingConfigService (Admin Dynamic Appointment Schedule)', () 
     ).toThrow('Xưởng nghỉ Chủ nhật');
   });
 
-  it('cho phép Admin bật lịch làm việc Chủ nhật hoặc thêm khung giờ tùy chỉnh & giới hạn slot', () => {
+  it("[AT-UT-102][UC-57] cho phép Admin bật lịch làm việc Chủ nhật hoặc thêm khung giờ tùy chỉnh & giới hạn slot", () => {
     const nextSun = new Date();
     nextSun.setDate(nextSun.getDate() + ((7 - nextSun.getDay()) % 7 || 7));
     const nextSunStr = `${nextSun.getFullYear()}-${String(nextSun.getMonth() + 1).padStart(2, '0')}-${String(
@@ -223,7 +223,7 @@ describe('Unit - BookingConfigService (Admin Dynamic Appointment Schedule)', () 
     );
   });
 
-  it('chặn lưu cấu hình không hợp lệ (openTime >= closeTime hoặc slot nằm ngoài giờ mở cửa)', () => {
+  it("[AT-UT-103][UC-57] chặn lưu cấu hình không hợp lệ (openTime >= closeTime hoặc slot nằm ngoài giờ mở cửa)", () => {
     expect(() =>
       svc.sanitizeAndValidate(
         {

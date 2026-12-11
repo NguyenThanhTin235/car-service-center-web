@@ -66,7 +66,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
   });
 
   describe('getMe', () => {
-    it('returns profile with linked employee info and skills', async () => {
+    it("[AT-UT-420][UC-06] returns profile with linked employee info and skills", async () => {
       prismaMock.user.findUnique.mockResolvedValue({
         id: 2,
         full_name: 'Nguyễn Văn An',
@@ -105,7 +105,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
   });
 
   describe('updateMe', () => {
-    it('rejects email modification for internal accounts with 403', async () => {
+    it("[AT-UT-421][UC-06] rejects email modification for internal accounts with 403", async () => {
       prismaMock.user.findUnique.mockResolvedValue({
         id: 2,
         full_name: 'Nguyễn Văn An',
@@ -130,7 +130,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
       expect(prismaMock.user.update).not.toHaveBeenCalled();
     });
 
-    it('updates profile and syncs linked employee.full_name inside transaction', async () => {
+    it("[AT-UT-422][UC-06] updates profile and syncs linked employee.full_name inside transaction", async () => {
       prismaMock.user.findUnique
         .mockResolvedValueOnce({
           id: 2,
@@ -191,7 +191,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
       );
     });
 
-    it('rejects changing full name to one with digits or special characters', async () => {
+    it("[AT-UT-423][UC-06] rejects changing full name to one with digits or special characters", async () => {
       prismaMock.user.findUnique.mockResolvedValueOnce({
         id: 2,
         full_name: 'Nguyễn Văn An',
@@ -218,7 +218,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
       expect(prismaMock.user.update).not.toHaveBeenCalled();
     });
 
-    it('allows updating other fields when an existing legacy name is unchanged', async () => {
+    it("[AT-UT-424][UC-06] allows updating other fields when an existing legacy name is unchanged", async () => {
       prismaMock.user.findUnique
         .mockResolvedValueOnce({
           id: 7,
@@ -254,7 +254,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
       expect(prismaMock.user.update).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects duplicate phone number with 400', async () => {
+    it("[AT-UT-425][UC-06] rejects duplicate phone number with 400", async () => {
       prismaMock.user.findUnique
         .mockResolvedValueOnce({
           id: 2,
@@ -282,7 +282,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
   });
 
   describe('changePassword', () => {
-    it('rejects wrong current password with 400', async () => {
+    it("[AT-UT-426][UC-05] rejects wrong current password with 400", async () => {
       const hash = await bcrypt.hash('OldPass123', 4);
       prismaMock.user.findUnique.mockResolvedValue({ id: 2, password_hash: hash });
 
@@ -303,7 +303,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
       expect(prismaMock.user.update).not.toHaveBeenCalled();
     });
 
-    it('rejects when newPassword equals currentPassword', async () => {
+    it("[AT-UT-427][UC-05] rejects when newPassword equals currentPassword", async () => {
       const req: any = {
         user: { id: 2, roles: ['ADMIN'] },
         body: {
@@ -320,7 +320,7 @@ describe('AuthController — Internal Profile & Change Password', () => {
       expect(res.body.message).toContain('không được trùng');
     });
 
-    it('updates password hash when valid', async () => {
+    it("[AT-UT-428][UC-05] updates password hash when valid", async () => {
       const hash = await bcrypt.hash('OldPass123', 4);
       prismaMock.user.findUnique.mockResolvedValue({ id: 2, password_hash: hash });
       prismaMock.user.update.mockResolvedValue({ id: 2 });

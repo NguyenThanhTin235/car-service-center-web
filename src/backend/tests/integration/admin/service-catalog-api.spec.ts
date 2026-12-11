@@ -3,6 +3,14 @@ import request from 'supertest';
 import app from '../../../src/app';
 import prisma from '../../../src/utils/prisma';
 
+vi.mock('../../../src/services/audit-log.service', () => ({
+  auditLogService: { recordSafe: vi.fn().mockResolvedValue(undefined) },
+}));
+
+vi.mock('../../../src/middlewares/maintenance.middleware', () => ({
+  maintenanceGuard: (_req: any, _res: any, next: any) => next(),
+}));
+
 // Mock from tests/integration/service-api.spec.ts
 vi.mock('../../../src/middlewares/auth.middleware', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../src/middlewares/auth.middleware')>();
@@ -24,7 +32,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-API-01: GET /api/services/categories & GET /api/services', () => {
-    it('GET /api/services/categories trả 200 với danh sách danh mục active', async () => {
+    it("[AT-API-044][UC-64] GET /api/services/categories trả 200 với danh sách danh mục active", async () => {
       vi.spyOn(prisma.serviceCategory, 'findMany').mockResolvedValue([
         { id: 1, name: 'Bảo dưỡng', is_active: true, sort_order: 1 } as any,
       ]);
@@ -36,7 +44,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
       expect(response.body.data).toHaveLength(1);
     });
 
-    it('GET /api/services trả 200 và hỗ trợ search, categoryId, limit=all', async () => {
+    it("[AT-API-045][UC-64] GET /api/services trả 200 và hỗ trợ search, categoryId, limit=all", async () => {
       vi.spyOn(prisma.service, 'count').mockResolvedValue(1);
       vi.spyOn(prisma.service, 'findMany').mockResolvedValue([
         {
@@ -65,7 +73,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
       expect(response.body.pagination.totalPages).toBe(1);
     });
 
-    it('trả 500 khi DB lỗi', async () => {
+    it("[AT-API-046][UC-64,UC-68] trả 500 khi DB lỗi", async () => {
       vi.spyOn(prisma.service, 'count').mockRejectedValue(new Error('Database error'));
 
       const response = await request(app).get('/api/services');
@@ -79,7 +87,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-API-02: POST /api/services', () => {
-    it('trả 201 cho FIXED, VEHICLE_SIZE và LABOUR_PARTS khi hợp lệ', async () => {
+    it("[AT-API-047][UC-63] trả 201 cho FIXED, VEHICLE_SIZE và LABOUR_PARTS khi hợp lệ", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({ id: 1 } as any);
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         return callback({
@@ -128,7 +136,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
       expect(resLabour.status).toBe(201);
     });
 
-    it('trả 400 khi categoryId không tồn tại, giá < 1000, giá lẻ hoặc sizePrices rỗng', async () => {
+    it("[AT-API-048][UC-63] trả 400 khi categoryId không tồn tại, giá < 1000, giá lẻ hoặc sizePrices rỗng", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValueOnce(null);
       const resNoCat = await request(app).post('/api/services').send({
         categoryId: 999,
@@ -168,7 +176,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-API-03: PUT /api/services/:id', () => {
-    it('trả 200 khi cập nhật hợp lệ', async () => {
+    it("[AT-API-049][UC-65] trả 200 khi cập nhật hợp lệ", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue({ id: 5 } as any);
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         return callback({
@@ -198,7 +206,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
       expect(response.body.message).toBe('Cập nhật danh mục dịch vụ thành công');
     });
 
-    it('trả 400 khi sai rule giá', async () => {
+    it("[AT-API-050][UC-65] trả 400 khi sai rule giá", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue({ id: 5 } as any);
 
       const response = await request(app).put('/api/services/5').send({
@@ -210,7 +218,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
       expect(response.body.status).toBe('error');
     });
 
-    it('trả 404 khi không tìm thấy dịch vụ', async () => {
+    it("[AT-API-051][UC-65] trả 404 khi không tìm thấy dịch vụ", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue(null);
 
       const response = await request(app).put('/api/services/9999').send({
@@ -226,7 +234,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-API-04: PATCH /api/services/:id/toggle', () => {
-    it('trả 200 khi đổi trạng thái is_active', async () => {
+    it("[AT-API-052][UC-65] trả 200 khi đổi trạng thái is_active", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue({
         id: 10,
         is_active: true,
@@ -246,7 +254,7 @@ describe('Integration API - Services (/api/services) (TICKET-ADM-05)', () => {
       });
     });
 
-    it('trả 404 khi không tìm thấy dịch vụ', async () => {
+    it("[AT-API-053][UC-65] trả 404 khi không tìm thấy dịch vụ", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue(null);
 
       const response = await request(app).patch('/api/services/9999/toggle');
@@ -269,7 +277,7 @@ describe('Integration API - Delete Service Endpoint (DELETE /api/services/:id)',
   });
 
   describe('Trường hợp 1: Chặn xóa vĩnh viễn dịch vụ đã từng được sử dụng trong phiếu sửa chữa của khách hàng', () => {
-    it('Trả về từ chối xóa vĩnh viễn và giải thích đồng thời chuyển trạng thái sang Ngừng cung cấp', async () => {
+    it("[AT-API-054][UC-66] Trả về từ chối xóa vĩnh viễn và giải thích đồng thời chuyển trạng thái sang Ngừng cung cấp", async () => {
       const mockExisting = {
         id: 5,
         name: 'Bảo dưỡng định kỳ 10.000 km',
@@ -300,7 +308,7 @@ describe('Integration API - Delete Service Endpoint (DELETE /api/services/:id)',
   });
 
   describe('Trường hợp 2: Xóa vĩnh viễn dịch vụ vừa tạo nhầm chưa từng phát sinh bất kỳ giao dịch nào', () => {
-    it('Xóa hoàn toàn và thông báo "Đã xóa dịch vụ thành công"', async () => {
+    it("[AT-API-055][UC-66] Xóa hoàn toàn và thông báo \"Đã xóa dịch vụ thành công\"", async () => {
       const mockExisting = {
         id: 88,
         name: 'Dịch vụ tạo nhầm',
@@ -336,7 +344,7 @@ describe('Integration API - Delete Service Endpoint (DELETE /api/services/:id)',
   });
 
   describe('Trường hợp không tìm thấy dịch vụ', () => {
-    it('Trả về mã 404 khi không tìm thấy id', async () => {
+    it("[AT-API-056][UC-66] Trả về mã 404 khi không tìm thấy id", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue(null);
 
       const response = await request(app).delete('/api/services/99999');
@@ -357,7 +365,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
   });
 
   describe('ADM-CAT-API-01: GET /api/service-categories', () => {
-    it('trả 200 kèm danh sách đã map templatesCount và pagination', async () => {
+    it("[AT-API-057][UC-68] trả 200 kèm danh sách đã map templatesCount và pagination", async () => {
       vi.spyOn(prisma.serviceCategory, 'count').mockResolvedValue(1);
       vi.spyOn(prisma.serviceCategory, 'findMany').mockResolvedValue([
         {
@@ -392,7 +400,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
       });
     });
 
-    it('trả 500 khi DB lỗi', async () => {
+    it("[AT-API-058][UC-64,UC-68] trả 500 khi DB lỗi", async () => {
       vi.spyOn(prisma.serviceCategory, 'count').mockRejectedValue(new Error('DB connection lost'));
 
       const response = await request(app).get('/api/service-categories');
@@ -406,7 +414,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
   });
 
   describe('ADM-CAT-API-02: POST /api/service-categories', () => {
-    it('trả 201 khi tạo nhóm dịch vụ thành công', async () => {
+    it("[AT-API-059][UC-67] trả 201 khi tạo nhóm dịch vụ thành công", async () => {
       vi.spyOn(prisma.serviceCategory, 'count').mockResolvedValue(3);
       vi.spyOn(prisma.serviceCategory, 'create').mockResolvedValue({
         id: 4,
@@ -430,7 +438,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
       });
     });
 
-    it('trả 400 khi tạo thất bại', async () => {
+    it("[AT-API-060][UC-67] trả 400 khi tạo thất bại", async () => {
       vi.spyOn(prisma.serviceCategory, 'count').mockRejectedValue(new Error('Invalid category payload'));
 
       const response = await request(app).post('/api/service-categories').send({});
@@ -444,7 +452,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
   });
 
   describe('ADM-CAT-API-03: PUT /api/service-categories/:id', () => {
-    it('trả 200 khi cập nhật thành công', async () => {
+    it("[AT-API-061][UC-69,UC-73,UC-77] trả 200 khi cập nhật thành công", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({
         id: 2,
         name: 'Cũ',
@@ -467,7 +475,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
       expect(response.body.data.name).toBe('Mới');
     });
 
-    it('trả 404 khi không tìm thấy nhóm dịch vụ', async () => {
+    it("[AT-API-062][UC-69,UC-70] trả 404 khi không tìm thấy nhóm dịch vụ", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue(null);
 
       const response = await request(app)
@@ -483,7 +491,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
   });
 
   describe('ADM-CAT-API-04: DELETE /api/service-categories/:id', () => {
-    it('trả 200 với { deleted: false, isDeactivated: true } khi _count.services > 0', async () => {
+    it("[AT-API-063][UC-70] trả 200 với { deleted: false, isDeactivated: true } khi _count.services > 0", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({
         id: 5,
         name: 'Bảo dưỡng',
@@ -503,7 +511,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
       expect(response.body.data.isDeactivated).toBe(true);
     });
 
-    it('trả 200 với { deleted: true } khi _count.services === 0', async () => {
+    it("[AT-API-064][UC-70] trả 200 với { deleted: true } khi _count.services === 0", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({
         id: 8,
         name: 'Nhóm trống',
@@ -519,7 +527,7 @@ describe('Integration API - Service Categories (/api/service-categories) (TICKET
       expect(response.body.data.deleted).toBe(true);
     });
 
-    it('trả 404 khi không tìm thấy nhóm dịch vụ', async () => {
+    it("[AT-API-065][UC-69,UC-70] trả 404 khi không tìm thấy nhóm dịch vụ", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue(null);
 
       const response = await request(app).delete('/api/service-categories/9999');

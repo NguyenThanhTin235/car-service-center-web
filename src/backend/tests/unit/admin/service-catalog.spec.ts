@@ -4,6 +4,10 @@ import { ServiceService } from '../../../src/services/service.service';
 import prisma from '../../../src/utils/prisma';
 import { ServiceCategoryService } from '../../../src/services/service-category.service';
 
+vi.mock('../../../src/services/audit-log.service', () => ({
+  auditLogService: { recordSafe: vi.fn().mockResolvedValue(undefined) },
+}));
+
 // ============================================================================
 // Merged from: tests/unit/admin/service-service.spec.ts
 // ============================================================================
@@ -15,7 +19,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-UT-01: getCategories & getServices', () => {
-    it('getCategories lấy ServiceCategory active sắp xếp theo sort_order asc', async () => {
+    it("[AT-UT-070][UC-64] getCategories lấy ServiceCategory active sắp xếp theo sort_order asc", async () => {
       const findManySpy = vi.spyOn(prisma.serviceCategory, 'findMany').mockResolvedValue([
         { id: 1, name: 'Bảo dưỡng', is_active: true, sort_order: 1 } as any,
       ]);
@@ -29,7 +33,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
       expect(result).toHaveLength(1);
     });
 
-    it('getServices hỗ trợ search, categoryId, isActive và all=true', async () => {
+    it("[AT-UT-071][UC-64] getServices hỗ trợ search, categoryId, isActive và all=true", async () => {
       const countSpy = vi.spyOn(prisma.service, 'count').mockResolvedValue(2);
       const findManySpy = vi.spyOn(prisma.service, 'findMany').mockResolvedValue([
         {
@@ -92,7 +96,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-UT-02: createService (categoryId, FIXED, LABOUR_PARTS)', () => {
-    it('ném lỗi khi categoryId không tồn tại', async () => {
+    it("[AT-UT-072][UC-63] ném lỗi khi categoryId không tồn tại", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue(null);
 
       await expect(
@@ -105,7 +109,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
       ).rejects.toThrow('Không tìm thấy danh mục cha.');
     });
 
-    it('FIXED: chặn fixedPrice < 1000, số thập phân, hoặc không chia hết cho 1000', async () => {
+    it("[AT-UT-073][UC-63] FIXED: chặn fixedPrice < 1000, số thập phân, hoặc không chia hết cho 1000", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({ id: 1 } as any);
 
       await expect(
@@ -136,7 +140,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
       ).rejects.toThrow('Đơn giá cố định phải tròn theo đơn vị nghìn đồng');
     });
 
-    it('FIXED & LABOUR_PARTS: tạo thành công trong $transaction', async () => {
+    it("[AT-UT-074][UC-63] FIXED & LABOUR_PARTS: tạo thành công trong $transaction", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({ id: 1 } as any);
 
       const txCreate = vi.fn().mockResolvedValue({ id: 15 });
@@ -193,7 +197,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-UT-03: createService (VEHICLE_SIZE)', () => {
-    it('yêu cầu sizePrices không rỗng và từng giá phải là bội số 1000 >= 1000', async () => {
+    it("[AT-UT-075][UC-63] yêu cầu sizePrices không rỗng và từng giá phải là bội số 1000 >= 1000", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({ id: 1 } as any);
 
       await expect(
@@ -224,7 +228,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
       ).rejects.toThrow('Đơn giá cho cỡ xe SUV phải tròn theo đơn vị nghìn đồng');
     });
 
-    it('lưu bản ghi VehicleSizePrice vào DB trong $transaction khi hợp lệ', async () => {
+    it("[AT-UT-076][UC-63] lưu bản ghi VehicleSizePrice vào DB trong $transaction khi hợp lệ", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({ id: 2 } as any);
 
       const txCreate = vi.fn().mockResolvedValue({ id: 30 });
@@ -268,7 +272,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
   });
 
   describe('ADM-SRV-UT-04: updateService', () => {
-    it('ném lỗi khi không tìm thấy dịch vụ', async () => {
+    it("[AT-UT-077][UC-65] ném lỗi khi không tìm thấy dịch vụ", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue(null);
 
       await expect(service.updateService(999, { name: 'Test' })).rejects.toThrow(
@@ -276,7 +280,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
       );
     });
 
-    it('validate giá khi cập nhật sang FIXED hoặc VEHICLE_SIZE', async () => {
+    it("[AT-UT-078][UC-65] validate giá khi cập nhật sang FIXED hoặc VEHICLE_SIZE", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue({ id: 5 } as any);
 
       await expect(
@@ -288,7 +292,7 @@ describe('Unit - ServiceService (TICKET-ADM-05)', () => {
       ).rejects.toThrow('Vui lòng nhập đơn giá cho ít nhất một cỡ xe.');
     });
 
-    it('thay thế toàn bộ VehicleSizePrice (deleteMany + createMany) trong $transaction', async () => {
+    it("[AT-UT-079][UC-65] thay thế toàn bộ VehicleSizePrice (deleteMany + createMany) trong $transaction", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue({ id: 5 } as any);
 
       const txUpdate = vi.fn().mockResolvedValue({ id: 5 });
@@ -344,7 +348,7 @@ describe('UC-61b: Service Deletion & History Guardrails (Xóa dịch vụ)', () 
   });
 
   describe('Trường hợp 1: Chặn xóa vĩnh viễn dịch vụ đã từng được sử dụng trong phiếu sửa chữa của khách hàng', () => {
-    it('DEL-SVC-01: Chặn xóa vĩnh viễn dịch vụ có trong wo_services và chuyển sang trạng thái Ngừng cung cấp', async () => {
+    it("[AT-UT-080][UC-66] DEL-SVC-01: Chặn xóa vĩnh viễn dịch vụ có trong wo_services và chuyển sang trạng thái Ngừng cung cấp", async () => {
       const mockServiceWithWo = {
         id: 10,
         name: 'Thay dầu nhớt máy và lọc dầu',
@@ -391,7 +395,7 @@ describe('UC-61b: Service Deletion & History Guardrails (Xóa dịch vụ)', () 
       );
     });
 
-    it('DEL-SVC-02: Chặn xóa vĩnh viễn khi dịch vụ có trong lịch hẹn hoặc biên bản tiếp nhận', async () => {
+    it("[AT-UT-081][UC-66] DEL-SVC-02: Chặn xóa vĩnh viễn khi dịch vụ có trong lịch hẹn hoặc biên bản tiếp nhận", async () => {
       const mockServiceWithAppt = {
         id: 12,
         name: 'Vệ sinh họng nạp động cơ',
@@ -424,7 +428,7 @@ describe('UC-61b: Service Deletion & History Guardrails (Xóa dịch vụ)', () 
   });
 
   describe('Trường hợp 2: Xóa vĩnh viễn dịch vụ vừa tạo nhầm chưa từng phát sinh bất kỳ giao dịch nào', () => {
-    it('DEL-SVC-03: Xóa hoàn toàn dịch vụ khỏi DB khi chưa từng phát sinh giao dịch', async () => {
+    it("[AT-UT-082][UC-66] DEL-SVC-03: Xóa hoàn toàn dịch vụ khỏi DB khi chưa từng phát sinh giao dịch", async () => {
       const mockServiceNew = {
         id: 99,
         name: 'Dịch vụ tạo thử nghiệm nhầm',
@@ -478,7 +482,7 @@ describe('UC-61b: Service Deletion & History Guardrails (Xóa dịch vụ)', () 
   });
 
   describe('Xử lý lỗi ngoại lệ', () => {
-    it('DEL-SVC-04: Báo lỗi khi không tìm thấy id dịch vụ cần xóa', async () => {
+    it("[AT-UT-083][UC-66] DEL-SVC-04: Báo lỗi khi không tìm thấy id dịch vụ cần xóa", async () => {
       vi.spyOn(prisma.service, 'findUnique').mockResolvedValue(null);
 
       await expect(service.deleteService(99999)).rejects.toThrow('Không tìm thấy danh mục dịch vụ.');
@@ -496,7 +500,7 @@ describe('UC-61: Toggle Active Service & Filter Inactive from Cố vấn / Khác
     vi.clearAllMocks();
   });
 
-  it('TOGGLE-01: Tắt dịch vụ chuyển sang isActive = false (Ngừng cung cấp)', async () => {
+  it("[AT-UT-084][UC-65] TOGGLE-01: Tắt dịch vụ chuyển sang isActive = false (Ngừng cung cấp)", async () => {
     const mockService = {
       id: 20,
       name: 'Rửa xe bọt tuyết',
@@ -519,7 +523,7 @@ describe('UC-61: Toggle Active Service & Filter Inactive from Cố vấn / Khác
     expect(result.isActive).toBe(false);
   });
 
-  it('TOGGLE-02: Bật lại dịch vụ chuyển sang isActive = true (Hoạt động bình thường)', async () => {
+  it("[AT-UT-085][UC-65] TOGGLE-02: Bật lại dịch vụ chuyển sang isActive = true (Hoạt động bình thường)", async () => {
     const mockService = {
       id: 20,
       name: 'Rửa xe bọt tuyết',
@@ -541,7 +545,7 @@ describe('UC-61: Toggle Active Service & Filter Inactive from Cố vấn / Khác
     expect(result.isActive).toBe(true);
   });
 
-  it('FILTER-01: getServices lọc isActive=true khi Cố vấn và Khách hàng yêu cầu dịch vụ đang mở', async () => {
+  it("[AT-UT-086][UC-64] FILTER-01: getServices lọc isActive=true khi Cố vấn và Khách hàng yêu cầu dịch vụ đang mở", async () => {
     const countSpy = vi.spyOn(prisma.service, 'count').mockResolvedValue(1);
     const findManySpy = vi.spyOn(prisma.service, 'findMany').mockResolvedValue([
       {
@@ -583,7 +587,7 @@ describe('Unit - ServiceCategoryService (TICKET-ADM-04)', () => {
   });
 
   describe('ADM-CAT-UT-01: getCategories', () => {
-    it('lọc theo search, phân trang và map đúng templatesCount (_count.services)', async () => {
+    it("[AT-UT-087][UC-68] lọc theo search, phân trang và map đúng templatesCount (_count.services)", async () => {
       const countSpy = vi.spyOn(prisma.serviceCategory, 'count').mockResolvedValue(12);
       const findManySpy = vi.spyOn(prisma.serviceCategory, 'findMany').mockResolvedValue([
         {
@@ -646,7 +650,7 @@ describe('Unit - ServiceCategoryService (TICKET-ADM-04)', () => {
       });
     });
 
-    it('không truyền search thì where rỗng và dùng mặc định page=1, limit=10', async () => {
+    it("[AT-UT-088][UC-68] không truyền search thì where rỗng và dùng mặc định page=1, limit=10", async () => {
       const countSpy = vi.spyOn(prisma.serviceCategory, 'count').mockResolvedValue(0);
       const findManySpy = vi.spyOn(prisma.serviceCategory, 'findMany').mockResolvedValue([]);
 
@@ -671,7 +675,7 @@ describe('Unit - ServiceCategoryService (TICKET-ADM-04)', () => {
   });
 
   describe('ADM-CAT-UT-02: createCategory', () => {
-    it('tự động tính sort_order = count + 1 và mặc định is_active = true', async () => {
+    it("[AT-UT-089][UC-67] tự động tính sort_order = count + 1 và mặc định is_active = true", async () => {
       const countSpy = vi.spyOn(prisma.serviceCategory, 'count').mockResolvedValue(4);
       const createSpy = vi.spyOn(prisma.serviceCategory, 'create').mockResolvedValue({
         id: 5,
@@ -699,7 +703,7 @@ describe('Unit - ServiceCategoryService (TICKET-ADM-04)', () => {
       expect(result.is_active).toBe(true);
     });
 
-    it('tôn trọng isActive = false khi được truyền tường minh', async () => {
+    it("[AT-UT-090][UC-67] tôn trọng isActive = false khi được truyền tường minh", async () => {
       vi.spyOn(prisma.serviceCategory, 'count').mockResolvedValue(2);
       const createSpy = vi.spyOn(prisma.serviceCategory, 'create').mockResolvedValue({
         id: 3,
@@ -722,7 +726,7 @@ describe('Unit - ServiceCategoryService (TICKET-ADM-04)', () => {
   });
 
   describe('ADM-CAT-UT-03: updateCategory', () => {
-    it('cập nhật name, description, isActive khi nhóm dịch vụ tồn tại', async () => {
+    it("[AT-UT-091][UC-69] cập nhật name, description, isActive khi nhóm dịch vụ tồn tại", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue({
         id: 7,
         name: 'Tên cũ',
@@ -753,7 +757,7 @@ describe('Unit - ServiceCategoryService (TICKET-ADM-04)', () => {
       expect(result.name).toBe('Tên mới');
     });
 
-    it('ném lỗi "Không tìm thấy nhóm dịch vụ." khi ID không tồn tại', async () => {
+    it("[AT-UT-092][UC-69] ném lỗi \"Không tìm thấy nhóm dịch vụ.\" khi ID không tồn tại", async () => {
       vi.spyOn(prisma.serviceCategory, 'findUnique').mockResolvedValue(null);
       const updateSpy = vi.spyOn(prisma.serviceCategory, 'update');
 
@@ -775,7 +779,7 @@ describe('UC-65: Service Category Deletion & Deactivation Guards', () => {
     vi.clearAllMocks();
   });
 
-  it('Xóa nhóm danh mục dịch vụ đang chứa các dịch vụ con phụ thuộc -> không xóa, chuyển sang Vô hiệu hóa', async () => {
+  it("[AT-UT-093][UC-70] Xóa nhóm danh mục dịch vụ đang chứa các dịch vụ con phụ thuộc -> không xóa, chuyển sang Vô hiệu hóa", async () => {
     const mockCategoryWithServices = {
       id: 5,
       name: 'Bảo dưỡng định kỳ',
@@ -807,7 +811,7 @@ describe('UC-65: Service Category Deletion & Deactivation Guards', () => {
     expect(result.message).toBe('danh mục dịch vụ đã có dịch vụ phụ thuộc, đã được vô hiệu hóa thành công.');
   });
 
-  it('Xóa vĩnh viễn nhóm danh mục dịch vụ không có dịch vụ nào phụ thuộc -> xóa vĩnh viễn khỏi DB', async () => {
+  it("[AT-UT-094][UC-70] Xóa vĩnh viễn nhóm danh mục dịch vụ không có dịch vụ nào phụ thuộc -> xóa vĩnh viễn khỏi DB", async () => {
     const mockCategoryEmpty = {
       id: 9,
       name: 'Nhóm dịch vụ mới tạo chưa có dịch vụ',

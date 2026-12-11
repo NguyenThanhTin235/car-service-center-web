@@ -38,25 +38,25 @@ function makeNotification(overrides: {
 
 describe('Customer Portal Pure Seams — Unit Tests', () => {
   describe('getDashboardPathByRole', () => {
-    it('routes CUSTOMER role to /home', () => {
+    it("[AT-FE-CUST-001][UC-03] routes CUSTOMER role to /home", () => {
       assert.equal(getDashboardPathByRole(['CUSTOMER']), '/home');
     });
 
-    it('routes internal staff roles to their respective :3001 internal portal paths', () => {
+    it("[AT-FE-CUST-002][UC-03] routes internal staff roles to their respective :3001 internal portal paths", () => {
       assert.equal(getDashboardPathByRole(['ADMIN']), 'http://localhost:3001/accounts');
       assert.equal(getDashboardPathByRole(['MANAGER']), 'http://localhost:3001/inventory');
       assert.equal(getDashboardPathByRole(['DESK STAFF']), 'http://localhost:3001/staff/appointments');
       assert.equal(getDashboardPathByRole(['SA']), 'http://localhost:3001/advisor');
     });
 
-    it('falls back safely on empty or unknown roles', () => {
+    it("[AT-FE-CUST-003][UC-03] falls back safely on empty or unknown roles", () => {
       assert.equal(getDashboardPathByRole([]), '/login');
       assert.equal(getDashboardPathByRole(['UNKNOWN_ROLE']), '/home');
     });
   });
 
   describe('notificationUtils — routing & labels', () => {
-    it('routes appointment notifications to /customer/appointments', () => {
+    it("[AT-FE-CUST-004][UC-15] routes appointment notifications to /customer/appointments", () => {
       assert.equal(
         getNotificationHref(makeNotification({ entityType: 'APPOINTMENT', type: 'APPOINTMENT_CONFIRMED' })),
         '/customer/appointments'
@@ -67,7 +67,7 @@ describe('Customer Portal Pure Seams — Unit Tests', () => {
       );
     });
 
-    it('routes quotation, work order, check-in, QC, and vehicle notifications to tracking tab', () => {
+    it("[AT-FE-CUST-005][UC-15] routes quotation, work order, check-in, QC, and vehicle notifications to tracking tab", () => {
       assert.equal(
         getNotificationHref(makeNotification({ entityType: 'QUOTATION', type: 'QUOTATION_SENT' })),
         '/customer/profile?tab=tracking'
@@ -86,7 +86,7 @@ describe('Customer Portal Pure Seams — Unit Tests', () => {
       );
     });
 
-    it('routes invoice and payment notifications to invoices tab', () => {
+    it("[AT-FE-CUST-006][UC-15] routes invoice and payment notifications to invoices tab", () => {
       assert.equal(
         getNotificationHref(makeNotification({ entityType: 'INVOICE', type: 'INVOICE_ISSUED' })),
         '/customer/profile?tab=invoices'
@@ -97,14 +97,14 @@ describe('Customer Portal Pure Seams — Unit Tests', () => {
       );
     });
 
-    it('falls back to /customer/notifications for general notifications', () => {
+    it("[AT-FE-CUST-007][UC-15] falls back to /customer/notifications for general notifications", () => {
       assert.equal(
         getNotificationHref(makeNotification({ entityType: null, type: 'GENERAL' })),
         '/customer/notifications'
       );
     });
 
-    it('maps notification type and entity labels in Vietnamese with safe fallbacks', () => {
+    it("[AT-FE-CUST-008][UC-15] maps notification type and entity labels in Vietnamese with safe fallbacks", () => {
       assert.equal(getNotificationTypeLabel('quotation_sent'), 'Báo giá mới');
       assert.equal(getNotificationTypeLabel('PAYMENT_SUCCESS'), 'Thanh toán thành công');
       assert.equal(getNotificationTypeLabel('UNMAPPED_EVENT'), 'Thông báo');
@@ -114,7 +114,7 @@ describe('Customer Portal Pure Seams — Unit Tests', () => {
       assert.equal(getEntityTypeLabel('CUSTOM_ENTITY'), 'CUSTOM_ENTITY');
     });
 
-    it('selects semantic icons and color classes per notification type', () => {
+    it("[AT-FE-CUST-009][UC-15] selects semantic icons and color classes per notification type", () => {
       assert.equal(getNotificationIcon('APPOINTMENT_CANCELLED').icon, 'event_busy');
       assert.equal(getNotificationIcon('QUOTATION_REJECTED').icon, 'event_busy');
       assert.equal(getNotificationIcon('APPOINTMENT_CONFIRMED').icon, 'calendar_month');
@@ -126,14 +126,14 @@ describe('Customer Portal Pure Seams — Unit Tests', () => {
   });
 
   describe('notificationUtils — date formatting', () => {
-    it('formats exact Vietnamese datetime as DD/MM/YYYY HH:mm and returns empty string for invalid input', () => {
+    it("[AT-FE-CUST-010][UC-15] formats exact Vietnamese datetime as DD/MM/YYYY HH:mm and returns empty string for invalid input", () => {
       const formatted = formatExactDateTimeVi('2026-11-20T08:05:00');
       assert.match(formatted, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
       assert.equal(formatted, '20/11/2026 08:05');
       assert.equal(formatExactDateTimeVi('not-a-date'), '');
     });
 
-    it('formats relative Vietnamese durations accurately', () => {
+    it("[AT-FE-CUST-011][UC-15] formats relative Vietnamese durations accurately", () => {
       const now = Date.now();
       assert.equal(formatRelativeTimeVi(new Date(now - 20_000).toISOString()), 'Vừa xong');
       assert.equal(formatRelativeTimeVi(new Date(now - 5 * 60_000).toISOString()), '5 phút trước');
@@ -144,7 +144,7 @@ describe('Customer Portal Pure Seams — Unit Tests', () => {
   });
 
   describe('customerHelpers — pure formatters, parsers & booking slots', () => {
-    it('parses complaint JSON tags + notes and plain text safely', () => {
+    it("[AT-FE-CUST-012][UC-15] parses complaint JSON tags + notes and plain text safely", () => {
       assert.deepEqual(
         parseComplaintData(JSON.stringify({ tags: ['Phanh kêu', ''], notes: 'Kiểm tra gấp' })),
         { tags: ['Phanh kêu'], notes: 'Kiểm tra gấp' }
@@ -160,21 +160,21 @@ describe('Customer Portal Pure Seams — Unit Tests', () => {
       assert.equal(parseComplaintText('{}', 'Mặc định'), 'Mặc định');
     });
 
-    it('extracts safe text from JSON strings, objects, arrays, and plain text', () => {
+    it("[AT-FE-CUST-013][UC-15] extracts safe text from JSON strings, objects, arrays, and plain text", () => {
       assert.equal(parseSafeText('"Không trầy xước"'), 'Không trầy xước');
       assert.equal(parseSafeText(JSON.stringify({ notes: 'Đủ phụ kiện' })), 'Đủ phụ kiện');
       assert.equal(parseSafeText(JSON.stringify(['Camera hành trình', 'Bơm lốp'])), 'Camera hành trình, Bơm lốp');
       assert.equal(parseSafeText('', 'Bàn giao đầy đủ'), 'Bàn giao đầy đủ');
     });
 
-    it('formats VND amounts with safe numeric fallbacks', () => {
+    it("[AT-FE-CUST-014][UC-15] formats VND amounts with safe numeric fallbacks", () => {
       assert.equal(formatVnd(1500000), `${(1500000).toLocaleString('vi-VN')} đ`);
       assert.equal(formatVnd('250000', ' ₫'), `${(250000).toLocaleString('vi-VN')} ₫`);
       assert.equal(formatVnd(null), '0 đ');
       assert.equal(formatVnd('invalid'), '0 đ');
     });
 
-    it('evaluates booking slots deterministically against reference timestamp', () => {
+    it("[AT-FE-CUST-015][UC-11] evaluates booking slots deterministically against reference timestamp", () => {
       assert.equal(ALL_BOOKING_SLOTS.length, 11);
       const targetDay = new Date(2026, 10, 22);
       const midMorning = new Date(2026, 10, 22, 9, 15, 0);
@@ -211,7 +211,7 @@ function createMemoryStorage(): StorageLike {
 
 describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   describe('promoteGuestSessionToUser', () => {
-    it('promotes guest messages containing user input to user scope when user history is empty', () => {
+    it("[AT-FE-CUST-016][UC-87] promotes guest messages containing user input to user scope when user history is empty", () => {
       const storage = createMemoryStorage();
       const guestMsgs: StoredChatMessage[] = [
         {
@@ -239,7 +239,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.ok(storage.getItem(getUserHistoryKey(101))?.includes('Xe phanh kêu két két'));
     });
 
-    it('does not overwrite existing user history during login', () => {
+    it("[AT-FE-CUST-017][UC-87] does not overwrite existing user history during login", () => {
       const storage = createMemoryStorage();
       storage.setItem(
         GUEST_HISTORY_KEY,
@@ -256,7 +256,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.equal(result.messages[0].content, 'Existing user msg');
     });
 
-    it('ignores guest session containing only welcome greeting without user input', () => {
+    it("[AT-FE-CUST-018][UC-87] ignores guest session containing only welcome greeting without user input", () => {
       const storage = createMemoryStorage();
       storage.setItem(
         GUEST_HISTORY_KEY,
@@ -270,7 +270,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('clearUserChatSessions', () => {
-    it('wipes all user_* chat keys and pending booking intent while preserving unrelated keys', () => {
+    it("[AT-FE-CUST-019][UC-87] wipes all user_* chat keys and pending booking intent while preserving unrelated keys", () => {
       const storage = createMemoryStorage();
       storage.setItem(getUserHistoryKey(101), '[]');
       storage.setItem(getUserOpenKey(101), '1');
@@ -289,7 +289,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('Pending Booking Intent round-trip', () => {
-    it('saves and consumes pending booking intent exactly once', () => {
+    it("[AT-FE-CUST-020][UC-87] saves and consumes pending booking intent exactly once", () => {
       const storage = createMemoryStorage();
       savePendingBookingIntent(storage, {
         preselectedServiceIds: [2],
@@ -308,7 +308,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('parseSafeMarkdownLines & isSafeRedirectPath', () => {
-    it('parses bold segments, inline backtick spans, and bullet lists cleanly without raw backticks or HTML injection', () => {
+    it("[AT-FE-CUST-021][UC-87] parses bold segments, inline backtick spans, and bullet lists cleanly without raw backticks or HTML injection", () => {
       const parsed = parseSafeMarkdownLines('Tổng tiền: **2.750.000 ₫**\n- Giờ làm việc `08:00 – 18:00`\n\nHẹn gặp Anh/Chị');
       assert.equal(parsed.length, 4);
       assert.equal(parsed[0].kind, 'paragraph');
@@ -325,7 +325,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.equal(parsed[3].kind, 'paragraph');
     });
 
-    it('permits only safe relative /customer/* redirect paths', () => {
+    it("[AT-FE-CUST-022][UC-87] permits only safe relative /customer/* redirect paths", () => {
       assert.equal(isSafeRedirectPath('/customer/profile?tab=appointments&openBooking=1'), true);
       assert.equal(isSafeRedirectPath('/customer/tracking'), true);
       assert.equal(isSafeRedirectPath('//evil.com'), false);
@@ -336,7 +336,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('selectContextualPreamble & parseSseChunkBuffer', () => {
-    it('returns warm first-turn greeting and avoids repeating greeting or same line on follow-ups', () => {
+    it("[AT-FE-CUST-023][UC-87] returns warm first-turn greeting and avoids repeating greeting or same line on follow-ups", () => {
       const turn0 = selectContextualPreamble({
         userMessage: 'Bảng giá thay dầu động cơ bao nhiêu?',
         turnCount: 0,
@@ -360,7 +360,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.notEqual(turn2, turn1);
     });
 
-    it('parses fragmented SSE frames including multi-chunk rest buffers cleanly', () => {
+    it("[AT-FE-CUST-024][UC-87] parses fragmented SSE frames including multi-chunk rest buffers cleanly", () => {
       const firstPass = parseSseChunkBuffer(
         'event: ack\ndata: {"phase":"thinking"}\n\nevent: delta\ndata: {"reply":"Dạ'
       );
@@ -436,7 +436,7 @@ function formatExpirationDateSafe(expirationDate: string | null): string {
 }
 
 describe('Warranty Logic — Unit Tests (Months-Only, 2 Statuses: VALID / EXPIRED)', () => {
-  it('getWarrantyCompositeKey generates unique keys even when numeric IDs overlap across SERVICE and PART', () => {
+  it("[AT-FE-CUST-025][UC-81] getWarrantyCompositeKey generates unique keys even when numeric IDs overlap across SERVICE and PART", () => {
     const serviceKey = getWarrantyCompositeKey({ type: 'SERVICE', id: 12 });
     const partKey = getWarrantyCompositeKey({ type: 'PART', id: 12 });
 
@@ -445,7 +445,7 @@ describe('Warranty Logic — Unit Tests (Months-Only, 2 Statuses: VALID / EXPIRE
     assert.notEqual(serviceKey, partKey);
   });
 
-  it('deriveWarrantyStatusByMonths returns strictly VALID or EXPIRED based on months', () => {
+  it("[AT-FE-CUST-026][UC-81] deriveWarrantyStatusByMonths returns strictly VALID or EXPIRED based on months", () => {
     const completed = new Date('2026-06-01T00:00:00.000Z');
     const withinSixMonths = new Date('2026-10-15T00:00:00.000Z');
     const afterSixMonths = new Date('2026-12-05T00:00:00.000Z');
@@ -455,7 +455,7 @@ describe('Warranty Logic — Unit Tests (Months-Only, 2 Statuses: VALID / EXPIRE
     assert.equal(deriveWarrantyStatusByMonths(completed, 0, withinSixMonths), 'EXPIRED');
   });
 
-  it('filterWarrantyItems & summarizeWarrantyItems keep counts consistent across tabs', () => {
+  it("[AT-FE-CUST-027][UC-81] filterWarrantyItems & summarizeWarrantyItems keep counts consistent across tabs", () => {
     const items: WarrantyItemShape[] = [
       {
         id: 1,
@@ -504,7 +504,7 @@ describe('Warranty Logic — Unit Tests (Months-Only, 2 Statuses: VALID / EXPIRE
     assert.equal(filterWarrantyItems(items, 'PART').length, 2);
   });
 
-  it('formatExpirationDateSafe handles null and invalid dates safely', () => {
+  it("[AT-FE-CUST-028][UC-81] formatExpirationDateSafe handles null and invalid dates safely", () => {
     assert.equal(formatExpirationDateSafe(null), 'Không giới hạn');
     assert.equal(formatExpirationDateSafe('not-a-date'), '—');
     assert.ok(formatExpirationDateSafe('2027-06-15T00:00:00.000Z').length > 0);

@@ -136,7 +136,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
   });
 
   describe('GET /api/appointments (UC-12 & UC-18: Xem danh sách lịch hẹn)', () => {
-    it('APPT-API-01: Khách hàng xem danh sách lịch hẹn của chính mình -> 200 OK', async () => {
+    it("[AT-API-212][UC-12] APPT-API-01: Khách hàng xem danh sách lịch hẹn của chính mình -> 200 OK", async () => {
       (prisma.appointment.count as any).mockResolvedValue(1);
       (prisma.appointment.findMany as any).mockResolvedValue([
         {
@@ -166,7 +166,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
       expect(res.body.data[0].customer.full_name).toBe('Trần Văn Khách');
     });
 
-    it('APPT-API-02: Nhân viên lễ tân xem toàn bộ danh sách lịch hẹn kèm phân trang -> 200 OK', async () => {
+    it("[AT-API-213][UC-18] APPT-API-02: Nhân viên lễ tân xem toàn bộ danh sách lịch hẹn kèm phân trang -> 200 OK", async () => {
       (prisma.appointment.count as any).mockResolvedValue(2);
       (prisma.appointment.findMany as any).mockResolvedValue([
         {
@@ -205,7 +205,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
   });
 
   describe('GET /api/appointments/:id (Chi tiết lịch hẹn)', () => {
-    it('APPT-API-03: Khách hàng xem chi tiết lịch hẹn của mình -> 200 OK', async () => {
+    it("[AT-API-214][UC-12] APPT-API-03: Khách hàng xem chi tiết lịch hẹn của mình -> 200 OK", async () => {
       (prisma.appointment.findUnique as any).mockResolvedValue({
         id: 1,
         customer_id: 101,
@@ -228,7 +228,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
       expect(res.body.data.id).toBe(1);
     });
 
-    it('APPT-API-04: Trả về 404 khi ID lịch hẹn không tồn tại trong hệ thống', async () => {
+    it("[AT-API-215][UC-12] APPT-API-04: Trả về 404 khi ID lịch hẹn không tồn tại trong hệ thống", async () => {
       (prisma.appointment.findUnique as any).mockResolvedValue(null);
 
       const res = await request(app)
@@ -241,7 +241,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
   });
 
   describe('POST /api/appointments (UC-11: Đặt lịch hẹn mới)', () => {
-    it('APPT-API-05: Khách hàng tự đặt lịch hẹn thành công -> 201 Created', async () => {
+    it("[AT-API-216][UC-11,UC-17] APPT-API-05: Khách hàng tự đặt lịch hẹn thành công -> 201 Created", async () => {
       (prisma.vehicle.findUnique as any).mockResolvedValue({
         id: 201,
         customer_id: 101,
@@ -303,7 +303,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
       expect(res.body.data.status).toBe('REQUESTED');
     });
 
-    it('APPT-API-06: Báo lỗi 400 khi thiếu thông tin xe hoặc ngày hẹn bắt buộc', async () => {
+    it("[AT-API-217][UC-11,UC-17] APPT-API-06: Báo lỗi 400 khi thiếu thông tin xe hoặc ngày hẹn bắt buộc", async () => {
       const res = await request(app)
         .post('/api/appointments')
         .set('Authorization', `Bearer ${customerToken}`)
@@ -315,7 +315,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
       expect(res.body.status).toBe('error');
     });
 
-    it('APPT-API-07: Báo lỗi 400 khi chọn giờ hẹn ngoài khung giờ hành chính (8:00 - 17:00)', async () => {
+    it("[AT-API-218][UC-11,UC-17] APPT-API-07: Báo lỗi 400 khi chọn giờ hẹn ngoài khung giờ hành chính (8:00 - 17:00)", async () => {
       (prisma.vehicle.findUnique as any).mockResolvedValue({
         id: 201,
         customer_id: 101,
@@ -335,7 +335,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
       expect(res.body.message).toContain('Chỉ có thể đặt lịch trong giờ hành chính');
     });
 
-    it('APPT-API-08: Chặn trùng lịch hẹn khi xe đã có lịch trong cùng ngày -> 400 Bad Request', async () => {
+    it("[AT-API-219][UC-11,UC-17] APPT-API-08: Chặn trùng lịch hẹn khi xe đã có lịch trong cùng ngày -> 400 Bad Request", async () => {
       (prisma.vehicle.findUnique as any).mockResolvedValue({
         id: 201,
         customer_id: 101,
@@ -363,7 +363,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
   });
 
   describe('PUT /api/appointments/:id (UC-13 & UC-19: Dời lịch hẹn)', () => {
-    it('APPT-API-09: Dời lịch hẹn thành công -> 200 OK & trạng thái RESCHEDULED', async () => {
+    it("[AT-API-220][UC-13,UC-19] APPT-API-09: Dời lịch hẹn thành công -> 200 OK & trạng thái RESCHEDULED", async () => {
       (prisma.appointment.findUnique as any).mockResolvedValue({
         id: 1,
         customer_id: 101,
@@ -403,7 +403,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
   });
 
   describe('PATCH /api/appointments/:id/confirm (UC-17: Lễ tân xác nhận lịch)', () => {
-    it('APPT-API-10: Xác nhận lịch hẹn thành công -> Status chuyển CONFIRMED', async () => {
+    it("[AT-API-221][UC-17] APPT-API-10: Xác nhận lịch hẹn thành công -> Status chuyển CONFIRMED", async () => {
       (prisma.appointment.findUnique as any).mockResolvedValue({
         id: 1,
         status: 'REQUESTED',
@@ -435,7 +435,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
   });
 
   describe('PATCH /api/appointments/:id/cancel (UC-14 & UC-20: Hủy lịch hẹn)', () => {
-    it('APPT-API-11: Khách hàng hủy lịch hẹn ở trạng thái REQUESTED thành công -> Status CANCELLED', async () => {
+    it("[AT-API-222][UC-14,UC-20] APPT-API-11: Khách hàng hủy lịch hẹn ở trạng thái REQUESTED thành công -> Status CANCELLED", async () => {
       (prisma.appointment.findUnique as any).mockResolvedValue({
         id: 1,
         customer_id: 101,
@@ -469,7 +469,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
       expect(res.body.message).toContain('Hủy lịch hẹn thành công');
     });
 
-    it('APPT-API-12: Báo lỗi 400 khi hủy lịch mà không cung cấp lý do hủy', async () => {
+    it("[AT-API-223][UC-14,UC-20] APPT-API-12: Báo lỗi 400 khi hủy lịch mà không cung cấp lý do hủy", async () => {
       const res = await request(app)
         .patch('/api/appointments/1/cancel')
         .set('Authorization', `Bearer ${customerToken}`)
@@ -479,7 +479,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
       expect(res.body.status).toBe('error');
     });
 
-    it('APPT-API-13: Chặn khách hàng tự hủy khi lịch đã CONFIRMED -> Báo lỗi 400', async () => {
+    it("[AT-API-224][UC-17] APPT-API-13: Chặn khách hàng tự hủy khi lịch đã CONFIRMED -> Báo lỗi 400", async () => {
       (prisma.appointment.findUnique as any).mockResolvedValue({
         id: 1,
         customer_id: 101,
@@ -500,7 +500,7 @@ describe('Integration API - Appointment Lifecycle (SPEC-APPT / UC-11, UC-12, UC-
   });
 
   describe('PATCH /api/appointments/:id/arrive (UC-21: Tiếp nhận xe từ lịch hẹn)', () => {
-    it('APPT-API-14: Đánh dấu xe đã đến xưởng -> Sinh IntakeRecord và chuyển ARRIVED', async () => {
+    it("[AT-API-225][UC-21] APPT-API-14: Đánh dấu xe đã đến xưởng -> Sinh IntakeRecord và chuyển ARRIVED", async () => {
       (prisma.appointment.findUnique as any).mockResolvedValue({
         id: 1,
         customer_id: 101,

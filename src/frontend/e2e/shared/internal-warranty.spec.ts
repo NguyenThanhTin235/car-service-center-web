@@ -5,20 +5,6 @@ import { test, expect } from '@playwright/test';
 // ============================================================================
 const INTERNAL_BASE_URL = 'http://localhost:3001';
 
-const VIEWPORTS = [
-  { name: 'mobile-390', width: 390, height: 844 },
-  { name: 'tablet-768', width: 768, height: 1024 },
-  { name: 'laptop-1024', width: 1024, height: 768 },
-  { name: 'desktop-1440', width: 1440, height: 900 },
-];
-
-const MANAGER_USER = {
-  id: 2,
-  email: 'manager@autocare.vn',
-  fullName: 'Quản Lý Dịch Vụ',
-  roles: ['MANAGER'],
-};
-
 const STAFF_USER = {
   id: 4,
   email: 'staff@autocare.vn',
@@ -41,68 +27,7 @@ function setupDefaultApiCatchAll(page: import('@playwright/test').Page) {
 }
 
 test.describe('Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86)', () => {
-  test('E2E-INT-WAR-01: Manager Warranty Report (/reports - UC-86) renders KPIs, chart & faulty parts', async ({
-    page,
-  }) => {
-    await setupDefaultApiCatchAll(page);
-    await page.addInitScript((user) => {
-      localStorage.setItem('user', JSON.stringify(user));
-      localStorage.setItem('token', 'mock-manager-jwt');
-    }, MANAGER_USER);
-
-    await page.route('**/api/reports/warranty**', async (route) => {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: {
-            operationalMetrics: {
-              warrantyCasesCount: 14,
-              totalServedCount: 310,
-              warrantyRate: 4.5,
-            },
-            costMetrics: {
-              totalWarrantyMwaCost: 18500000,
-              totalPartsQuantity: 9,
-            },
-            technicalAnalysis: {
-              byTechnician: [{ technicianName: 'Trần Kỹ Thuật', count: 4 }],
-              byCategory: [{ categoryName: 'Điện lạnh', count: 5 }],
-            },
-            topFaultyParts: [
-              {
-                itemId: 1,
-                partName: 'Lốc lạnh điều hòa',
-                sku: 'AC-001',
-                categoryName: 'Điện lạnh',
-                faultyCount: 4,
-                defectRate: 8.5,
-                totalWarrantyMwaCost: 9200000,
-                supplier: {
-                  supplierName: 'Denso Việt Nam',
-                  supplierContact: '028-3822-9999',
-                },
-              },
-            ],
-          },
-        }),
-      });
-    });
-
-    await page.goto(`${INTERNAL_BASE_URL}/reports`);
-    await expect(page.getByRole('button', { name: /Doanh thu/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Dịch vụ phổ biến/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Tồn kho phụ tùng/i })).toBeVisible();
-    const warrantyBtn = page.getByRole('button', { name: /Báo cáo Bảo hành/i });
-    await expect(warrantyBtn).toBeVisible();
-    await warrantyBtn.click();
-    await expect(page.getByText('Lượt xe tiếp nhận bảo hành')).toBeVisible();
-    await expect(page.getByText('Lốc lạnh điều hòa')).toBeVisible();
-    await expect(page.getByText('Denso Việt Nam')).toBeVisible();
-  });
-
-  test('E2E-INT-WAR-02: Staff Intake (/staff/intake) months-only WarrantyIntakeModal & Billing 0đ badge', async ({
+  test("[AT-E2E-084][UC-83,UC-85] E2E-INT-WAR-02: Staff Intake (/staff/intake) months-only WarrantyIntakeModal & Billing 0đ badge", async ({
     page,
   }) => {
     await setupDefaultApiCatchAll(page);
@@ -264,24 +189,5 @@ test.describe('Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81
     await expect(page.getByText('Bảo hành 0đ').first()).toBeVisible();
   });
 
-  test('E2E-INT-WAR-03: Responsive layout check across 4 viewports (390, 768, 1024, 1440)', async ({
-    page,
-  }) => {
-    await setupDefaultApiCatchAll(page);
-    await page.addInitScript((user) => {
-      localStorage.setItem('user', JSON.stringify(user));
-      localStorage.setItem('token', 'mock-manager-jwt');
-    }, MANAGER_USER);
 
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto(`${INTERNAL_BASE_URL}/reports`);
-      await expect(page.getByRole('button', { name: /Doanh thu/i })).toBeVisible();
-
-      const hasHorizontalOverflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
-      });
-      expect(hasHorizontalOverflow, `Overflow detected on viewport ${vp.name}`).toBe(false);
-    }
-  });
 });

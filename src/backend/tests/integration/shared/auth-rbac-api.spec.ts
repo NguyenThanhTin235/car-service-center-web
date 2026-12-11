@@ -32,7 +32,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
   });
 
   describe('Health Check Endpoint (Public)', () => {
-    it('API-HEALTH-01: GET / trả về 200 và thông điệp server đang hoạt động', async () => {
+    it("[AT-API-172][UC-03] API-HEALTH-01: GET / trả về 200 và thông điệp server đang hoạt động", async () => {
       const response = await request(app).get('/');
 
       expect(response.status).toBe(200);
@@ -41,7 +41,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
   });
 
   describe('Authentication Middleware (authenticate)', () => {
-    it('API-AUTH-01: GET /api/intake không kèm token -> Trả về 401 Chưa đăng nhập', async () => {
+    it("[AT-API-173][UC-03] API-AUTH-01: GET /api/intake không kèm token -> Trả về 401 Chưa đăng nhập", async () => {
       const response = await request(app).get('/api/intake');
 
       expect(response.status).toBe(401);
@@ -49,7 +49,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
       expect(response.body.message).toContain('Chưa đăng nhập');
     });
 
-    it('API-AUTH-02: GET /api/intake với Bearer token giả mạo -> Trả về 401 Token không hợp lệ', async () => {
+    it("[AT-API-174][UC-03] API-AUTH-02: GET /api/intake với Bearer token giả mạo -> Trả về 401 Token không hợp lệ", async () => {
       const response = await request(app)
         .get('/api/intake')
         .set('Authorization', 'Bearer invalid.tampered.token');
@@ -59,7 +59,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
       expect(response.body.message).toContain('Phiên đăng nhập không hợp lệ');
     });
 
-    it('API-AUTH-03: Token hợp lệ nhưng tài khoản đã bị vô hiệu hóa (is_active: false) -> Trả về 401', async () => {
+    it("[AT-API-175][UC-03] API-AUTH-03: Token hợp lệ nhưng tài khoản đã bị vô hiệu hóa (is_active: false) -> Trả về 401", async () => {
       const token = generateToken({
         id: 99,
         email: 'blocked@carservice.vn',
@@ -83,8 +83,26 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
     });
   });
 
+  describe('Logout (UC-04)', () => {
+    it("[AT-API-176][UC-04] API-AUTH-LOGOUT-01: POST /api/auth/logout clears session cookies even without a token", async () => {
+      const response = await request(app)
+        .post('/api/auth/logout')
+        .set('x-portal', 'internal');
+
+      expect(response.status).toBe(200);
+      expect(response.body.status).toBe('success');
+      expect(response.body.message).toContain('Đã đăng xuất');
+      const cookies = response.headers['set-cookie'] as string[];
+      expect(cookies).toEqual(expect.arrayContaining([
+        expect.stringContaining('staff_jwt=;'),
+        expect.stringContaining('staff_refresh_jwt=;'),
+        expect.stringContaining('jwt=;'),
+      ]));
+    });
+  });
+
   describe('RBAC Authorization Middleware (authorize)', () => {
-    it('API-RBAC-01: Tài khoản vai trò CUSTOMER cố tình truy cập /api/intake -> Trả về 403 Forbidden', async () => {
+    it("[AT-API-177][UC-03] API-RBAC-01: Tài khoản vai trò CUSTOMER cố tình truy cập /api/intake -> Trả về 403 Forbidden", async () => {
       const customerToken = generateToken({
         id: 10,
         email: 'customer@gmail.com',
@@ -107,7 +125,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
       expect(response.body.message).toContain('Bạn không có quyền thực hiện hành động này');
     });
 
-    it('API-RBAC-02: Header x-portal: internal ngăn chặn CUSTOMER truy cập trang quản trị nội bộ', async () => {
+    it("[AT-API-178][UC-03] API-RBAC-02: Header x-portal: internal ngăn chặn CUSTOMER truy cập trang quản trị nội bộ", async () => {
       const customerToken = generateToken({
         id: 10,
         email: 'customer@gmail.com',
@@ -141,7 +159,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
       expect(response.body.message).toContain('không có quyền truy cập cổng quản trị nội bộ');
     });
 
-    it('API-RBAC-03: Vai trò DESK STAFF truy cập /api/intake -> Trả về 200 và danh sách hàng đợi', async () => {
+    it("[AT-API-179][UC-03] API-RBAC-03: Vai trò DESK STAFF truy cập /api/intake -> Trả về 200 và danh sách hàng đợi", async () => {
       const deskToken = generateToken({
         id: 20,
         email: 'desk@carservice.vn',
@@ -180,7 +198,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
       expect(response.body.data[0].vehicle.license_plate).toBe('51F-999.88');
     });
 
-    it('API-RBAC-04: Vai trò SA (Service Advisor) truy cập /api/intake -> Trả về 200 OK', async () => {
+    it("[AT-API-180][UC-03] API-RBAC-04: Vai trò SA (Service Advisor) truy cập /api/intake -> Trả về 200 OK", async () => {
       const saToken = generateToken({
         id: 30,
         email: 'advisor@carservice.vn',
@@ -206,7 +224,7 @@ describe('Integration API - Authentication & RBAC Authorization (SPEC-AUTH-RBAC)
       expect(response.body.data).toHaveLength(0);
     });
 
-    it('API-RBAC-05: Vai trò ADMIN truy cập /api/intake -> Trả về 200 OK', async () => {
+    it("[AT-API-181][UC-03] API-RBAC-05: Vai trò ADMIN truy cập /api/intake -> Trả về 200 OK", async () => {
       const adminToken = generateToken({
         id: 1,
         email: 'admin@carservice.vn',

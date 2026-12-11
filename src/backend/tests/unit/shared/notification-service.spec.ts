@@ -45,7 +45,7 @@ describe('Unit - NotificationService', () => {
   });
 
   describe('sendInApp', () => {
-    it('persists notification via repository and emits notification:new & notification:unread_count to user:${userId}', async () => {
+    it("[AT-UT-432][UC-15] persists notification via repository and emits notification:new & notification:unread_count to user:${userId}", async () => {
       const now = new Date('2026-11-18T10:00:00.000Z');
       const createdRecord = {
         id: 42,
@@ -102,7 +102,7 @@ describe('Unit - NotificationService', () => {
   });
 
   describe('notifyAndEmail', () => {
-    it('still succeeds with In-App notification even when sendEmail / SMTP rejects (fault isolation)', async () => {
+    it("[AT-UT-433][UC-15] still succeeds with In-App notification even when sendEmail / SMTP rejects (fault isolation)", async () => {
       const now = new Date('2026-11-18T10:05:00.000Z');
       const createdRecord = {
         id: 55,
@@ -152,7 +152,7 @@ describe('Unit - NotificationService', () => {
       consoleErrorSpy.mockRestore();
     });
 
-    it('skips sendEmail when email/subject/html are not provided', async () => {
+    it("[AT-UT-434][UC-15] skips sendEmail when email/subject/html are not provided", async () => {
       const now = new Date('2026-11-18T10:10:00.000Z');
       vi.mocked(notificationRepository.create).mockResolvedValue({
         id: 56,
@@ -187,7 +187,7 @@ describe('Unit - NotificationService', () => {
   });
 
   describe('sendInAppToRoles', () => {
-    it('queries active users for those roles, calls createMany, and emits to each user room', async () => {
+    it("[AT-UT-435][UC-15] queries active users for those roles, calls createMany, and emits to each user room", async () => {
       const now = new Date('2026-11-18T10:15:00.000Z');
       vi.mocked(prisma.user.findMany).mockResolvedValue([
         { id: 10 },
@@ -280,7 +280,7 @@ describe('Unit - NotificationService', () => {
       expect(result).toEqual({ count: 2, userIds: [10, 20] });
     });
 
-    it('returns { count: 0, userIds: [] } when roles array is empty or no active users match', async () => {
+    it("[AT-UT-436][UC-15] returns { count: 0, userIds: [] } when roles array is empty or no active users match", async () => {
       const emptyRolesRes = await notificationService.sendInAppToRoles([], {
         type: NotificationType.CHECKIN_READY,
         title: 'Test',
@@ -301,7 +301,7 @@ describe('Unit - NotificationService', () => {
   });
 
   describe('getUserNotifications (listForUser)', () => {
-    it('forwards types and search filters to notificationRepository.findByUser and maps items to DTOs', async () => {
+    it("[AT-UT-437][UC-15] forwards types and search filters to notificationRepository.findByUser and maps items to DTOs", async () => {
       const now = new Date('2026-11-18T11:00:00.000Z');
       vi.mocked(notificationRepository.findByUser).mockResolvedValue({
         items: [
@@ -360,7 +360,7 @@ describe('Unit - NotificationService', () => {
   });
 
   describe('getByIdForUser', () => {
-    it('returns mapped NotificationDto when notification is owned by user', async () => {
+    it("[AT-UT-438][UC-15] returns mapped NotificationDto when notification is owned by user", async () => {
       const now = new Date('2026-11-18T11:15:00.000Z');
       vi.mocked(notificationRepository.findByIdForUser).mockResolvedValue({
         id: 88,
@@ -392,7 +392,7 @@ describe('Unit - NotificationService', () => {
       });
     });
 
-    it('returns null when notification is not found or not owned by user', async () => {
+    it("[AT-UT-439][UC-15] returns null when notification is not found or not owned by user", async () => {
       vi.mocked(notificationRepository.findByIdForUser).mockResolvedValue(null);
 
       const dto = await notificationService.getByIdForUser(999, 101);

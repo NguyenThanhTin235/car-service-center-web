@@ -89,7 +89,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
   });
 
   describe('POST /api/work-orders (Tạo phiếu công việc từ Tiếp nhận - UC-29)', () => {
-    it('WO-API-01: Cố vấn dịch vụ tạo Work Order thành công từ Intake QUEUED', async () => {
+    it("[AT-API-104][UC-15] WO-API-01: Cố vấn dịch vụ tạo Work Order thành công từ Intake QUEUED", async () => {
       // Mock auth SA
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
@@ -149,7 +149,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(response.body.data.status).toBe('DRAFT');
     });
 
-    it('WO-API-02: Báo lỗi 400 khi body thiếu intakeRecordId', async () => {
+    it("[AT-API-105][UC-15] WO-API-02: Báo lỗi 400 khi body thiếu intakeRecordId", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -166,7 +166,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(response.body.errors.intakeRecordId).toBeDefined();
     });
 
-    it('WO-API-03: Báo lỗi 422 khi Intake không ở trạng thái QUEUED', async () => {
+    it("[AT-API-106][UC-15] WO-API-03: Báo lỗi 422 khi Intake không ở trạng thái QUEUED", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -197,7 +197,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(response.body.message).toContain('không ở trạng thái chờ xử lý');
     });
 
-    it('WO-API-04: Chặn tài khoản CUSTOMER tạo Work Order -> 403 Forbidden', async () => {
+    it("[AT-API-107][UC-15] WO-API-04: Chặn tài khoản CUSTOMER tạo Work Order -> 403 Forbidden", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 88,
         is_active: true,
@@ -215,7 +215,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
   });
 
   describe('GET /api/work-orders/:id (Chi tiết phiếu công việc - UC-26)', () => {
-    it('WO-API-05: Lấy thông tin chi tiết phiếu công việc thành công', async () => {
+    it("[AT-API-108][UC-15] WO-API-05: Lấy thông tin chi tiết phiếu công việc thành công", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -243,7 +243,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(response.body.data.wo_number).toBe('WO-261101-001');
     });
 
-    it('WO-API-06: Trả về 404 khi ID phiếu công việc không tồn tại', async () => {
+    it("[AT-API-109][UC-15] WO-API-06: Trả về 404 khi ID phiếu công việc không tồn tại", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -263,7 +263,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
   });
 
   describe('POST /api/work-orders/:id/start-work (Bắt đầu thi công)', () => {
-    it('WO-API-07: Bắt đầu thi công thành công khi Work Order ở trạng thái APPROVED', async () => {
+    it("[AT-API-110][UC-15] WO-API-07: Bắt đầu thi công thành công khi Work Order ở trạng thái APPROVED", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -316,7 +316,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(response.body.message).toContain('bắt đầu thi công');
     });
 
-    it('WO-API-08: Chặn bắt đầu thi công khi Work Order chưa được duyệt báo giá (DRAFT)', async () => {
+    it("[AT-API-111][UC-15] WO-API-08: Chặn bắt đầu thi công khi Work Order chưa được duyệt báo giá (DRAFT)", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -348,7 +348,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
   });
 
   describe('GET /api/work-orders/my-tracking (UC-15: Khách hàng theo dõi tiến độ)', () => {
-    it('WO-API-09: Khách hàng tra cứu danh sách tiến độ sửa chữa của mình thành công', async () => {
+    it("[AT-API-112][UC-15] WO-API-09: Khách hàng tra cứu danh sách tiến độ sửa chữa của mình thành công", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 88,
         is_active: true,
@@ -391,7 +391,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(Array.isArray(response.body.data)).toBe(true);
     });
 
-    it('WO-API-10: Chặn nhân viên (SA) truy cập endpoint /my-tracking của khách hàng', async () => {
+    it("[AT-API-113][UC-15] WO-API-10: Chặn nhân viên (SA) truy cập endpoint /my-tracking của khách hàng", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -408,7 +408,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
   });
 
   describe('DELETE /api/work-orders/:id/services/:serviceId & /jobs (UC-32 & UC-35)', () => {
-    it('WO-SVC-DEL-API-01: Xóa hạng mục dịch vụ trả 200 khi hợp lệ và 422 khi báo giá đã duyệt hoặc đang thi công', async () => {
+    it("[AT-API-114][UC-32] WO-SVC-DEL-API-01: Xóa hạng mục dịch vụ trả 200 khi hợp lệ và 422 khi báo giá đã duyệt hoặc đang thi công", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -460,7 +460,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(blockedRes.body.message).toContain('Không thể xóa dịch vụ');
     });
 
-    it('WO-SVC-DEL-API-02: Chặn CUSTOMER và DESK STAFF xóa hạng mục dịch vụ -> 403', async () => {
+    it("[AT-API-115][UC-32] WO-SVC-DEL-API-02: Chặn CUSTOMER và DESK STAFF xóa hạng mục dịch vụ -> 403", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce({
         id: 88,
         is_active: true,
@@ -488,7 +488,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(deskRes.status).toBe(403);
     });
 
-    it('JOB-LAB-API-01: Tạo và cập nhật công việc + nhân công trọn gói (201/200 hợp lệ, 400 khi số <= 0 hoặc đã duyệt báo giá)', async () => {
+    it("[AT-API-116][UC-35] JOB-LAB-API-01: Tạo và cập nhật công việc + nhân công trọn gói (201/200 hợp lệ, 400 khi số <= 0 hoặc đã duyệt báo giá)", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -555,7 +555,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
   });
 
   describe('POST /api/work-orders/:id/services (UC-31) & GET /api/work-orders/my-history (UC-80)', () => {
-    it('WO-SVC-ADD-API-01: Thêm dịch vụ vào Work Order thành công (copy pricing_type & warranty_months) và chặn trùng 409 (UC-31)', async () => {
+    it("[AT-API-117][UC-31] WO-SVC-ADD-API-01: Thêm dịch vụ vào Work Order thành công (copy pricing_type & warranty_months) và chặn trùng 409 (UC-31)", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,
@@ -619,7 +619,7 @@ describe('Integration API - Work Order Lifecycle (SPEC-WO / UC-15, UC-26, UC-29)
       expect(dupRes.body.message).toContain('đã có trong phiếu công việc');
     });
 
-    it('WO-HIST-API-01: GET /api/work-orders/my-history trả lịch sử cho CUSTOMER (200) và chặn SA (403) (UC-80)', async () => {
+    it("[AT-API-118][UC-80] WO-HIST-API-01: GET /api/work-orders/my-history trả lịch sử cho CUSTOMER (200) và chặn SA (403) (UC-80)", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 33,
         is_active: true,

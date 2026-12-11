@@ -7,7 +7,7 @@ import * as crypto from 'crypto';
 // Merged from: tests/unit/billing/pricing-calculator.spec.ts
 // ============================================================================
 describe('Pricing Calculator (Zero-Tax Policy & Fixed Labour Price)', () => {
-  it('TH-01: Tính giá cơ bản không chiết khấu, không thuế', () => {
+  it("[AT-UT-479][UC-37] TH-01: Tính giá cơ bản không chiết khấu, không thuế", () => {
     const lines: PricingLineItemInput[] = [
       {
         lineType: 'LABOUR',
@@ -40,7 +40,7 @@ describe('Pricing Calculator (Zero-Tax Policy & Fixed Labour Price)', () => {
     expect(result.breakdown.totalParts).toBe(630000);
   });
 
-  it('TH-02: Chiết khấu tiền mặt cố định và chặn âm', () => {
+  it("[AT-UT-480][UC-37] TH-02: Chiết khấu tiền mặt cố định và chặn âm", () => {
     const lines: PricingLineItemInput[] = [
       {
         lineType: 'LABOUR',
@@ -63,7 +63,7 @@ describe('Pricing Calculator (Zero-Tax Policy & Fixed Labour Price)', () => {
     expect(res2.grandTotal).toBe(0);
   });
 
-  it('TH-03: Chiết khấu phần trăm làm tròn nguyên VND', () => {
+  it("[AT-UT-481][UC-37] TH-03: Chiết khấu phần trăm làm tròn nguyên VND", () => {
     const lines: PricingLineItemInput[] = [
       {
         lineType: 'PACKAGE',
@@ -81,7 +81,7 @@ describe('Pricing Calculator (Zero-Tax Policy & Fixed Labour Price)', () => {
     expect(result.taxAmount).toBe(0);
   });
 
-  it('TH-04: Chiết khấu theo hạng thành viên Member Tier', () => {
+  it("[AT-UT-482][UC-37] TH-04: Chiết khấu theo hạng thành viên Member Tier", () => {
     const lines: PricingLineItemInput[] = [
       {
         lineType: 'LABOUR',
@@ -113,7 +113,7 @@ describe('Pricing Calculator (Zero-Tax Policy & Fixed Labour Price)', () => {
     expect(resVip.grandTotal).toBe(3000000 - 250000);
   });
 
-  it('TH-05: Hàng bảo hành / quà tặng đơn giá 0 đ', () => {
+  it("[AT-UT-483][UC-37] TH-05: Hàng bảo hành / quà tặng đơn giá 0 đ", () => {
     const lines: PricingLineItemInput[] = [
       {
         lineType: 'PART',
@@ -135,7 +135,7 @@ describe('Pricing Calculator (Zero-Tax Policy & Fixed Labour Price)', () => {
     expect(result.grandTotal).toBe(0);
   });
 
-  it('TH-06: Bất biến tài chính (Zero-Tax Invariant)', () => {
+  it("[AT-UT-484][UC-37] TH-06: Bất biến tài chính (Zero-Tax Invariant)", () => {
     const lines: PricingLineItemInput[] = [
       { lineType: 'PACKAGE', description: 'Gói định kỳ', quantity: 1, unitPrice: 850000 },
       { lineType: 'FEE', description: 'Phí cứu hộ', quantity: 1, unitPrice: 300000 },
@@ -166,7 +166,7 @@ describe('Unit Test - SePay Payment Gateway Utility (SPEC-SEPAY)', () => {
     delete process.env.SEPAY_BYPASS_WEBHOOK_AUTH;
   });
 
-  it('SEPAY-01: getSepayCheckoutUrl() trả về URL sandbox hoặc production chính xác', () => {
+  it("[AT-UT-485][UC-28] SEPAY-01: getSepayCheckoutUrl() trả về URL sandbox hoặc production chính xác", () => {
     expect(getSepayCheckoutUrl({ env: 'sandbox', checkout_version: 'v1' })).toBe(
       'https://pay-sandbox.sepay.vn/v1/checkout/init'
     );
@@ -175,7 +175,7 @@ describe('Unit Test - SePay Payment Gateway Utility (SPEC-SEPAY)', () => {
     );
   });
 
-  it('SEPAY-02: signSepayFields() tạo chữ ký HMAC-SHA256 Base64 đúng thứ tự canonical', () => {
+  it("[AT-UT-486][UC-28] SEPAY-02: signSepayFields() tạo chữ ký HMAC-SHA256 Base64 đúng thứ tự canonical", () => {
     const fields = {
       merchant: merchantId,
       operation: 'PURCHASE',
@@ -224,7 +224,7 @@ describe('Unit Test - SePay Payment Gateway Utility (SPEC-SEPAY)', () => {
     expect(signature).toBe(expectedHmac);
   });
 
-  it('SEPAY-03: initSepayOneTimePaymentFields() chuẩn bị đầy đủ trường và URL checkout', () => {
+  it("[AT-UT-487][UC-28] SEPAY-03: initSepayOneTimePaymentFields() chuẩn bị đầy đủ trường và URL checkout", () => {
     const result = initSepayOneTimePaymentFields({
       order_invoice_number: 'INV-202611-001',
       order_amount: 1425000,
@@ -240,7 +240,7 @@ describe('Unit Test - SePay Payment Gateway Utility (SPEC-SEPAY)', () => {
     expect(result.fields.signature).toBeDefined();
   });
 
-  it('SEPAY-04: verifySepayIpnSecretKey() xác thực đúng khi header khớp secret key hoặc Authorization Apikey', () => {
+  it("[AT-UT-488][UC-28] SEPAY-04: verifySepayIpnSecretKey() xác thực đúng khi header khớp secret key hoặc Authorization Apikey", () => {
     expect(verifySepayIpnSecretKey(secretKey)).toBe(true);
     expect(verifySepayIpnSecretKey('wrong_secret_key')).toBe(false);
     expect(verifySepayIpnSecretKey(undefined)).toBe(false);
@@ -252,7 +252,7 @@ describe('Unit Test - SePay Payment Gateway Utility (SPEC-SEPAY)', () => {
     expect(verifySepayIpnSecretKey(undefined, 'Apikey wrong_api_key')).toBe(false);
   });
 
-  it('SEPAY-05: extractInvoiceNumberFromContent() trích xuất chính xác mã INV', () => {
+  it("[AT-UT-489][UC-28] SEPAY-05: extractInvoiceNumberFromContent() trích xuất chính xác mã INV", () => {
     expect(extractInvoiceNumberFromContent('Thanh toan INV-202611-0001 tien sua xe')).toBe('INV-202611-0001');
     expect(extractInvoiceNumberFromContent('CK INV-202611-002')).toBe('INV-202611-002');
     expect(extractInvoiceNumberFromContent('MBVCB.17250106494.723870.INVQR5K02.CT')).toBe('INVQR5K02');
@@ -261,7 +261,7 @@ describe('Unit Test - SePay Payment Gateway Utility (SPEC-SEPAY)', () => {
     expect(extractInvoiceNumberFromContent(undefined)).toBeNull();
   });
 
-  it('SEPAY-06: getSepayConfig() throws in production when SEPAY_SECRET_KEY is missing and blocks webhook bypass', () => {
+  it("[AT-UT-490][UC-28] SEPAY-06: getSepayConfig() throws in production when SEPAY_SECRET_KEY is missing and blocks webhook bypass", () => {
     const origNodeEnv = process.env.NODE_ENV;
     const origSecret = process.env.SEPAY_SECRET_KEY;
     const origBypass = process.env.SEPAY_BYPASS_WEBHOOK_AUTH;

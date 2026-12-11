@@ -6,7 +6,7 @@ import { CUSTOMER_BASE_URL, MOCK_CUSTOMER_USER, attachPageErrorGuard, injectCust
 // ============================================================================
 {
 test.describe('Customer AI Support Chatbot — Dual-Mode Concierge E2E', () => {
-  test('Guest consults on /home, sees >=44px chips, saves booking intent, and promotes session upon Login', async ({
+  test("[AT-E2E-040][UC-87] Guest consults on /home, sees >=44px chips, saves booking intent, and promotes session upon Login", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -89,7 +89,7 @@ test.describe('Customer AI Support Chatbot — Dual-Mode Concierge E2E', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Authenticated customer triggers VIEW_QUOTATION & VIEW_INVOICE with Auto-Minimize, and Logout clears sessionStorage', async ({
+  test("[AT-E2E-041][UC-87] Authenticated customer triggers VIEW_QUOTATION & VIEW_INVOICE with Auto-Minimize, and Logout clears sessionStorage", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -111,6 +111,13 @@ test.describe('Customer AI Support Chatbot — Dual-Mode Concierge E2E', () => {
             intent: 'INVOICE_PAYMENT',
             suggested_questions: [],
             actions: [
+              {
+                type: 'VIEW_QUOTATION',
+                label: 'Xem báo giá',
+                icon: 'description',
+                target: 'page:quotation',
+                payload: { quotationId: 801 },
+              },
               {
                 type: 'VIEW_INVOICE',
                 label: 'Thanh toán qua QR SePay',
@@ -180,7 +187,7 @@ test.describe('Customer AI Support Chatbot — Dual-Mode Concierge E2E', () => {
 // ============================================================================
 {
 test.describe('Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallback & XSS E2E', () => {
-  test('Mobile 390x844: FAB >= 52x52px, Bottom Sheet has zero horizontal overflow, >= 44px touch targets, unified chips & no duplicate labels', async ({
+  test("[AT-E2E-042][UC-87] Mobile 390x844: FAB >= 52x52px, Bottom Sheet has zero horizontal overflow, >= 44px touch targets, unified chips & no duplicate labels", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -322,7 +329,7 @@ test.describe('Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallbac
     expect(pageErrors).toEqual([]);
   });
 
-  test('Mobile 390x844: Modal z-50 covers z-40 chat FAB without overlapping CTA footer', async ({
+  test("[AT-E2E-043][UC-87] Mobile 390x844: Modal z-50 covers z-40 chat FAB without overlapping CTA footer", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -360,7 +367,7 @@ test.describe('Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallbac
     expect(pageErrors).toEqual([]);
   });
 
-  test('4-State UI: HTTP 500 triggers friendly Vietnamese error + >=44px retry button, and retry recovers without duplicating user message', async ({
+  test("[AT-E2E-044][UC-87] 4-State UI: HTTP 500 triggers friendly Vietnamese error + >=44px retry button, and retry recovers without duplicating user message", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -440,7 +447,7 @@ test.describe('Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallbac
     expect(pageErrors).toEqual([]);
   });
 
-  test('4-State UI: HTTP 429 rate-limit renders empathetic Vietnamese cooldown copy and recovers on retry', async ({
+  test("[AT-E2E-045][UC-87] 4-State UI: HTTP 429 rate-limit renders empathetic Vietnamese cooldown copy and recovers on retry", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -511,7 +518,7 @@ test.describe('Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallbac
     expect(pageErrors).toEqual([]);
   });
 
-  test('Fallback Seamless Reply: renders fallback reply cleanly without internal fallback footer tag when is_fallback is true', async ({
+  test("[AT-E2E-046][UC-87] Fallback Seamless Reply: renders fallback reply cleanly without internal fallback footer tag when is_fallback is true", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -553,7 +560,7 @@ test.describe('Customer AI Support Chatbot — Mobile 390px, 4-State UI, Fallbac
     expect(pageErrors).toEqual([]);
   });
 
-  test('XSS Safety: Markdown parser escapes <script> and <img onerror> payloads while safely bolding currency', async ({
+  test("[AT-E2E-047][UC-87] XSS Safety: Markdown parser escapes <script> and <img onerror> payloads while safely bolding currency", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);

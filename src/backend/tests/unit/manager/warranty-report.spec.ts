@@ -54,7 +54,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
   });
 
   describe('1. Phân quyền truy cập nghiêm ngặt (RBAC)', () => {
-    it('Chặn truy cập và ném lỗi khi vai trò không phải Quản lý dịch vụ hoặc Quản trị viên (CUSTOMER, SA, TECHNICIAN, DESK STAFF)', async () => {
+    it("[AT-UT-350][UC-86] Chặn truy cập và ném lỗi khi vai trò không phải Quản lý dịch vụ hoặc Quản trị viên (CUSTOMER, SA, TECHNICIAN, DESK STAFF)", async () => {
       const invalidRolesList = [
         ['CUSTOMER'],
         ['SA'],
@@ -72,7 +72,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
       }
     });
 
-    it('Cho phép truy cập khi tài khoản là SERVICE_MANAGER, SYSTEM_ADMIN, ADMIN hoặc MANAGER', async () => {
+    it("[AT-UT-351][UC-86] Cho phép truy cập khi tài khoản là SERVICE_MANAGER, SYSTEM_ADMIN, ADMIN hoặc MANAGER", async () => {
       prismaMock.workOrder.count.mockResolvedValue(0);
       prismaMock.workOrder.findMany.mockResolvedValue([]);
 
@@ -92,7 +92,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
   });
 
   describe('2. Kiểm tra tính hợp lệ của khoảng thời gian (Date Range)', () => {
-    it('Ném lỗi khi ngày bắt đầu lớn hơn ngày kết thúc (startDate > endDate)', async () => {
+    it("[AT-UT-352][UC-86] Ném lỗi khi ngày bắt đầu lớn hơn ngày kết thúc (startDate > endDate)", async () => {
       await expect(
         reportService.getWarrantyReport(
           {
@@ -106,7 +106,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
       );
     });
 
-    it('Tự động thiết lập mặc định theo tháng hiện tại khi không truyền startDate và endDate', async () => {
+    it("[AT-UT-353][UC-86] Tự động thiết lập mặc định theo tháng hiện tại khi không truyền startDate và endDate", async () => {
       prismaMock.workOrder.count.mockResolvedValue(0);
       prismaMock.workOrder.findMany.mockResolvedValue([]);
 
@@ -117,7 +117,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
   });
 
   describe('3. Chỉ số Vận hành (Operational Metrics)', () => {
-    it('Tính toán chính xác tổng lượt xe phục vụ, lượt xe bảo hành và tỷ lệ bảo hành (%)', async () => {
+    it("[AT-UT-354][UC-86] Tính toán chính xác tổng lượt xe phục vụ, lượt xe bảo hành và tỷ lệ bảo hành (%)", async () => {
       // Giả lập 200 lượt phục vụ toàn xưởng, 10 lượt bảo hành
       prismaMock.workOrder.count
         .mockResolvedValueOnce(200) // totalServedCount
@@ -138,7 +138,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
       expect(result.operationalMetrics.warrantyRate).toBe(5.0); // 10 / 200 * 100 = 5%
     });
 
-    it('Xử lý an toàn trường hợp chưa có lượt xe phục vụ nào (tỷ lệ = 0%)', async () => {
+    it("[AT-UT-355][UC-86] Xử lý an toàn trường hợp chưa có lượt xe phục vụ nào (tỷ lệ = 0%)", async () => {
       prismaMock.workOrder.count
         .mockResolvedValueOnce(0)
         .mockResolvedValueOnce(0);
@@ -153,7 +153,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
   });
 
   describe('4. Chi phí Vốn Thiệt hại (MWA Cost) & Thống kê Phụ tùng lỗi', () => {
-    it('Tính toán chính xác giá vốn bình quân di động (MWA) từ StockMovement và gom nhóm phụ tùng lỗi', async () => {
+    it("[AT-UT-356][UC-86] Tính toán chính xác giá vốn bình quân di động (MWA) từ StockMovement và gom nhóm phụ tùng lỗi", async () => {
       prismaMock.workOrder.count
         .mockResolvedValueOnce(50)
         .mockResolvedValueOnce(2);
@@ -350,7 +350,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
       expect(secondPart.supplier.supplierName).toBe('Nhà phân phối Brembo Sài Gòn');
     });
 
-    it('Fallback tính giá vốn MWA khi phụ tùng chưa có StockMovement', async () => {
+    it("[AT-UT-357][UC-86] Fallback tính giá vốn MWA khi phụ tùng chưa có StockMovement", async () => {
       prismaMock.workOrder.count.mockResolvedValueOnce(10).mockResolvedValueOnce(1);
 
       prismaMock.workOrder.findMany.mockResolvedValue([
@@ -401,7 +401,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
   });
 
   describe('5. Phân tích lỗi kỹ thuật lặp lại theo Kỹ thuật viên & Nhóm dịch vụ', () => {
-    it('Gom nhóm chính xác các vụ bảo hành theo Kỹ thuật viên thi công phiếu gốc', async () => {
+    it("[AT-UT-358][UC-86] Gom nhóm chính xác các vụ bảo hành theo Kỹ thuật viên thi công phiếu gốc", async () => {
       prismaMock.workOrder.count.mockResolvedValue(1);
 
       const mockWarrantyOrders = [
@@ -507,7 +507,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
   });
 
   describe('6. Controller Endpoint GET /api/reports/warranty', () => {
-    it('Chặn 403 khi người dùng không có role Quản lý hoặc Quản trị viên', async () => {
+    it("[AT-UT-359][UC-86] Chặn 403 khi người dùng không có role Quản lý hoặc Quản trị viên", async () => {
       const req: any = {
         user: { id: 10, roles: ['CUSTOMER'] },
         query: {},
@@ -528,7 +528,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
       );
     });
 
-    it('Trả về 400 khi khoảng thời gian không hợp lệ', async () => {
+    it("[AT-UT-360][UC-86] Trả về 400 khi khoảng thời gian không hợp lệ", async () => {
       const req: any = {
         user: { id: 1, roles: ['SERVICE_MANAGER'] },
         query: {
@@ -552,7 +552,7 @@ describe('UC-86: Báo cáo Thống kê & Phân tích Quản trị Bảo hành', 
       );
     });
 
-    it('Trả về 200 và dữ liệu báo cáo khi thông tin hợp lệ', async () => {
+    it("[AT-UT-361][UC-86] Trả về 200 và dữ liệu báo cáo khi thông tin hợp lệ", async () => {
       prismaMock.workOrder.count.mockResolvedValue(0);
       prismaMock.workOrder.findMany.mockResolvedValue([]);
 

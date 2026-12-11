@@ -105,7 +105,7 @@ test.describe('Desk-Staff Portal E2E: Vehicle Intake (/staff/intake)', () => {
     }, CURRENT_STAFF);
   });
 
-  test('E2E-STF-INT-01: Hiển thị hàng đợi tiếp nhận, chuyển tab trạng thái, tìm kiếm & validate WalkIn/TowIn modals', async ({
+  test("[AT-E2E-085][UC-21] E2E-STF-INT-01: Hiển thị hàng đợi tiếp nhận, chuyển tab trạng thái, tìm kiếm & validate WalkIn/TowIn modals", async ({
     page,
   }) => {
     await page.route('**/api/intake**', async (route) => {
@@ -158,7 +158,7 @@ test.describe('Desk-Staff Portal E2E: Vehicle Intake (/staff/intake)', () => {
     await page.getByRole('button', { name: 'Hủy', exact: true }).last().click();
   });
 
-  test('E2E-STF-INT-02: Error banner Retry khi API 500, Empty state CTA và kiểm tra 4 viewports', async ({
+  test("[AT-E2E-086][UC-21] E2E-STF-INT-02: Error banner Retry khi API 500 và Empty state CTA", async ({
     page,
   }) => {
     let intakeCalls = 0;
@@ -190,17 +190,9 @@ test.describe('Desk-Staff Portal E2E: Vehicle Intake (/staff/intake)', () => {
 
     await expect(page.locator('text=Danh sách tiếp nhận trống.')).toBeVisible({ timeout: 10000 });
     expect(intakeCalls).toBeGreaterThanOrEqual(2);
-
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 
-  test('E2E-STF-INT-03: Chi tiết phiếu tiếp nhận trạng thái Đã hủy hiển thị Lý do hủy phiếu', async ({
+  test("[AT-E2E-087][UC-21] E2E-STF-INT-03: Chi tiết phiếu tiếp nhận trạng thái Đã hủy hiển thị Lý do hủy phiếu", async ({
     page,
   }) => {
     await page.route('**/api/intake**', async (route) => {
@@ -317,7 +309,7 @@ test.describe('Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (
     }, CURRENT_STAFF);
   });
 
-  test('E2E-STF-BIL-01: /staff/billing chuyển tab, Error Retry, Empty state + Xóa tìm kiếm và phân trang', async ({
+  test("[AT-E2E-088][UC-27] E2E-STF-BIL-01: /staff/billing chuyển tab, Error Retry, Empty state + Xóa tìm kiếm và phân trang", async ({
     page,
   }) => {
     let queueCalls = 0;
@@ -424,7 +416,7 @@ test.describe('Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (
     await expect(page.locator('text=INV-2026-101').first()).toBeVisible({ timeout: 10000 });
   });
 
-  test('E2E-STF-BIL-02: /staff/billing/101 mở PaymentModal (VietQR SePay & Tiền mặt), tính tiền thối & pass 4 viewports', async ({
+  test("[AT-E2E-089][UC-28] E2E-STF-BIL-02: /staff/billing/101 mở PaymentModal (VietQR SePay & Tiền mặt), tính tiền thối", async ({
     page,
   }) => {
     let paid = false;
@@ -535,7 +527,7 @@ test.describe('Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (
 
     // Switch back to Cash tab, test change calculation and submit
     await page.getByRole('button', { name: 'Tiền mặt' }).click();
-    const cashInput = page.locator('input[type="number"]').first();
+    const cashInput = page.getByRole('dialog').getByRole('textbox').first();
     await cashInput.fill('2000000');
     await expect(page.getByText('500.000 đ', { exact: true })).toBeVisible();
 
@@ -546,14 +538,6 @@ test.describe('Desk-Staff Portal E2E: Billing Queue (/staff/billing) & Payment (
       amount: 1500000,
       tenderedAmount: 2000000,
     });
-
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 });
 }

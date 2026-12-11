@@ -24,7 +24,7 @@ vi.mock('../../../src/services/notification.service', () => ({
 // Merged from: tests/unit/billing/invoice-builder.spec.ts
 // ============================================================================
 describe('Unit Test - Invoice Builder & Quotation Reconciliation (SPEC-INV / UC-27)', () => {
-  it('INV-BLD-01: Lấy chính xác các dòng từ báo giá cuối cùng khách đã duyệt (tránh bị chồng báo giá / duplicate lines)', () => {
+  it("[AT-UT-458][UC-27] INV-BLD-01: Lấy chính xác các dòng từ báo giá cuối cùng khách đã duyệt (tránh bị chồng báo giá / duplicate lines)", () => {
     const mockApprovedQuotes = [
       {
         id: 1,
@@ -90,7 +90,7 @@ describe('Unit Test - Invoice Builder & Quotation Reconciliation (SPEC-INV / UC-
     expect(result.sourceQuotationNumbers).toEqual(['QUO-WO01-02']);
   });
 
-  it('INV-BLD-02: Bỏ qua các báo giá không ở trạng thái APPROVED (ví dụ REJECTED, DRAFT)', () => {
+  it("[AT-UT-459][UC-27] INV-BLD-02: Bỏ qua các báo giá không ở trạng thái APPROVED (ví dụ REJECTED, DRAFT)", () => {
     const mockQuotes = [
       {
         id: 1,
@@ -131,7 +131,7 @@ describe('Unit Test - Invoice Builder & Quotation Reconciliation (SPEC-INV / UC-
     expect(result.sourceQuotationNumbers).toEqual(['QUO-WO02-01']);
   });
 
-  it('INV-BLD-03: Áp dụng đối soát số lượng phụ tùng thực tế xuất dùng (Case D: used = issued - returned)', () => {
+  it("[AT-UT-460][UC-27] INV-BLD-03: Áp dụng đối soát số lượng phụ tùng thực tế xuất dùng (Case D: used = issued - returned)", () => {
     const mockQuotes = [
       {
         id: 1,
@@ -167,7 +167,7 @@ describe('Unit Test - Invoice Builder & Quotation Reconciliation (SPEC-INV / UC-
     expect(result.reconciliationNotes[0]).toContain('Số lượng thực dùng là 2');
   });
 
-  it('INV-BLD-03B: Khi hoàn trả toàn bộ phụ tùng về kho (status RETURNED, issued=0), hóa đơn giảm về 0đ', () => {
+  it("[AT-UT-461][UC-27] INV-BLD-03B: Khi hoàn trả toàn bộ phụ tùng về kho (status RETURNED, issued=0), hóa đơn giảm về 0đ", () => {
     const mockQuotes = [
       {
         id: 1,
@@ -211,7 +211,7 @@ describe('Unit Test - Invoice Builder & Quotation Reconciliation (SPEC-INV / UC-
     expect(result.reconciliationNotes[0]).toContain('Đã hoàn trả toàn bộ về kho');
   });
 
-  it('INV-BLD-04: Đảm bảo chiết khấu mặc định không vượt quá tổng tiền Subtotal', () => {
+  it("[AT-UT-462][UC-27] INV-BLD-04: Đảm bảo chiết khấu mặc định không vượt quá tổng tiền Subtotal", () => {
     const mockQuotes = [
       {
         id: 1,
@@ -238,7 +238,7 @@ describe('Unit Test - Invoice Builder & Quotation Reconciliation (SPEC-INV / UC-
     expect(result.amountDue).toBe(0);
   });
 
-  it('INV-BLD-05: Đảm bảo toàn vẹn tính truy vết (BR-INV-01: quotationLineId, woServiceId, jobId)', () => {
+  it("[AT-UT-463][UC-27] INV-BLD-05: Đảm bảo toàn vẹn tính truy vết (BR-INV-01: quotationLineId, woServiceId, jobId)", () => {
     const mockQuotes = [
       {
         id: 1,
@@ -279,7 +279,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
   });
 
   describe('assertBillableWorkOrder()', () => {
-    it('INV-GRD-01: Báo lỗi 404 khi không tìm thấy phiếu công việc', async () => {
+    it("[AT-UT-464][UC-27] INV-GRD-01: Báo lỗi 404 khi không tìm thấy phiếu công việc", async () => {
       vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue(null);
 
       await expect(invoiceService.assertBillableWorkOrder(999)).rejects.toThrow(
@@ -287,7 +287,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       );
     });
 
-    it('INV-GRD-02: Báo lỗi 422 khi Work Order chưa ở trạng thái BILLING_REQUESTED', async () => {
+    it("[AT-UT-465][UC-27] INV-GRD-02: Báo lỗi 422 khi Work Order chưa ở trạng thái BILLING_REQUESTED", async () => {
       vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({
         id: 10,
         status: WorkOrderStatus.IN_PROGRESS,
@@ -301,7 +301,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       );
     });
 
-    it('INV-GRD-03: Báo lỗi 422 khi Work Order đã có một hóa đơn active (DRAFT/ISSUED/PAID)', async () => {
+    it("[AT-UT-466][UC-27] INV-GRD-03: Báo lỗi 422 khi Work Order đã có một hóa đơn active (DRAFT/ISSUED/PAID)", async () => {
       vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({
         id: 10,
         status: WorkOrderStatus.BILLING_REQUESTED,
@@ -321,7 +321,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       );
     });
 
-    it('INV-GRD-04: Báo lỗi 422 khi Work Order chưa có báo giá nào được duyệt (APPROVED)', async () => {
+    it("[AT-UT-467][UC-27] INV-GRD-04: Báo lỗi 422 khi Work Order chưa có báo giá nào được duyệt (APPROVED)", async () => {
       vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({
         id: 10,
         status: WorkOrderStatus.BILLING_REQUESTED,
@@ -335,7 +335,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       );
     });
 
-    it('INV-GRD-05: Báo lỗi 422 khi có dịch vụ chưa đạt nghiệm thu QC', async () => {
+    it("[AT-UT-468][UC-27] INV-GRD-05: Báo lỗi 422 khi có dịch vụ chưa đạt nghiệm thu QC", async () => {
       vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({
         id: 10,
         status: WorkOrderStatus.BILLING_REQUESTED,
@@ -356,7 +356,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       );
     });
 
-    it('INV-GRD-06: Báo lỗi 422 khi còn công việc đang ở trạng thái REWORK hoặc PLANNED', async () => {
+    it("[AT-UT-469][UC-27] INV-GRD-06: Báo lỗi 422 khi còn công việc đang ở trạng thái REWORK hoặc PLANNED", async () => {
       vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({
         id: 10,
         status: WorkOrderStatus.BILLING_REQUESTED,
@@ -381,7 +381,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
   });
 
   describe('updateDraft()', () => {
-    it('INV-GRD-07: Chặn chỉnh sửa chiết khấu khi hóa đơn không ở trạng thái DRAFT', async () => {
+    it("[AT-UT-470][UC-27] INV-GRD-07: Chặn chỉnh sửa chiết khấu khi hóa đơn không ở trạng thái DRAFT", async () => {
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         const txMock = {
           invoice: {
@@ -400,7 +400,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       ).rejects.toThrow('Chỉ có thể chỉnh sửa chiết khấu khi ở trạng thái Nháp (DRAFT)');
     });
 
-    it('INV-GRD-07B: Chặn lưu chiết khấu khi số tiền vượt quá tổng tiền dịch vụ', async () => {
+    it("[AT-UT-471][UC-27] INV-GRD-07B: Chặn lưu chiết khấu khi số tiền vượt quá tổng tiền dịch vụ", async () => {
       const updateSpy = vi.fn();
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         const txMock = {
@@ -428,7 +428,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       expect(updateSpy).not.toHaveBeenCalled();
     });
 
-    it('INV-GRD-07C: Chặn lưu chiết khấu khi tỷ lệ % nằm ngoài khoảng 0% - 100%', async () => {
+    it("[AT-UT-472][UC-27] INV-GRD-07C: Chặn lưu chiết khấu khi tỷ lệ % nằm ngoài khoảng 0% - 100%", async () => {
       const updateSpy = vi.fn();
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         const txMock = {
@@ -458,7 +458,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
   });
 
   describe('issueInvoice()', () => {
-    it('INV-GRD-08: Chặn phát hành khi hóa đơn không ở trạng thái DRAFT', async () => {
+    it("[AT-UT-473][UC-27] INV-GRD-08: Chặn phát hành khi hóa đơn không ở trạng thái DRAFT", async () => {
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         const txMock = {
           invoice: {
@@ -478,7 +478,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
   });
 
   describe('cancelInvoice()', () => {
-    it('INV-GRD-09: Chặn hủy khi hóa đơn đã ở trạng thái PAID', async () => {
+    it("[AT-UT-474][UC-27] INV-GRD-09: Chặn hủy khi hóa đơn đã ở trạng thái PAID", async () => {
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         const txMock = {
           invoice: {
@@ -497,7 +497,7 @@ describe('Unit Test - Invoice Guards & Validation (SPEC-INV / UC-27)', () => {
       );
     });
 
-    it('INV-GRD-10: Chặn hủy khi hóa đơn đã có khoản thanh toán thành công được ghi nhận', async () => {
+    it("[AT-UT-475][UC-27] INV-GRD-10: Chặn hủy khi hóa đơn đã có khoản thanh toán thành công được ghi nhận", async () => {
       vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         const txMock = {
           invoice: {
@@ -567,7 +567,7 @@ describe('TC-BIL-09: Hoàn trả phụ tùng thừa khi hoàn tất công việc
     workOrderService = new WorkOrderService();
   });
 
-  it('Hoàn tất job giảm số lượng thực dùng từ 3 xuống 1 gửi Notification đúng schema và tính lại hóa đơn chính xác', async () => {
+  it("[AT-UT-476][UC-36] Hoàn tất job giảm số lượng thực dùng từ 3 xuống 1 gửi Notification đúng schema và tính lại hóa đơn chính xác", async () => {
     prismaMock.workOrder.findUnique.mockResolvedValue({
       id: 22,
       wo_number: 'WO-261128-002',
@@ -701,7 +701,7 @@ describe('TC-BIL-09: Hoàn trả phụ tùng thừa khi hoàn tất công việc
     );
   });
 
-  it('Chuyển job thẳng từ PLANNED -> COMPLETED khi phụ tùng đang RESERVED/PLANNED vẫn kiểm tra và trừ tồn kho on_hand', async () => {
+  it("[AT-UT-477][UC-36] Chuyển job thẳng từ PLANNED -> COMPLETED khi phụ tùng đang RESERVED/PLANNED vẫn kiểm tra và trừ tồn kho on_hand", async () => {
     prismaMock.workOrder.findUnique.mockResolvedValue({
       id: 23,
       wo_number: 'WO-261203-010',
@@ -771,7 +771,7 @@ describe('TC-BIL-09: Hoàn trả phụ tùng thừa khi hoàn tất công việc
     );
   });
 
-  it('Chặn chuyển thẳng PLANNED -> COMPLETED nếu tồn kho on_hand không đủ số lượng cần xuất', async () => {
+  it("[AT-UT-478][UC-36] Chặn chuyển thẳng PLANNED -> COMPLETED nếu tồn kho on_hand không đủ số lượng cần xuất", async () => {
     prismaMock.workOrder.findUnique.mockResolvedValue({
       id: 24,
       wo_number: 'WO-261203-011',

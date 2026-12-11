@@ -82,7 +82,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
   });
 
   describe('Authentication', () => {
-    it('returns 401 when request has no authentication token', async () => {
+    it("[AT-API-193][UC-15] returns 401 when request has no authentication token", async () => {
       const res = await request(app).get('/api/notifications');
 
       expect(res.status).toBe(401);
@@ -91,7 +91,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
   });
 
   describe('GET /api/notifications', () => {
-    it('returns paginated notifications with standard API_CONVENTION envelope and supports unreadOnly filter', async () => {
+    it("[AT-API-194][UC-15] returns paginated notifications with standard API_CONVENTION envelope and supports unreadOnly filter", async () => {
       const createdAt = new Date('2026-11-18T09:00:00.000Z');
       vi.mocked(prisma.notification.findMany).mockResolvedValue([
         {
@@ -158,7 +158,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
       });
     });
 
-    it('supports types and search query filters', async () => {
+    it("[AT-API-195][UC-15] supports types and search query filters", async () => {
       const createdAt = new Date('2026-11-18T10:30:00.000Z');
       vi.mocked(prisma.notification.findMany).mockResolvedValue([
         {
@@ -230,7 +230,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
   });
 
   describe('GET /api/notifications/:id', () => {
-    it('returns 200 with notification DTO for owner', async () => {
+    it("[AT-API-196][UC-15] returns 200 with notification DTO for owner", async () => {
       const createdAt = new Date('2026-11-18T11:00:00.000Z');
       vi.mocked(prisma.notification.findFirst).mockResolvedValue({
         id: 42,
@@ -271,7 +271,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
       });
     });
 
-    it('returns 404 when notification is owned by another user or non-existent', async () => {
+    it("[AT-API-197][UC-15] returns 404 when notification is owned by another user or non-existent", async () => {
       vi.mocked(prisma.notification.findFirst).mockResolvedValue(null);
 
       const res = await request(app)
@@ -293,7 +293,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
   });
 
   describe('GET /api/notifications/unread-count', () => {
-    it('returns unread notification count for authenticated user', async () => {
+    it("[AT-API-198][UC-15] returns unread notification count for authenticated user", async () => {
       vi.mocked(prisma.notification.count).mockResolvedValue(4);
 
       const res = await request(app)
@@ -316,7 +316,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
   });
 
   describe('PATCH /api/notifications/:id/read & PATCH /api/notifications/read-all', () => {
-    it('marks own notification as read and returns updated DTO', async () => {
+    it("[AT-API-199][UC-15] marks own notification as read and returns updated DTO", async () => {
       const createdAt = new Date('2026-11-18T08:00:00.000Z');
       const readAt = new Date('2026-11-18T09:30:00.000Z');
 
@@ -365,7 +365,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
       });
     });
 
-    it('prevents User A from marking User B notification as read (returns 404)', async () => {
+    it("[AT-API-200][UC-15] prevents User A from marking User B notification as read (returns 404)", async () => {
       vi.mocked(prisma.notification.findFirst).mockResolvedValue(null);
 
       const res = await request(app)
@@ -386,7 +386,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
       expect(prisma.notification.update).not.toHaveBeenCalled();
     });
 
-    it('marks all unread notifications as read for authenticated user', async () => {
+    it("[AT-API-201][UC-15] marks all unread notifications as read for authenticated user", async () => {
       vi.mocked(prisma.notification.updateMany).mockResolvedValue({ count: 5 });
 
       const res = await request(app)
@@ -413,7 +413,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
   });
 
   describe('DELETE /api/notifications/:id', () => {
-    it('deletes own notification and returns 200', async () => {
+    it("[AT-API-202][UC-15] deletes own notification and returns 200", async () => {
       vi.mocked(prisma.notification.deleteMany).mockResolvedValue({ count: 1 });
       vi.mocked(prisma.notification.count).mockResolvedValue(1);
 
@@ -432,7 +432,7 @@ describe('Integration API - Notification Routes (/api/notifications)', () => {
       });
     });
 
-    it('prevents User A from deleting User B notification (returns 404)', async () => {
+    it("[AT-API-203][UC-15] prevents User A from deleting User B notification (returns 404)", async () => {
       vi.mocked(prisma.notification.deleteMany).mockResolvedValue({ count: 0 });
 
       const res = await request(app)

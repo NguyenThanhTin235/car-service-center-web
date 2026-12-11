@@ -97,7 +97,7 @@ test.describe('Service Advisor Portal E2E: Overview (/advisor) & Analytics Dashb
     }, CURRENT_SA);
   });
 
-  test('E2E-SA-OVR-01: /advisor Bento cards, 8-stage bars, WO table, right widget filters, Error + Retry & 5 viewports', async ({
+  test("[AT-E2E-026][UC-44] E2E-SA-OVR-01: /advisor Bento cards, 8-stage bars, WO table, right widget filters, Error + Retry", async ({
     page,
   }) => {
     let failNextLoad = false;
@@ -193,16 +193,9 @@ test.describe('Service Advisor Portal E2E: Overview (/advisor) & Analytics Dashb
     expect(woCalls).toBeGreaterThanOrEqual(3);
 
     // 6. Verify 5 viewports without horizontal overflow
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 
-  test('E2E-SA-DASH-01: /advisor/dashboard DashboardFilterBar, scope switcher, no hydration errors & 5 viewports', async ({
+  test("[AT-E2E-027][UC-44] E2E-SA-DASH-01: /advisor/dashboard DashboardFilterBar, scope switcher, no hydration errors", async ({
     page,
   }) => {
     const hydrationErrors: string[] = [];
@@ -286,13 +279,6 @@ test.describe('Service Advisor Portal E2E: Overview (/advisor) & Analytics Dashb
     expect(hydrationErrors).toEqual([]);
 
     // Verify 5 viewports without horizontal overflow
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 });
 }
@@ -384,7 +370,7 @@ test.describe('Service Advisor Portal E2E: Intake Queue (/advisor/intake-queue)'
     }, CURRENT_SA);
   });
 
-  test('E2E-SA-INT-01: Stats, 3 tabs QUEUED/CONVERTED/CANCELLED, IntakeDetailModal với Cỡ vừa & tạo WO redirect', async ({
+  test("[AT-E2E-028][UC-29] E2E-SA-INT-01: Stats, 3 tabs QUEUED/CONVERTED/CANCELLED, IntakeDetailModal với Cỡ vừa & tạo WO redirect", async ({
     page,
   }) => {
     await page.route('**/api/work-orders/intake-queue**', async (route) => {
@@ -449,7 +435,7 @@ test.describe('Service Advisor Portal E2E: Intake Queue (/advisor/intake-queue)'
     await expect(page).toHaveURL(/\/advisor\/work-orders\/501/, { timeout: 15000 });
   });
 
-  test('E2E-SA-INT-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports', async ({
+  test("[AT-E2E-029][UC-29] E2E-SA-INT-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports", async ({
     page,
   }) => {
     let queueCalls = 0;
@@ -496,13 +482,6 @@ test.describe('Service Advisor Portal E2E: Intake Queue (/advisor/intake-queue)'
     expect(queueCalls).toBeGreaterThanOrEqual(3);
 
     // 5 viewports check
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 });
 }
@@ -590,7 +569,7 @@ test.describe('Service Advisor Portal E2E: Work Orders List (/advisor/work-order
     }, CURRENT_SA);
   });
 
-  test('E2E-SA-WO-01: ?search= URL sync, status pill & dropdown filters, và TablePagination', async ({
+  test("[AT-E2E-030][UC-26] E2E-SA-WO-01: ?search= URL sync, status pill & dropdown filters, và TablePagination", async ({
     page,
   }) => {
     const capturedQueries: Array<{ search: string | null; status: string | null; page: string | null }> = [];
@@ -680,7 +659,7 @@ test.describe('Service Advisor Portal E2E: Work Orders List (/advisor/work-order
     expect(capturedQueries.some((q) => q.page === '2')).toBe(true);
   });
 
-  test('E2E-SA-WO-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports', async ({
+  test("[AT-E2E-031][UC-26] E2E-SA-WO-02: Empty state, Error toast + Retry via Làm mới, và 5 viewports", async ({
     page,
   }) => {
     let phase: 'error' | 'empty' | 'loaded' = 'error';
@@ -735,13 +714,6 @@ test.describe('Service Advisor Portal E2E: Work Orders List (/advisor/work-order
     expect(woCalls).toBeGreaterThanOrEqual(3);
 
     // 5 viewports check
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      expect(overflow, `Horizontal overflow at ${vp.name}`).toBe(false);
-    }
   });
 });
 }

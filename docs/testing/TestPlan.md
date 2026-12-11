@@ -3,7 +3,7 @@
 
 > **Phiên bản tài liệu:** 1.1  
 > **Ngày lập:** 2026-11-10  
-> **Cập nhật lần cuối:** 2026-12-08  
+> **Cập nhật lần cuối:** 2026-12-11  
 > **Trạng thái:** Đã cập nhật khớp đặc tả và mã nguồn hiện tại
 
 ---
@@ -221,6 +221,10 @@ Bên cạnh kiểm thử hộp đen, nhóm dự kiến áp dụng **Kiểm thử
 ---
 
 ### 4.3 Kiểm thử Tự động (Automated Testing)
+
+**Trạng thái kiểm chứng lần tái cấu trúc (2026-12-11):** 80 file test, 926 khai báo test có ID duy nhất và 941 lần thực thi sau khi mở rộng test dạng `.each(...)`. Lần chạy ghi nhận Backend 797/797, Frontend Unit 40/40, Infra 6/6 và Playwright 98/98; tổng 941/941 pass. Ma trận truy vết và danh mục được đồng bộ bằng `node .agents/scripts/sync-test-docs.mjs --write`; kiểm tra bằng `--check`. Các lệnh này chỉ kiểm tra/tạo tài liệu và không cài package.
+
+Tên test bắt đầu bằng `[AT-<LAYER>-NNN][UC-XX]` hoặc `[AT-<LAYER>-NNN][NFR-SYS]`. Các layer hiện dùng: `UT`, `API`, `FE-CUST`, `FE-INT`, `INFRA`, `E2E`. Mỗi test phải ánh xạ tới nghiệp vụ/nền tảng có căn cứ; không gán UC chỉ để lấp ma trận.
 
 Hệ thống kiểm thử tự động được thiết kế theo **mô hình Kim tự tháp Kiểm thử 3 tầng (Test Pyramid)** nhằm cân bằng giữa tốc độ phản hồi nhanh ở tầng dưới và độ bao phủ trải nghiệm người dùng ở tầng trên:
 

@@ -11,7 +11,7 @@ describe('PaymentService Security & Integrity Guards', () => {
     paymentService = new PaymentService();
   });
 
-  it('rejects SePay IPN underpayment (paidAmount < invoice.amount_due) with 422', async () => {
+  it("[AT-UT-381][NFR-SYS] rejects SePay IPN underpayment (paidAmount < invoice.amount_due) with 422", async () => {
     vi.spyOn(prisma.payment, 'findUnique').mockResolvedValue({
       id: 10,
       status: PaymentStatus.PENDING,
@@ -35,7 +35,7 @@ describe('PaymentService Security & Integrity Guards', () => {
     ).rejects.toMatchObject({ statusCode: 422 });
   });
 
-  it('rejects SePay IPN settlement for DRAFT invoices with 422', async () => {
+  it("[AT-UT-382][NFR-SYS] rejects SePay IPN settlement for DRAFT invoices with 422", async () => {
     vi.spyOn(prisma.payment, 'findUnique').mockResolvedValue({
       id: 11,
       status: PaymentStatus.PENDING,
@@ -59,7 +59,7 @@ describe('PaymentService Security & Integrity Guards', () => {
     ).rejects.toMatchObject({ statusCode: 422 });
   });
 
-  it('blocks IDOR when a CUSTOMER accesses or cancels another customer payment (403)', async () => {
+  it("[AT-UT-383][NFR-SYS] blocks IDOR when a CUSTOMER accesses or cancels another customer payment (403)", async () => {
     vi.spyOn(prisma.payment, 'findUnique').mockResolvedValue({
       id: 12,
       status: PaymentStatus.PENDING,
@@ -82,7 +82,7 @@ describe('PaymentService Security & Integrity Guards', () => {
     ).rejects.toMatchObject({ statusCode: 403 });
   });
 
-  it('rejects unallowed external returnUrl in createSepayPayment with 400', async () => {
+  it("[AT-UT-384][NFR-SYS] rejects unallowed external returnUrl in createSepayPayment with 400", async () => {
     vi.spyOn(prisma.invoice, 'findUnique').mockResolvedValue({
       id: 23,
       invoice_number: 'INV-202612-0004',

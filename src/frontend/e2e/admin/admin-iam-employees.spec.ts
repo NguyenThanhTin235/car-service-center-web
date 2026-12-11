@@ -60,7 +60,7 @@ test.describe('Admin Portal E2E: IAM Accounts (/accounts)', () => {
     }, CURRENT_ADMIN);
   });
 
-  test('E2E-ADM-USR-01: Lọc theo search input, URL ?search=, role pills, status dropdown và phân trang', async ({
+  test("[AT-E2E-012][UC-56] E2E-ADM-USR-01: Lọc theo search input, URL ?search=, role pills, status dropdown và phân trang", async ({
     page,
   }) => {
     const capturedQueries: Array<{ search: string; role: string; status: string; page: string }> = [];
@@ -111,7 +111,7 @@ test.describe('Admin Portal E2E: IAM Accounts (/accounts)', () => {
     await expect.poll(() => capturedQueries.some((q) => q.page === '2')).toBe(true);
   });
 
-  test('E2E-ADM-USR-02: Tạo tài khoản mới và chỉnh sửa tài khoản (email bị disabled)', async ({
+  test("[AT-E2E-013][UC-55,UC-57] E2E-ADM-USR-02: Tạo tài khoản mới và chỉnh sửa tài khoản (email bị disabled)", async ({
     page,
   }) => {
     let createdPayload: any = null;
@@ -208,7 +208,7 @@ test.describe('Admin Portal E2E: IAM Accounts (/accounts)', () => {
     expect(updatedPayload.fullName).toBe('Trần Cố Vấn Pro');
   });
 
-  test('E2E-ADM-USR-03: Đổi mật khẩu qua Reset Password modal (validate >= 6 ký tự)', async ({
+  test("[AT-E2E-014][UC-57] E2E-ADM-USR-03: Đổi mật khẩu qua Reset Password modal (validate >= 6 ký tự)", async ({
     page,
   }) => {
     let resetPayload: any = null;
@@ -255,7 +255,7 @@ test.describe('Admin Portal E2E: IAM Accounts (/accounts)', () => {
     await expect.poll(() => resetPayload).toEqual({ newPassword: 'newpass123' });
   });
 
-  test('E2E-ADM-USR-04: Toggle khóa/mở khóa tài khoản và chặn tự khóa chính mình (isCurrentUser)', async ({
+  test("[AT-E2E-015][UC-58] E2E-ADM-USR-04: Toggle khóa/mở khóa tài khoản và chặn tự khóa chính mình (isCurrentUser)", async ({
     page,
   }) => {
     let deactivatedId: number | null = null;
@@ -441,7 +441,7 @@ test.describe('Admin Portal — Employees Management E2E (/employees) [TICKET-AD
     });
   });
 
-  test('E2E-ADM-EMP-01: Bento summary tiles toggle filterStatus, kết hợp search, filterPos và TablePagination', async ({
+  test("[AT-E2E-016][UC-60] E2E-ADM-EMP-01: Bento summary tiles toggle filterStatus, kết hợp search, filterPos và TablePagination", async ({
     page,
   }) => {
     const requestedQueries: string[] = [];
@@ -546,7 +546,7 @@ test.describe('Admin Portal — Employees Management E2E (/employees) [TICKET-AD
     expect(requestedQueries.some((q) => q.includes('search='))).toBe(true);
   });
 
-  test('E2E-ADM-EMP-02: Mở EmployeeDetailModal, kiểm tra badge chức vụ, kỹ năng, IAM user và nút Chỉnh sửa hồ sơ', async ({
+  test("[AT-E2E-017][UC-60] E2E-ADM-EMP-02: Mở EmployeeDetailModal, kiểm tra badge chức vụ, kỹ năng, IAM user và nút Chỉnh sửa hồ sơ", async ({
     page,
   }) => {
     let detailFetched = false;
@@ -610,7 +610,7 @@ test.describe('Admin Portal — Employees Management E2E (/employees) [TICKET-AD
     await expect(page.locator('h2:has-text("Cập nhật nhân viên")')).toBeVisible();
   });
 
-  test('E2E-ADM-EMP-03: Create/Edit nhân viên — ComboBox link/unlink userId & ẩn/hiện skillIds theo role', async ({
+  test("[AT-E2E-018][UC-59,UC-61] E2E-ADM-EMP-03: Create/Edit nhân viên — ComboBox link/unlink userId & ẩn/hiện skillIds theo role", async ({
     page,
   }) => {
     let createPayload: any = null;
@@ -718,7 +718,7 @@ test.describe('Admin Portal — Employees Management E2E (/employees) [TICKET-AD
     });
   });
 
-  test('E2E-ADM-EMP-04: Deactivate gặp lỗi guardrail 400 hiển thị thông báo rõ ràng & Reactivate thành công', async ({
+  test("[AT-E2E-019][UC-62] E2E-ADM-EMP-04: Deactivate gặp lỗi guardrail 400 hiển thị thông báo rõ ràng & Reactivate thành công", async ({
     page,
   }) => {
     let reactivatedId: string | null = null;

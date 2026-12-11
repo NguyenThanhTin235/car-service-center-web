@@ -1,29 +1,29 @@
 # BÁO CÁO ĐỘ PHỦ KIỂM THỬ
 ## HỆ THỐNG QUẢN LÝ TRUNG TÂM DỊCH VỤ Ô TÔ
 
-> **Ngày lập báo cáo:** `2026-12-10`  
+> **Ngày lập báo cáo:** `2026-12-11`  
 > **Phạm vi đánh giá:** Toàn hệ thống gồm **21 chức năng cốt lõi**, **09 yêu cầu phi chức năng**, **87 Use Case nghiệp vụ** (`UC-01` → `UC-87`), nhóm yêu cầu nền tảng (`NFR-SYS`) và **10 tiêu chí nghiệm thu hệ thống** (`AC-01` → `AC-10`).
 
 ---
 
 ## 1. Tổng quan độ phủ kiểm thử
 
-Báo cáo tổng hợp mức độ bao phủ của bộ kịch bản kiểm thử thủ công (`355` kịch bản chuẩn hóa theo phân hệ) và bộ kiểm thử tự động đa tầng (`79` tệp kiểm thử với `921` khối kiểm thử / `936` kịch bản chi tiết) đối với các yêu cầu, Use Case và mã nguồn hệ thống.
+Báo cáo tổng hợp bộ kiểm thử tự động đã được đồng bộ ngày `2026-12-11`: **80 file**, **926 khai báo test có ID**, và **941 lần thực thi** (`797` Backend, `40` Frontend Unit, `6` Infra, `98` Playwright E2E; tất cả pass). Số liệu test thủ công vẫn theo hồ sơ đã ghi nhận trước đó; không được tái tính trong lần này.
 
 | Tiêu chí đánh giá độ phủ | Phạm vi mục tiêu | Kết quả bao phủ | Tỷ lệ phủ |
 | :--- | :---: | :---: | :---: |
 | Yêu cầu chức năng cốt lõi | `21` chức năng | `21 / 21` chức năng | **100%** |
 | Yêu cầu phi chức năng | `09` yêu cầu | `09 / 09` yêu cầu | **100%** |
-| Use Case nghiệp vụ và yêu cầu nền tảng | `88` mục (`UC-01..UC-87`, `NFR-SYS`) | `88 / 88` mục có cả Manual & Automated | **100%** |
+| Use Case nghiệp vụ và yêu cầu nền tảng | `88` mục (`UC-01..UC-87`, `NFR-SYS`) | `88 / 88` có ít nhất một AT theo ma trận; Manual theo hồ sơ trước đó | **100% AT linkage** |
 | Tiêu chí nghiệm thu cấp hệ thống (`AC-01` → `AC-10`) | `10` tiêu chí | `10 / 10` tiêu chí | **100%** |
 | Tiêu chí chấp nhận chi tiết (`AC-XX.Y`) | `133` tiêu chí | `133 / 133` tiêu chí | **100%** |
-| Thành phần mã nguồn Backend, Frontend & Hạ tầng | `3` tầng ứng dụng | Backend: `65.04%` Lines; FE Unit: `93.78%`–`100%` Lines; Infra: `99.79%` Lines | **Đã đo định lượng** |
+| Thành phần mã nguồn Backend, Frontend & Hạ tầng | `3` tầng ứng dụng | FE Unit đo mới 2026-12-11; Backend/Infra dùng baseline 2026-12-10 do thiếu coverage provider Vitest | **Đo một phần; xem ghi chú** |
 
 ---
 
 ## 2. Độ phủ theo Yêu cầu và Tiêu chí nghiệm thu
 
-Toàn bộ **21 chức năng cốt lõi** và **09 yêu cầu phi chức năng** của hệ thống được ánh xạ xuyên suốt qua **10 tiêu chí nghiệm thu cốt lõi** (`AC-01` → `AC-10`) và **133 tiêu chí chấp nhận chi tiết**. Không có yêu cầu hoặc tiêu chí nào bị bỏ sót ngoài phạm vi thiết kế kiểm thử.
+Toàn bộ **21 chức năng cốt lõi** và **09 yêu cầu phi chức năng** được xác định qua **10 tiêu chí nghiệm thu** và **133 tiêu chí chi tiết**. Các tổng số theo AC trong bảng dưới là thống kê từ hồ sơ trước lần đồng bộ 2026-12-11; chúng chưa được tái phân bổ từ 926 test titles và không nên xem là số đo execution mới.
 
 | Mã AC | Nội dung tiêu chí nghiệm thu cốt lõi | Nhóm Use Case liên quan | Số TC Thủ công | Số TC Tự động | Tỷ lệ phủ |
 | :---: | :--- | :--- | :---: | :---: | :---: |
@@ -55,9 +55,9 @@ Tất cả **88/88** mục (gồm `87` Use Case từ `UC-01` đến `UC-87` và 
 | 7 | Quản lý Bảo hành sau sửa chữa | `UC-81` → `UC-86` | `6` | `6` | `6` | `21` | `67` (`46 / 4 / 0 / 10 / 7`) | `100%` |
 | 8 | Trợ lý AI Chatbot | `UC-87` | `1` | `1` | `1` | `1` | `86` (`62 / 9 / 0 / 7 / 8`) | `100%` |
 | 9 | Hạ tầng, Giám sát và An ninh nền tảng | `NFR-SYS` | `1` | `1` | `1` | `2` | `46` (`28 / 0 / 6 / 12 / 0`) | `100%` |
-| **Tổng** | *(Số lượng kịch bản duy nhất)* | **`UC-01..UC-87` + `NFR-SYS`** | **`88`** | **`88`** | **`88`** | **`355`** | **`936` (`529 / 35 / 6 / 258 / 108`)** | **`100%`** |
+| **Tổng** | *(Số lượng khai báo test duy nhất)* | **`UC-01..UC-87` + `NFR-SYS`** | **`88`** | Theo hồ sơ Manual hiện có | **`88`** | **`355` (hồ sơ trước đó)** | **`926` declarations / `941` lần thực thi** | **`100%` có liên kết AT** |
 
-> *Ghi chú:* Tổng số TC Tự động trên từng dòng phân hệ có thể tính các kịch bản dùng chung liên phân hệ (như luồng E2E tổng hợp hoặc kiểm thử tiện ích dùng chung); dòng **Tổng** thể hiện số lượng kịch bản kiểm thử duy nhất trên toàn bộ kho mã nguồn (`936` kịch bản).
+> *Ghi chú:* Số theo từng phân hệ trong các dòng trên là snapshot cũ và có thể tính trùng test dùng chung. Số liệu mới được xác minh là 926 khai báo có ID và 941 lượt thực thi duy nhất; đối chiếu mapping hiện hành trong [`TRACEABILITY_MATRIX.md`](./TRACEABILITY_MATRIX.md).
 
 ---
 
@@ -69,16 +69,16 @@ Hệ thống kiểm thử tự động được tổ chức theo cấu trúc ph�
 
 | Tầng kiểm thử | Công cụ | Phạm vi mã nguồn được bao phủ | Số tệp kiểm thử | Số khối `it`/`test` | Tổng kịch bản |
 | :--- | :--- | :--- | :---: | :---: | :---: |
-| Backend Unit | Vitest | Các lớp nghiệp vụ, bộ kiểm tra dữ liệu đầu vào, tiện ích tính giá, bảo hành, tồn kho, AI, bảo mật và tiến trình nền (`src/backend/src/services/**`, `validators/**`, `utils/**`, `jobs/**`, `middlewares/**`) | `39` | `516` | `529` |
-| Backend Integration / API | Vitest + Supertest | Các điểm cuối REST API, chuỗi middleware xác thực/phân quyền và tương tác điều khiển (`src/backend/src/routes/**`, `controllers/**`, `middlewares/**`) | `23` | `256` | `258` |
-| Frontend Unit | Node Test Runner | Các hàm xử lý thuần ở Cổng Khách hàng và Cổng Nội bộ: điều hướng vai trò, tính tồn khả dụng, phân tích số tiền/chiết khấu, logic bảo hành và quản lý phiên AI Chat (`src/frontend/apps/*/src/utils/**`) | `2` | `35` | `35` |
-| Frontend E2E | Playwright Chromium | Các trang, luồng tương tác và kiểm soát phân quyền giao diện người dùng trên cả Cổng Khách hàng (`customer-web`) và Cổng Nội bộ (`internal-web`) (`src/frontend/apps/*/src/app/**`, `components/**`) | `14` | `108` | `108` |
+| Backend Unit | Vitest | Các lớp nghiệp vụ, bộ kiểm tra dữ liệu đầu vào, tiện ích tính giá, bảo hành, tồn kho, AI, bảo mật và tiến trình nền (`src/backend/src/services/**`, `validators/**`, `utils/**`, `jobs/**`, `middlewares/**`) | `40` | `521` | Đã tính trong 797 Backend executions |
+| Backend Integration / API | Vitest + Supertest | Các điểm cuối REST API, chuỗi middleware xác thực/phân quyền và tương tác điều khiển (`src/backend/src/routes/**`, `controllers/**`, `middlewares/**`) | `23` | `261` | Đã tính trong 797 Backend executions |
+| Frontend Unit | Node Test Runner | Các hàm xử lý thuần ở Cổng Khách hàng và Cổng Nội bộ | `2` | `40` | `40` |
+| Frontend E2E | Playwright Chromium | Các trang, luồng tương tác và kiểm soát phân quyền giao diện người dùng trên cả Cổng Khách hàng và Cổng Nội bộ | `14` | `98` | `98` |
 | Infrastructure Unit | Vitest + AWS CDK | Mã nguồn định nghĩa hạ tầng mạng, dữ liệu, lưu trữ ảnh container, máy chủ tính toán, DNS/Email và giám sát vận hành (`infra/lib/**`) | `1` | `6` | `6` |
-| **Tổng cộng** | | | **`79`** | **`921`** | **`936`** |
+| **Tổng cộng** | | | **`80`** | **`926` khai báo** | **`941` lần thực thi** |
 
 ### 4.2. Chỉ số độ phủ dòng/nhánh mã nguồn (Code Coverage)
 
-Chỉ số bao phủ mã nguồn được thu thập trực tiếp bằng công cụ V8 coverage (`vitest --coverage` cho Backend và Hạ tầng AWS CDK; `node --test --experimental-test-coverage` cho các module logic thuần của Frontend):
+Chỉ số bao phủ mã nguồn được thu thập bằng công cụ V8 coverage. Lần chạy mới ngày `2026-12-11` đo Frontend Node Unit; Backend coverage chưa đo được vì thiếu `@vitest/coverage-v8` (không cài dependency trong phạm vi công việc). Các giá trị Backend/Infra dưới đây là baseline đã lưu ngày `2026-12-10`, không phải lần chạy mới.
 
 | Phạm vi mã nguồn | Statements (%) | Branches (%) | Functions (%) | Lines (%) | Ghi chú phạm vi bao phủ |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -89,11 +89,11 @@ Chỉ số bao phủ mã nguồn được thu thập trực tiếp bằng công 
 | ↳ Tầng bảo vệ & middleware (`middlewares/**`) | `80.22%` | `69.30%` | `88.89%` | `80.80%` | Độ phủ cao ở xác thực JWT/blacklist, kiểm soát RBAC, rate-limit và chống trùng lặp idempotency. |
 | ↳ Lớp DTO, Repository & Giám sát (`dtos/**`, `repositories/**`, `monitoring/**`) | `63.62%` – `94.20%` | `41.69%` – `57.73%` | `53.17%` – `83.33%` | `65.59%` – `94.03%` | Bao phủ kiểm tra hợp lệ đầu vào (`dtos`: `94.03%` Lines), truy vấn cốt lõi (`repositories`: `75.00%` Lines) và giám sát (`65.59%` Lines). |
 | ↳ Lớp tiện ích (`utils/**`) | `52.30%` | `54.33%` | `66.67%` | `52.82%` | Bao phủ mạnh `otp` (`100%`), `pricing` (`100%` Lines), `warranty-context` (`100%` Lines), `sepay` (`96.00%` Lines), `jwt` (`90.62%`); phần chưa phủ chủ yếu nằm ở mẫu xuất PDF và tạo dữ liệu mẫu. |
-| **Frontend — Cổng Khách hàng (`customer-web` Unit)** | `—` | `82.32%` | `91.43%` | `93.78%` | Đo trên `4` module logic thuần (`roleRedirect.ts` `100%`, `aiChatUtils.ts` `96.92%`, `notificationUtils.ts` `96.05%`, `customerHelpers.ts` `81.95%` Lines). |
-| **Frontend — Cổng Nội bộ (`internal-web` Unit)** | `—` | `84.44%` | `100.00%` | `100.00%` | Đo trên `3` module logic thuần (`number-input.ts`, `roleRedirect.ts`, `stockAvailability.ts` đều đạt `100%` Lines & Functions). |
+| **Frontend — Cổng Khách hàng (Node Unit, 2026-12-11)** | `—` | `82.42%` | `66.67%` | `61.19%` | Tất cả module được Node load, gồm shared package. Customer modules: roleRedirect 100%, aiChatUtils 96.92%, notificationUtils 96.05%, customerHelpers 81.82% Lines. |
+| **Frontend — Cổng Nội bộ (`internal-web` Unit, 2026-12-11)** | `—` | `82.08%` | `76.92%` | `84.11%` | Đo trên 5 module nạp bởi Node test runner; `number-input.ts` và `roleRedirect.ts` đạt 100% Lines. |
 | **Hạ tầng AWS CDK (`infra/lib/**`)** | **`99.79%`** | **`95.00%`** | **`100.00%`** | **`99.79%`** | Bao phủ `497/498` dòng và `19/20` nhánh trên cả `6` stack hạ tầng (Network, Data, Registry/Auth, Compute, DNS, Observability). |
 
-> *Ghi chú phạm vi đo lường:* Công cụ `node --test --experimental-test-coverage` của Frontend Unit báo cáo 3 chỉ số `Lines / Branches / Functions` (không tách cột `Statements`); phần giao diện React/Next.js trên trình duyệt được bao phủ bằng `108` kịch bản Playwright E2E nên không nằm trong phạm vi V8 coverage của Node. Ở Backend, phần mã chưa được bao phủ (`~35%` Lines còn lại) tập trung vào một số hàm tạo PDF, tác vụ nền khởi động tiến trình và lớp Socket/Bootstrap (`server.ts`, `socket/index.ts`).
+> *Ghi chú phạm vi đo lường:* Node báo cáo `Lines / Branches / Functions` (không tách `Statements`). Customer aggregate gồm cả shared package; internal aggregate là 5 module test scope. Backend chạy `npx vitest run --coverage` bị dừng với `MISSING DEPENDENCY Cannot find dependency '@vitest/coverage-v8'`; không cài package theo nguyên tắc zero-dependency. Backend (`65.04%` Lines) và Infra (`99.79%` Lines) là baseline ngày `2026-12-10`, cần cập nhật sau khi coverage provider được cài theo quyết định dự án. Playwright có 98 test declarations; chúng không nằm trong Node V8 coverage.
 
 ---
 

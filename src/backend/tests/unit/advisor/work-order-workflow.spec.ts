@@ -5,6 +5,14 @@ import { QcResult, JobStatus, ServiceStatus, WorkOrderStatus } from '@prisma/cli
 import { calculatePricingTotals } from '../../../src/utils/pricing-calculator.util';
 import { WorkOrderService } from '../../../src/services/work-order.service';
 
+vi.mock('../../../src/services/notification.service', () => ({
+  notificationService: {
+    sendInAppToRoles: vi.fn().mockResolvedValue(undefined),
+    sendInApp: vi.fn().mockResolvedValue(undefined),
+    notifyAndEmail: vi.fn().mockResolvedValue(undefined),
+  },
+}));
+
 // ============================================================================
 // Merged from: tests/unit/work-order/work-order-guards.spec.ts
 // ============================================================================
@@ -136,7 +144,7 @@ export function canDeleteJobGuard(params: {
 
 describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, UC-42)', () => {
   describe('State Machine Transitions (canTransitionWorkOrderStatus)', () => {
-    it('WO-ST-01: Cho phép luồng chuyển trạng thái chuẩn (Happy Path)', () => {
+    it("[AT-UT-179][UC-29] WO-ST-01: Cho phép luồng chuyển trạng thái chuẩn (Happy Path)", () => {
       expect(canTransitionWorkOrderStatus('DRAFT', 'IN_PLANNING').allowed).toBe(true);
       expect(canTransitionWorkOrderStatus('IN_PLANNING', 'PENDING_APPROVAL').allowed).toBe(true);
       expect(canTransitionWorkOrderStatus('PENDING_APPROVAL', 'APPROVED').allowed).toBe(true);
@@ -146,7 +154,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(canTransitionWorkOrderStatus('READY_FOR_RELEASE', 'RELEASED').allowed).toBe(true);
     });
 
-    it('WO-ST-02: Chặn các bước nhảy cóc trạng thái bất hợp lệ', () => {
+    it("[AT-UT-180][UC-29] WO-ST-02: Chặn các bước nhảy cóc trạng thái bất hợp lệ", () => {
       // Không được nhảy từ DRAFT thẳng lên IN_PROGRESS khi chưa duyệt báo giá
       const res1 = canTransitionWorkOrderStatus('DRAFT', 'IN_PROGRESS');
       expect(res1.allowed).toBe(false);
@@ -156,24 +164,24 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(res2.allowed).toBe(false);
     });
 
-    it('WO-ST-03: Cho phép quay lui về IN_PLANNING khi khách từ chối báo giá', () => {
+    it("[AT-UT-181][UC-29] WO-ST-03: Cho phép quay lui về IN_PLANNING khi khách từ chối báo giá", () => {
       const res = canTransitionWorkOrderStatus('PENDING_APPROVAL', 'IN_PLANNING');
       expect(res.allowed).toBe(true);
     });
 
-    it('WO-ST-04: Cho phép quay lui về IN_PROGRESS khi QC phát hiện lỗi cần Rework', () => {
+    it("[AT-UT-182][UC-29] WO-ST-04: Cho phép quay lui về IN_PROGRESS khi QC phát hiện lỗi cần Rework", () => {
       const res = canTransitionWorkOrderStatus('QC_PENDING', 'IN_PROGRESS');
       expect(res.allowed).toBe(true);
     });
 
-    it('WO-ST-05: Khóa vĩnh viễn khi phiếu đã RELEASED hoặc CLOSED', () => {
+    it("[AT-UT-183][UC-29] WO-ST-05: Khóa vĩnh viễn khi phiếu đã RELEASED hoặc CLOSED", () => {
       expect(canTransitionWorkOrderStatus('RELEASED', 'IN_PROGRESS').allowed).toBe(false);
       expect(canTransitionWorkOrderStatus('CLOSED', 'DRAFT').allowed).toBe(false);
     });
   });
 
   describe('Vehicle Release Guard (validateVehicleRelease - UC-42)', () => {
-    it('REL-01: Cho phép bàn giao xe khi thỏa mãn cả 3 điều kiện (Job xong, QC Đạt, Đã thanh toán)', () => {
+    it("[AT-UT-184][UC-43] REL-01: Cho phép bàn giao xe khi thỏa mãn cả 3 điều kiện (Job xong, QC Đạt, Đã thanh toán)", () => {
       const result = validateVehicleRelease({
         workOrderStatus: 'READY_FOR_RELEASE',
         allJobsCompleted: true,
@@ -185,7 +193,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(result.errors).toHaveLength(0);
     });
 
-    it('REL-02: Chặn bàn giao khi hóa đơn chưa thanh toán', () => {
+    it("[AT-UT-185][UC-43] REL-02: Chặn bàn giao khi hóa đơn chưa thanh toán", () => {
       const result = validateVehicleRelease({
         workOrderStatus: 'QC_PENDING',
         allJobsCompleted: true,
@@ -197,7 +205,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(result.errors).toContain('Hóa đơn dịch vụ chưa được thanh toán.');
     });
 
-    it('REL-03: Chặn bàn giao khi kiểm định QC chưa đạt', () => {
+    it("[AT-UT-186][UC-43] REL-03: Chặn bàn giao khi kiểm định QC chưa đạt", () => {
       const result = validateVehicleRelease({
         workOrderStatus: 'IN_PROGRESS',
         allJobsCompleted: true,
@@ -209,7 +217,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(result.errors).toContain('Chưa hoàn thành kiểm định chất lượng (QC) hoặc kết quả kiểm định không đạt.');
     });
 
-    it('REL-04: Chặn bàn giao trùng lặp nếu xe đã được RELEASED trước đó', () => {
+    it("[AT-UT-187][UC-43] REL-04: Chặn bàn giao trùng lặp nếu xe đã được RELEASED trước đó", () => {
       const result = validateVehicleRelease({
         workOrderStatus: 'RELEASED',
         allJobsCompleted: true,
@@ -223,7 +231,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
   });
 
   describe('Job Deletion Guard (canDeleteJobGuard - UC-34 / UC-24)', () => {
-    it('JOB-DEL-01: Cho phép xóa Job ở trạng thái PLANNED khi Work Order đang ở IN_PLANNING', () => {
+    it("[AT-UT-188][UC-34] JOB-DEL-01: Cho phép xóa Job ở trạng thái PLANNED khi Work Order đang ở IN_PLANNING", () => {
       const result = canDeleteJobGuard({
         jobStatus: 'PLANNED',
         workOrderStatus: 'IN_PLANNING',
@@ -232,7 +240,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(result.allowed).toBe(true);
     });
 
-    it('JOB-DEL-02: Chặn xóa Job khi khách hàng đã duyệt báo giá (WO status là APPROVED hoặc IN_PROGRESS)', () => {
+    it("[AT-UT-189][UC-34] JOB-DEL-02: Chặn xóa Job khi khách hàng đã duyệt báo giá (WO status là APPROVED hoặc IN_PROGRESS)", () => {
       const resApproved = canDeleteJobGuard({
         jobStatus: 'PLANNED',
         workOrderStatus: 'APPROVED',
@@ -250,7 +258,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(resInProgress.reason).toContain('đã được khách hàng phê duyệt');
     });
 
-    it('JOB-DEL-03: Chặn xóa Job nếu Job đã được đưa vào một báo giá đã APPROVED', () => {
+    it("[AT-UT-190][UC-34] JOB-DEL-03: Chặn xóa Job nếu Job đã được đưa vào một báo giá đã APPROVED", () => {
       const result = canDeleteJobGuard({
         jobStatus: 'PLANNED',
         workOrderStatus: 'IN_PLANNING',
@@ -260,7 +268,7 @@ describe('Work Order State Machine & Release Guard (SPEC-WO-TRANSITION / UC-29, 
       expect(result.reason).toContain('đã được khách hàng phê duyệt');
     });
 
-    it('JOB-DEL-04: Chặn xóa Job khi Job đã chuyển sang IN_PROGRESS hoặc COMPLETED', () => {
+    it("[AT-UT-191][UC-34] JOB-DEL-04: Chặn xóa Job khi Job đã chuyển sang IN_PROGRESS hoặc COMPLETED", () => {
       const result = canDeleteJobGuard({
         jobStatus: 'IN_PROGRESS',
         workOrderStatus: 'IN_PLANNING',
@@ -314,7 +322,7 @@ export function validateWorkOrderClosure(params: {
 }
 
 describe('Work Order Closure Gate (SPEC-WO-CLOSURE)', () => {
-  it('CLOSE-01: Cho phép đóng hồ sơ khi đã RELEASED, có biên bản bàn giao và hóa đơn đã thanh toán đầy đủ', () => {
+  it("[AT-UT-192][UC-43] CLOSE-01: Cho phép đóng hồ sơ khi đã RELEASED, có biên bản bàn giao và hóa đơn đã thanh toán đầy đủ", () => {
     const res = validateWorkOrderClosure({
       workOrderStatus: 'RELEASED',
       hasReleaseRecord: true,
@@ -326,7 +334,7 @@ describe('Work Order Closure Gate (SPEC-WO-CLOSURE)', () => {
     expect(res.errors).toHaveLength(0);
   });
 
-  it('CLOSE-02: Chặn đóng hồ sơ khi WO chưa ở trạng thái RELEASED', () => {
+  it("[AT-UT-193][UC-43] CLOSE-02: Chặn đóng hồ sơ khi WO chưa ở trạng thái RELEASED", () => {
     const res = validateWorkOrderClosure({
       workOrderStatus: 'IN_PROGRESS',
       hasReleaseRecord: true,
@@ -338,7 +346,7 @@ describe('Work Order Closure Gate (SPEC-WO-CLOSURE)', () => {
     expect(res.errors[0]).toContain('Chỉ có thể đóng hồ sơ khi xe đã bàn giao (RELEASED)');
   });
 
-  it('CLOSE-03: Chặn đóng hồ sơ khi chưa có biên bản bàn giao', () => {
+  it("[AT-UT-194][UC-43] CLOSE-03: Chặn đóng hồ sơ khi chưa có biên bản bàn giao", () => {
     const res = validateWorkOrderClosure({
       workOrderStatus: 'RELEASED',
       hasReleaseRecord: false,
@@ -350,7 +358,7 @@ describe('Work Order Closure Gate (SPEC-WO-CLOSURE)', () => {
     expect(res.errors).toContain('Phiếu công việc chưa có biên bản bàn giao xe.');
   });
 
-  it('CLOSE-04: Chặn đóng hồ sơ khi hóa đơn chưa thanh toán hoặc còn phụ tùng giữ chỗ', () => {
+  it("[AT-UT-195][UC-43] CLOSE-04: Chặn đóng hồ sơ khi hóa đơn chưa thanh toán hoặc còn phụ tùng giữ chỗ", () => {
     const res = validateWorkOrderClosure({
       workOrderStatus: 'RELEASED',
       hasReleaseRecord: true,
@@ -368,7 +376,7 @@ describe('Work Order Closure Gate (SPEC-WO-CLOSURE)', () => {
 // Merged from: tests/unit/work-order/start-work.spec.ts
 // ============================================================================
 describe('Start Work Execution Flow (SPEC-WO-START)', () => {
-  it('START-01: Transition rules - Work order must be in APPROVED status before starting work', () => {
+  it("[AT-UT-196][UC-29] START-01: Transition rules - Work order must be in APPROVED status before starting work", () => {
     const invalidStatuses = ['DRAFT', 'IN_PLANNING', 'PENDING_APPROVAL', 'CANCELLED', 'CLOSED', 'RELEASED'];
 
     invalidStatuses.forEach((status) => {
@@ -380,7 +388,7 @@ describe('Start Work Execution Flow (SPEC-WO-START)', () => {
     expect(validStatus === 'APPROVED').toBe(true);
   });
 
-  it('START-02: Work order and WoService state transitions upon startWork', () => {
+  it("[AT-UT-197][UC-29] START-02: Work order and WoService state transitions upon startWork", () => {
     // Initial state after Quotation approval
     const beforeWorkOrder = {
       id: 50,
@@ -410,7 +418,7 @@ describe('Start Work Execution Flow (SPEC-WO-START)', () => {
     expect(afterWorkOrder.services.every((s) => s.status === 'IN_PROGRESS')).toBe(true);
   });
 
-  it('START-03: Guard check - Cannot start work if already IN_PROGRESS', () => {
+  it("[AT-UT-198][UC-29] START-03: Guard check - Cannot start work if already IN_PROGRESS", () => {
     const workOrder = {
       id: 50,
       status: 'IN_PROGRESS',
@@ -429,7 +437,7 @@ describe('Start Work Execution Flow (SPEC-WO-START)', () => {
     expect(() => validateStart(workOrder)).toThrow('Phiếu công việc này đã bắt đầu thi công.');
   });
 
-  it('START-04: Customer notification email content verification', () => {
+  it("[AT-UT-199][UC-29] START-04: Customer notification email content verification", () => {
     const customer = {
       fullName: 'Nguyễn Văn A',
       email: 'customer@example.com',
@@ -461,7 +469,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
   });
 
   describe('submitQcEvaluation()', () => {
-    it('QC-01: Đánh giá 100% PASS -> Cập nhật các Job sang PASSED và WoService sang COMPLETED', async () => {
+    it("[AT-UT-200][UC-42] QC-01: Đánh giá 100% PASS -> Cập nhật các Job sang PASSED và WoService sang COMPLETED", async () => {
       const mockWorkOrder = {
         id: 101,
         status: WorkOrderStatus.IN_PROGRESS,
@@ -503,7 +511,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
       expect(result.createdReworkJobs.length).toBe(0);
     });
 
-    it('QC-02: Đánh giá có hạng mục FAIL -> overallResult là FAIL và tự động sinh Job Rework', async () => {
+    it("[AT-UT-201][UC-42] QC-02: Đánh giá có hạng mục FAIL -> overallResult là FAIL và tự động sinh Job Rework", async () => {
       const mockWorkOrder = {
         id: 101,
         status: WorkOrderStatus.IN_PROGRESS,
@@ -559,7 +567,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
       expect(result.createdReworkJobs[0].is_rework).toBe(true);
     });
 
-    it('QC-03: Chặn kiểm định QC nếu phiếu công việc không ở trạng thái IN_PROGRESS', async () => {
+    it("[AT-UT-202][UC-42] QC-03: Chặn kiểm định QC nếu phiếu công việc không ở trạng thái IN_PROGRESS", async () => {
       const mockWorkOrder = {
         id: 101,
         status: WorkOrderStatus.DRAFT,
@@ -581,7 +589,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
       ).rejects.toThrow('chỉ có thể kiểm định QC khi đang thi công');
     });
 
-    it('QC-06: Chống sinh trùng lặp Rework (Idempotency Guardrail) - Cập nhật Job Rework cũ thay vì tạo mới khi lưu nhiều lần', async () => {
+    it("[AT-UT-203][UC-42] QC-06: Chống sinh trùng lặp Rework (Idempotency Guardrail) - Cập nhật Job Rework cũ thay vì tạo mới khi lưu nhiều lần", async () => {
       const mockWorkOrder = {
         id: 101,
         status: WorkOrderStatus.IN_PROGRESS,
@@ -645,7 +653,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
       expect(result.createdReworkJobs.length).toBe(1);
     });
 
-    it('QC-03b: submitBatchQcEvaluation() - Lưu hàng loạt tất cả services trong 1 transaction', async () => {
+    it("[AT-UT-204][UC-42] QC-03b: submitBatchQcEvaluation() - Lưu hàng loạt tất cả services trong 1 transaction", async () => {
       const mockWorkOrder = {
         id: 101,
         status: WorkOrderStatus.IN_PROGRESS,
@@ -694,7 +702,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
   });
 
   describe('requestBilling()', () => {
-    it('QC-04: Kích hoạt Billing Gate thành công khi 100% services PASS và không còn Rework', async () => {
+    it("[AT-UT-205][UC-42] QC-04: Kích hoạt Billing Gate thành công khi 100% services PASS và không còn Rework", async () => {
       const mockWorkOrder = {
         id: 101,
         wo_number: 'WO-20261102-001',
@@ -731,7 +739,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
       expect(res.status).toBe(WorkOrderStatus.BILLING_REQUESTED);
     });
 
-    it('QC-05: Chặn kích hoạt Billing Gate nếu có dịch vụ chưa đạt chuẩn QC', async () => {
+    it("[AT-UT-206][UC-42] QC-05: Chặn kích hoạt Billing Gate nếu có dịch vụ chưa đạt chuẩn QC", async () => {
       const mockWorkOrder = {
         id: 101,
         status: WorkOrderStatus.IN_PROGRESS,
@@ -764,7 +772,7 @@ describe('Unit Test - QC Workflow & Rework Loop (UC-41 / SPEC-QC-01)', () => {
 // Merged from: tests/unit/quotation/quotation.service.spec.ts
 // ============================================================================
 describe('Quotation Business Rules & Pricing Compliance (SPEC-FIN-02)', () => {
-  it('QUOT-01: Zero-Tax Rule - Tax rate and tax amount must ALWAYS be 0 regardless of subtotal', () => {
+  it("[AT-UT-207][UC-37] QUOT-01: Zero-Tax Rule - Tax rate and tax amount must ALWAYS be 0 regardless of subtotal", () => {
     const lines = [
       { id: 1, lineType: 'LABOUR' as const, description: 'Bảo dưỡng cấp 2', quantity: 1, unitPrice: 450000 },
       { id: 2, lineType: 'PART' as const, description: 'Lọc dầu nhớt chính hãng Denso', quantity: 1, unitPrice: 180000 },
@@ -787,7 +795,7 @@ describe('Quotation Business Rules & Pricing Compliance (SPEC-FIN-02)', () => {
     expect(result.grandTotal).toBe(1200000);
   });
 
-  it('QUOT-02: Fixed Labour Rule - Labour is fixed price and 100% genuine parts from warehouse', () => {
+  it("[AT-UT-208][UC-37] QUOT-02: Fixed Labour Rule - Labour is fixed price and 100% genuine parts from warehouse", () => {
     const lines = [
       // Tiền công khoán trọn gói cố định (Fixed price)
       { id: 1, lineType: 'LABOUR' as const, description: 'Công thay thế má phanh trước (Trọn gói)', quantity: 1, unitPrice: 250000 },
@@ -805,7 +813,7 @@ describe('Quotation Business Rules & Pricing Compliance (SPEC-FIN-02)', () => {
     expect(result.lines[1].lineType).toBe('PART');
   });
 
-  it('QUOT-03: Percentage discount capping - Discount cannot exceed subtotal', () => {
+  it("[AT-UT-209][UC-39] QUOT-03: Percentage discount capping - Discount cannot exceed subtotal", () => {
     const lines = [
       { id: 1, lineType: 'LABOUR' as const, description: 'Rửa khoang máy chuyên sâu', quantity: 1, unitPrice: 300000 },
     ];
@@ -820,7 +828,7 @@ describe('Quotation Business Rules & Pricing Compliance (SPEC-FIN-02)', () => {
     expect(result.grandTotal).toBe(0);
   });
 
-  it('QUOT-04: Approval state transition logic verification', () => {
+  it("[AT-UT-210][UC-40] QUOT-04: Approval state transition logic verification", () => {
     // Giả lập trạng thái trước và sau khi Approve
     const initialQuotation = {
       id: 101,
@@ -842,7 +850,7 @@ describe('Quotation Business Rules & Pricing Compliance (SPEC-FIN-02)', () => {
     expect(approvedQuotation.partStatus).toBe('RESERVED');
   });
 
-  it('QUOT-05: Rejection state transition logic verification', () => {
+  it("[AT-UT-211][UC-40] QUOT-05: Rejection state transition logic verification", () => {
     // Giả lập trạng thái khi khách hàng từ chối báo giá (Reject)
     const initialQuotation = {
       id: 101,
@@ -873,7 +881,7 @@ describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
     vi.restoreAllMocks();
   });
 
-  it('WO-SVC-DEL-01: Xóa hạng mục dịch vụ và dọn các job PLANNED khi chưa duyệt báo giá', async () => {
+  it("[AT-UT-212][UC-32] WO-SVC-DEL-01: Xóa hạng mục dịch vụ và dọn các job PLANNED khi chưa duyệt báo giá", async () => {
     vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING' } as any);
     vi.spyOn(prisma.woService, 'findUnique').mockResolvedValue({
       id: 201,
@@ -914,7 +922,7 @@ describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
     expect(txMock.finding.delete).toHaveBeenCalledWith({ where: { id: 401 } });
   });
 
-  it('WO-SVC-DEL-02: Chặn xóa WoService khi đã duyệt báo giá, đã phân công KTV hoặc có quotation_lines', async () => {
+  it("[AT-UT-213][UC-32] WO-SVC-DEL-02: Chặn xóa WoService khi đã duyệt báo giá, đã phân công KTV hoặc có quotation_lines", async () => {
     // Trường hợp 1: Có báo giá APPROVED
     vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'PENDING_APPROVAL' } as any);
     vi.spyOn(prisma.woService, 'findUnique').mockResolvedValueOnce({
@@ -963,7 +971,7 @@ describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
     await expect(workOrderService.removeService(10, 203)).rejects.toThrow('đã có dòng báo giá (Quotation) liên kết');
   });
 
-  it('WO-SVC-DEL-03: Ném lỗi khi WO đã đóng/hủy hoặc dịch vụ không thuộc phiếu', async () => {
+  it("[AT-UT-214][UC-32] WO-SVC-DEL-03: Ném lỗi khi WO đã đóng/hủy hoặc dịch vụ không thuộc phiếu", async () => {
     vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'CLOSED' } as any);
     await expect(workOrderService.removeService(10, 201)).rejects.toThrow('Không thể xóa dịch vụ');
 
@@ -978,7 +986,7 @@ describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
     await expect(workOrderService.removeService(10, 201)).rejects.toThrow('không thuộc phiếu công việc này');
   });
 
-  it('JOB-LAB-UT-01: Lưu đúng giờ công định mức (estimated_hours) và tiền công trọn gói cố định (price)', async () => {
+  it("[AT-UT-215][UC-35] JOB-LAB-UT-01: Lưu đúng giờ công định mức (estimated_hours) và tiền công trọn gói cố định (price)", async () => {
     vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING', wo_number: 'WO-10', services: [] } as any);
     vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValue(null);
     vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({
@@ -1019,7 +1027,7 @@ describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
     expect(res.job?.id).toBe(77);
   });
 
-  it('JOB-LAB-UT-02: Chặn khai báo nhân công khi estimated_hours <= 0 hoặc price <= 0', async () => {
+  it("[AT-UT-216][UC-35] JOB-LAB-UT-02: Chặn khai báo nhân công khi estimated_hours <= 0 hoặc price <= 0", async () => {
     vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING', services: [] } as any);
     vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValue(null);
     vi.spyOn(prisma, '$transaction').mockImplementation(async (cb: any) => cb({
@@ -1046,7 +1054,7 @@ describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
     ).rejects.toThrow('Số giờ công và đơn giá nhân công phải lớn hơn 0');
   });
 
-  it('JOB-LAB-UT-03: Chặn gán nhân công cho nhân viên không phải TECHNICIAN hoặc đã ngừng hoạt động', async () => {
+  it("[AT-UT-217][UC-35] JOB-LAB-UT-03: Chặn gán nhân công cho nhân viên không phải TECHNICIAN hoặc đã ngừng hoạt động", async () => {
     vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValue({ id: 10, status: 'IN_PLANNING', services: [] } as any);
     vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValue(null);
     vi.spyOn(prisma.employee, 'findUnique').mockResolvedValueOnce({ id: 5, position: 'ADVISOR', is_active: true } as any);
@@ -1061,7 +1069,7 @@ describe('WorkOrderService — UC-32 & UC-35 Unit Tests', () => {
     ).rejects.toThrow('đang ở trạng thái ngừng hoạt động');
   });
 
-  it('JOB-LAB-UT-04: Khóa thêm/sửa nhân công công việc PLANNED khi báo giá đã APPROVED, nhưng vẫn cho phép cập nhật job REWORK', async () => {
+  it("[AT-UT-218][UC-35] JOB-LAB-UT-04: Khóa thêm/sửa nhân công công việc PLANNED khi báo giá đã APPROVED, nhưng vẫn cho phép cập nhật job REWORK", async () => {
     // Block createManualJob when APPROVED quotation exists
     vi.spyOn(prisma.workOrder, 'findUnique').mockResolvedValueOnce({ id: 10, status: 'APPROVED', services: [] } as any);
     vi.spyOn(prisma.quotation, 'findFirst').mockResolvedValueOnce({ id: 99 } as any);

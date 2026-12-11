@@ -68,7 +68,7 @@ beforeEach(() => {
 });
 
 describe('Reporting analytics public service seams', () => {
-  it('returns line values before invoice-level discounts and GMT+7 successful payment reconciliation', async () => {
+  it("[AT-UT-342][UC-54] returns line values before invoice-level discounts and GMT+7 successful payment reconciliation", async () => {
     setupFinancialQueries();
     const report = await financialReportService.getFinancialReport({ ...period, basis: 'cash' }, { exportLimit: 100 });
 
@@ -76,7 +76,7 @@ describe('Reporting analytics public service seams', () => {
     expect(report.dailyPaymentReconciliation).toEqual([{ date: '2026-12-04', cash: 100, card: 20, qrTransfer: 5, total: 125 }]);
   });
 
-  it('exports the pre-discount line sheet and explicitly discloses the unallocated invoice discount', async () => {
+  it("[AT-UT-343][UC-54] exports the pre-discount line sheet and explicitly discloses the unallocated invoice discount", async () => {
     setupFinancialQueries();
     const file = await reportExportService.exportReport({ scope: 'financial', format: 'json', ...period }, {
       id: 12,
@@ -90,7 +90,7 @@ describe('Reporting analytics public service seams', () => {
     expect(file.payload?.warnings).toContain('Giá trị dòng hóa đơn được thể hiện trước chiết khấu cấp hóa đơn; không phân bổ ngược chiết khấu theo từng dòng.');
   });
 
-  it('localizes DB enum values such as paymentMethod and ageBucket in exported sheets', async () => {
+  it("[AT-UT-344][UC-54] localizes DB enum values such as paymentMethod and ageBucket in exported sheets", async () => {
     setupFinancialQueries();
     prismaMock.payment.groupBy.mockResolvedValue([{ payment_method: 'QR_TRANSFER', _sum: { amount: 250000 }, _count: { id: 2 } }]);
     prismaMock.invoice.findMany.mockResolvedValue([{
@@ -107,7 +107,7 @@ describe('Reporting analytics public service seams', () => {
     expect(receivableSheet?.rows[0]).toMatchObject({ ageBucket: '0–7 ngày' });
   });
 
-  it.each(['deficit', 'estimatedValue'] as const)('preserves computed %s ordering and calculates period ledger rows', async (sortBy) => {
+  it.each(['deficit', 'estimatedValue'] as const)("[AT-UT-345][UC-54] preserves computed %s ordering and calculates period ledger rows", async (sortBy) => {
     setupInventoryQueries();
     const report = await inventoryReportService.getInventoryReport({ ...period, sortBy, sortDir: 'desc' }, { exportLimit: 100 });
 

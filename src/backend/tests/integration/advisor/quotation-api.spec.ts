@@ -49,7 +49,7 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
   });
 
   describe('GET /api/quotations/:id (UC-38: Xem chi tiết báo giá)', () => {
-    it('QUOT-API-01: Lấy chi tiết báo giá thành công và kiểm tra Zero-Tax', async () => {
+    it("[AT-API-094][UC-38] QUOT-API-01: Lấy chi tiết báo giá thành công và kiểm tra Zero-Tax", async () => {
       const mockQuotation = {
         id: 12,
         quotation_number: 'QUO-WO-261018-001-01',
@@ -89,7 +89,7 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
       expect(response.body.data.grandTotal).toBe(1400000);
     });
 
-    it('QUOT-API-02: Báo lỗi 400 khi mã báo giá không hợp lệ', async () => {
+    it("[AT-API-095][UC-38] QUOT-API-02: Báo lỗi 400 khi mã báo giá không hợp lệ", async () => {
       const response = await request(app)
         .get('/api/quotations/invalid-id')
         .set('Authorization', `Bearer ${saToken}`);
@@ -99,7 +99,7 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
       expect(response.body.message).toContain('không hợp lệ');
     });
 
-    it('QUOT-API-03: Trả về 404 khi không tìm thấy báo giá', async () => {
+    it("[AT-API-096][UC-38] QUOT-API-03: Trả về 404 khi không tìm thấy báo giá", async () => {
       (prisma.quotation.findUnique as any).mockResolvedValue(null);
 
       const response = await request(app)
@@ -112,8 +112,50 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
     });
   });
 
+  describe('PATCH /api/quotations/:id (UC-39: Cập nhật báo giá)', () => {
+    it("[AT-API-097][UC-37,UC-38,UC-39,UC-40] QUOT-API-09: Cho phép cập nhật chiết khấu khi báo giá còn nháp", async () => {
+      const draft = {
+        id: 12,
+        status: 'DRAFT',
+        lines: [
+          { id: 1, line_type: 'LABOUR', description: 'Công sửa chữa', quantity: 1, snapshot_unit_price: 100000, sort_order: 0 },
+        ],
+      };
+      (prisma.$transaction as any).mockImplementation(async (callback: any) => callback({
+        quotation: {
+          findUnique: vi.fn().mockResolvedValue(draft),
+          update: vi.fn().mockResolvedValue({ id: 12, status: 'DRAFT', subtotal: 100000, discount_amount: 10000, grand_total: 90000, lines: draft.lines }),
+        },
+      }));
+
+      const response = await request(app)
+        .patch('/api/quotations/12')
+        .set('Authorization', `Bearer ${saToken}`)
+        .send({ discountAmount: 10000 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.discountAmount).toBe(10000);
+    });
+
+    it("[AT-API-098][UC-37,UC-38,UC-39,UC-40] QUOT-API-10: Chặn chỉnh sửa báo giá đã được phê duyệt", async () => {
+      (prisma.$transaction as any).mockImplementation(async (callback: any) => callback({
+        quotation: { findUnique: vi.fn().mockResolvedValue({ id: 12, status: 'APPROVED', lines: [] }) },
+      }));
+
+      const response = await request(app)
+        .patch('/api/quotations/12')
+        .set('Authorization', `Bearer ${saToken}`)
+        .send({ discountAmount: 1000 });
+
+      expect(response.status).toBe(400);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toContain('đã được phê duyệt');
+    });
+  });
+
   describe('POST /api/quotations/:id/approve (UC-39: Phê duyệt báo giá)', () => {
-    it('QUOT-API-04: Phê duyệt báo giá thành công -> Status chuyển APPROVED', async () => {
+    it("[AT-API-099][UC-40] QUOT-API-04: Phê duyệt báo giá thành công -> Status chuyển APPROVED", async () => {
       const pendingQuotation = {
         id: 12,
         quotation_number: 'QUO-WO-261018-001-01',
@@ -163,7 +205,7 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
       expect(response.body.message).toContain('Phê duyệt báo giá thành công');
     });
 
-    it('QUOT-API-05: Chặn phê duyệt lại khi báo giá đã ở trạng thái APPROVED', async () => {
+    it("[AT-API-100][UC-40] QUOT-API-05: Chặn phê duyệt lại khi báo giá đã ở trạng thái APPROVED", async () => {
       const alreadyApproved = {
         id: 12,
         status: 'APPROVED',
@@ -191,7 +233,7 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
   });
 
   describe('POST /api/quotations/:id/reject (UC-39: Khách từ chối báo giá)', () => {
-    it('QUOT-API-06: Ghi nhận từ chối báo giá kèm lý do thành công', async () => {
+    it("[AT-API-101][UC-40] QUOT-API-06: Ghi nhận từ chối báo giá kèm lý do thành công", async () => {
       const pendingQuotation = {
         id: 12,
         quotation_number: 'QUO-WO-261018-001-01',
@@ -236,7 +278,7 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
   });
 
   describe('POST /api/quotations/:id/cancel (UC-40: Hủy báo giá)', () => {
-    it('QUOT-API-07: Cố vấn dịch vụ hủy báo giá đang chờ phản hồi thành công', async () => {
+    it("[AT-API-102][UC-41] QUOT-API-07: Cố vấn dịch vụ hủy báo giá đang chờ phản hồi thành công", async () => {
       const pendingQuotation = {
         id: 12,
         status: 'PENDING',
@@ -265,7 +307,7 @@ describe('Integration API - Quotation Lifecycle (SPEC-QUOT / UC-37, UC-38, UC-39
       expect(response.body.data.message).toContain('Đã hủy báo giá thành công');
     });
 
-    it('QUOT-API-08: Chặn hủy báo giá đã ở trạng thái APPROVED', async () => {
+    it("[AT-API-103][UC-41] QUOT-API-08: Chặn hủy báo giá đã ở trạng thái APPROVED", async () => {
       const approvedQuotation = {
         id: 12,
         status: 'APPROVED',

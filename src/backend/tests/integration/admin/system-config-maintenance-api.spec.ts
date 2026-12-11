@@ -4,6 +4,10 @@ import app from '../../../src/app';
 import prisma from '../../../src/utils/prisma';
 import { CONFIG_CATALOG_KEYS, DEFAULT_MAINTENANCE_CONFIG } from '../../../src/services/system-config.service';
 
+vi.mock('../../../src/services/audit-log.service', () => ({
+  auditLogService: { recordSafe: vi.fn().mockResolvedValue(undefined) },
+}));
+
 // Mock from tests/integration/system-config-maintenance.routes.test.ts
 vi.mock('../../../src/middlewares/auth.middleware', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../src/middlewares/auth.middleware')>();
@@ -51,7 +55,7 @@ describe('Integration - System Config & Maintenance Guard Routes', () => {
     mockState.roles = ['ADMIN'];
   });
 
-  it('GET /api/public/system-status trả về workshop, appearance và maintenance PRE_MAINTENANCE_WARNING khi nằm trong N phút', async () => {
+  it("[AT-API-066][UC-57] GET /api/public/system-status trả về workshop, appearance và maintenance PRE_MAINTENANCE_WARNING khi nằm trong N phút", async () => {
     const startAt = new Date(Date.now() + 5 * 60_000).toISOString();
     const endAt = new Date(Date.now() + 65 * 60_000).toISOString();
 
@@ -85,7 +89,7 @@ describe('Integration - System Config & Maintenance Guard Routes', () => {
     expect(res.body.data.appearance).toBeDefined();
   });
 
-  it('PUT /api/system-config/maintenance chỉ cho phép ADMIN (403 với CUSTOMER/SA)', async () => {
+  it("[AT-API-067][UC-57] PUT /api/system-config/maintenance chỉ cho phép ADMIN (403 với CUSTOMER/SA)", async () => {
     mockState.roles = ['SA'];
     const res = await request(app)
       .put('/api/system-config/maintenance')
@@ -94,7 +98,7 @@ describe('Integration - System Config & Maintenance Guard Routes', () => {
     expect(res.status).toBe(403);
   });
 
-  it('maintenanceGuard chặn API khách hàng với 503 SYSTEM_MAINTENANCE khi bật bảo trì, nhưng vẫn cho qua /health, /api/payments/sepay/ipn và Admin', async () => {
+  it("[AT-API-068][UC-57] maintenanceGuard chặn API khách hàng với 503 SYSTEM_MAINTENANCE khi bật bảo trì, nhưng vẫn cho qua /health, /api/payments/sepay/ipn và Admin", async () => {
     vi.spyOn(prisma.systemCatalog, 'findFirst').mockImplementation(async (args: any) => {
       if (args?.where?.name === CONFIG_CATALOG_KEYS.MAINTENANCE) {
         return {

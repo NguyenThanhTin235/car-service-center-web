@@ -4,6 +4,13 @@ import { EmployeePosition, JobStatus, WorkOrderStatus } from '@prisma/client';
 import { EmployeeService, isTechnicianRole } from '../../../src/services/employee.service';
 import prisma from '../../../src/utils/prisma';
 
+vi.mock('../../../src/services/audit-log.service', () => ({
+  auditLogService: {
+    record: vi.fn().mockResolvedValue(undefined),
+    recordSafe: vi.fn().mockResolvedValue(undefined),
+  },
+}));
+
 // ============================================================================
 // Merged from: tests/unit/admin/employee-service.spec.ts
 // ============================================================================
@@ -15,7 +22,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
   });
 
   describe('ADM-EMP-UT-01: getSkills & getEmployees filtering, normalization, pagination', () => {
-    it('getSkills trả danh sách kỹ năng đang active sắp xếp theo tên tăng dần', async () => {
+    it("[AT-UT-001][UC-60] getSkills trả danh sách kỹ năng đang active sắp xếp theo tên tăng dần", async () => {
       const mockSkills = [
         { id: 1, name: 'Chẩn đoán OBD-II', is_active: true },
         { id: 2, name: 'Sửa chữa động cơ', is_active: true },
@@ -31,7 +38,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       expect(result).toEqual(mockSkills);
     });
 
-    it('getEmployees lọc theo search, position (MANAGER, FRONT_DESK, ADVISOR, TECHNICIAN) và status', async () => {
+    it("[AT-UT-002][UC-60] getEmployees lọc theo search, position (MANAGER, FRONT_DESK, ADVISOR, TECHNICIAN) và status", async () => {
       const mockEmployees = [
         {
           id: 10,
@@ -93,7 +100,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       });
     });
 
-    it('getEmployees hỗ trợ lọc position MANAGER, FRONT_DESK/RECEPTIONIST, ADVISOR và status inactive/false', async () => {
+    it("[AT-UT-003][UC-60] getEmployees hỗ trợ lọc position MANAGER, FRONT_DESK/RECEPTIONIST, ADVISOR và status inactive/false", async () => {
       const countSpy = vi.spyOn(prisma.employee, 'count').mockResolvedValue(0);
       vi.spyOn(prisma.employee, 'findMany').mockResolvedValue([]);
 
@@ -113,7 +120,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       expect(whereArg.AND[1]).toEqual({ is_active: true });
     });
 
-    it('getEmployeeById trả chi tiết nhân viên hoặc ném lỗi khi không tìm thấy', async () => {
+    it("[AT-UT-004][UC-60] getEmployeeById trả chi tiết nhân viên hoặc ném lỗi khi không tìm thấy", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValueOnce(null);
       await expect(service.getEmployeeById(999)).rejects.toThrow('Không tìm thấy nhân viên.');
 
@@ -142,7 +149,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
   });
 
   describe('ADM-EMP-UT-02: createEmployee validation & skill attachment theo isTechnicianRole', () => {
-    it('isTechnicianRole nhận diện đúng tech roles và non-tech roles', () => {
+    it("[AT-UT-005][UC-59] isTechnicianRole nhận diện đúng tech roles và non-tech roles", () => {
       expect(isTechnicianRole('TECHNICIAN')).toBe(true);
       expect(isTechnicianRole('TECH')).toBe(true);
       expect(isTechnicianRole('DETAILER')).toBe(true);
@@ -152,7 +159,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       expect(isTechnicianRole('FRONT_DESK')).toBe(false);
     });
 
-    it('ném lỗi nếu userId không tồn tại', async () => {
+    it("[AT-UT-006][UC-59] ném lỗi nếu userId không tồn tại", async () => {
       vi.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
 
       await expect(
@@ -160,7 +167,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       ).rejects.toThrow('Không tìm thấy tài khoản hệ thống được chỉ định.');
     });
 
-    it('ném lỗi nếu userId đã được liên kết với nhân viên khác', async () => {
+    it("[AT-UT-007][UC-59] ném lỗi nếu userId đã được liên kết với nhân viên khác", async () => {
       vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ id: 12 } as any);
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({ id: 3, user_id: 12 } as any);
 
@@ -169,7 +176,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       ).rejects.toThrow('Tài khoản này đã được liên kết với nhân viên khác.');
     });
 
-    it('gắn skillIds khi vị trí là tech role (TECHNICIAN / DETAILER / QC_STAFF)', async () => {
+    it("[AT-UT-008][UC-59] gắn skillIds khi vị trí là tech role (TECHNICIAN / DETAILER / QC_STAFF)", async () => {
       vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ id: 15 } as any);
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue(null);
 
@@ -213,7 +220,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       expect(created?.id).toBe(20);
     });
 
-    it('KHÔNG gắn skillIds nếu vị trí là non-tech role (ADVISOR)', async () => {
+    it("[AT-UT-009][UC-59] KHÔNG gắn skillIds nếu vị trí là non-tech role (ADVISOR)", async () => {
       const createEmployeeMock = vi.fn().mockResolvedValue({ id: 21, full_name: 'Cố Vấn Mới' });
       const createManySkillsMock = vi.fn();
       const findUniqueTxMock = vi.fn().mockResolvedValue({
@@ -241,7 +248,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
   });
 
   describe('ADM-EMP-UT-03: updateEmployee skill cleanup, replacement & deactivation constraint check', () => {
-    it('ném lỗi khi không tìm thấy nhân viên cần cập nhật', async () => {
+    it("[AT-UT-010][UC-61] ném lỗi khi không tìm thấy nhân viên cần cập nhật", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue(null);
 
       await expect(service.updateEmployee(404, { fullName: 'ABC' })).rejects.toThrow(
@@ -249,7 +256,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       );
     });
 
-    it('ném lỗi khi đổi userId sang tài khoản đã liên kết nhân viên khác', async () => {
+    it("[AT-UT-011][UC-61] ném lỗi khi đổi userId sang tài khoản đã liên kết nhân viên khác", async () => {
       vi.spyOn(prisma.employee, 'findUnique')
         .mockResolvedValueOnce({ id: 1, user_id: 10, position: EmployeePosition.TECHNICIAN, is_active: true } as any)
         .mockResolvedValueOnce({ id: 2, user_id: 20 } as any);
@@ -260,7 +267,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       );
     });
 
-    it('xóa toàn bộ employeeSkill nếu chuyển sang non-tech role', async () => {
+    it("[AT-UT-012][UC-61] xóa toàn bộ employeeSkill nếu chuyển sang non-tech role", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({
         id: 1,
         user_id: 10,
@@ -286,7 +293,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       expect(createManyMock).not.toHaveBeenCalled();
     });
 
-    it('thay thế skillIds khi là tech role', async () => {
+    it("[AT-UT-013][UC-61] thay thế skillIds khi là tech role", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({
         id: 1,
         user_id: 10,
@@ -318,7 +325,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       });
     });
 
-    it('gọi checkEmployeeActiveWorkConstraints khi updateEmployee với isActive === false', async () => {
+    it("[AT-UT-014][UC-61] gọi checkEmployeeActiveWorkConstraints khi updateEmployee với isActive === false", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({
         id: 7,
         user_id: 70,
@@ -338,7 +345,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
   });
 
   describe('ADM-EMP-UT-04: checkEmployeeActiveWorkConstraints (Real Logic + Mocked Prisma)', () => {
-    it('chặn vô hiệu hóa khi KTV có JobLabour ở PLANNED/IN_PROGRESS/REWORK trên Work Order đang mở', async () => {
+    it("[AT-UT-015][UC-62] chặn vô hiệu hóa khi KTV có JobLabour ở PLANNED/IN_PROGRESS/REWORK trên Work Order đang mở", async () => {
       const jobLabourSpy = vi.spyOn(prisma.jobLabour, 'findMany').mockResolvedValue([
         {
           job: {
@@ -398,7 +405,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       expect(workOrderSpy).not.toHaveBeenCalled();
     });
 
-    it('chặn vô hiệu hóa khi userId đang là advisor_id của Work Order đang mở', async () => {
+    it("[AT-UT-016][UC-62] chặn vô hiệu hóa khi userId đang là advisor_id của Work Order đang mở", async () => {
       vi.spyOn(prisma.jobLabour, 'findMany').mockResolvedValue([]);
       const workOrderSpy = vi.spyOn(prisma.workOrder, 'findMany').mockResolvedValue([
         { id: 201, wo_number: 'WO-202611-008', status: WorkOrderStatus.IN_PROGRESS },
@@ -418,7 +425,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       });
     });
 
-    it('cho phép vô hiệu hóa khi không có JobLabour mở và không phụ trách Work Order mở', async () => {
+    it("[AT-UT-017][UC-62] cho phép vô hiệu hóa khi không có JobLabour mở và không phụ trách Work Order mở", async () => {
       vi.spyOn(prisma.jobLabour, 'findMany').mockResolvedValue([]);
       const workOrderSpy = vi.spyOn(prisma.workOrder, 'findMany').mockResolvedValue([]);
 
@@ -433,7 +440,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
   });
 
   describe('ADM-EMP-UT-05: deactivateEmployee & reactivateEmployee status guards', () => {
-    it('deactivateEmployee ném lỗi nếu không tìm thấy hoặc đã ở trạng thái ngừng hoạt động', async () => {
+    it("[AT-UT-018][UC-62] deactivateEmployee ném lỗi nếu không tìm thấy hoặc đã ở trạng thái ngừng hoạt động", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValueOnce(null);
       await expect(service.deactivateEmployee(999)).rejects.toThrow('Không tìm thấy nhân viên.');
 
@@ -443,7 +450,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       );
     });
 
-    it('deactivateEmployee kiểm tra ràng buộc thật và cập nhật is_active = false khi hợp lệ', async () => {
+    it("[AT-UT-019][UC-62] deactivateEmployee kiểm tra ràng buộc thật và cập nhật is_active = false khi hợp lệ", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({
         id: 3,
         user_id: 33,
@@ -461,7 +468,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       });
     });
 
-    it('reactivateEmployee ném lỗi nếu không tìm thấy hoặc nhân viên đang hoạt động', async () => {
+    it("[AT-UT-020][UC-62] reactivateEmployee ném lỗi nếu không tìm thấy hoặc nhân viên đang hoạt động", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValueOnce(null);
       await expect(service.reactivateEmployee(999)).rejects.toThrow('Không tìm thấy nhân viên.');
 
@@ -469,7 +476,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
       await expect(service.reactivateEmployee(4)).rejects.toThrow('Nhân viên đang hoạt động.');
     });
 
-    it('reactivateEmployee cập nhật is_active = true khi nhân viên đang ngừng hoạt động', async () => {
+    it("[AT-UT-021][UC-62] reactivateEmployee cập nhật is_active = true khi nhân viên đang ngừng hoạt động", async () => {
       vi.spyOn(prisma.employee, 'findUnique').mockResolvedValue({ id: 4, is_active: false } as any);
       const updateSpy = vi.spyOn(prisma.employee, 'update').mockResolvedValue({ id: 4, is_active: true } as any);
 
@@ -487,7 +494,7 @@ describe('EmployeeService — Unit Tests (TICKET-ADM-03)', () => {
 // Merged from: tests/unit/admin/employee-deactivation.spec.ts
 // ============================================================================
 describe('Employee Deactivation & Work Constraints Guardrail (SPEC-EMP-DEACTIVATE)', () => {
-  it('EMP-DEACT-01: Chặn vô hiệu hóa nếu Kỹ thuật viên đang có công việc chưa hoàn thành', async () => {
+  it("[AT-UT-022][UC-62] EMP-DEACT-01: Chặn vô hiệu hóa nếu Kỹ thuật viên đang có công việc chưa hoàn thành", async () => {
     const service = new EmployeeService();
 
     // Mock checkEmployeeActiveWorkConstraints to simulate finding unfinished active jobs
@@ -506,7 +513,7 @@ describe('Employee Deactivation & Work Constraints Guardrail (SPEC-EMP-DEACTIVAT
     mockCheck.mockRestore();
   });
 
-  it('EMP-DEACT-02: Cho phép vô hiệu hóa nếu nhân viên không có ràng buộc công việc nào', async () => {
+  it("[AT-UT-023][UC-62] EMP-DEACT-02: Cho phép vô hiệu hóa nếu nhân viên không có ràng buộc công việc nào", async () => {
     const service = new EmployeeService();
 
     const mockCheck = vi.spyOn(service, 'checkEmployeeActiveWorkConstraints').mockImplementation(async () => {
@@ -518,7 +525,7 @@ describe('Employee Deactivation & Work Constraints Guardrail (SPEC-EMP-DEACTIVAT
     mockCheck.mockRestore();
   });
 
-  it('EMP-DEACT-03: Chặn vô hiệu hóa nếu Cố vấn dịch vụ đang phụ trách Lệnh sửa chữa chưa đóng', async () => {
+  it("[AT-UT-024][UC-62] EMP-DEACT-03: Chặn vô hiệu hóa nếu Cố vấn dịch vụ đang phụ trách Lệnh sửa chữa chưa đóng", async () => {
     const service = new EmployeeService();
 
     const mockCheck = vi.spyOn(service, 'checkEmployeeActiveWorkConstraints').mockImplementation(async (_empId, userId) => {
@@ -536,7 +543,7 @@ describe('Employee Deactivation & Work Constraints Guardrail (SPEC-EMP-DEACTIVAT
     mockCheck.mockRestore();
   });
 
-  it('EMP-DISPATCH-04: Lọc kỹ thuật viên cho danh sách điều phối loại bỏ các KTV ngừng hoạt động', () => {
+  it("[AT-UT-025][UC-60] EMP-DISPATCH-04: Lọc kỹ thuật viên cho danh sách điều phối loại bỏ các KTV ngừng hoạt động", () => {
     const allEmployees = [
       { id: 1, fullName: 'Nguyễn Văn A', position: 'TECHNICIAN', isActive: true },
       { id: 2, fullName: 'Trần Văn B', position: 'TECHNICIAN', isActive: false }, // Đã ngừng hoạt động

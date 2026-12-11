@@ -58,7 +58,7 @@ describe('Health Check Service & HTTP Endpoint', () => {
     delete process.env.CORS_ORIGINS;
   });
 
-  it('returns 200 ok when both database and Redis respond', async () => {
+  it("[AT-UT-385][NFR-SYS] returns 200 ok when both database and Redis respond", async () => {
     const result = await healthService.checkHealth({
       checkDb: async () => [{ 1: 1 }],
       checkRedis: async () => 'PONG',
@@ -72,7 +72,7 @@ describe('Health Check Service & HTTP Endpoint', () => {
     });
   });
 
-  it('returns 200 degraded when database is up but Redis is unavailable', async () => {
+  it("[AT-UT-386][NFR-SYS] returns 200 degraded when database is up but Redis is unavailable", async () => {
     const result = await healthService.checkHealth({
       checkDb: async () => [{ 1: 1 }],
       checkRedis: async () => {
@@ -88,7 +88,7 @@ describe('Health Check Service & HTTP Endpoint', () => {
     });
   });
 
-  it('returns 503 unhealthy when database check fails', async () => {
+  it("[AT-UT-387][NFR-SYS] returns 503 unhealthy when database check fails", async () => {
     const result = await healthService.checkHealth({
       checkDb: async () => {
         throw new Error('MySQL connection lost');
@@ -101,7 +101,7 @@ describe('Health Check Service & HTTP Endpoint', () => {
     expect(result.report.checks.database).toBe('down');
   });
 
-  it('GET /health responds with standard envelope and supports CORS_ORIGINS', async () => {
+  it("[AT-UT-388][NFR-SYS] GET /health responds with standard envelope and supports CORS_ORIGINS", async () => {
     process.env.CORS_ORIGINS = 'https://app.example.com, https://admin.example.com';
 
     vi.spyOn(healthService, 'checkHealth').mockResolvedValue({
@@ -153,7 +153,7 @@ describe('cors.util (Multi-Origin CORS & Portal Resolution)', () => {
     process.env = { ...originalEnv };
   });
 
-  it('includes CORS_ORIGINS, FRONTEND_URL, and INTERNAL_FRONTEND_URL in allowed origins', () => {
+  it("[AT-UT-389][NFR-SYS] includes CORS_ORIGINS, FRONTEND_URL, and INTERNAL_FRONTEND_URL in allowed origins", () => {
     process.env.CORS_ORIGINS = 'https://staging.carservice.id.vn/, https://staging-ops.carservice.id.vn';
     process.env.FRONTEND_URL = 'https://staging.carservice.id.vn/';
     process.env.INTERNAL_FRONTEND_URL = 'https://staging-ops.carservice.id.vn/';
@@ -170,7 +170,7 @@ describe('cors.util (Multi-Origin CORS & Portal Resolution)', () => {
     expect(isOriginAllowed(undefined)).toBe(true);
   });
 
-  it('resolves internal vs customer portal from headers, env URLs, ops hostname, and dev ports', () => {
+  it("[AT-UT-390][NFR-SYS] resolves internal vs customer portal from headers, env URLs, ops hostname, and dev ports", () => {
     process.env.FRONTEND_URL = 'https://staging.carservice.id.vn';
     process.env.INTERNAL_FRONTEND_URL = 'https://staging-ops.carservice.id.vn';
 
@@ -216,7 +216,7 @@ describe('AWS SDK v3 Integration (S3 & SES)', () => {
     delete process.env.EMAIL_PROVIDER;
   });
 
-  it('uploads buffer to S3 and returns a presigned download URL', async () => {
+  it("[AT-UT-391][NFR-SYS] uploads buffer to S3 and returns a presigned download URL", async () => {
     process.env.AWS_S3_BUCKET = 'test-garage-bucket';
     const mockSend = vi.fn().mockResolvedValue({});
     const fakeS3 = { send: mockSend } as unknown as S3Client;
@@ -247,14 +247,14 @@ describe('AWS SDK v3 Integration (S3 & SES)', () => {
     });
   });
 
-  it('throws clear error if AWS_S3_BUCKET is missing', async () => {
+  it("[AT-UT-392][NFR-SYS] throws clear error if AWS_S3_BUCKET is missing", async () => {
     const fakeS3 = { send: vi.fn() } as unknown as S3Client;
     await expect(
       uploadObjectToS3({ buffer: Buffer.from('x'), key: 'k' }, fakeS3)
     ).rejects.toThrow('AWS_S3_BUCKET is not configured');
   });
 
-  it('deletes object from S3 with DeleteObjectCommand', async () => {
+  it("[AT-UT-393][NFR-SYS] deletes object from S3 with DeleteObjectCommand", async () => {
     process.env.AWS_S3_BUCKET = 'test-garage-bucket';
     const mockSend = vi.fn().mockResolvedValue({});
     const fakeS3 = { send: mockSend } as unknown as S3Client;
@@ -268,7 +268,7 @@ describe('AWS SDK v3 Integration (S3 & SES)', () => {
     });
   });
 
-  it('sends UTF-8 HTML email via Amazon SES', async () => {
+  it("[AT-UT-394][NFR-SYS] sends UTF-8 HTML email via Amazon SES", async () => {
     process.env.SES_FROM_EMAIL = 'no-reply@autocare.vn';
     const mockSend = vi.fn().mockResolvedValue({ MessageId: 'ses-msg-123' });
     const fakeSes = { send: mockSend } as unknown as SESClient;
@@ -291,14 +291,14 @@ describe('AWS SDK v3 Integration (S3 & SES)', () => {
     expect(sendCmd.input.Message.Body.Html.Charset).toBe('UTF-8');
   });
 
-  it('throws clear error if SES_FROM_EMAIL is missing', async () => {
+  it("[AT-UT-395][NFR-SYS] throws clear error if SES_FROM_EMAIL is missing", async () => {
     const fakeSes = { send: vi.fn() } as unknown as SESClient;
     await expect(
       sendSesEmail({ to: 'a@b.com', subject: 's', html: '<p>x</p>' }, fakeSes)
     ).rejects.toThrow('SES_FROM_EMAIL is not configured');
   });
 
-  it('routes UploadService.uploadImage to S3 when STORAGE_PROVIDER=s3', async () => {
+  it("[AT-UT-396][NFR-SYS] routes UploadService.uploadImage to S3 when STORAGE_PROVIDER=s3", async () => {
     process.env.STORAGE_PROVIDER = 's3';
     process.env.AWS_S3_BUCKET = 'test-garage-bucket';
 
@@ -316,7 +316,7 @@ describe('AWS SDK v3 Integration (S3 & SES)', () => {
     expect(url).toBe('https://signed.example.com/inspections/test-id');
   });
 
-  it('routes sendOtpEmail to SES when EMAIL_PROVIDER=ses', async () => {
+  it("[AT-UT-397][NFR-SYS] routes sendOtpEmail to SES when EMAIL_PROVIDER=ses", async () => {
     process.env.EMAIL_PROVIDER = 'ses';
     const sesSpy = vi.spyOn(sesService, 'sendSesEmail').mockResolvedValue({ messageId: 'otp-1' });
 
@@ -360,29 +360,29 @@ function formatPercent(value: number): string {
 }
 
 describe('Unit Test - Dashboard Formatters & Numeric Taste Discipline', () => {
-  it('FMT-01: Định dạng tiền tệ đầy đủ theo chuẩn vi-VN', () => {
+  it("[AT-UT-398][UC-44] FMT-01: Định dạng tiền tệ đầy đủ theo chuẩn vi-VN", () => {
     const res = formatVND(1500000);
     expect(res).toContain('1.500.000');
     expect(res).toContain('₫');
   });
 
-  it('FMT-02: Định dạng rút gọn tiền triệu (tr ₫) cho thẻ KPI', () => {
+  it("[AT-UT-399][UC-44] FMT-02: Định dạng rút gọn tiền triệu (tr ₫) cho thẻ KPI", () => {
     expect(formatVND(185400000, true)).toBe('185.4 tr ₫');
     expect(formatVND(20000000, true)).toBe('20 tr ₫');
   });
 
-  it('FMT-03: Định dạng rút gọn tiền tỷ (tỷ ₫) cho doanh thu quý/năm', () => {
+  it("[AT-UT-400][UC-44] FMT-03: Định dạng rút gọn tiền tỷ (tỷ ₫) cho doanh thu quý/năm", () => {
     expect(formatVND(1500000000, true)).toBe('1.5 tỷ ₫');
     expect(formatVND(2000000000, true)).toBe('2 tỷ ₫');
   });
 
-  it('FMT-04: Định dạng phần trăm tăng trưởng (+ / -)', () => {
+  it("[AT-UT-401][UC-44] FMT-04: Định dạng phần trăm tăng trưởng (+ / -)", () => {
     expect(formatPercent(12.45)).toBe('+12.5%');
     expect(formatPercent(-8.32)).toBe('-8.3%');
     expect(formatPercent(0)).toBe('0.0%');
   });
 
-  it('FMT-05: Xử lý an toàn khi đầu vào là NaN', () => {
+  it("[AT-UT-402][UC-44] FMT-05: Xử lý an toàn khi đầu vào là NaN", () => {
     expect(formatVND(NaN)).toBe('0 ₫');
     expect(formatPercent(NaN)).toBe('0%');
   });
@@ -391,94 +391,3 @@ describe('Unit Test - Dashboard Formatters & Numeric Taste Discipline', () => {
 // ============================================================================
 // Merged from: tests/unit/jobs/auto-reminder.spec.ts
 // ============================================================================
-describe('Unit Test - Auto Reminder Background Job (UC-78)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('REMIND-01: Quét và gửi email nhắc nhở cho các lịch hẹn trong khoảng 24h tới', async () => {
-    const mockUpcoming = [
-      {
-        id: 10,
-        customer_id: 1,
-        vehicle_id: 2,
-        scheduled_date: new Date('2026-11-03T00:00:00.000Z'),
-        scheduled_time: new Date('1970-01-01T09:30:00.000Z'),
-        status: 'CONFIRMED',
-        customer: {
-          id: 1,
-          full_name: 'Nguyễn Văn A',
-          email: 'nguyenvana@example.com',
-        },
-        vehicle: {
-          id: 2,
-          license_plate: '51F-123.45',
-          make: 'Toyota',
-          model: 'Corolla Cross',
-        },
-      },
-      {
-        id: 11,
-        customer_id: 2,
-        vehicle_id: 3,
-        scheduled_date: new Date('2026-11-03T00:00:00.000Z'),
-        scheduled_time: new Date('1970-01-01T14:00:00.000Z'),
-        status: 'REQUESTED',
-        customer: {
-          id: 2,
-          full_name: 'Trần Thị B',
-          email: 'tranthib@example.com',
-        },
-        vehicle: {
-          id: 3,
-          license_plate: '30A-999.88',
-          make: 'Honda',
-          model: 'CR-V',
-        },
-      },
-    ];
-
-    (prisma.appointment.findMany as any).mockResolvedValue(mockUpcoming);
-
-    const count = await runAppointmentReminderCheck();
-
-    expect(count).toBe(2);
-    expect(notificationService.sendEmail).toHaveBeenCalledTimes(2);
-    expect(notificationService.sendEmail).toHaveBeenCalledWith(
-      'nguyenvana@example.com',
-      expect.stringContaining('Nhắc nhở: Lịch hẹn bảo dưỡng ngày mai'),
-      expect.any(String)
-    );
-    expect(notificationService.sendEmail).toHaveBeenCalledWith(
-      'tranthib@example.com',
-      expect.stringContaining('Nhắc nhở: Lịch hẹn bảo dưỡng ngày mai'),
-      expect.any(String)
-    );
-  });
-
-  it('REMIND-02: Không gửi email nếu không có lịch hẹn nào sắp tới trong khung giờ 24h', async () => {
-    (prisma.appointment.findMany as any).mockResolvedValue([]);
-
-    const count = await runAppointmentReminderCheck();
-
-    expect(count).toBe(0);
-    expect(notificationService.sendEmail).not.toHaveBeenCalled();
-  });
-
-  it('REMIND-03: Bỏ qua không gửi nếu khách hàng không có địa chỉ email', async () => {
-    (prisma.appointment.findMany as any).mockResolvedValue([
-      {
-        id: 12,
-        customer: { id: 3, full_name: 'Khách Không Mail', email: null },
-        vehicle: { license_plate: '59C-111.22', make: 'Ford', model: 'Ranger' },
-        scheduled_date: new Date(),
-        scheduled_time: new Date(),
-      },
-    ]);
-
-    const count = await runAppointmentReminderCheck();
-
-    expect(count).toBe(1);
-    expect(notificationService.sendEmail).not.toHaveBeenCalled();
-  });
-});

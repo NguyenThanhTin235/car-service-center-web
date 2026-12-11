@@ -146,7 +146,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     });
   });
 
-  it('GET /api/customers returns paginated customer list and handles DB failure with 500', async () => {
+  it("[AT-API-226][UC-23] GET /api/customers returns paginated customer list and handles DB failure with 500", async () => {
     prismaMock.user.count.mockResolvedValueOnce(1);
     prismaMock.user.findMany.mockResolvedValueOnce([
       {
@@ -186,7 +186,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(errRes.body.status).toBe('error');
   });
 
-  it('POST /api/customers creates customer + vehicle (201) and returns 400 on duplicate phone', async () => {
+  it("[AT-API-227][UC-22] POST /api/customers creates customer + vehicle (201) and returns 400 on duplicate phone", async () => {
     prismaMock.user.findFirst.mockResolvedValueOnce(null);
     prismaMock.user.create.mockResolvedValueOnce({
       id: 2,
@@ -230,7 +230,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(dupRes.body.message).toBe('Số điện thoại đã tồn tại trong hệ thống.');
   });
 
-  it('PUT /api/customers/:id updates customer info (200) and returns 400 when not found', async () => {
+  it("[AT-API-228][UC-24] PUT /api/customers/:id updates customer info (200) and returns 400 when not found", async () => {
     customerFindUniqueQueue.push({
       id: 2,
       phone: '0987654321',
@@ -262,7 +262,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(notFoundRes.body.message).toBe('Không tìm thấy khách hàng.');
   });
 
-  it('DELETE /api/customers/:id, PATCH /restore, and DELETE /hard enforce guardrails and succeed cleanly', async () => {
+  it("[AT-API-229][UC-25] DELETE /api/customers/:id, PATCH /restore, and DELETE /hard enforce guardrails and succeed cleanly", async () => {
     // Blocked soft delete due to open WorkOrder
     customerFindUniqueQueue.push({ id: 5, is_active: true });
     prismaMock.workOrder.findFirst.mockResolvedValueOnce({ wo_number: 'WO-2026-111' });
@@ -307,7 +307,7 @@ describe('Customer API Integration Tests (/api/customers)', () => {
     expect(hardRes.body.status).toBe('success');
   });
 
-  it('GET /api/customers/:id/service-history returns customer service history (200) and 400 when missing', async () => {
+  it("[AT-API-230][UC-23] GET /api/customers/:id/service-history returns customer service history (200) and 400 when missing", async () => {
     customerFindUniqueQueue.push({ id: 21 });
     prismaMock.workOrder.findMany.mockResolvedValueOnce([
       {

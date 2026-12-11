@@ -37,7 +37,7 @@ describe('AuthService.verifyResetOtp', () => {
     vi.clearAllMocks();
   });
 
-  it('throws expired error when no pending reset session exists', async () => {
+  it("[AT-UT-429][UC-05] throws expired error when no pending reset session exists", async () => {
     cacheMock.getCache.mockResolvedValue(null);
 
     await expect(authService.verifyResetOtp('a@b.com', '123456')).rejects.toThrow(
@@ -45,7 +45,7 @@ describe('AuthService.verifyResetOtp', () => {
     );
   });
 
-  it('throws wrong OTP error when OTP does not match', async () => {
+  it("[AT-UT-430][UC-05] throws wrong OTP error when OTP does not match", async () => {
     cacheMock.getCache.mockResolvedValue(JSON.stringify({ email: 'a@b.com', otpHash: 'hash' }));
     otpMock.verifyOtp.mockResolvedValue(false);
 
@@ -54,7 +54,7 @@ describe('AuthService.verifyResetOtp', () => {
     );
   });
 
-  it('resolves and keeps the OTP session when OTP is valid', async () => {
+  it("[AT-UT-431][UC-05] resolves and keeps the OTP session when OTP is valid", async () => {
     cacheMock.getCache.mockResolvedValue(JSON.stringify({ email: 'a@b.com', otpHash: 'hash' }));
     otpMock.verifyOtp.mockResolvedValue(true);
 

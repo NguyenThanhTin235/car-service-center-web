@@ -52,7 +52,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
   });
 
   describe('POST /api/intake (Tạo phiếu tiếp nhận xe)', () => {
-    it('INT-API-01: Tạo phiếu Walk-in thành công cho xe và khách có sẵn', async () => {
+    it("[AT-API-231][UC-21] INT-API-01: Tạo phiếu Walk-in thành công cho xe và khách có sẵn", async () => {
       const mockCreatedRecord = {
         id: 101,
         customer_id: 1,
@@ -104,7 +104,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
       expect(response.body.data.status).toBe('QUEUED');
     });
 
-    it('INT-API-02: Tạo phiếu Tow-in thành công với thông tin đơn vị cứu hộ', async () => {
+    it("[AT-API-232][UC-21] INT-API-02: Tạo phiếu Tow-in thành công với thông tin đơn vị cứu hộ", async () => {
       const mockTowRecord = {
         id: 102,
         customer_id: 1,
@@ -152,7 +152,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
       expect(response.body.data.tow_company).toBe('Cứu hộ Giao thông Sài Gòn');
     });
 
-    it('INT-API-03: Báo lỗi 400 khi tiếp nhận Tow-in mà không điền đơn vị cứu hộ', async () => {
+    it("[AT-API-233][UC-21] INT-API-03: Báo lỗi 400 khi tiếp nhận Tow-in mà không điền đơn vị cứu hộ", async () => {
       const response = await request(app)
         .post('/api/intake')
         .set('Authorization', `Bearer ${staffToken}`)
@@ -170,7 +170,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
       expect(response.body.errors.towCompany).toContain('đơn vị bàn giao');
     });
 
-    it('INT-API-04: Chặn tạo trùng tiếp nhận khi xe đã có trong hàng đợi QUEUED', async () => {
+    it("[AT-API-234][UC-21] INT-API-04: Chặn tạo trùng tiếp nhận khi xe đã có trong hàng đợi QUEUED", async () => {
       (prisma.$transaction as any).mockImplementation(async (callback: any) => {
         const tx = {
           user: {
@@ -201,7 +201,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
       expect(response.body.message).toContain('Xe này đang trong hàng đợi tiếp nhận');
     });
 
-    it('INT-API-05: Báo lỗi 400 khi thiếu thời điểm đến (arrivedAt)', async () => {
+    it("[AT-API-235][UC-21] INT-API-05: Báo lỗi 400 khi thiếu thời điểm đến (arrivedAt)", async () => {
       const response = await request(app)
         .post('/api/intake')
         .set('Authorization', `Bearer ${staffToken}`)
@@ -218,7 +218,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
   });
 
   describe('GET /api/intake/:id (Lấy chi tiết phiếu tiếp nhận)', () => {
-    it('INT-API-06: Lấy chi tiết phiếu tiếp nhận thành công', async () => {
+    it("[AT-API-236][UC-21] INT-API-06: Lấy chi tiết phiếu tiếp nhận thành công", async () => {
       const mockRecord = {
         id: 55,
         intake_type: 'WALK_IN',
@@ -240,7 +240,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
       expect(response.body.data.vehicle.license_plate).toBe('51F-555.66');
     });
 
-    it('INT-API-07: Trả về 404 khi ID phiếu tiếp nhận không tồn tại', async () => {
+    it("[AT-API-237][UC-21] INT-API-07: Trả về 404 khi ID phiếu tiếp nhận không tồn tại", async () => {
       (prisma.intakeRecord.findUnique as any).mockResolvedValue(null);
 
       const response = await request(app)
@@ -254,7 +254,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
   });
 
   describe('PATCH /api/intake/:id/cancel (Hủy phiếu tiếp nhận)', () => {
-    it('INT-API-08: Hủy phiếu tiếp nhận thành công khi đang ở trạng thái QUEUED', async () => {
+    it("[AT-API-238][UC-21] INT-API-08: Hủy phiếu tiếp nhận thành công khi đang ở trạng thái QUEUED", async () => {
       (prisma.intakeRecord.findUnique as any).mockResolvedValue({
         id: 70,
         status: 'QUEUED',
@@ -273,7 +273,7 @@ describe('Integration API - Vehicle Intake Management (SPEC-INTAKE / UC-21)', ()
       expect(response.body.data.status).toBe('CANCELLED');
     });
 
-    it('INT-API-09: Chặn hủy phiếu tiếp nhận đã chuyển đổi thành Work Order (CONVERTED)', async () => {
+    it("[AT-API-239][UC-21] INT-API-09: Chặn hủy phiếu tiếp nhận đã chuyển đổi thành Work Order (CONVERTED)", async () => {
       (prisma.intakeRecord.findUnique as any).mockResolvedValue({
         id: 70,
         status: 'CONVERTED',

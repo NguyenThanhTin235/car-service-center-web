@@ -39,7 +39,7 @@ describe('Integration API - RBAC & Route Hardening', () => {
     vi.clearAllMocks();
   });
 
-  it('Blocks unauthenticated access to hardened /api/customers and /api/upload with 401', async () => {
+  it("[AT-API-167][UC-23] Blocks unauthenticated access to hardened /api/customers and /api/upload with 401", async () => {
     const custRes = await request(app).get('/api/customers');
     expect(custRes.status).toBe(401);
 
@@ -50,7 +50,7 @@ describe('Integration API - RBAC & Route Hardening', () => {
     expect(rbacRes.status).toBe(401);
   });
 
-  it('Enforces 403 on /api/rbac/roles when user lacks rbac.role.view', async () => {
+  it("[AT-API-168][UC-56] Enforces 403 on /api/rbac/roles when user lacks rbac.role.view", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [
@@ -75,7 +75,7 @@ describe('Integration API - RBAC & Route Hardening', () => {
     expect(res.body.success).toBe(false);
   });
 
-  it('Allows ADMIN with rbac.role.view to list roles', async () => {
+  it("[AT-API-169][UC-03] Allows ADMIN with rbac.role.view to list roles", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [
@@ -118,7 +118,7 @@ describe('Integration API - RBAC & Route Hardening', () => {
     expect(res.body.data[0].code).toBe('ADMIN');
   });
 
-  it('Rejects assigning permissions to TECHNICIAN via API (400)', async () => {
+  it("[AT-API-170][UC-56] Rejects assigning permissions to TECHNICIAN via API (400)", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [
@@ -152,7 +152,7 @@ describe('Integration API - RBAC & Route Hardening', () => {
     expect(res.body.error.code).toBe('IDENTITY_ONLY_ROLE');
   });
 
-  it('Returns permissions on /api/auth/me/permissions for authenticated user', async () => {
+  it("[AT-API-171][UC-03] Returns permissions on /api/auth/me/permissions for authenticated user", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [

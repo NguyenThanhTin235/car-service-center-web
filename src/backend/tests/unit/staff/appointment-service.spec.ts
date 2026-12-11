@@ -84,7 +84,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-APT-UT-01: Working Hours & DTO Validation', () => {
-    it('creates an appointment during valid working hours (08:00 - 17:00), links services, and triggers confirmation email', async () => {
+    it("[AT-UT-443][UC-17] creates an appointment during valid working hours (08:00 - 17:00), links services, and triggers confirmation email", async () => {
       prismaMock.user.findUnique
         .mockResolvedValueOnce({ id: 10, full_name: 'Nguyen Van An', email: 'an@example.com' })
         .mockResolvedValueOnce({ id: 10, full_name: 'Nguyen Van An', email: 'an@example.com' });
@@ -141,7 +141,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       );
     });
 
-    it('accepts exact boundary hours 08:00 and 17:00', async () => {
+    it("[AT-UT-444][UC-11,UC-17] accepts exact boundary hours 08:00 and 17:00", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 10, full_name: 'Customer', email: null });
       prismaMock.vehicle.findUnique.mockResolvedValue({
         id: 20,
@@ -182,7 +182,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
     });
 
     it.each(['07:59', '17:01', '20:00'])(
-      'rejects booking outside business hours at %s',
+      "[AT-UT-445][UC-11,UC-17] rejects booking outside business hours at %s",
       async (invalidTime) => {
         prismaMock.user.findUnique.mockResolvedValue({ id: 10, full_name: 'Customer' });
         prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 10 });
@@ -201,7 +201,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       }
     );
 
-    it('validates ISO date & HH:mm format in createAppointmentSchema', () => {
+    it("[AT-UT-446][UC-11,UC-17] validates ISO date & HH:mm format in createAppointmentSchema", () => {
       const valid = createAppointmentSchema.validate({
         customer_id: 10,
         vehicle_id: 20,
@@ -226,7 +226,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-APT-UT-02: Ownership & Duplicate Guards', () => {
-    it('throws when customer does not exist', async () => {
+    it("[AT-UT-447][UC-11,UC-17] throws when customer does not exist", async () => {
       prismaMock.user.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -239,7 +239,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       ).rejects.toThrow('Khách hàng không tồn tại');
     });
 
-    it('throws when vehicle does not exist', async () => {
+    it("[AT-UT-448][UC-11,UC-17] throws when vehicle does not exist", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 10 });
       prismaMock.vehicle.findUnique.mockResolvedValue(null);
 
@@ -253,7 +253,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       ).rejects.toThrow('Phương tiện không tồn tại');
     });
 
-    it('throws when vehicle belongs to another customer', async () => {
+    it("[AT-UT-449][UC-11,UC-17] throws when vehicle belongs to another customer", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 10 });
       prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 77 });
 
@@ -267,7 +267,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       ).rejects.toThrow('Phương tiện không thuộc về khách hàng này');
     });
 
-    it('prevents duplicate active appointment for the same vehicle on the same date', async () => {
+    it("[AT-UT-450][UC-11,UC-17] prevents duplicate active appointment for the same vehicle on the same date", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 10 });
       prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 10 });
       prismaMock.appointment.findFirst.mockResolvedValue({ id: 55, status: 'CONFIRMED' });
@@ -284,7 +284,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-APT-UT-03: Lifecycle Transitions (Confirm, Reschedule, Cancel, Arrive)', () => {
-    it('confirms REQUESTED appointment -> CONFIRMED and sends email', async () => {
+    it("[AT-UT-451][UC-17] confirms REQUESTED appointment -> CONFIRMED and sends email", async () => {
       prismaMock.appointment.findUnique.mockResolvedValue({ id: 11, status: 'REQUESTED' });
       prismaMock.appointment.update.mockResolvedValue({
         id: 11,
@@ -307,7 +307,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       );
     });
 
-    it('blocks confirmAppointment when status is CONFIRMED or ARRIVED', async () => {
+    it("[AT-UT-452][UC-17] blocks confirmAppointment when status is CONFIRMED or ARRIVED", async () => {
       prismaMock.appointment.findUnique.mockResolvedValue({ id: 12, status: 'ARRIVED' });
 
       await expect(service.confirmAppointment(12)).rejects.toThrow(
@@ -315,7 +315,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       );
     });
 
-    it('blocks customer from rescheduling CONFIRMED appointment while allowing staff reschedule', async () => {
+    it("[AT-UT-453][UC-17] blocks customer from rescheduling CONFIRMED appointment while allowing staff reschedule", async () => {
       const confirmedApt = {
         id: 15,
         customer_id: 10,
@@ -352,7 +352,25 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       expect(sendEmailMock).toHaveBeenCalled();
     });
 
-    it('cancels REQUESTED appointment with reason and blocks cancelling ARRIVED or already CANCELLED', async () => {
+    it("[AT-UT-454][UC-13] rejects rescheduling REQUESTED appointment when the same vehicle already has an active appointment that day", async () => {
+      prismaMock.appointment.findUnique.mockResolvedValue({
+        id: 19,
+        customer_id: 10,
+        vehicle_id: 20,
+        status: 'REQUESTED',
+        scheduled_date: new Date('2026-12-05T00:00:00.000Z'),
+        scheduled_time: new Date('1970-01-01T09:00:00.000Z'),
+        vehicle: { license_plate: '51A-111.11', make: 'Mazda', model: 'CX-5' },
+      });
+      prismaMock.appointment.findFirst.mockResolvedValue({ id: 20, status: 'CONFIRMED' });
+
+      await expect(
+        service.updateAppointment(19, { scheduled_date: '2027-12-07' }, undefined, true)
+      ).rejects.toThrow('Xe này đã có lịch hẹn khác trong ngày được chọn. Vui lòng chọn ngày khác.');
+      expect(prismaMock.appointment.update).not.toHaveBeenCalled();
+    });
+
+    it("[AT-UT-455][UC-14,UC-20] cancels REQUESTED appointment with reason and blocks cancelling ARRIVED or already CANCELLED", async () => {
       prismaMock.appointment.findUnique.mockResolvedValueOnce({
         id: 16,
         customer_id: 10,
@@ -391,7 +409,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       expect(cancelled.cancel_reason).toBe('Khách đổi lịch');
     });
 
-    it('arriveAppointment marks CONFIRMED -> ARRIVED, creates QUEUED IntakeRecord, and copies registered services', async () => {
+    it("[AT-UT-456][UC-17] arriveAppointment marks CONFIRMED -> ARRIVED, creates QUEUED IntakeRecord, and copies registered services", async () => {
       prismaMock.appointment.findUnique.mockResolvedValue({
         id: 21,
         customer_id: 10,
@@ -434,7 +452,7 @@ describe('AppointmentService - Desk-Staff Unit Tests', () => {
       });
     });
 
-    it('blocks arriveAppointment when status is REQUESTED or vehicle is already QUEUED', async () => {
+    it("[AT-UT-457][UC-21] blocks arriveAppointment when status is REQUESTED or vehicle is already QUEUED", async () => {
       prismaMock.appointment.findUnique.mockResolvedValueOnce({
         id: 22,
         vehicle_id: 20,

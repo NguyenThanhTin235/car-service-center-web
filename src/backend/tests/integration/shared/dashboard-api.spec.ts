@@ -131,7 +131,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
   });
 
   describe('GET /api/dashboard/admin', () => {
-    it('DASH-01: Admin lấy dữ liệu dashboard thành công với đủ KPI, biểu đồ và audit logs', async () => {
+    it("[AT-API-182][UC-44] DASH-01: Admin lấy dữ liệu dashboard thành công với đủ KPI, biểu đồ và audit logs", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 1,
         is_active: true,
@@ -172,7 +172,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
     });
 
     it.each(['today', '30days', 'this_month'] as const)(
-      'ADM-DASH-API-01: Admin lấy dữ liệu dashboard với period=%s trả 200 OK cùng KPIs, rbacDistribution và actionableList',
+      "[AT-API-183][UC-44] ADM-DASH-API-01: Admin lấy dữ liệu dashboard với period=%s trả 200 OK cùng KPIs, rbacDistribution và actionableList",
       async (period) => {
         (prisma.user.findUnique as any).mockResolvedValue({
           id: 1,
@@ -230,7 +230,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
   });
 
   describe('GET /api/dashboard/workshop', () => {
-    it('ADM-DASH-API-02: Admin có quyền truy cập chéo GET /api/dashboard/workshop trả 200 OK', async () => {
+    it("[AT-API-184][UC-44] ADM-DASH-API-02: Admin có quyền truy cập chéo GET /api/dashboard/workshop trả 200 OK", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 1,
         is_active: true,
@@ -288,7 +288,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
   });
 
   describe('GET /api/dashboard/manager', () => {
-    it('DASH-02: Manager lấy dữ liệu dashboard thành công gồm doanh thu, thông lượng xe và SLA', async () => {
+    it("[AT-API-185][UC-44] DASH-02: Manager lấy dữ liệu dashboard thành công gồm doanh thu, thông lượng xe và SLA", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 2,
         is_active: true,
@@ -339,7 +339,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       expect(res.body.data.charts.stagePipeline).toContainEqual({ status: 'CLOSED', count: 5 });
     });
 
-    it('DASH-MGR-REDESIGN: returns management insights and bounds active work orders', async () => {
+    it("[AT-API-186][UC-44] DASH-MGR-REDESIGN: returns management insights and bounds active work orders", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 2,
         is_active: true,
@@ -379,7 +379,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       );
     });
 
-    it('DASH-MGR-CUSTOM: fills date buckets and returns QC, SLA, stock adjustment and low-stock alerts', async () => {
+    it("[AT-API-187][UC-44] DASH-MGR-CUSTOM: fills date buckets and returns QC, SLA, stock adjustment and low-stock alerts", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 2,
         is_active: true,
@@ -446,7 +446,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
   });
 
   describe('GET /api/dashboard/sa', () => {
-    it('DASH-03: Service Advisor lấy dữ liệu KPI cá nhân hóa từ DB (không dùng số liệu giả)', async () => {
+    it("[AT-API-188][UC-44] DASH-03: Service Advisor lấy dữ liệu KPI cá nhân hóa từ DB (không dùng số liệu giả)", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 3,
         is_active: true,
@@ -508,7 +508,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       expect(res.body.data.charts.revenueTrend).toHaveLength(2);
     });
 
-    it('DASH-03-ISOLATION: Chặn xem dữ liệu SA khác kể cả khi truyền ?scope=workshop', async () => {
+    it("[AT-API-189][UC-44] DASH-03-ISOLATION: Chặn xem dữ liệu SA khác kể cả khi truyền ?scope=workshop", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 3,
         is_active: true,
@@ -550,7 +550,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
   });
 
   describe('GET /api/dashboard/staff', () => {
-    it('DASH-04: Staff / Kỹ thuật viên lấy dashboard công việc và tiếp nhận', async () => {
+    it("[AT-API-190][UC-44] DASH-04: Staff / Kỹ thuật viên lấy dashboard công việc và tiếp nhận", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 4,
         is_active: true,
@@ -574,7 +574,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
   });
 
   describe('Validation & Role Guards', () => {
-    it('DASH-05: Trả về 400 Bad Request nếu param :portal không hợp lệ', async () => {
+    it("[AT-API-191][UC-44] DASH-05: Trả về 400 Bad Request nếu param :portal không hợp lệ", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 1,
         is_active: true,
@@ -589,7 +589,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       expect(res.body.success).toBe(false);
     });
 
-    it('DASH-06: Trả về 403 Forbidden nếu user không có quyền truy cập portal tương ứng', async () => {
+    it("[AT-API-192][UC-44] DASH-06: Trả về 403 Forbidden nếu user không có quyền truy cập portal tương ứng", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 4,
         is_active: true,

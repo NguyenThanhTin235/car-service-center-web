@@ -133,7 +133,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
   // UC-84: TẠO PHIẾU CÔNG VIỆC BẢO HÀNH & BÁO GIÁ 0 ĐỒNG
   // =========================================================================
   describe('UC-84: Phiếu công việc bảo hành & Báo giá 0 đồng', () => {
-    it('WAR-WO-01: Tạo Work Order từ IntakeRecord loại WARRANTY kế thừa parent_work_order_id và goodwillClaim', async () => {
+    it("[AT-UT-165][UC-84] WAR-WO-01: Tạo Work Order từ IntakeRecord loại WARRANTY kế thừa parent_work_order_id và goodwillClaim", async () => {
       prismaMock.intakeRecord.findUnique.mockResolvedValue({
         id: 100,
         customer_id: 10,
@@ -177,7 +177,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       expect(result.parent_work_order_id).toBe(50);
     });
 
-    it('TC-WAR-16: Tạo Work Order từ Intake bảo hành tự động link các dịch vụ & phụ tùng bảo hành đã chọn với giá 0đ', async () => {
+    it("[AT-UT-166][UC-84] TC-WAR-16: Tạo Work Order từ Intake bảo hành tự động link các dịch vụ & phụ tùng bảo hành đã chọn với giá 0đ", async () => {
       prismaMock.intakeRecord.findUnique.mockResolvedValue({
         id: 108,
         customer_id: 10,
@@ -298,7 +298,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       );
     });
 
-    it('MIXED WO: dịch vụ trọn gói bảo hành (VEHICLE_SIZE/FIXED với job.is_warranty=true) giữ nguyên đơn giá 0đ khi lập lại báo giá trên phiếu MIXED', async () => {
+    it("[AT-UT-167][UC-84] MIXED WO: dịch vụ trọn gói bảo hành (VEHICLE_SIZE/FIXED với job.is_warranty=true) giữ nguyên đơn giá 0đ khi lập lại báo giá trên phiếu MIXED", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 209,
         wo_number: 'WO-209',
@@ -346,7 +346,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       expect(Number(quote.grandTotal)).toBe(3000000);
     });
 
-    it('WAR-WO-02: Thêm phụ tùng vào công việc tự động thừa hưởng cờ is_warranty từ Job nếu không chỉ định', async () => {
+    it("[AT-UT-168][UC-84] WAR-WO-02: Thêm phụ tùng vào công việc tự động thừa hưởng cờ is_warranty từ Job nếu không chỉ định", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 201,
         status: 'DRAFT',
@@ -397,7 +397,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       );
     });
 
-    it('WAR-QTO-01: Sinh báo giá 0 đồng khi tất cả các Job và Part có cờ is_warranty = true (UC-84 Bước 6-7)', async () => {
+    it("[AT-UT-169][UC-84] WAR-QTO-01: Sinh báo giá 0 đồng khi tất cả các Job và Part có cờ is_warranty = true (UC-84 Bước 6-7)", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 201,
         wo_number: 'WO-201',
@@ -460,7 +460,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       expect(quote.lines[1].description).toContain('[Bảo hành]');
     });
 
-    it('WAR-QTO-01B: Tách biệt bảo hành tiền công và phụ tùng (job.is_warranty=true, part.is_warranty=false => công 0đ, phụ tùng tính phí)', async () => {
+    it("[AT-UT-170][UC-84] WAR-QTO-01B: Tách biệt bảo hành tiền công và phụ tùng (job.is_warranty=true, part.is_warranty=false => công 0đ, phụ tùng tính phí)", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 205,
         wo_number: 'WO-205',
@@ -521,7 +521,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       expect(Number(quote.grandTotal)).toBe(600000);
     });
 
-    it('WAR-QTO-02: Báo giá cho phiếu hỗn hợp (MIXED) giữ nguyên 0đ cho bảo hành và tính tiền cho dịch vụ thông thường', async () => {
+    it("[AT-UT-171][UC-84] WAR-QTO-02: Báo giá cho phiếu hỗn hợp (MIXED) giữ nguyên 0đ cho bảo hành và tính tiền cho dịch vụ thông thường", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 202,
         wo_number: 'WO-202',
@@ -595,7 +595,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       });
     });
 
-    it('WAR-QTO-03: Cố vấn dịch vụ duyệt báo giá 0 đồng thay khách hàng, tự động giữ kho phụ tùng RESERVED (UC-84 Bước 8-9)', async () => {
+    it("[AT-UT-172][UC-84] WAR-QTO-03: Cố vấn dịch vụ duyệt báo giá 0 đồng thay khách hàng, tự động giữ kho phụ tùng RESERVED (UC-84 Bước 8-9)", async () => {
       prismaMock.quotation.findUnique.mockResolvedValue({
         id: 301,
         work_order_id: 201,
@@ -643,7 +643,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
   // UC-85: XỬ LÝ HÓA ĐƠN BẢO HÀNH & QUYẾT TOÁN 0 ĐỒNG
   // =========================================================================
   describe('UC-85: Hóa đơn bảo hành & Quyết toán tài chính 0 đồng', () => {
-    it('WAR-INV-01: Phát hành hóa đơn 0 đồng tự động chuyển sang PAID và kích hoạt FINANCIAL_CLEARED mở khóa Cổng xuất xưởng (UC-85 Luồng cơ bản)', async () => {
+    it("[AT-UT-173][UC-85] WAR-INV-01: Phát hành hóa đơn 0 đồng tự động chuyển sang PAID và kích hoạt FINANCIAL_CLEARED mở khóa Cổng xuất xưởng (UC-85 Luồng cơ bản)", async () => {
       prismaMock.invoice.findUnique.mockResolvedValue({
         id: 401,
         invoice_number: 'INV-202612-001',
@@ -701,7 +701,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       );
     });
 
-    it('WAR-INV-02: Phát hành hóa đơn đơn hỗn hợp có chi phí phát sinh > 0đ giữ nguyên ISSUED và không tự động clear tài chính (UC-85 Luồng ngoại lệ)', async () => {
+    it("[AT-UT-174][UC-85] WAR-INV-02: Phát hành hóa đơn đơn hỗn hợp có chi phí phát sinh > 0đ giữ nguyên ISSUED và không tự động clear tài chính (UC-85 Luồng ngoại lệ)", async () => {
       prismaMock.invoice.findUnique.mockResolvedValue({
         id: 402,
         invoice_number: 'INV-202612-002',
@@ -761,7 +761,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       item: { id: 9, on_hand: 3, average_cost: 99, part_category: { name: 'Lọc' } },
     };
 
-    it('links completion returns to the latest ISSUE and reuses its unit cost', async () => {
+    it("[AT-UT-175][UC-36] links completion returns to the latest ISSUE and reuses its unit cost", async () => {
       prismaMock.jobPart.findMany.mockResolvedValue([issuedPart]);
       prismaMock.stockMovement.findFirst.mockResolvedValue({ id: 701, unit_cost: 12 });
 
@@ -781,7 +781,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       });
     });
 
-    it('falls back to current average cost for completion return when no ISSUE is found', async () => {
+    it("[AT-UT-176][UC-36] falls back to current average cost for completion return when no ISSUE is found", async () => {
       prismaMock.jobPart.findMany.mockResolvedValue([issuedPart]);
       prismaMock.stockMovement.findFirst.mockResolvedValue(null);
 
@@ -795,7 +795,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       expect(prismaMock.stockMovement.create.mock.calls[0][0].data).not.toHaveProperty('source_movement_id');
     });
 
-    it('links cancel-and-release returns to the latest ISSUE and reuses its unit cost', async () => {
+    it("[AT-UT-177][UC-36] links cancel-and-release returns to the latest ISSUE and reuses its unit cost", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 20, status: 'DRAFT', wo_number: 'WO-20', check_in: { mileage: null },
         vehicle: { license_plate: '51H-123.45', make: 'Honda', model: 'Civic' },
@@ -822,7 +822,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       });
     });
 
-    it('falls back to current average cost for cancel-and-release return when no ISSUE is found', async () => {
+    it("[AT-UT-178][UC-36] falls back to current average cost for cancel-and-release return when no ISSUE is found", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 20, status: 'DRAFT', wo_number: 'WO-20', check_in: { mileage: null },
         vehicle: { license_plate: '51H-123.45', make: 'Honda', model: 'Civic' },

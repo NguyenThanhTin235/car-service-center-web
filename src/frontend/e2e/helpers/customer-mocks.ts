@@ -799,7 +799,8 @@ export async function setupCustomerApiMocks(
   await page.route('**/api/v1/ai-chat/**', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
     const authHeader = route.request().headers()['authorization'] || '';
-    const isAuth = Boolean(authHeader.startsWith('Bearer '));
+    const storedUser = await page.evaluate(() => localStorage.getItem('user'));
+    const isAuth = Boolean(authHeader.startsWith('Bearer ')) || Boolean(storedUser);
 
     if (pathname.endsWith('/welcome')) {
       return jsonOk(route, {

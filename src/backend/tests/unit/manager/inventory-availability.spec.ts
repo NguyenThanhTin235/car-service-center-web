@@ -38,7 +38,7 @@ describe('InventoryService - Available Stock (available = onHand - reserved)', (
     inventoryService = new InventoryService();
   });
 
-  it('tính reserved từ JobPart RESERVED và trả về available = Math.max(0, onHand - reserved) trong getItems', async () => {
+  it("[AT-UT-283][UC-50] tính reserved từ JobPart RESERVED và trả về available = Math.max(0, onHand - reserved) trong getItems", async () => {
     prismaMock.inventoryItem.findMany.mockResolvedValue([
       {
         id: 1,
@@ -94,7 +94,7 @@ describe('InventoryService - Available Stock (available = onHand - reserved)', (
     });
   });
 
-  it('getItemById trả về đúng available = onHand - reserved và không bị âm nếu reserved > onHand', async () => {
+  it("[AT-UT-284][UC-50] getItemById trả về đúng available = onHand - reserved và không bị âm nếu reserved > onHand", async () => {
     prismaMock.inventoryItem.findUnique.mockResolvedValue({
       id: 5,
       sku: 'TEST-05',

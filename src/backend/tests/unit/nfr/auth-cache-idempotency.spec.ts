@@ -62,7 +62,7 @@ describe('Performance & Security: Auth User Cache & Idempotency Middleware', () 
     }
   });
 
-  it('caches user active/roles in Redis after first DB hit and enforces immediate invalidation', async () => {
+  it("[AT-UT-377][UC-03] caches user active/roles in Redis after first DB hit and enforces immediate invalidation", async () => {
     const token = generateAccessToken({
       id: 42,
       email: 'advisor@autocare.vn',
@@ -105,7 +105,7 @@ describe('Performance & Security: Auth User Cache & Idempotency Middleware', () 
     expect(next3).not.toHaveBeenCalled();
   });
 
-  it('idempotencyGuard replays cached 201 response for same key+payload and rejects payload mismatch with 409', async () => {
+  it("[AT-UT-378][UC-03] idempotencyGuard replays cached 201 response for same key+payload and rejects payload mismatch with 409", async () => {
     const req1: any = {
       method: 'POST',
       baseUrl: '/api/invoices',

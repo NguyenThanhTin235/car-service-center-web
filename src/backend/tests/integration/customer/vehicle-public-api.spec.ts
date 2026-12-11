@@ -10,8 +10,10 @@ vi.mock('../../../src/utils/prisma', () => ({
     user: { findUnique: vi.fn() },
     serviceCategory: { findMany: vi.fn() },
     service: { findMany: vi.fn() },
-    vehicle: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+    vehicle: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
+    workOrder: { findFirst: vi.fn(), count: vi.fn() },
     appointment: { groupBy: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
+    intakeRecord: { count: vi.fn() },
     systemConfig: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn().mockResolvedValue(null) },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
   },
@@ -58,7 +60,7 @@ describe('Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Man
     (prisma.appointment.groupBy as any).mockResolvedValue([]);
   });
 
-  it('PUB-API-01: Các API công khai /categories, /services, /booking-config, /system-status hoạt động không cần đăng nhập (UC-01)', async () => {
+  it("[AT-API-126][UC-01] PUB-API-01: Các API công khai /categories, /services, /booking-config, /system-status hoạt động không cần đăng nhập (UC-01)", async () => {
     (prisma.serviceCategory.findMany as any).mockResolvedValueOnce([
       { id: 1, name: 'Bảo dưỡng định kỳ', description: 'Gói tiêu chuẩn', sort_order: 1, _count: { services: 3 } },
     ]);
@@ -90,7 +92,7 @@ describe('Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Man
     expect(sysRes.body.data.workshop).toBeDefined();
   });
 
-  it('PUB-API-02: POST /api/public/web-vitals validate metric (400 khi sai, 200 khi hợp lệ)', async () => {
+  it("[AT-API-127][NFR-SYS,UC-01] PUB-API-02: POST /api/public/web-vitals validate metric (400 khi sai, 200 khi hợp lệ)", async () => {
     const badRes = await request(app)
       .post('/api/public/web-vitals')
       .send({ name: 'INVALID', value: 100 });
@@ -102,7 +104,7 @@ describe('Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Man
     expect(okRes.status).toBe(200);
   });
 
-  it('VEH-API-01: GET /api/vehicles kiểm tra 401/403 và trả danh sách xe của chính khách hàng (200) (UC-08)', async () => {
+  it("[AT-API-128][UC-08] VEH-API-01: GET /api/vehicles kiểm tra 401/403 và trả danh sách xe của chính khách hàng (200) (UC-08)", async () => {
     const unauth = await request(app).get('/api/vehicles');
     expect(unauth.status).toBe(401);
 
@@ -140,7 +142,7 @@ describe('Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Man
     expect(okRes.body.data[0].activeWorkOrder.woNumber).toBe('WO-2026-012');
   });
 
-  it('VEH-API-02: PUT /api/vehicles/:id & PATCH /api/vehicles/:id/restore kiểm tra quyền sở hữu và cập nhật/khôi phục xe (UC-09)', async () => {
+  it("[AT-API-129][UC-09] VEH-API-02: PUT /api/vehicles/:id & PATCH /api/vehicles/:id/restore kiểm tra quyền sở hữu và cập nhật/khôi phục xe (UC-09)", async () => {
     // Stranger tries to update -> rejected
     mockCustomerAuth(102, ['crm.vehicle.update']);
     (prisma.vehicle.findUnique as any).mockResolvedValueOnce({
@@ -204,5 +206,50 @@ describe('Integration API - Public Catalog/Config (UC-01) & Customer Vehicle Man
       .set('Authorization', `Bearer ${customerToken}`);
     expect(restoreRes.status).toBe(200);
     expect(restoreRes.body.message).toContain('kích hoạt lại');
+  });
+
+  it("[AT-API-130][UC-08] VEH-API-03: POST /api/vehicles creates owned vehicle and rejects a duplicate plate (UC-08)", async () => {
+    mockCustomerAuth(100, ['crm.vehicle.create']);
+    (prisma.vehicle.findUnique as any).mockResolvedValueOnce(null);
+    (prisma.vehicle.create as any).mockResolvedValueOnce({
+      id: 51,
+      license_plate: '51H-12345',
+      make: 'Honda',
+      model: 'Civic',
+      customer_id: 100,
+      status: 'ACTIVE',
+    });
+    const created = await request(app)
+      .post('/api/vehicles')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ licensePlate: '51H-12345', make: 'Honda', model: 'Civic' });
+
+    expect(created.status).toBe(201);
+    expect(created.body.data.licensePlate).toBe('51H-12345');
+    expect(prisma.vehicle.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ customer_id: 100, license_plate: '51H-12345' }),
+    }));
+
+    mockCustomerAuth(100, ['crm.vehicle.create']);
+    (prisma.vehicle.findUnique as any).mockResolvedValueOnce({ id: 7, license_plate: '51H-12345' });
+    const duplicate = await request(app)
+      .post('/api/vehicles')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ licensePlate: '51H-12345', make: 'Honda', model: 'Civic' });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.message).toContain('đã tồn tại');
+  });
+
+  it("[AT-API-131][UC-10] VEH-API-04: DELETE /api/vehicles/:id blocks deletion while an open work order exists (UC-10)", async () => {
+    mockCustomerAuth(100, ['crm.vehicle.delete']);
+    (prisma.vehicle.findUnique as any).mockResolvedValueOnce({ id: 50, customer_id: 100, status: 'ACTIVE' });
+    (prisma.workOrder.findFirst as any).mockResolvedValueOnce({ id: 12, wo_number: 'WO-2026-012' });
+
+    const response = await request(app)
+      .delete('/api/vehicles/50')
+      .set('Authorization', `Bearer ${customerToken}`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toContain('WO-2026-012');
   });
 });

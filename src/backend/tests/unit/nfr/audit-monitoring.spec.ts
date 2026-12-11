@@ -46,7 +46,7 @@ describe('AuditLogService', () => {
     vi.clearAllMocks();
   });
 
-  it('propagates AsyncLocalStorage request context automatically on record()', async () => {
+  it("[AT-UT-362][NFR-SYS] propagates AsyncLocalStorage request context automatically on record()", async () => {
     const tx = {
       auditLog: {
         create: vi.fn().mockResolvedValue({ id: 1 }),
@@ -84,7 +84,7 @@ describe('AuditLogService', () => {
     expect(arg.after_data).toEqual({ enabled: true, secret: '[REDACTED]' });
   });
 
-  it('recordSafe() swallows DB errors and falls back to Winston logger', async () => {
+  it("[AT-UT-363][NFR-SYS] recordSafe() swallows DB errors and falls back to Winston logger", async () => {
     vi.mocked(prisma.auditLog.create).mockRejectedValueOnce(new Error('DB connection lost'));
     const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => logger);
 
@@ -102,7 +102,7 @@ describe('AuditLogService', () => {
     warnSpy.mockRestore();
   });
 
-  it('recordLoginFailed() rate-limits repeated attempts for same (ip, email) without logging passwords', async () => {
+  it("[AT-UT-364][NFR-SYS] recordLoginFailed() rate-limits repeated attempts for same (ip, email) without logging passwords", async () => {
     vi.mocked(prisma.auditLog.create).mockResolvedValue({ id: 1 } as any);
 
     await runWithRequestContext(
@@ -131,7 +131,7 @@ describe('AuditLogService', () => {
 // Merged from: tests/unit/audit-sanitizer.util.test.ts
 // ============================================================================
 describe('audit-sanitizer.util', () => {
-  it('redacts sensitive keys recursively while keeping safe fields', () => {
+  it("[AT-UT-365][NFR-SYS] redacts sensitive keys recursively while keeping safe fields", () => {
     const input = {
       email: 'admin@autocare.vn',
       password: 'SecretPassword123',
@@ -152,7 +152,7 @@ describe('audit-sanitizer.util', () => {
     expect(sanitized.nested.safeNote).toBe('Cập nhật thành công');
   });
 
-  it('truncates oversized payloads safely below maxBytes', () => {
+  it("[AT-UT-366][NFR-SYS] truncates oversized payloads safely below maxBytes", () => {
     const bigPayload = { content: 'A'.repeat(25000) };
     const sanitized = sanitizeAuditPayload(bigPayload, 16384) as Record<string, any>;
 
@@ -161,7 +161,7 @@ describe('audit-sanitizer.util', () => {
     expect(typeof sanitized.preview).toBe('string');
   });
 
-  it('computes diff with only changed fields + identity keys', () => {
+  it("[AT-UT-367][NFR-SYS] computes diff with only changed fields + identity keys", () => {
     const before = { id: 10, fullName: 'Nguyễn A', phone: '0901111111', isActive: true };
     const after = { id: 10, fullName: 'Nguyễn B', phone: '0901111111', isActive: false };
 
@@ -170,12 +170,12 @@ describe('audit-sanitizer.util', () => {
     expect(diff.after).toEqual({ id: 10, fullName: 'Nguyễn B', isActive: false });
   });
 
-  it('strips control characters in header text to prevent log injection', () => {
+  it("[AT-UT-368][NFR-SYS] strips control characters in header text to prevent log injection", () => {
     const dirty = 'Login\r\nFake-Log: Admin\x00';
     expect(sanitizeHeaderText(dirty)).toBe('Login Fake-Log: Admin');
   });
 
-  it('neutralizes CSV formula injection prefixes', () => {
+  it("[AT-UT-369][NFR-SYS] neutralizes CSV formula injection prefixes", () => {
     expect(escapeCsvCell('=CMD("calc")')).toBe(`"'=CMD(""calc"")"`);
     expect(escapeCsvCell('+1+1')).toBe(`"'+1+1"`);
     expect(escapeCsvCell('-2+3')).toBe(`"'-2+3"`);
@@ -202,7 +202,7 @@ describe('AwsMonitoringAdapter', () => {
     process.env = { ...originalEnv };
   });
 
-  it('returns UNCONFIGURED (never fake numbers) when AWS resource IDs are not set', async () => {
+  it("[AT-UT-370][NFR-SYS] returns UNCONFIGURED (never fake numbers) when AWS resource IDs are not set", async () => {
     const adapter = new AwsMonitoringAdapter();
 
     const metrics = await adapter.getInfraMetrics('1h');
@@ -218,7 +218,7 @@ describe('AwsMonitoringAdapter', () => {
     expect(logs.data.events).toEqual([]);
   });
 
-  it('rejects any Log Group key outside the hardcoded whitelist', async () => {
+  it("[AT-UT-371][NFR-SYS] rejects any Log Group key outside the hardcoded whitelist", async () => {
     const adapter = new AwsMonitoringAdapter();
     await expect(
       adapter.queryLogs({ groupKey: 'arbitrary-group' as any })
@@ -234,7 +234,7 @@ describe('http-metrics.collector', () => {
     resetHttpMetricsForTest();
   });
 
-  it('normalizes matched route patterns without exposing dynamic IDs or PII', () => {
+  it("[AT-UT-372][NFR-SYS] normalizes matched route patterns without exposing dynamic IDs or PII", () => {
     const reqMatched = {
       baseUrl: '/api/work-orders',
       route: { path: '/:id/handover' },
@@ -249,7 +249,7 @@ describe('http-metrics.collector', () => {
     expect(normalizeRoutePattern(reqUnmatched)).toBe('UNMATCHED_ROUTE');
   });
 
-  it('classifies CRUD vs AI_HEAVY endpoints and computes P50/P95/P99 & slow breakdowns', () => {
+  it("[AT-UT-373][NFR-SYS] classifies CRUD vs AI_HEAVY endpoints and computes P50/P95/P99 & slow breakdowns", () => {
     expect(classifyEndpoint('/api/work-orders/:id')).toBe('STANDARD');
     expect(classifyEndpoint('/api/ai-chat/messages')).toBe('AI_HEAVY');
 
@@ -281,7 +281,7 @@ describe('http-metrics.collector', () => {
 // Merged from: tests/unit/monitoring/log-parser.util.test.ts
 // ============================================================================
 describe('log-parser.util', () => {
-  it('masks Bearer JWTs and sensitive key-value pairs', () => {
+  it("[AT-UT-374][NFR-SYS] masks Bearer JWTs and sensitive key-value pairs", () => {
     const raw = 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MX0.sig123 password=mysecret';
     const masked = maskSensitiveLogText(raw);
     expect(masked).not.toContain('eyJhbGciOiJIUzI1NiJ9');
@@ -290,7 +290,7 @@ describe('log-parser.util', () => {
     expect(masked).toContain('password=[REDACTED]');
   });
 
-  it('parses Winston JSON production logs accurately', () => {
+  it("[AT-UT-375][NFR-SYS] parses Winston JSON production logs accurately", () => {
     const line = JSON.stringify({
       level: 'error',
       message: 'Payment failed with token=abc123',
@@ -312,7 +312,7 @@ describe('log-parser.util', () => {
     expect(parsed.message).toContain('token=[REDACTED]');
   });
 
-  it('parses Nginx CLF 500 access logs and Next.js plain text logs', () => {
+  it("[AT-UT-376][NFR-SYS] parses Nginx CLF 500 access logs and Next.js plain text logs", () => {
     const nginxLine = '10.0.0.1 - - [02/Dec/2026:10:00:00 +0000] "POST /api/invoices HTTP/1.1" 502 150 "-" "Mozilla/5.0"';
     const parsedNginx = parseCloudWatchLogLine({
       eventId: 'ev-2',

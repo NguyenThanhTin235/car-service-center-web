@@ -102,7 +102,7 @@ describe('Integration API — AI Customer Chat Routes (/api/v1/ai-chat)', () => 
   });
 
   describe('GET /api/v1/ai-chat/welcome', () => {
-    it('returns GUEST welcome envelope when unauthenticated', async () => {
+    it("[AT-API-119][UC-87] returns GUEST welcome envelope when unauthenticated", async () => {
       const res = await request(app).get('/api/v1/ai-chat/welcome?contextPage=/home');
 
       expect(res.status).toBe(200);
@@ -119,7 +119,7 @@ describe('Integration API — AI Customer Chat Routes (/api/v1/ai-chat)', () => 
       });
     });
 
-    it('returns CUSTOMER welcome with VIEW_QUOTATION when customer has SENT quotation', async () => {
+    it("[AT-API-120][UC-87] returns CUSTOMER welcome with VIEW_QUOTATION when customer has SENT quotation", async () => {
       prismaMock.workOrder.findMany
         .mockResolvedValueOnce([
           {
@@ -158,7 +158,7 @@ describe('Integration API — AI Customer Chat Routes (/api/v1/ai-chat)', () => 
       });
     });
 
-    it('returns 401 TOKEN_EXPIRED when expired Bearer token is provided so frontend can refresh', async () => {
+    it("[AT-API-121][UC-87] returns 401 TOKEN_EXPIRED when expired Bearer token is provided so frontend can refresh", async () => {
       const secret = process.env.JWT_SECRET || 'fallback_secret_key_for_development';
       const expiredToken = jwt.sign(
         { id: 101, email: 'lan@example.com', fullName: 'Chị Lan', roles: ['CUSTOMER'], type: 'access' },
@@ -180,7 +180,7 @@ describe('Integration API — AI Customer Chat Routes (/api/v1/ai-chat)', () => 
   });
 
   describe('POST /api/v1/ai-chat/message', () => {
-    it('returns 400 VALIDATION_ERROR on empty message or message > 1000 characters', async () => {
+    it("[AT-API-122][UC-87] returns 400 VALIDATION_ERROR on empty message or message > 1000 characters", async () => {
       const emptyRes = await request(app).post('/api/v1/ai-chat/message').send({ message: '   ' });
       expect(emptyRes.status).toBe(400);
       expect(emptyRes.body.error.code).toBe('VALIDATION_ERROR');
@@ -192,7 +192,7 @@ describe('Integration API — AI Customer Chat Routes (/api/v1/ai-chat)', () => 
       expect(longRes.body.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('ignores forged customer_id in request body (anti-IDOR) and scopes solely to JWT user.id', async () => {
+    it("[AT-API-123][UC-87] ignores forged customer_id in request body (anti-IDOR) and scopes solely to JWT user.id", async () => {
       aiClientMock.executeWithGeminiFailover.mockResolvedValue(
         JSON.stringify({
           reply: 'Chào Chị Lan, xe 51H-123.45 đang được xử lý.',
@@ -226,7 +226,7 @@ describe('Integration API — AI Customer Chat Routes (/api/v1/ai-chat)', () => 
       );
     });
 
-    it('returns HTTP 200 with is_fallback=true when Gemini keys fail (Zero-500 guarantee)', async () => {
+    it("[AT-API-124][UC-87] returns HTTP 200 with is_fallback=true when Gemini keys fail (Zero-500 guarantee)", async () => {
       aiClientMock.executeWithGeminiFailover.mockRejectedValue(new Error('429 Quota exceeded'));
 
       const res = await request(app)
@@ -246,7 +246,7 @@ describe('Integration API — AI Customer Chat Routes (/api/v1/ai-chat)', () => 
       expect(res.body.data.reply).toContain('650.000');
     });
 
-    it('streams SSE ack -> delta -> done events when Accept includes text/event-stream', async () => {
+    it("[AT-API-125][UC-87] streams SSE ack -> delta -> done events when Accept includes text/event-stream", async () => {
       aiClientMock.executeWithGeminiFailover.mockImplementation(async (operation: any) => {
         const fakeAi = {
           models: {

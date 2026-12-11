@@ -95,13 +95,13 @@ function makeCustomerContext(overrides?: Partial<CustomerPrivateContext>): Custo
 describe('AI Chatbot In-Chat Booking Guardrails & Validation', () => {
   const validator = new AiCustomerValidatorService();
 
-  it('builds 14-day VN temporal context and flags Sundays as closed', () => {
+  it("[AT-UT-245][UC-87] builds 14-day VN temporal context and flags Sundays as closed", () => {
     const ctxText = buildTemporalContextVn(new Date('2026-11-27T13:00:00.000Z'));
     expect(ctxText).toContain('2026-11-27');
     expect(ctxText).toContain('NGHỈ CHỦ NHẬT, KHÔNG NHẬN LỊCH');
   });
 
-  it('keeps CONFIRM_BOOKING and enriches vehicleLabel, serviceNames, estimatedTotal when valid', () => {
+  it("[AT-UT-246][UC-87] keeps CONFIRM_BOOKING and enriches vehicleLabel, serviceNames, estimatedTotal when valid", () => {
     const futureWorkday = getNextWeekdayDateStr();
     const customerCtx = makeCustomerContext();
 
@@ -146,7 +146,7 @@ describe('AI Chatbot In-Chat Booking Guardrails & Validation', () => {
     });
   });
 
-  it('auto-fills the only vehicle when preselectedVehicleId is omitted for single-vehicle customer', () => {
+  it("[AT-UT-247][UC-87] auto-fills the only vehicle when preselectedVehicleId is omitted for single-vehicle customer", () => {
     const futureWorkday = getNextWeekdayDateStr();
     const customerCtx = makeCustomerContext();
 
@@ -177,7 +177,7 @@ describe('AI Chatbot In-Chat Booking Guardrails & Validation', () => {
     expect(res.actions[0].payload?.estimatedTotal).toBe(450000);
   });
 
-  it('downgrades CONFIRM_BOOKING to OPEN_BOOKING_MODAL on Sunday, outside hours, past date, or conflicting appointment', () => {
+  it("[AT-UT-248][UC-87] downgrades CONFIRM_BOOKING to OPEN_BOOKING_MODAL on Sunday, outside hours, past date, or conflicting appointment", () => {
     const nextSunday = getNextWeekdayDateStr(0);
     const futureWorkday = getNextWeekdayDateStr();
     const customerCtx = makeCustomerContext({
@@ -303,7 +303,7 @@ describe('AI Chatbot In-Chat Booking Guardrails & Validation', () => {
     expect(interventions).toContain('confirm_booking_downgraded_to_modal');
   });
 
-  it('blocks warranty booking in chat and redirects to /customer/profile?tab=warranty', () => {
+  it("[AT-UT-249][UC-87] blocks warranty booking in chat and redirects to /customer/profile?tab=warranty", () => {
     const futureWorkday = getNextWeekdayDateStr();
     const customerCtx = makeCustomerContext();
 
@@ -337,7 +337,7 @@ describe('AI Chatbot In-Chat Booking Guardrails & Validation', () => {
     });
   });
 
-  it('redirects 0-vehicle customer to /customer/profile?tab=vehicles for booking requests', () => {
+  it("[AT-UT-250][UC-87] redirects 0-vehicle customer to /customer/profile?tab=vehicles for booking requests", () => {
     const futureWorkday = getNextWeekdayDateStr();
     const noVehicleCtx = makeCustomerContext({ vehicles: [] });
 
@@ -379,7 +379,7 @@ describe('AI Chatbot In-Chat Booking Guardrails & Validation', () => {
     });
   });
 
-  it('blocks IDOR foreign vehicle ID and downgrades CONFIRM_BOOKING', () => {
+  it("[AT-UT-251][UC-87] blocks IDOR foreign vehicle ID and downgrades CONFIRM_BOOKING", () => {
     const futureWorkday = getNextWeekdayDateStr();
     const multiVehicleCtx = makeCustomerContext({
       vehicles: [
@@ -465,7 +465,7 @@ describe('AI Chat Middlewares — optionalAuthenticate & aiChatRateLimiter', () 
   });
 
   describe('optionalAuthenticate', () => {
-    it('allows guest requests with no token and sets req.user to undefined', async () => {
+    it("[AT-UT-252][UC-87] allows guest requests with no token and sets req.user to undefined", async () => {
       const req: any = { headers: { 'x-portal': 'customer' }, cookies: {} };
       const res = createRes();
       const next = vi.fn();
@@ -476,7 +476,7 @@ describe('AI Chat Middlewares — optionalAuthenticate & aiChatRateLimiter', () 
       expect(next).toHaveBeenCalledTimes(1);
     });
 
-    it('populates req.user with live DB roles when Bearer JWT is valid', async () => {
+    it("[AT-UT-253][UC-87] populates req.user with live DB roles when Bearer JWT is valid", async () => {
       const token = generateAccessToken({
         id: 55,
         email: 'cus@example.com',
@@ -506,7 +506,7 @@ describe('AI Chat Middlewares — optionalAuthenticate & aiChatRateLimiter', () 
       });
     });
 
-    it('returns HTTP 401 TOKEN_EXPIRED when explicit Bearer JWT is expired', async () => {
+    it("[AT-UT-254][UC-87] returns HTTP 401 TOKEN_EXPIRED when explicit Bearer JWT is expired", async () => {
       const secret = process.env.JWT_SECRET || 'fallback_secret_key_for_development';
       const expiredToken = jwt.sign(
         { id: 55, email: 'cus@example.com', fullName: 'Khach', roles: ['CUSTOMER'], type: 'access' },
@@ -532,7 +532,7 @@ describe('AI Chat Middlewares — optionalAuthenticate & aiChatRateLimiter', () 
       expect(next).not.toHaveBeenCalled();
     });
 
-    it('returns HTTP 401 SESSION_REVOKED when Bearer JWT is blacklisted', async () => {
+    it("[AT-UT-255][UC-87] returns HTTP 401 SESSION_REVOKED when Bearer JWT is blacklisted", async () => {
       const token = generateAccessToken({
         id: 55,
         email: 'cus@example.com',
@@ -560,7 +560,7 @@ describe('AI Chat Middlewares — optionalAuthenticate & aiChatRateLimiter', () 
       expect(next).not.toHaveBeenCalled();
     });
 
-    it('degrades cleanly to Guest mode if stale cookie exists without Bearer header', async () => {
+    it("[AT-UT-256][UC-87] degrades cleanly to Guest mode if stale cookie exists without Bearer header", async () => {
       const req: any = {
         headers: { 'x-portal': 'customer' },
         cookies: { customer_jwt: 'invalid.stale.cookie' },
@@ -576,7 +576,7 @@ describe('AI Chat Middlewares — optionalAuthenticate & aiChatRateLimiter', () 
   });
 
   describe('aiChatRateLimiter', () => {
-    it('allows up to 15 requests/min for Guest and blocks the 16th with HTTP 429', async () => {
+    it("[AT-UT-257][UC-87] allows up to 15 requests/min for Guest and blocks the 16th with HTTP 429", async () => {
       for (let i = 1; i <= 15; i++) {
         const req: any = { headers: {}, ip: '10.0.0.1', socket: {} };
         const res = createRes();
@@ -599,7 +599,7 @@ describe('AI Chat Middlewares — optionalAuthenticate & aiChatRateLimiter', () 
       });
     });
 
-    it('allows up to 30 requests/min for Customer and blocks the 31st with HTTP 429', async () => {
+    it("[AT-UT-258][UC-87] allows up to 30 requests/min for Customer and blocks the 31st with HTTP 429", async () => {
       for (let i = 1; i <= 30; i++) {
         const req: any = { headers: {}, user: { id: 101 }, ip: '10.0.0.2', socket: {} };
         const res = createRes();

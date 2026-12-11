@@ -47,7 +47,7 @@ describe('Integration API - System Monitoring (/api/monitoring)', () => {
     vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
   });
 
-  it('Public health probes /health/live and /health/ready return 200 when DB is up', async () => {
+  it("[AT-API-162][NFR-SYS] Public health probes /health/live and /health/ready return 200 when DB is up", async () => {
     const live = await request(app).get('/health/live');
     expect(live.status).toBe(200);
     expect(live.body.data.status).toBe('alive');
@@ -57,7 +57,7 @@ describe('Integration API - System Monitoring (/api/monitoring)', () => {
     expect(ready.body.data.checks.database).toBe('up');
   });
 
-  it('Enforces 401/403 RBAC on /api/monitoring/* (ADMIN only)', async () => {
+  it("[AT-API-163][NFR-SYS] Enforces 401/403 RBAC on /api/monitoring/* (ADMIN only)", async () => {
     const unauth = await request(app).get('/api/monitoring/overview');
     expect(unauth.status).toBe(401);
 
@@ -71,7 +71,7 @@ describe('Integration API - System Monitoring (/api/monitoring)', () => {
     expect(forbidden.status).toBe(403);
   });
 
-  it('Returns 200 partial overview for ADMIN even when AWS is unconfigured locally', async () => {
+  it("[AT-API-164][NFR-SYS] Returns 200 partial overview for ADMIN even when AWS is unconfigured locally", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [{ role: { name: 'ADMIN' } }],
@@ -110,7 +110,7 @@ describe('Integration API - System Monitoring (/api/monitoring)', () => {
     }
   });
 
-  it('Rejects non-whitelisted Log Group in /api/monitoring/infra/logs with 400', async () => {
+  it("[AT-API-165][NFR-SYS] Rejects non-whitelisted Log Group in /api/monitoring/infra/logs with 400", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       is_active: true,
       roles: [{ role: { name: 'ADMIN' } }],
@@ -123,7 +123,7 @@ describe('Integration API - System Monitoring (/api/monitoring)', () => {
     expect(res.status).toBe(400);
   });
 
-  it('Returns 200 for application, api-performance, integrations, business-health, security-availability, and alerts', async () => {
+  it("[AT-API-166][NFR-SYS] Returns 200 for application, api-performance, integrations, business-health, security-availability, and alerts", async () => {
     const paths = [
       '/api/monitoring/application',
       '/api/monitoring/api-performance',

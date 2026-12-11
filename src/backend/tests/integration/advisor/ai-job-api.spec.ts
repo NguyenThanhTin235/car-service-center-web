@@ -80,7 +80,7 @@ describe('Integration API — AI Job Planner, Parts, RBAC & API_CONVENTION Envel
     });
   }
 
-  it('GET /api/work-orders/ai-metrics enforces ADMIN/MANAGER RBAC and returns standard envelope', async () => {
+  it("[AT-API-089][UC-54] GET /api/work-orders/ai-metrics enforces ADMIN/MANAGER RBAC and returns standard envelope", async () => {
     const customerToken = mockUserWithRole(10, 'CUSTOMER');
     const custRes = await request(app)
       .get('/api/work-orders/ai-metrics')
@@ -102,7 +102,7 @@ describe('Integration API — AI Job Planner, Parts, RBAC & API_CONVENTION Envel
     });
   });
 
-  it('POST /api/work-orders/:id/apply-ai-jobs blocks MANAGER (RBAC 403) and enforces standard 409 on CLOSED WO', async () => {
+  it("[AT-API-090][UC-34] POST /api/work-orders/:id/apply-ai-jobs blocks MANAGER (RBAC 403) and enforces standard 409 on CLOSED WO", async () => {
     const mgrToken = mockUserWithRole(20, 'MANAGER');
     const mgrRes = await request(app)
       .post('/api/work-orders/101/apply-ai-jobs')
@@ -141,7 +141,7 @@ describe('Integration API — AI Job Planner, Parts, RBAC & API_CONVENTION Envel
     });
   });
 
-  it('POST /api/work-orders/:id/apply-ai-jobs blocks cross-WorkOrder finding_id IDOR with HTTP 400', async () => {
+  it("[AT-API-091][UC-34] POST /api/work-orders/:id/apply-ai-jobs blocks cross-WorkOrder finding_id IDOR with HTTP 400", async () => {
     const saToken = mockUserWithRole(30, 'SA');
     prismaMock.workOrder.findUnique.mockResolvedValue({
       id: 101,
@@ -174,7 +174,7 @@ describe('Integration API — AI Job Planner, Parts, RBAC & API_CONVENTION Envel
     });
   });
 
-  it('GET /api/work-orders/:id/ai-job-suggestions returns 404 NOT_FOUND and never returns 500 when Gemini is down', async () => {
+  it("[AT-API-092][UC-34] GET /api/work-orders/:id/ai-job-suggestions returns 404 NOT_FOUND and never returns 500 when Gemini is down", async () => {
     const saToken = mockUserWithRole(30, 'SA');
     prismaMock.workOrder.findUnique.mockResolvedValueOnce(null);
 
@@ -230,7 +230,7 @@ describe('Integration API — AI Job Planner, Parts, RBAC & API_CONVENTION Envel
     expect(fallbackRes.body.data.suggested_services[0].jobs.length).toBeGreaterThan(0);
   });
 
-  it('GET /api/work-orders/:id/jobs/:jobId/ai-part-suggestions blocks pure-labour noise & returns standard envelope', async () => {
+  it("[AT-API-093][UC-36] GET /api/work-orders/:id/jobs/:jobId/ai-part-suggestions blocks pure-labour noise & returns standard envelope", async () => {
     const saToken = mockUserWithRole(30, 'SA');
     prismaMock.workOrder.findUnique.mockResolvedValue({
       id: 101,

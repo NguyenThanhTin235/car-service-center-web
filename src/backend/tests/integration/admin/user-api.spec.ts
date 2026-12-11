@@ -64,7 +64,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
   });
 
   describe('ADM-USR-API-01: GET /api/users', () => {
-    it('trả về 200 kèm danh sách tài khoản, phân trang và lọc theo role, status, search', async () => {
+    it("[AT-API-069][UC-56] trả về 200 kèm danh sách tài khoản, phân trang và lọc theo role, status, search", async () => {
       (prisma.user.count as any).mockResolvedValue(1);
       (prisma.user.findMany as any).mockResolvedValue([
         {
@@ -102,7 +102,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
       });
     });
 
-    it('trả về 500 khi DB gặp lỗi', async () => {
+    it("[AT-API-070][UC-56] trả về 500 khi DB gặp lỗi", async () => {
       (prisma.user.count as any).mockRejectedValue(new Error('DB connection lost'));
 
       const res = await request(app).get('/api/users');
@@ -116,7 +116,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
   });
 
   describe('ADM-USR-API-02: GET /api/users/:id', () => {
-    it('trả về 200 kèm roles và employee.skills', async () => {
+    it("[AT-API-071][UC-56] trả về 200 kèm roles và employee.skills", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 10,
         email: 'tech@autocare.vn',
@@ -149,7 +149,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
       });
     });
 
-    it('trả về 404 khi không tìm thấy tài khoản', async () => {
+    it("[AT-API-072][UC-56] trả về 404 khi không tìm thấy tài khoản", async () => {
       (prisma.user.findUnique as any).mockResolvedValue(null);
 
       const res = await request(app).get('/api/users/9999');
@@ -163,7 +163,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
   });
 
   describe('ADM-USR-API-03: POST /api/users', () => {
-    it('trả về 201 khi tạo tài khoản hợp lệ', async () => {
+    it("[AT-API-073][UC-55] trả về 201 khi tạo tài khoản hợp lệ", async () => {
       (prisma.user.findUnique as any).mockResolvedValue(null);
       (prisma.role.findUnique as any).mockResolvedValue({ id: 3, name: 'ADVISOR' });
       (prisma.user.create as any).mockResolvedValue({
@@ -194,7 +194,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
       });
     });
 
-    it('trả về 400 khi trùng email hoặc role không tồn tại', async () => {
+    it("[AT-API-074][UC-55] trả về 400 khi trùng email hoặc role không tồn tại", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce({ id: 1, email: 'dup@autocare.vn' });
 
       const resDup = await request(app).post('/api/users').send({
@@ -227,7 +227,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
   });
 
   describe('ADM-USR-API-04: PUT /api/users/:id', () => {
-    it('trả về 200 khi cập nhật thành công', async () => {
+    it("[AT-API-075][UC-57] trả về 200 khi cập nhật thành công", async () => {
       (prisma.user.findUnique as any)
         .mockResolvedValueOnce({ id: 10, phone: '0901111111' })
         .mockResolvedValueOnce(null);
@@ -265,7 +265,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
       expect(res.body.data.fullName).toBe('Lê Kỹ Thuật Updated');
     });
 
-    it('trả về 400 khi trùng SĐT và 404 khi không tìm thấy', async () => {
+    it("[AT-API-076][UC-57] trả về 400 khi trùng SĐT và 404 khi không tìm thấy", async () => {
       (prisma.user.findUnique as any)
         .mockResolvedValueOnce({ id: 10, phone: '0901111111' })
         .mockResolvedValueOnce({ id: 11, phone: '0909999999' });
@@ -292,7 +292,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
   });
 
   describe('ADM-USR-API-05: DELETE /api/users/:id', () => {
-    it('trả về 204 (empty body) khi vô hiệu hóa thành công', async () => {
+    it("[AT-API-077][UC-58] trả về 204 (empty body) khi vô hiệu hóa thành công", async () => {
       (prisma.user.findUnique as any).mockResolvedValue({
         id: 12,
         is_active: true,
@@ -307,7 +307,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
       expect(setCache).toHaveBeenCalledWith('revoked_user:12', 'true', 86400 * 7);
     });
 
-    it('trả về 400 khi khóa ADMIN hoặc tài khoản đã khóa, và 404 khi không tìm thấy', async () => {
+    it("[AT-API-078][UC-58] trả về 400 khi khóa ADMIN hoặc tài khoản đã khóa, và 404 khi không tìm thấy", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce({
         id: 1,
         is_active: true,
@@ -332,7 +332,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
   });
 
   describe('ADM-USR-API-06: PATCH /api/users/:id/reactivate', () => {
-    it('trả về 200 khi mở khóa thành công và 404 khi không tìm thấy', async () => {
+    it("[AT-API-079][UC-58] trả về 200 khi mở khóa thành công và 404 khi không tìm thấy", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce({ id: 12, is_active: false });
       (prisma.user.update as any).mockResolvedValueOnce({ id: 12, is_active: true });
 
@@ -351,7 +351,7 @@ describe('Integration API - IAM Accounts (/api/users)', () => {
   });
 
   describe('ADM-USR-API-07: PATCH /api/users/:id/reset-password', () => {
-    it('trả về 200 khi newPassword >= 6 ký tự và 400 ở controller nếu < 6 ký tự', async () => {
+    it("[AT-API-080][UC-57] trả về 200 khi newPassword >= 6 ký tự và 400 ở controller nếu < 6 ký tự", async () => {
       const resShort = await request(app)
         .patch('/api/users/12/reset-password')
         .send({ newPassword: '123' });

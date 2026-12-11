@@ -40,7 +40,7 @@ describe('AuthService — Login Brute-force Lockout', () => {
     cacheStore.clear();
   });
 
-  it('locks login after 5 consecutive failed password attempts and throws LoginLockedError', async () => {
+  it("[AT-UT-379][UC-03] locks login after 5 consecutive failed password attempts and throws LoginLockedError", async () => {
     const hash = await bcrypt.hash('CorrectPass123', 4);
     prismaMock.user.findUnique.mockResolvedValue({
       id: 1,
@@ -68,7 +68,7 @@ describe('AuthService — Login Brute-force Lockout', () => {
     );
   });
 
-  it('resets failed login counter after a successful login', async () => {
+  it("[AT-UT-380][UC-03] resets failed login counter after a successful login", async () => {
     const hash = await bcrypt.hash('CorrectPass123', 4);
     prismaMock.user.findUnique.mockResolvedValue({
       id: 2,

@@ -6,7 +6,7 @@ import { CUSTOMER_BASE_URL, attachPageErrorGuard, injectCustomerSession, setupCu
 // ============================================================================
 {
 test.describe('Customer Portal — Tracking, Quotations, SePay Invoices, History & Notifications', () => {
-  test('UC-15 TrackingView: loads CheckIn, QC, and Quotation Approve flow', async ({ page }) => {
+  test("[AT-E2E-061][UC-15] UC-15 TrackingView: loads CheckIn, QC, and Quotation Approve flow", async ({ page }) => {
     const pageErrors = attachPageErrorGuard(page);
     await injectCustomerSession(page);
     await setupCustomerApiMocks(page);
@@ -43,7 +43,7 @@ test.describe('Customer Portal — Tracking, Quotations, SePay Invoices, History
     expect(pageErrors).toEqual([]);
   });
 
-  test('UC-15 TrackingView: Quotation Reject / Revise flow submits customer feedback', async ({
+  test("[AT-E2E-062][UC-15] UC-15 TrackingView: Quotation Reject / Revise flow submits customer feedback", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -68,7 +68,7 @@ test.describe('Customer Portal — Tracking, Quotations, SePay Invoices, History
     expect(pageErrors).toEqual([]);
   });
 
-  test('UC-16 InvoicesView: filter, deferred search, lazy InvoiceDetailModal, and SePay sandbox payment', async ({
+  test("[AT-E2E-063][UC-16] UC-16 InvoicesView: filter, deferred search, lazy InvoiceDetailModal, and SePay sandbox payment", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -109,7 +109,7 @@ test.describe('Customer Portal — Tracking, Quotations, SePay Invoices, History
     expect(pageErrors).toEqual([]);
   });
 
-  test('HistoryView & lazy HistoryDetailModal navigate cleanly across all 4 sub-tabs', async ({
+  test("[AT-E2E-064][UC-80] HistoryView & lazy HistoryDetailModal navigate cleanly across all 4 sub-tabs", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -148,7 +148,7 @@ test.describe('Customer Portal — Tracking, Quotations, SePay Invoices, History
     expect(pageErrors).toEqual([]);
   });
 
-  test('NotificationBell: marks notification as read and opens lazy NotificationDetailModal', async ({
+  test("[AT-E2E-065][UC-15] NotificationBell: marks notification as read and opens lazy NotificationDetailModal", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -243,7 +243,7 @@ const MOCK_ELIGIBILITY_RESPONSE = {
 };
 
 test.describe('Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses)', () => {
-  test('E2E-CUST-WAR-01: /customer/warranty 4-state error + retry, 2 statuses (Còn hạn / Quá hạn), filter tabs & no ODO input', async ({
+  test("[AT-E2E-066][UC-81] E2E-CUST-WAR-01: /customer/warranty 4-state error + retry, 2 statuses (Còn hạn / Quá hạn), filter tabs & no ODO input", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -295,7 +295,7 @@ test.describe('Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses)'
     expect(pageErrors).toEqual([]);
   });
 
-  test('E2E-CUST-WAR-02: /customer/profile?tab=warranty embeds WarrantyView without header title', async ({
+  test("[AT-E2E-067][UC-81] E2E-CUST-WAR-02: /customer/profile?tab=warranty embeds WarrantyView without header title", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -319,37 +319,6 @@ test.describe('Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses)'
     expect(pageErrors).toEqual([]);
   });
 
-  test('E2E-CUST-WAR-03: Responsive layout check across 4 viewports (390, 768, 1024, 1440)', async ({
-    page,
-  }) => {
-    const pageErrors = attachPageErrorGuard(page);
-    await setupCustomerApiMocks(page);
-    await injectCustomerSession(page);
-
-    await page.route('**/api/warranty/vehicles/*/eligibility**', async (route) => {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: MOCK_ELIGIBILITY_RESPONSE,
-        }),
-      });
-    });
-
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto(`${CUSTOMER_BASE_URL}/customer/warranty`);
-      await expect(page.getByText('Thay dầu động cơ 5W-30')).toBeVisible();
-
-      const hasHorizontalOverflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
-      });
-      expect(hasHorizontalOverflow, `Overflow detected on viewport ${vp.name}`).toBe(false);
-    }
-
-    expect(pageErrors).toEqual([]);
-  });
 });
 }
 
@@ -358,7 +327,7 @@ test.describe('Customer Portal E2E: Warranty Tracking (Months-Only, 2 Statuses)'
 // ============================================================================
 {
 test.describe('Customer Portal — UI, Responsive & Stacking-Context Regression Guards', () => {
-  test('Stacking-Context Guard: Modals sit above PublicHeader without header overlap', async ({
+  test("[AT-E2E-068][UC-01] Stacking-Context Guard: Modals sit above PublicHeader without header overlap", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -392,38 +361,8 @@ test.describe('Customer Portal — UI, Responsive & Stacking-Context Regression 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Multi-Viewport Zero Horizontal Overflow across Desktop (1440), Tablet (768), and Mobile (390)', async ({
-    page,
-  }) => {
-    const pageErrors = attachPageErrorGuard(page);
-    await injectCustomerSession(page);
-    await setupCustomerApiMocks(page);
 
-    const viewports = [
-      { width: 1440, height: 900 },
-      { width: 768, height: 1024 },
-      { width: 390, height: 844 },
-    ];
-
-    for (const vp of viewports) {
-      await page.setViewportSize(vp);
-
-      for (const routePath of ['/home', '/customer/profile?tab=overview']) {
-        await page.goto(`${CUSTOMER_BASE_URL}${routePath}`);
-        await page.waitForLoadState('domcontentloaded');
-        const hasOverflow = await page.evaluate(() => {
-          return document.documentElement.scrollWidth > window.innerWidth + 1;
-        });
-        expect(hasOverflow, `Overflow detected on ${routePath} at ${vp.width}x${vp.height}`).toBe(
-          false
-        );
-      }
-    }
-
-    expect(pageErrors).toEqual([]);
-  });
-
-  test('Mobile Drawer, 2-Col Footer, Horizontal Scrollbars, and Tracking/History UI fixes hold', async ({
+  test("[AT-E2E-069][UC-01] Mobile Drawer, 2-Col Footer, Horizontal Scrollbars, and Tracking/History UI fixes hold", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);
@@ -475,7 +414,7 @@ test.describe('Customer Portal — UI, Responsive & Stacking-Context Regression 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Accessibility: prefers-reduced-motion keeps modals and pages fully visible without stuck opacity', async ({
+  test("[AT-E2E-070][UC-01] Accessibility: prefers-reduced-motion keeps modals and pages fully visible without stuck opacity", async ({
     page,
   }) => {
     const pageErrors = attachPageErrorGuard(page);

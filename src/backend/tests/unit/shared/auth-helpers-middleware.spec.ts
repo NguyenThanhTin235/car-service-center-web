@@ -23,7 +23,7 @@ describe('Auth Helpers & Security Utilities (SPEC-AUTH-01)', () => {
       roles: ['SA'],
     };
 
-    it('JWT-01: Sinh token và giải mã payload chính xác', () => {
+    it("[AT-UT-403][UC-03] JWT-01: Sinh token và giải mã payload chính xác", () => {
       const token = generateToken(mockPayload);
       expect(typeof token).toBe('string');
       expect(token.split('.')).toHaveLength(3); // Header.Payload.Signature
@@ -35,21 +35,21 @@ describe('Auth Helpers & Security Utilities (SPEC-AUTH-01)', () => {
       expect(decoded.roles).toEqual(['SA']);
     });
 
-    it('JWT-02: Báo lỗi khi token bị giả mạo chữ ký (Tampered Token)', () => {
+    it("[AT-UT-404][UC-03] JWT-02: Báo lỗi khi token bị giả mạo chữ ký (Tampered Token)", () => {
       const validToken = generateToken(mockPayload);
       const tamperedToken = validToken.slice(0, -6) + 'abcdef';
 
       expect(() => verifyToken(tamperedToken)).toThrow();
     });
 
-    it('JWT-03: Báo lỗi khi truyền chuỗi token rỗng hoặc không đúng định dạng', () => {
+    it("[AT-UT-405][UC-03] JWT-03: Báo lỗi khi truyền chuỗi token rỗng hoặc không đúng định dạng", () => {
       expect(() => verifyToken('')).toThrow();
       expect(() => verifyToken('invalid.token.here')).toThrow();
     });
   });
 
   describe('OTP Utility (otp.util.ts)', () => {
-    it('OTP-01: Sinh mã OTP đúng 6 chữ số ngẫu nhiên', () => {
+    it("[AT-UT-406][UC-02] OTP-01: Sinh mã OTP đúng 6 chữ số ngẫu nhiên", () => {
       const otp1 = generateOtp();
       const otp2 = generateOtp();
 
@@ -60,7 +60,7 @@ describe('Auth Helpers & Security Utilities (SPEC-AUTH-01)', () => {
       expect(otp1).not.toBe(otp2); // Xác suất trùng lặp 1 / 900,000
     });
 
-    it('OTP-02: Hash và Verify OTP bằng bcrypt', async () => {
+    it("[AT-UT-407][UC-02] OTP-02: Hash và Verify OTP bằng bcrypt", async () => {
       const plainOtp = generateOtp();
       const hashedOtp = await hashOtp(plainOtp);
 
@@ -76,7 +76,7 @@ describe('Auth Helpers & Security Utilities (SPEC-AUTH-01)', () => {
       expect(isMismatch).toBe(false);
     });
 
-    it('OTP-03: Tính thời hạn hiệu lực 5 phút và kiểm tra hết hạn (isOtpExpired)', () => {
+    it("[AT-UT-408][UC-02] OTP-03: Tính thời hạn hiệu lực 5 phút và kiểm tra hết hạn (isOtpExpired)", () => {
       const expiresAt = getOtpExpiresAt();
       const now = new Date();
 
@@ -111,7 +111,7 @@ const base = {
 
 describe('Full name validation (register & update profile)', () => {
   it.each(['Trần Văn An', 'Nguyễn Thị Ánh Tuyết', 'Lê Ngọc Ẩn'])(
-    'accepts Vietnamese name "%s"',
+    "[AT-UT-409][UC-06] accepts Vietnamese name \"%s\"",
     (fullName) => {
       const { error } = sendOtpRegisterSchema.validate({ ...base, fullName });
       expect(error).toBeUndefined();
@@ -119,14 +119,14 @@ describe('Full name validation (register & update profile)', () => {
   );
 
   it.each(['Trần Văn An 123', 'Nguyen@An', 'An_Tran', '<script>', 'Lê Văn #1'])(
-    'rejects name with digits or special characters "%s"',
+    "[AT-UT-410][UC-06] rejects name with digits or special characters \"%s\"",
     (fullName) => {
       const { error } = sendOtpRegisterSchema.validate({ ...base, fullName });
       expect(error?.details[0].message).toBe(INVALID_MSG);
     }
   );
 
-  it('exposes the same regex for profile update checks', () => {
+  it("[AT-UT-411][UC-06] exposes the same regex for profile update checks", () => {
     expect(FULL_NAME_REGEX.test('Nhân Viên 9')).toBe(false);
     expect(FULL_NAME_REGEX.test('Nguyễn Văn Bình')).toBe(true);
   });
@@ -173,7 +173,7 @@ describe('Auth Middleware — Revocation, Portal Isolation & RBAC', () => {
     cacheStore.clear();
   });
 
-  it('rejects blacklisted access token (logged out) with 401', async () => {
+  it("[AT-UT-412][UC-04] rejects blacklisted access token (logged out) with 401", async () => {
     const token = generateAccessToken({
       id: 1,
       email: 'a@b.com',
@@ -196,7 +196,7 @@ describe('Auth Middleware — Revocation, Portal Isolation & RBAC', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('rejects access token issued before password change (token_invalid_before)', async () => {
+  it("[AT-UT-413][UC-03] rejects access token issued before password change (token_invalid_before)", async () => {
     const token = generateAccessToken({
       id: 2,
       email: 'b@b.com',
@@ -219,7 +219,7 @@ describe('Auth Middleware — Revocation, Portal Isolation & RBAC', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('does not fall back to customer_jwt cookie on internal portal', async () => {
+  it("[AT-UT-414][UC-03] does not fall back to customer_jwt cookie on internal portal", async () => {
     const customerToken = generateAccessToken({
       id: 3,
       email: 'c@b.com',
@@ -240,7 +240,7 @@ describe('Auth Middleware — Revocation, Portal Isolation & RBAC', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('authorizes roles case-insensitively and blocks unauthorized roles with 403', () => {
+  it("[AT-UT-415][UC-03] authorizes roles case-insensitively and blocks unauthorized roles with 403", () => {
     const guard = authorize('ADMIN', 'MANAGER');
     const nextOk = vi.fn();
     guard(
