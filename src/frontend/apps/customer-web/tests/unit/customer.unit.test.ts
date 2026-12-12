@@ -4,6 +4,7 @@ import { getDashboardPathByRole } from '../../src/utils/roleRedirect.ts';
 import { getNotificationHref, resolveNotificationHref, getNotificationTypeLabel, getEntityTypeLabel, getNotificationIcon, formatExactDateTimeVi, formatRelativeTimeVi } from '../../src/components/notifications/notificationUtils.ts';
 import { ALL_BOOKING_SLOTS, formatVnd, isBookingSlotInPast, parseComplaintData, parseComplaintText, parseSafeText } from '../../src/utils/customerHelpers.ts';
 import { clearUserChatSessions, consumePendingBookingIntent, GUEST_HISTORY_KEY, GUEST_OPEN_KEY, getUserHistoryKey, getUserOpenKey, isSafeRedirectPath, parseSafeMarkdownLines, parseSseChunkBuffer, PENDING_BOOKING_INTENT_KEY, promoteGuestSessionToUser, savePendingBookingIntent, selectContextualPreamble, type StorageLike, type StoredChatMessage } from '../../src/components/chat/aiChatUtils.ts';
+import { DEFAULT_BOOKING_CONFIG, findNearestAvailableDateForVehicle, formatLocalDateKey, hasVehicleAppointmentOnDate } from '@car-service-center/lib';
 
 // ============================================================================
 // Merged from: apps/customer-web/tests/unit/customer-logic.test.ts
@@ -508,6 +509,63 @@ describe('Warranty Logic — Unit Tests (Months-Only, 2 Statuses: VALID / EXPIRE
     assert.equal(formatExpirationDateSafe(null), 'Không giới hạn');
     assert.equal(formatExpirationDateSafe('not-a-date'), '—');
     assert.ok(formatExpirationDateSafe('2027-06-15T00:00:00.000Z').length > 0);
+  });
+
+  it("[AT-FE-CUST-029][UC-82] findNearestAvailableDateForVehicle skips dates where vehicle already has active booking, closed days, and holidays", () => {
+    // 2026-12-12 is Saturday, 2026-12-13 is Sunday (closed), 2026-12-14 is Monday (holiday), 2026-12-15 is Tuesday (available)
+    const now = new Date(2026, 11, 12, 8, 0, 0);
+    const config = {
+      ...DEFAULT_BOOKING_CONFIG,
+      closedDates: ['2026-12-14'],
+    };
+    const appointments = [
+      { status: 'CONFIRMED', vehicle_id: 101, scheduled_date: '2026-12-12T00:00:00.000Z' },
+      { status: 'CANCELLED', vehicle_id: 101, scheduled_date: '2026-12-15T00:00:00.000Z' },
+      { status: 'REQUESTED', vehicle_id: 202, scheduled_date: '2026-12-15T00:00:00.000Z' },
+    ];
+
+    assert.equal(hasVehicleAppointmentOnDate(appointments, 101, '2026-12-12'), true);
+    assert.equal(hasVehicleAppointmentOnDate(appointments, 101, '2026-12-15'), false);
+
+    const nearest = findNearestAvailableDateForVehicle({
+      fromDate: new Date(2026, 11, 12),
+      vehicleId: 101,
+      config,
+      appointments,
+      now,
+    });
+    assert.ok(nearest);
+    assert.equal(formatLocalDateKey(nearest), '2026-12-15');
+  });
+
+  it("[AT-FE-CUST-030][UC-82] findNearestAvailableDateForVehicle skips today when all slots are past minLeadMinutes and returns null if all days within maxAdvanceDays are booked", () => {
+    // 2026-12-12 at 18:00 (after last slot 16:00) -> 2026-12-13 (Sun closed) -> 2026-12-14 (Mon booked for vehicle) -> 2026-12-15 (Tue free)
+    const lateNow = new Date(2026, 11, 12, 18, 0, 0);
+    const appointments = [
+      { status: 'REQUESTED', vehicle_id: 55, scheduled_date: '2026-12-14' },
+    ];
+    const nearest = findNearestAvailableDateForVehicle({
+      fromDate: new Date(2026, 11, 12),
+      vehicleId: 55,
+      config: DEFAULT_BOOKING_CONFIG,
+      appointments,
+      now: lateNow,
+    });
+    assert.ok(nearest);
+    assert.equal(formatLocalDateKey(nearest), '2026-12-15');
+
+    const exhausted = findNearestAvailableDateForVehicle({
+      fromDate: new Date(2026, 11, 14),
+      vehicleId: 55,
+      config: { ...DEFAULT_BOOKING_CONFIG, maxAdvanceDays: 2 },
+      appointments: [
+        { status: 'REQUESTED', vehicle_id: 55, scheduled_date: '2026-12-14' },
+        { status: 'CONFIRMED', vehicle_id: 55, scheduled_date: '2026-12-15' },
+        { status: 'RESCHEDULED', vehicle_id: 55, scheduled_date: '2026-12-16' },
+      ],
+      now: new Date(2026, 11, 14, 8, 0, 0),
+    });
+    assert.equal(exhausted, null);
   });
 });
 }

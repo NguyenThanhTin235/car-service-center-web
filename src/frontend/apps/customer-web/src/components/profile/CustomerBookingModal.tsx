@@ -18,7 +18,12 @@ import {
   BookingScheduleConfig,
   DEFAULT_BOOKING_CONFIG,
   fetchPublicBookingConfig,
+  findFirstValidSlotForDate,
+  findNearestAvailableDateForVehicle,
   findNextOpenBookingDate,
+  formatDisplayDateVi,
+  formatLocalDateKey,
+  hasVehicleAppointmentOnDate as hasVehicleAppointmentInList,
   isDateClosedForBooking,
 } from '@/lib/api/booking-config.api';
 
@@ -41,6 +46,41 @@ const getServiceIcon = (name: string) => {
 };
 
 const CheckIcon = SharedCheckIcon;
+
+function resolveInitialVehicleDate(
+  initialDate: Date,
+  initialIsWarranty: boolean,
+  initialVehicleId: number | null | undefined,
+  activeVehicles: Vehicle[],
+  appointments: Appointment[]
+): { date: Date; notice: string | null } {
+  const baseOpen = findNextOpenBookingDate(new Date(initialDate), DEFAULT_BOOKING_CONFIG);
+  const hasInitialCar =
+    initialIsWarranty &&
+    Boolean(initialVehicleId) &&
+    activeVehicles.some((v) => v.id === initialVehicleId);
+  if (!hasInitialCar || !initialVehicleId) {
+    return { date: baseOpen, notice: null };
+  }
+  const baseKey = formatLocalDateKey(baseOpen);
+  const conflicted = hasVehicleAppointmentInList(appointments, initialVehicleId, baseKey);
+  const resolved =
+    findNearestAvailableDateForVehicle({
+      fromDate: baseOpen,
+      vehicleId: initialVehicleId,
+      config: DEFAULT_BOOKING_CONFIG,
+      appointments,
+    }) || baseOpen;
+  if (conflicted && formatLocalDateKey(resolved) !== baseKey) {
+    const car = activeVehicles.find((v) => v.id === initialVehicleId);
+    const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+    return {
+      date: resolved,
+      notice: `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(baseOpen)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(resolved)}.`,
+    };
+  }
+  return { date: resolved, notice: null };
+}
 
 interface CustomerBookingModalProps {
   initialDate: Date;
@@ -86,12 +126,23 @@ export default function CustomerBookingModal({
     initialServiceIds && initialServiceIds.length > 0 ? initialServiceIds : []
   );
   const [bookingNotes, setBookingNotes] = useState(initialNotes || '');
-  const [bookingDate, setBookingDate] = useState<Date>(() =>
-    findNextOpenBookingDate(new Date(initialDate), DEFAULT_BOOKING_CONFIG)
+  const [initialDateResolution] = useState(() =>
+    resolveInitialVehicleDate(
+      initialDate,
+      initialIsWarranty,
+      initialVehicleId,
+      activeVehicles,
+      appointments
+    )
   );
+  const [bookingDate, setBookingDate] = useState<Date>(initialDateResolution.date);
   const [bookingTime, setBookingTime] = useState<string>(initialTime);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [isWarranty, setIsWarranty] = useState<boolean>(initialIsWarranty);
+  const [autoAdjustedNotice, setAutoAdjustedNotice] = useState<string | null>(
+    initialDateResolution.notice
+  );
+  const [noAvailableDateForVehicle, setNoAvailableDateForVehicle] = useState(false);
   const [warrantyItems, setWarrantyItems] = useState<WarrantyItem[]>([]);
   const [warrantyLoading, setWarrantyLoading] = useState<boolean>(false);
   const [selectedWarrantyItemIds, setSelectedWarrantyItemIds] = useState<string[]>(
@@ -136,11 +187,24 @@ export default function CustomerBookingModal({
   const bookingConfigRef = React.useRef(bookingConfig);
   const bookingDateRef = React.useRef(bookingDate);
   const bookingTimeRef = React.useRef(bookingTime);
+  const bookingVehicleIdRef = React.useRef(bookingVehicleId);
+  const isWarrantyRef = React.useRef(isWarranty);
+  const appointmentsRef = React.useRef(appointments);
+  const activeVehiclesRef = React.useRef(activeVehicles);
+  const checkedFullDatesRef = React.useRef<Set<string>>(new Set());
   useEffect(() => {
     bookingConfigRef.current = bookingConfig;
     bookingDateRef.current = bookingDate;
     bookingTimeRef.current = bookingTime;
-  }, [bookingConfig, bookingDate, bookingTime]);
+    bookingVehicleIdRef.current = bookingVehicleId;
+    isWarrantyRef.current = isWarranty;
+    appointmentsRef.current = appointments;
+    activeVehiclesRef.current = activeVehicles;
+  }, [bookingConfig, bookingDate, bookingTime, bookingVehicleId, isWarranty, appointments, activeVehicles]);
+
+  useEffect(() => {
+    checkedFullDatesRef.current.clear();
+  }, [bookingVehicleId, isWarranty]);
 
   useEffect(() => {
     if (!isWarranty || !bookingVehicleId) {
@@ -188,9 +252,28 @@ export default function CustomerBookingModal({
 
   useEffect(() => {
     if (initialDate) {
-      queueMicrotask(() => setBookingDate(findNextOpenBookingDate(new Date(initialDate), bookingConfigRef.current)));
+      queueMicrotask(() => {
+        const baseOpen = findNextOpenBookingDate(new Date(initialDate), bookingConfigRef.current);
+        if (
+          isWarrantyRef.current &&
+          initialVehicleId &&
+          activeVehiclesRef.current.some((v) => v.id === initialVehicleId)
+        ) {
+          const resolved = findNearestAvailableDateForVehicle({
+            fromDate: baseOpen,
+            vehicleId: initialVehicleId,
+            config: bookingConfigRef.current,
+            appointments: appointmentsRef.current,
+          });
+          if (resolved) {
+            setBookingDate(resolved);
+            return;
+          }
+        }
+        setBookingDate(baseOpen);
+      });
     }
-  }, [initialDate]);
+  }, [initialDate, initialVehicleId]);
 
   useEffect(() => {
     if (initialTime) {
@@ -198,9 +281,7 @@ export default function CustomerBookingModal({
     }
   }, [initialTime]);
 
-  const formattedBookingDate = `${bookingDate.getFullYear()}-${String(
-    bookingDate.getMonth() + 1
-  ).padStart(2, '0')}-${String(bookingDate.getDate()).padStart(2, '0')}`;
+  const formattedBookingDate = formatLocalDateKey(bookingDate);
 
   useEffect(() => {
     let active = true;
@@ -209,11 +290,73 @@ export default function CustomerBookingModal({
         if (!active) return;
         setBookingConfig(res.config);
         setSlotCounts(res.slotCounts);
-        if (isDateClosedForBooking(bookingDateRef.current, res.config).closed) {
-          setBookingDate(findNextOpenBookingDate(bookingDateRef.current, res.config));
+        const current = bookingDateRef.current;
+        const currentStr = formatLocalDateKey(current);
+        const closedCheck = isDateClosedForBooking(current, res.config);
+        const firstValidOnCurrent = findFirstValidSlotForDate(
+          current,
+          res.config,
+          res.slotCounts,
+          currentStr
+        );
+        const noRemainingSlot = res.config.timeSlots.length > 0 && !firstValidOnCurrent;
+        if (noRemainingSlot) {
+          checkedFullDatesRef.current.add(currentStr);
         }
-        if (res.config.timeSlots.length > 0 && !res.config.timeSlots.includes(bookingTimeRef.current)) {
-          setBookingTime(res.config.timeSlots[0]);
+
+        const activeProtectedVid =
+          isWarrantyRef.current &&
+          bookingVehicleIdRef.current &&
+          activeVehiclesRef.current.some((v) => v.id === bookingVehicleIdRef.current)
+            ? bookingVehicleIdRef.current
+            : null;
+
+        if (closedCheck.closed || (noRemainingSlot && checkedFullDatesRef.current.size < 30)) {
+          const searchStart = noRemainingSlot
+            ? new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1)
+            : current;
+          let candidate = activeProtectedVid
+            ? findNearestAvailableDateForVehicle({
+                fromDate: searchStart,
+                vehicleId: activeProtectedVid,
+                config: res.config,
+                appointments: appointmentsRef.current,
+              })
+            : findNextOpenBookingDate(searchStart, res.config);
+          while (candidate && checkedFullDatesRef.current.has(formatLocalDateKey(candidate))) {
+            const nextStart = new Date(
+              candidate.getFullYear(),
+              candidate.getMonth(),
+              candidate.getDate() + 1
+            );
+            candidate = activeProtectedVid
+              ? findNearestAvailableDateForVehicle({
+                  fromDate: nextStart,
+                  vehicleId: activeProtectedVid,
+                  config: res.config,
+                  appointments: appointmentsRef.current,
+                })
+              : findNextOpenBookingDate(nextStart, res.config);
+            if (!candidate || formatLocalDateKey(candidate) === formatLocalDateKey(nextStart)) {
+              break;
+            }
+          }
+          if (candidate && formatLocalDateKey(candidate) !== currentStr) {
+            setBookingDate(candidate);
+            const nextSlot = findFirstValidSlotForDate(candidate, res.config);
+            if (nextSlot) setBookingTime(nextSlot);
+            return;
+          }
+        }
+
+        if (
+          res.config.timeSlots.length > 0 &&
+          firstValidOnCurrent &&
+          (!res.config.timeSlots.includes(bookingTimeRef.current) ||
+            (res.config.maxBookingsPerSlot > 0 &&
+              (res.slotCounts[bookingTimeRef.current] || 0) >= res.config.maxBookingsPerSlot))
+        ) {
+          setBookingTime(firstValidOnCurrent);
         }
       })
       .catch(() => {});
@@ -233,38 +376,85 @@ export default function CustomerBookingModal({
   }, [bookingDate]);
 
   const hasVehicleAppointmentOnDate = React.useCallback(
-    (vehicleId: number | string | null | undefined, dateStr: string) => {
-      if (!vehicleId) return false;
-      const vid = Number(vehicleId);
-      return appointments.some((apt) => {
-        if (!['REQUESTED', 'CONFIRMED', 'RESCHEDULED', 'ARRIVED'].includes(apt.status)) return false;
-        const aptVid = Number(apt.vehicle_id || apt.vehicle?.id);
-        if (aptVid !== vid) return false;
-        const aptDateStr =
-          typeof apt.scheduled_date === 'string'
-            ? apt.scheduled_date.substring(0, 10)
-            : new Date(apt.scheduled_date).toISOString().substring(0, 10);
-        return aptDateStr === dateStr;
-      });
-    },
+    (vehicleId: number | string | null | undefined, dateStr: string) =>
+      hasVehicleAppointmentInList(appointments, vehicleId, dateStr),
     [appointments]
   );
 
-  // Form 1: Ẩn luôn xe đã có lịch hẹn trong ngày được chọn
+  const isProtectedVehicleBooking = useMemo(
+    () =>
+      Boolean(
+        isWarranty &&
+          bookingVehicleId &&
+          activeVehicles.some((v) => v.id === bookingVehicleId)
+      ),
+    [bookingVehicleId, activeVehicles, isWarranty]
+  );
+
+  useEffect(() => {
+    if (!isProtectedVehicleBooking || !bookingVehicleId) {
+      queueMicrotask(() => setNoAvailableDateForVehicle(false));
+      return;
+    }
+    if (!hasVehicleAppointmentOnDate(bookingVehicleId, formattedBookingDate)) {
+      queueMicrotask(() => setNoAvailableDateForVehicle(false));
+      return;
+    }
+
+    const nearestDate = findNearestAvailableDateForVehicle({
+      fromDate: bookingDate,
+      vehicleId: bookingVehicleId,
+      config: bookingConfig,
+      appointments,
+    });
+    const car = activeVehicles.find((v) => v.id === bookingVehicleId);
+    const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+
+    queueMicrotask(() => {
+      if (nearestDate && formatLocalDateKey(nearestDate) !== formattedBookingDate) {
+        setNoAvailableDateForVehicle(false);
+        setAutoAdjustedNotice(
+          `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(bookingDate)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(nearestDate)}.`
+        );
+        setBookingDate(nearestDate);
+        const nextSlot = findFirstValidSlotForDate(nearestDate, bookingConfig);
+        if (nextSlot) setBookingTime(nextSlot);
+      } else {
+        setNoAvailableDateForVehicle(true);
+      }
+    });
+  }, [
+    isProtectedVehicleBooking,
+    bookingVehicleId,
+    formattedBookingDate,
+    bookingDate,
+    bookingConfig,
+    appointments,
+    activeVehicles,
+    hasVehicleAppointmentOnDate,
+  ]);
+
+  // Form 1: Khi đang đặt bảo hành thì giữ xe đang chọn; đặt lịch thường thì ẩn các xe đã có lịch trong ngày
   const selectableVehicles = useMemo(
     () =>
-      activeVehicles.filter((v) => !hasVehicleAppointmentOnDate(v.id, formattedBookingDate)),
-    [activeVehicles, hasVehicleAppointmentOnDate, formattedBookingDate]
+      activeVehicles.filter((v) => {
+        if (isWarranty && v.id === bookingVehicleId) {
+          return true;
+        }
+        return !hasVehicleAppointmentOnDate(v.id, formattedBookingDate);
+      }),
+    [activeVehicles, hasVehicleAppointmentOnDate, formattedBookingDate, isWarranty, bookingVehicleId]
   );
   const hiddenBookedCount = activeVehicles.length - selectableVehicles.length;
 
   useEffect(() => {
+    if (bookingStep !== 1 || isWarranty) return;
     if (selectableVehicles.length === 0) {
       if (bookingVehicleId !== null) queueMicrotask(() => setBookingVehicleId(null));
     } else if (!selectableVehicles.some((v) => v.id === bookingVehicleId)) {
       queueMicrotask(() => setBookingVehicleId(selectableVehicles[0].id));
     }
-  }, [selectableVehicles, bookingVehicleId]);
+  }, [bookingStep, isWarranty, selectableVehicles, bookingVehicleId]);
 
   const { morningSlots, afternoonSlots, isSlotUnavailable } = useBookingSlots(
     bookingConfig.timeSlots,
@@ -536,11 +726,68 @@ export default function CustomerBookingModal({
                     });
                     return;
                   }
+                  const nextDStr = formatLocalDateKey(nextD);
+                  if (
+                    isProtectedVehicleBooking &&
+                    bookingVehicleId &&
+                    hasVehicleAppointmentOnDate(bookingVehicleId, nextDStr)
+                  ) {
+                    const nearestDate = findNearestAvailableDateForVehicle({
+                      fromDate: nextD,
+                      vehicleId: bookingVehicleId,
+                      config: bookingConfig,
+                      appointments,
+                    });
+                    const car = activeVehicles.find((v) => v.id === bookingVehicleId);
+                    const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+                    if (nearestDate) {
+                      setNoAvailableDateForVehicle(false);
+                      setAutoAdjustedNotice(
+                        `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(nextD)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(nearestDate)}.`
+                      );
+                      setBookingDate(nearestDate);
+                      const nextSlot = findFirstValidSlotForDate(nearestDate, bookingConfig);
+                      if (nextSlot) setBookingTime(nextSlot);
+                    } else {
+                      onToast({
+                        message: `${carLabel} đã kín lịch hẹn trong phạm vi cho phép đặt trước. Vui lòng chọn phương tiện khác hoặc quản lý lịch hẹn hiện có.`,
+                        type: 'error',
+                      });
+                    }
+                    return;
+                  }
+                  setAutoAdjustedNotice(null);
                   setBookingDate(nextD);
                 }}
                 className="h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:border-blue-600 outline-none"
               />
             </div>
+
+            {autoAdjustedNotice && (
+              <div
+                role="status"
+                className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[16px] text-blue-600 shrink-0 mt-0.5" aria-hidden="true">
+                  event_available
+                </span>
+                <span>{autoAdjustedNotice}</span>
+              </div>
+            )}
+
+            {noAvailableDateForVehicle && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[16px] text-amber-600 shrink-0 mt-0.5" aria-hidden="true">
+                  warning
+                </span>
+                <span>
+                  Phương tiện đang chọn đã có lịch hẹn vào ngày này và hiện chưa còn ngày trống khả dụng trong phạm vi đặt lịch trước. Vui lòng kiểm tra lại lịch hẹn hoặc chọn phương tiện khác.
+                </span>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               {activeVehicles.length === 0 ? (
@@ -855,6 +1102,32 @@ export default function CustomerBookingModal({
                     };
                   }}
                   onSelectDate={(newD) => {
+                    const newDStr = formatLocalDateKey(newD);
+                    if (
+                      isWarranty &&
+                      bookingVehicleId &&
+                      hasVehicleAppointmentOnDate(bookingVehicleId, newDStr)
+                    ) {
+                      const nearestDate = findNearestAvailableDateForVehicle({
+                        fromDate: newD,
+                        vehicleId: bookingVehicleId,
+                        config: bookingConfig,
+                        appointments,
+                      });
+                      const car = activeVehicles.find((v) => v.id === bookingVehicleId);
+                      const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+                      if (nearestDate) {
+                        setNoAvailableDateForVehicle(false);
+                        setAutoAdjustedNotice(
+                          `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(newD)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(nearestDate)}.`
+                        );
+                        setBookingDate(nearestDate);
+                        const nextSlot = findFirstValidSlotForDate(nearestDate, bookingConfig);
+                        if (nextSlot) setBookingTime(nextSlot);
+                        return;
+                      }
+                    }
+                    setAutoAdjustedNotice(null);
                     setBookingDate(newD);
                     if (isSlotUnavailable(newD, bookingTime)) {
                       const nextSlot = bookingConfig.timeSlots.find((s) => !isSlotUnavailable(newD, s));
@@ -862,7 +1135,12 @@ export default function CustomerBookingModal({
                     }
                   }}
                   warningBanner={
-                    hasVehicleAppointmentOnDate(bookingVehicleId, formattedBookingDate) ? (
+                    autoAdjustedNotice ? (
+                      <div className="mt-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-medium flex items-start gap-1.5">
+                        <span className="material-symbols-outlined text-sm text-blue-600 shrink-0 mt-0.5">event_available</span>
+                        <span>{autoAdjustedNotice}</span>
+                      </div>
+                    ) : hasVehicleAppointmentOnDate(bookingVehicleId, formattedBookingDate) ? (
                       <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-sm text-amber-600">warning</span>
                         <span>Xe này đã có lịch hẹn vào ngày đang chọn. Vui lòng chọn ngày khác.</span>
