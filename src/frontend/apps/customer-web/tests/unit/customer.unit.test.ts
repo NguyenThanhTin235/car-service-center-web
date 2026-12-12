@@ -212,7 +212,7 @@ function createMemoryStorage(): StorageLike {
 
 describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   describe('promoteGuestSessionToUser', () => {
-    it("[AT-FE-CUST-016][UC-87] promotes guest messages containing user input to user scope when user history is empty", () => {
+    it("[AT-FE-CUST-016][UC-86] promotes guest messages containing user input to user scope when user history is empty", () => {
       const storage = createMemoryStorage();
       const guestMsgs: StoredChatMessage[] = [
         {
@@ -240,7 +240,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.ok(storage.getItem(getUserHistoryKey(101))?.includes('Xe phanh kêu két két'));
     });
 
-    it("[AT-FE-CUST-017][UC-87] does not overwrite existing user history during login", () => {
+    it("[AT-FE-CUST-017][UC-86] does not overwrite existing user history during login", () => {
       const storage = createMemoryStorage();
       storage.setItem(
         GUEST_HISTORY_KEY,
@@ -257,7 +257,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.equal(result.messages[0].content, 'Existing user msg');
     });
 
-    it("[AT-FE-CUST-018][UC-87] ignores guest session containing only welcome greeting without user input", () => {
+    it("[AT-FE-CUST-018][UC-86] ignores guest session containing only welcome greeting without user input", () => {
       const storage = createMemoryStorage();
       storage.setItem(
         GUEST_HISTORY_KEY,
@@ -271,7 +271,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('clearUserChatSessions', () => {
-    it("[AT-FE-CUST-019][UC-87] wipes all user_* chat keys and pending booking intent while preserving unrelated keys", () => {
+    it("[AT-FE-CUST-019][UC-86] wipes all user_* chat keys and pending booking intent while preserving unrelated keys", () => {
       const storage = createMemoryStorage();
       storage.setItem(getUserHistoryKey(101), '[]');
       storage.setItem(getUserOpenKey(101), '1');
@@ -290,7 +290,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('Pending Booking Intent round-trip', () => {
-    it("[AT-FE-CUST-020][UC-87] saves and consumes pending booking intent exactly once", () => {
+    it("[AT-FE-CUST-020][UC-86] saves and consumes pending booking intent exactly once", () => {
       const storage = createMemoryStorage();
       savePendingBookingIntent(storage, {
         preselectedServiceIds: [2],
@@ -309,7 +309,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('parseSafeMarkdownLines & isSafeRedirectPath', () => {
-    it("[AT-FE-CUST-021][UC-87] parses bold segments, inline backtick spans, and bullet lists cleanly without raw backticks or HTML injection", () => {
+    it("[AT-FE-CUST-021][UC-86] parses bold segments, inline backtick spans, and bullet lists cleanly without raw backticks or HTML injection", () => {
       const parsed = parseSafeMarkdownLines('Tổng tiền: **2.750.000 ₫**\n- Giờ làm việc `08:00 – 18:00`\n\nHẹn gặp Anh/Chị');
       assert.equal(parsed.length, 4);
       assert.equal(parsed[0].kind, 'paragraph');
@@ -326,7 +326,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.equal(parsed[3].kind, 'paragraph');
     });
 
-    it("[AT-FE-CUST-022][UC-87] permits only safe relative /customer/* redirect paths", () => {
+    it("[AT-FE-CUST-022][UC-86] permits only safe relative /customer/* redirect paths", () => {
       assert.equal(isSafeRedirectPath('/customer/profile?tab=appointments&openBooking=1'), true);
       assert.equal(isSafeRedirectPath('/customer/tracking'), true);
       assert.equal(isSafeRedirectPath('//evil.com'), false);
@@ -337,7 +337,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('selectContextualPreamble & parseSseChunkBuffer', () => {
-    it("[AT-FE-CUST-023][UC-87] returns warm first-turn greeting and avoids repeating greeting or same line on follow-ups", () => {
+    it("[AT-FE-CUST-023][UC-86] returns warm first-turn greeting and avoids repeating greeting or same line on follow-ups", () => {
       const turn0 = selectContextualPreamble({
         userMessage: 'Bảng giá thay dầu động cơ bao nhiêu?',
         turnCount: 0,
@@ -361,7 +361,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.notEqual(turn2, turn1);
     });
 
-    it("[AT-FE-CUST-024][UC-87] parses fragmented SSE frames including multi-chunk rest buffers cleanly", () => {
+    it("[AT-FE-CUST-024][UC-86] parses fragmented SSE frames including multi-chunk rest buffers cleanly", () => {
       const firstPass = parseSseChunkBuffer(
         'event: ack\ndata: {"phase":"thinking"}\n\nevent: delta\ndata: {"reply":"Dạ'
       );

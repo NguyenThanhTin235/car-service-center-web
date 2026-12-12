@@ -13,12 +13,12 @@
 | **Khách hàng** | UC-04 đến UC-16, UC-80 | 14 use case |
 | **Nhân viên quầy dịch vụ** | UC-17 đến UC-28 | 12 use case |
 | **Cố vấn dịch vụ** | UC-29 đến UC-43 | 15 use case |
-| **Quản lý dịch vụ** | UC-44 đến UC-54, UC-88 đến UC-91 | 15 use case |
+| **Quản lý dịch vụ** | UC-44 đến UC-54, UC-87 đến UC-90 | 15 use case |
 | **Quản trị viên** | UC-55 đến UC-78 | 24 use case |
 | **Hệ thống tự động** | UC-79 | 1 use case |
 | **Phân hệ quản lý bảo hành** | UC-81 đến UC-85 | 5 use case |
-| **Trợ lý AI Chatbot** | UC-87 | 1 use case |
-| **Tổng cộng** | **UC-01 đến UC-85, UC-87 đến UC-91** | **90 use case** |
+| **Trợ lý AI Chatbot** | UC-86 | 1 use case |
+| **Tổng cộng** | **UC-01 đến UC-90** | **90 use case** |
 
 ---
 
@@ -1356,9 +1356,9 @@
 
 ---
 
-## UC-87 – Tương tác Trợ lý AI Chatbot
+## UC-86 – Tương tác Trợ lý AI Chatbot
 
-| **Mã Use case**    | UC-87 |
+| **Mã Use case**    | UC-86 |
 | ------------------ | ------ |
 | **Tên Use case**   | Tương tác Trợ lý AI Chatbot |
 | **Mô tả**          | Khách vãng lai và Khách hàng trò chuyện trực tiếp với Trợ lý AI tích hợp trên website để được tư vấn triệu chứng xe, tra cứu bảng giá, danh mục dịch vụ và quy trình 8 bước; khi đã đăng nhập, trợ lý còn hỗ trợ tra cứu thông tin cá nhân (xe, lịch hẹn, tiến độ sửa chữa, báo giá, hóa đơn, bảo hành) và cung cấp nút hành động nhanh. |
@@ -1371,11 +1371,11 @@
 
 ---
 
-# PHẦN 10 – BỔ SUNG USE CASE QUẢN KÝ NHÀ CUNG CẤP
+# PHẦN 10 – QUẢN LÝ NHÀ CUNG CẤP
 
-## UC-88 – Thêm nhà cung cấp
+## UC-87 – Thêm nhà cung cấp
 
-| **Mã Use case**    | UC-88 |
+| **Mã Use case**    | UC-87 |
 | ------------------ | ------ |
 | **Tên Use case**   | Thêm nhà cung cấp |
 | **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên tạo mới thông tin nhà cung cấp phụ tùng vào hệ thống để phục vụ quản lý nguồn hàng và lập chứng từ nhập kho. |
@@ -1388,9 +1388,9 @@
 
 ---
 
-## UC-89 – Xem nhà cung cấp
+## UC-88 – Xem nhà cung cấp
 
-| **Mã Use case**    | UC-89 |
+| **Mã Use case**    | UC-88 |
 | ------------------ | ------ |
 | **Tên Use case**   | Xem nhà cung cấp |
 | **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên tra cứu danh sách, tìm kiếm và xem chi tiết thông tin liên hệ cùng thống kê số lượng, giá trị phiếu nhập kho đã thực hiện của từng nhà cung cấp. |
@@ -1403,9 +1403,9 @@
 
 ---
 
-## UC-90 – Cập nhật nhà cung cấp
+## UC-89 – Cập nhật nhà cung cấp
 
-| **Mã Use case**    | UC-90 |
+| **Mã Use case**    | UC-89 |
 | ------------------ | ------ |
 | **Tên Use case**   | Cập nhật nhà cung cấp |
 | **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên chỉnh sửa thông tin liên hệ, mã số thuế, địa chỉ hoặc thông tin định danh của nhà cung cấp hiện có. |
@@ -1418,9 +1418,9 @@
 
 ---
 
-## UC-91 – Xóa nhà cung cấp
+## UC-90 – Xóa nhà cung cấp
 
-| **Mã Use case**    | UC-91 |
+| **Mã Use case**    | UC-90 |
 | ------------------ | ------ |
 | **Tên Use case**   | Xóa nhà cung cấp |
 | **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên thực hiện xóa vĩnh viễn nhà cung cấp chưa phát sinh chứng từ nhập kho hoặc chuyển đổi trạng thái ngừng hợp tác để bảo toàn lịch sử đối soát. |

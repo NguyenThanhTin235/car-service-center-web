@@ -534,7 +534,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       expect(res3.error).toBeUndefined();
     });
 
-    it("[AT-UT-520][UC-82] TC-WAR-08: Đặt lịch & tiếp nhận bảo hành tự động lưu và giải mã liên kết Phiếu dịch vụ gốc (warranty_context)", async () => {
+    it("[AT-UT-520][UC-82] TC-WAR-06: Đặt lịch & tiếp nhận bảo hành tự động lưu và giải mã liên kết Phiếu dịch vụ gốc (warranty_context)", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 10, full_name: 'Nguyễn Văn A', email: 'a@example.com' });
       prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 10, license_plate: '51F-555.66', make: 'Toyota', model: 'Camry' });
       prismaMock.appointment.findFirst.mockResolvedValue(null);
@@ -596,7 +596,7 @@ describe('Warranty Appointment & Intake Unit Tests (UC-82 & UC-83)', () => {
       expect(arrival.intakeRecord.warranty_context?.warrantyItemKeys).toEqual(['PART-45']);
     });
 
-    it("[AT-UT-521][UC-82] TC-WAR-09: Tiếp nhận bảo hành Walk-in chỉ lưu các hạng mục được chọn và chặn khi danh sách chọn rỗng", async () => {
+    it("[AT-UT-521][UC-82] TC-WAR-07: Tiếp nhận bảo hành Walk-in chỉ lưu các hạng mục được chọn và chặn khi danh sách chọn rỗng", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 10, full_name: 'Lê Văn C' });
       prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 10, license_plate: '51F-555.66' });
       prismaMock.intakeRecord.findFirst.mockResolvedValue(null);

@@ -132,7 +132,7 @@ Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành 
 | UC-83 | Tiếp nhận bảo hành | FDS | Must |
 | UC-84 | Tạo phiếu công việc bảo hành | SA | Must |
 | UC-85 | Xử lý hóa đơn bảo hành | FDS | Must |
-| UC-87 | Tương tác Trợ lý AI Chatbot | GST/CUS | Should |
+| UC-86 | Tương tác Trợ lý AI Chatbot | GST/CUS | Should |
 
 ---
 

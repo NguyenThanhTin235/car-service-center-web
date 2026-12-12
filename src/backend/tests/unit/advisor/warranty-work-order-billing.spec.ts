@@ -177,7 +177,7 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
       expect(result.parent_work_order_id).toBe(50);
     });
 
-    it("[AT-UT-166][UC-84] TC-WAR-16: Tạo Work Order từ Intake bảo hành tự động link các dịch vụ & phụ tùng bảo hành đã chọn với giá 0đ", async () => {
+    it("[AT-UT-166][UC-84] TC-WAR-09: Tạo Work Order từ Intake bảo hành tự động link các dịch vụ & phụ tùng bảo hành đã chọn với giá 0đ", async () => {
       prismaMock.intakeRecord.findUnique.mockResolvedValue({
         id: 108,
         customer_id: 10,

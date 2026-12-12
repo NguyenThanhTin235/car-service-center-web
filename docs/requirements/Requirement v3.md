@@ -92,7 +92,7 @@ _Bảng 0-1: Tóm tắt phạm vi Tiểu luận chuyên ngành_
 
 ## 4. Phương pháp nghiên cứu
 
-Nghiên cứu áp dụng phương pháp khảo sát nghiệp vụ thực tế tại các trung tâm dịch vụ ô tô tiêu biểu; mô hình hóa quy trình hiện trạng và quy trình mục tiêu; xây dựng tài liệu đặc tả yêu cầu nghiệp vụ, ma trận phân quyền trạng thái, mô hình chuyển đổi trạng thái và bộ hồ sơ **90 Use Cases chuẩn hóa (UC-01 đến UC-85, UC-87 đến UC-91)**.
+Nghiên cứu áp dụng phương pháp khảo sát nghiệp vụ thực tế tại các trung tâm dịch vụ ô tô tiêu biểu; mô hình hóa quy trình hiện trạng và quy trình mục tiêu; xây dựng tài liệu đặc tả yêu cầu nghiệp vụ, ma trận phân quyền trạng thái, mô hình chuyển đổi trạng thái và bộ hồ sơ **90 Use Cases chuẩn hóa (UC-01 đến UC-85, UC-86 đến UC-90)**.
 
 Quá trình phát triển tuân thủ phương pháp chia nhỏ theo từng luồng nghiệp vụ hoàn chỉnh, phân chia ranh giới chức năng rõ ràng; kiểm chứng chất lượng hệ thống thông qua các kịch bản kiểm thử thủ công và bộ kiểm thử tự động cho các công thức tính giá và luồng nghiệp vụ cốt lõi.
 
@@ -390,7 +390,7 @@ _Bảng 1-13: Yêu cầu chức năng hệ thống_
 | FR-18 | Tự động hóa nền | Tiến trình định kỳ: gửi email & thông báo nhắc hẹn trước 24 giờ mỗi giờ (UC-79), đồng bộ trạng thái bảo trì hệ thống theo thời gian thực và dọn dẹp nhật ký hệ thống hàng ngày. | Must |
 | FR-19 | Quản lý Bảo hành | Phân hệ quản lý bảo hành khép kín: Tra cứu hạn bảo hành theo tháng (UC-81), Đặt lịch bảo hành (UC-82), Tiếp nhận bảo hành (UC-83), Lập phiếu công việc bảo hành 0 đồng hoặc kết hợp (UC-84) và Hóa đơn bảo hành 0 đồng (UC-85). | Must |
 | FR-20 | Bảng điều hành & Báo cáo | Bảng điều hành xưởng tổng quan (3 chỉ số KPI, tiến độ 8 giai đoạn, chỉ xem Phiếu công việc cho Quản lý) và Báo cáo vận hành gồm 5 phân hệ (**Tổng quan, Tài chính, Điều hành xưởng, Tồn kho, Chất lượng**) hỗ trợ xuất Excel/PDF/CSV/JSON (UC-44, UC-54). | Should |
-| FR-21 | Trợ lý AI tư vấn khách hàng | Trợ lý AI tích hợp trên Cổng Khách hàng hỗ trợ Khách vãng lai & Khách hàng hỏi đáp dịch vụ, tra cứu thông tin cá nhân theo đúng chủ sở hữu tài khoản và đề xuất nút hành động nhanh theo thời gian thực (UC-87). | Should |
+| FR-21 | Trợ lý AI tư vấn khách hàng | Trợ lý AI tích hợp trên Cổng Khách hàng hỗ trợ Khách vãng lai & Khách hàng hỏi đáp dịch vụ, tra cứu thông tin cá nhân theo đúng chủ sở hữu tài khoản và đề xuất nút hành động nhanh theo thời gian thực (UC-86). | Should |
 | FR-22 | Quản trị nền tảng & Nhật ký | Quản trị vai trò/ma trận phân quyền động, cấu hình xưởng/đặt lịch/giao diện/thông báo/chế độ bảo trì, giám sát hệ thống và nhật ký hoạt động hệ thống. | Should |
 
 ### 1.2.2. Yêu cầu phi chức năng
@@ -512,7 +512,7 @@ Tác nhân hệ thống hoạt động dưới dạng các tiến trình tự đ
 
 ## 2.3. Danh sách Use Case baseline
 
-Dưới đây là bảng danh mục chuẩn hóa **90 Use Cases (UC-01 đến UC-85, UC-87 đến UC-91)** thuộc phạm vi của hệ thống, được phân loại mạch lạc theo từng tác nhân và phân hệ chức năng chuyên biệt.
+Dưới đây là bảng danh mục chuẩn hóa **90 Use Cases (UC-01 đến UC-90)** thuộc phạm vi của hệ thống, được phân loại mạch lạc theo từng tác nhân và phân hệ chức năng chuyên biệt.
 
 ### 2.3.1. Khách vãng lai
 
@@ -603,10 +603,10 @@ _Bảng 2-5: Danh sách Use Case – Quản lý dịch vụ_
 | **UC-52** | Ngừng kinh doanh phụ tùng | Must | Quản lý thay đổi trạng thái hoạt động của mã phụ tùng (**Ngừng hoạt động** hoặc kích hoạt lại **Đang hoạt động** khi có nguồn cung). |
 | **UC-53** | Nhập kho | Must | Quản lý lập/lưu nháp/ghi sổ hoặc hủy phiếu nhập kho từ nhà cung cấp (hỗ trợ VAT đầu vào và cảnh báo giá vốn lớn hơn hoặc bằng giá bán); tự động tính lại giá vốn bình quân di động. |
 | **UC-54** | Xem báo cáo vận hành | Must | Quản lý xem và xuất báo cáo (Excel, PDF, CSV, JSON) trên 5 phân hệ: **Tổng quan**, **Tài chính**, **Điều hành xưởng**, **Tồn kho** và **Chất lượng**. |
-| **UC-88** | Thêm nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) tạo mới thông tin nhà cung cấp phụ tùng vào hệ thống (mã nhà cung cấp tự sinh hoặc nhập tay, mã số thuế không trùng lặp, người liên hệ, địa chỉ). |
-| **UC-89** | Xem nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) tra cứu, tìm kiếm, lọc trạng thái hợp tác và xem thống kê số phiếu nhập, tổng giá trị đã nhập của từng nhà cung cấp. |
-| **UC-90** | Cập nhật nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) chỉnh sửa thông tin liên hệ, mã nhà cung cấp, mã số thuế hoặc địa chỉ của nhà cung cấp hiện có. |
-| **UC-91** | Xóa nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) xóa vĩnh viễn nhà cung cấp chưa phát sinh phiếu nhập kho hoặc chuyển trạng thái **Ngừng hợp tác** / **Đang hợp tác** để bảo toàn lịch sử đối soát. |
+| **UC-87** | Thêm nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) tạo mới thông tin nhà cung cấp phụ tùng vào hệ thống (mã nhà cung cấp tự sinh hoặc nhập tay, mã số thuế không trùng lặp, người liên hệ, địa chỉ). |
+| **UC-88** | Xem nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) tra cứu, tìm kiếm, lọc trạng thái hợp tác và xem thống kê số phiếu nhập, tổng giá trị đã nhập của từng nhà cung cấp. |
+| **UC-89** | Cập nhật nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) chỉnh sửa thông tin liên hệ, mã nhà cung cấp, mã số thuế hoặc địa chỉ của nhà cung cấp hiện có. |
+| **UC-90** | Xóa nhà cung cấp | Must | Quản lý dịch vụ (hoặc Quản trị viên) xóa vĩnh viễn nhà cung cấp chưa phát sinh phiếu nhập kho hoặc chuyển trạng thái **Ngừng hợp tác** / **Đang hợp tác** để bảo toàn lịch sử đối soát. |
 
 ### 2.3.6. Quản trị viên
 
@@ -665,7 +665,7 @@ _Bảng 2-8b: Danh sách Use Case – Trợ lý AI Chatbot_
 
 | **UC ID** | **Tên Use Case** | **Mức ưu tiên** | **Mô tả tóm tắt** |
 | :---: | :--- | :---: | :--- |
-| **UC-87** | Tương tác Trợ lý AI Chatbot | Should | Khách vãng lai và Khách hàng trò chuyện trực tiếp theo thời gian thực với Trợ lý AI trên website để được tư vấn triệu chứng xe, tra cứu bảng giá dịch vụ và tiến độ/lịch hẹn/bảo hành cá nhân (đảm bảo bảo mật đúng chủ sở hữu), kèm các nút hành động nhanh. |
+| **UC-86** | Tương tác Trợ lý AI Chatbot | Should | Khách vãng lai và Khách hàng trò chuyện trực tiếp theo thời gian thực với Trợ lý AI trên website để được tư vấn triệu chứng xe, tra cứu bảng giá dịch vụ và tiến độ/lịch hẹn/bảo hành cá nhân (đảm bảo bảo mật đúng chủ sở hữu), kèm các nút hành động nhanh. |
 
 ## 2.4. Tiêu chí hoàn thành Tiểu luận
 

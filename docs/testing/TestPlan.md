@@ -3,7 +3,7 @@
 
 > **Phiên bản tài liệu:** 1.1  
 > **Ngày lập:** 2026-11-10  
-> **Cập nhật lần cuối:** 2026-12-11  
+> **Cập nhật lần cuối:** 2026-12-12  
 > **Trạng thái:** Đã cập nhật khớp đặc tả và mã nguồn hiện tại
 
 ---
@@ -39,7 +39,7 @@ Dự án **"Hệ thống Quản lý Trung tâm Dịch vụ Ô tô" (Car Service 
 
 Hệ thống sử dụng **Node.js + Express + Prisma + MySQL** (kèm **Redis** cache) ở phía máy chủ và **Next.js** ở phía giao diện. Hệ thống kiểm thử tự động được xây dựng bằng Vitest kết hợp Supertest (cho kiểm thử đơn vị và tích hợp backend), Node Test Runner (cho kiểm thử đơn vị frontend), Vitest (cho kiểm thử hạ tầng AWS CDK) và Playwright (cho kiểm thử E2E trên trình duyệt), đồng thời tích hợp vào quy trình CI/CD với GitHub Actions.
 
-**Đội ngũ kiểm thử chịu trách nhiệm xác minh hệ thống đáp ứng toàn bộ phạm vi đặc tả gồm 86 Use Case nền tảng trong `Requirement v3.md` cùng `UC-87` (Trợ lý AI Chatbot) trong `UseCase V2.md` (tổng 87 Use Case: `UC-01` đến `UC-87`)**, trải rộng trên 7 tác nhân, bao phủ khép kín vòng đời dịch vụ từ Đặt lịch → Tiếp nhận → Khám xe → Báo giá → Thi công → Kiểm định chất lượng (QC) → Thanh toán → Bàn giao xe → Đóng hồ sơ → Bảo hành sau sửa chữa.
+**Đội ngũ kiểm thử chịu trách nhiệm xác minh hệ thống đáp ứng toàn bộ phạm vi đặc tả gồm 90 Use Case (`UC-01` đến `UC-90`) trong `Requirement v3.md` và `UseCase V2.md`**, trải rộng trên 7 tác nhân, bao phủ khép kín vòng đời dịch vụ từ Đặt lịch → Tiếp nhận → Khám xe → Báo giá → Thi công → Kiểm định chất lượng (QC) → Thanh toán → Bàn giao xe → Đóng hồ sơ → Bảo hành sau sửa chữa.
 
 **Mục tiêu trọng tâm** là đảm bảo các luồng nghiệp vụ cốt lõi hoạt động chính xác, kiểm soát chặt chẽ dữ liệu tài chính và tồn kho, không phát sinh lỗi hồi quy, đồng thời thỏa mãn 10 tiêu chí nghiệm thu đề tài (AC-01 đến AC-10):
 
@@ -51,9 +51,9 @@ Hệ thống sử dụng **Node.js + Express + Prisma + MySQL** (kèm **Redis** 
 | **AC-04** | Tính toán chính xác theo 3 mô hình định giá (Gói cố định, Theo cỡ xe, Công & Phụ tùng), áp dụng chính sách thuế 0% ($GrandTotal = Subtotal - Discount$) và đóng băng đơn giá khi duyệt báo giá. |
 | **AC-05** | Nhập kho (bản nháp / ghi sổ / hủy phiếu) tính đúng giá vốn bình quân di động; xuất và hoàn trả phụ tùng gắn theo từng công việc. |
 | **AC-06** | Các điều kiện kiểm soát quy trình (kiểm tra tiếp nhận, báo giá, thi công, kiểm tra chất lượng, thanh toán, bàn giao xe và đóng hồ sơ) hoạt động chính xác. |
-| **AC-07** | Phân hệ Bảo hành hoàn chỉnh: tra cứu hạn theo tháng (**Còn hạn** / **Quá hạn**), tiếp nhận bảo hành theo phiếu gốc, phiếu/hóa đơn bảo hành 0đ hoặc kết hợp dịch vụ tính phí và báo cáo chi phí vốn bảo hành mật. |
+| **AC-07** | Phân hệ Bảo hành hoàn chỉnh: tra cứu hạn theo tháng (**Còn hạn** / **Quá hạn**), đặt lịch và tiếp nhận bảo hành theo phiếu gốc, phiếu/hóa đơn bảo hành 0đ hoặc kết hợp dịch vụ tính phí. |
 | **AC-08** | Cung cấp Sổ bảo dưỡng điện tử 4 phần, lịch sử sửa chữa và xuất tải tệp PDF Biên bản bàn giao xe, Hóa đơn dịch vụ. |
-| **AC-09** | Tiến trình nền tự động quét lịch hẹn định kỳ mỗi giờ và gửi email nhắc hẹn trước 24 giờ (`UC-79`), kèm Trợ lý AI Chatbot hỗ trợ Khách vãng lai và Khách hàng (`UC-87`). |
+| **AC-09** | Tiến trình nền tự động quét lịch hẹn định kỳ mỗi giờ và gửi email nhắc hẹn trước 24 giờ (`UC-79`), kèm Trợ lý AI Chatbot hỗ trợ Khách vãng lai và Khách hàng (`UC-86`). |
 | **AC-10** | Bộ kiểm thử tự động (Unit, Integration, Frontend Unit, AWS CDK Infra và Playwright E2E) bao phủ các logic trọng yếu, chạy độc lập và không phát sinh chi phí bên ngoài. |
 
 ---
@@ -74,20 +74,20 @@ Hệ thống sử dụng **Node.js + Express + Prisma + MySQL** (kèm **Redis** 
 
 ## 2. PHẠM VI KIỂM THỬ (SCOPE)
 
-Phạm vi kiểm thử bao gồm toàn bộ các chức năng nghiệp vụ được đặc tả trong tài liệu yêu cầu (`Requirement v3.md`) và tài liệu Use Case (`UseCase V2.md`), trải rộng trên **7 tác nhân** và phân hệ mở rộng từ **UC-01 đến UC-87**:
+Phạm vi kiểm thử bao gồm toàn bộ các chức năng nghiệp vụ được đặc tả trong tài liệu yêu cầu (`Requirement v3.md`) và tài liệu Use Case (`UseCase V2.md`), trải rộng trên **7 tác nhân** và phân hệ mở rộng từ **UC-01 đến UC-90**:
 
-**Khách vãng lai (Guest) – UC-01 đến UC-03, UC-87:**
+**Khách vãng lai (Guest) – UC-01 đến UC-03, UC-86:**
 - Xem trang chủ, danh sách dịch vụ, bảng giá tham khảo, quy trình 8 bước và câu hỏi thường gặp (FAQ).
-- Tìm kiếm thông tin dịch vụ và tương tác Trợ lý AI Chatbot tư vấn triệu chứng, bảng giá (`UC-87`).
+- Tìm kiếm thông tin dịch vụ và tương tác Trợ lý AI Chatbot tư vấn triệu chứng, bảng giá (`UC-86`).
 - Đăng ký tài khoản mới và xác thực OTP qua email.
 
-**Khách hàng (Customer) – UC-04 đến UC-16, UC-80 đến UC-82, UC-87:**
+**Khách hàng (Customer) – UC-04 đến UC-16, UC-80 đến UC-82, UC-86:**
 - Đăng nhập, quản lý hồ sơ cá nhân, đổi mật khẩu và khôi phục mật khẩu qua OTP.
 - Quản lý phương tiện cá nhân (thêm, sửa, vô hiệu hóa/kích hoạt lại, kiểm tra trùng biển số), xem Sổ bảo dưỡng điện tử 4 phần và tải chứng từ PDF Hóa đơn / Biên bản giao xe (`UC-80`).
 - Đặt lịch hẹn dịch vụ, đặt lịch bảo hành, dời lịch hoặc hủy lịch hẹn trực tuyến.
 - Theo dõi tiến độ sửa chữa xe theo thời gian thực.
 - Xem, phê duyệt hoặc từ chối báo giá sửa chữa.
-- Tra cứu lịch sử hóa đơn dịch vụ, theo dõi thời hạn bảo hành theo tháng (**Còn hạn** / **Quá hạn**) của từng hạng mục đã thực hiện và hỏi đáp Trợ lý AI Chatbot theo ngữ cảnh cá nhân (`UC-87`).
+- Tra cứu lịch sử hóa đơn dịch vụ, theo dõi thời hạn bảo hành theo tháng (**Còn hạn** / **Quá hạn**) của từng hạng mục đã thực hiện và hỏi đáp Trợ lý AI Chatbot theo ngữ cảnh cá nhân (`UC-86`).
 
 **Nhân viên quầy / Lễ tân (Front Desk Staff) – UC-17 đến UC-28, UC-83, UC-85:**
 - Quản lý lịch hẹn toàn xưởng (lọc, xác nhận, dời, hủy, tạo lịch hẹn dịch vụ tại quầy).
@@ -104,11 +104,10 @@ Phạm vi kiểm thử bao gồm toàn bộ các chức năng nghiệp vụ đư
 - Giám sát tiến độ thi công, tự động xuất kho và nhập trả phụ tùng thừa theo từng công việc.
 - Kiểm định chất lượng sau sửa chữa (Đạt / Lỗi cần làm lại), gửi yêu cầu lập hóa đơn và thực hiện bàn giao xe xuất xưởng khi đủ điều kiện.
 
-**Quản lý dịch vụ (Service Manager) – UC-44 đến UC-54, UC-86:**
-- Quản lý danh mục phụ tùng, mã phụ tùng thực tế (kèm số tháng bảo hành) và danh sách nhà cung cấp.
+**Quản lý dịch vụ (Service Manager) – UC-44 đến UC-54, UC-87 đến UC-90:**
+- Quản lý danh mục phụ tùng, mã phụ tùng thực tế (kèm số tháng bảo hành) và danh sách nhà cung cấp (`UC-87` đến `UC-90`).
 - Lập phiếu nhập kho (lưu bản nháp, xác nhận ghi sổ chính thức, hủy phiếu đã ghi sổ) tính giá vốn bình quân di động và cảnh báo biên lợi nhuận âm; kiểm kê điều chỉnh tồn kho, theo dõi thẻ kho và cảnh báo tồn tối thiểu.
-- Kiểm tra điều kiện đóng hồ sơ và thực hiện đóng hồ sơ phiếu công việc vĩnh viễn (**Đã đóng**).
-- Theo dõi bảng điều hành xưởng, cảnh báo công việc trễ định mức SLA và xem 5 mục báo cáo vận hành (`Tổng quan`, `Tài chính`, `Điều hành xưởng`, `Tồn kho` hỗ trợ xuất Excel, và `Bảo hành` nội bộ bảo mật `UC-86`).
+- Theo dõi bảng điều hành xưởng, cảnh báo công việc trễ định mức SLA và xem 5 mục báo cáo vận hành (`Tổng quan`, `Tài chính`, `Điều hành xưởng`, `Tồn kho` hỗ trợ xuất Excel, và `Chất lượng`).
 
 **Quản trị viên (Administrator) – UC-55 đến UC-78:**
 - Quản lý tài khoản, vai trò & ma trận phân quyền RBAC và hồ sơ nhân viên (tạo mới, liên kết tài khoản, gán vai trò, khóa/mở khóa, cấp lại mật khẩu tạm).
@@ -133,7 +132,7 @@ Vì đây là đồ án môn học với giới hạn về thời gian và hạ 
 
 - Toàn bộ mã nguồn backend và frontend có thể cài đặt và chạy ổn định trên môi trường cục bộ (`localhost`) của các thành viên.
 - Cơ sở dữ liệu MySQL (cục bộ hoặc Docker) có thể khởi tạo schema qua Prisma Migrate và nạp dữ liệu mẫu (seed) trước khi thực thi kiểm thử.
-- Phạm vi **87 Use Case (UC-01 đến UC-87)** đã được chốt từ tài liệu đặc tả trước khi bước vào thiết kế test case và kiểm thử chính thức.
+- Phạm vi **87 Use Case (UC-01 đến UC-86)** đã được chốt từ tài liệu đặc tả trước khi bước vào thiết kế test case và kiểm thử chính thức.
 - Các thành viên trong nhóm có quyền truy cập đầy đủ vào cả Cổng Khách hàng (cổng 3000) và Cổng Nội bộ (cổng 3001).
 - Các dịch vụ phụ thuộc bên ngoài (lưu trữ ảnh Cloudinary/S3, gửi email Nodemailer, mô hình AI Gemini, cổng thanh toán SePay) được giả lập (mock) trong bộ kiểm thử tự động để đảm bảo chạy độc lập.
 - Máy tính của thành viên đã cài đặt Node.js LTS, Python 3.x và trình duyệt Chrome/Chromium để vận hành cả kiểm thử thủ công lẫn tự động.
@@ -181,14 +180,14 @@ Dựa trên danh mục Use Case và luồng nghiệp vụ chính, bộ test case
 | **STT** | **Phân hệ / Sheet thực tế** | **Phạm vi nghiệp vụ** | **Dải Use Case** |
 | :---: | :--- | :--- | :--- |
 | 1 | `TC_Auth` | Đăng ký, xác thực OTP, đăng nhập đa vai trò, khóa tạm thời khi sai mật khẩu, đăng xuất, quên mật khẩu và màn hình chế độ bảo trì | UC-02 đến UC-06 |
-| 2 | `TC_Profile` | Hồ sơ cá nhân, quản lý phương tiện (biển số, cỡ xe), hỏi đáp Trợ lý AI Chatbot và tạo/tra cứu/xuất Excel/cập nhật/khôi phục hồ sơ khách hàng tại quầy | UC-06 đến UC-10, UC-22 đến UC-25, UC-80, UC-87 |
+| 2 | `TC_Profile` | Hồ sơ cá nhân, quản lý phương tiện (biển số, cỡ xe), hỏi đáp Trợ lý AI Chatbot và tạo/tra cứu/xuất Excel/cập nhật/khôi phục hồ sơ khách hàng tại quầy | UC-06 đến UC-10, UC-22 đến UC-25, UC-80, UC-86 |
 | 3 | `TC_Admin` | Tài khoản & phân quyền RBAC, hồ sơ nhân viên, danh mục & dịch vụ (kèm bảo hành), loại công việc, danh mục chung, thiết lập đặt lịch, cấu hình bảo trì và nhật ký hệ thống | UC-55 đến UC-78 |
 | 4 | `TC_Appointment_Intake` | Xem dịch vụ công khai, đặt/dời/hủy lịch hẹn trực tuyến & tại quầy, ràng buộc khung giờ/ngày nghỉ/công suất, tiếp nhận xe (hẹn trước, vãng lai, cứu hộ), hàng đợi và chuyển giao Cố vấn | UC-01, UC-11 đến UC-14, UC-17 đến UC-21, UC-79 |
 | 5 | `TC_Advisor_WorkOrder` | Khởi tạo phiếu công việc, check-in, khám xe 2D, lập kế hoạch và AI gợi ý việc/phụ tùng, báo giá (tạo, chiết khấu, duyệt/từ chối 3 hướng, hủy), thi công & hoàn kho, kiểm tra chất lượng, đề nghị hóa đơn, bàn giao xe & sổ bảo dưỡng | UC-29 đến UC-43, UC-80 |
-| 6 | `TC_Manager_Process` | Danh mục & mã phụ tùng (SKU), nhà cung cấp, lưu nháp/ghi sổ/hủy phiếu nhập kho tính Moving WAC, giữ chỗ/xuất/hoàn kho, cảnh báo tồn, thẻ kho, kiểm kê, điều hành xưởng và đóng hồ sơ vĩnh viễn (Closure Gate) | UC-44 đến UC-53 |
-| 7 | `TC_Warranty` | Tra cứu hạn bảo hành theo tháng (**Còn hạn** / **Quá hạn**), đặt lịch & tiếp nhận bảo hành theo phiếu gốc, lập phiếu & báo giá 0đ (kèm phiếu kết hợp dịch vụ tính phí), cảnh báo kho, nghiệm thu, hóa đơn 0đ tự quyết toán và chính sách không gia hạn chu kỳ bảo hành miễn phí | UC-81 đến UC-86 |
+| 6 | `TC_Manager_Process` | Danh mục & mã phụ tùng (SKU), nhà cung cấp, lưu nháp/ghi sổ/hủy phiếu nhập kho tính Moving WAC, giữ chỗ/xuất/hoàn kho, cảnh báo tồn, thẻ kho và bảng điều hành xưởng | UC-44 đến UC-53, UC-87 đến UC-90 |
+| 7 | `TC_Warranty` | Tra cứu hạn bảo hành theo tháng (**Còn hạn** / **Quá hạn**), đặt lịch & tiếp nhận bảo hành theo phiếu gốc, lập phiếu & báo giá 0đ (kèm phiếu kết hợp dịch vụ tính phí), cảnh báo kho, nghiệm thu, hóa đơn 0đ tự quyết toán và chính sách không gia hạn chu kỳ bảo hành miễn phí | UC-81 đến UC-85 |
 | 8 | `TC_Billing_Invoice_Process` | Hàng đợi thu ngân, lập hóa đơn nháp đối soát thực dùng, chiết khấu quầy, phát hành chính thức, thanh toán tiền mặt/thẻ POS/VietQR, thanh toán từng phần, hủy hóa đơn và tải PDF | UC-16, UC-26 đến UC-28 |
-| 9 | `TC_Dashboard_Report` | Bảng tổng quan của 5 vai trò (Khách hàng, Lễ tân, Cố vấn, Quản lý, Quản trị viên), lọc biểu đồ không chồng chéo và khớp phân trang, cột Hoàn tất, 5 mục Báo cáo vận hành và tải Excel tồn kho | UC-44, UC-54, UC-86 |
+| 9 | `TC_Dashboard_Report` | Bảng tổng quan của 5 vai trò (Khách hàng, Lễ tân, Cố vấn, Quản lý, Quản trị viên), lọc biểu đồ không chồng chéo và khớp phân trang, 5 mục Báo cáo vận hành và tải Excel tồn kho | UC-44, UC-54 |
 
 ---
 
@@ -222,7 +221,7 @@ Bên cạnh kiểm thử hộp đen, nhóm dự kiến áp dụng **Kiểm thử
 
 ### 4.3 Kiểm thử Tự động (Automated Testing)
 
-**Trạng thái kiểm chứng lần tái cấu trúc (2026-12-11):** 80 file test, 926 khai báo test có ID duy nhất và 941 lần thực thi sau khi mở rộng test dạng `.each(...)`. Lần chạy ghi nhận Backend 797/797, Frontend Unit 40/40, Infra 6/6 và Playwright 98/98; tổng 941/941 pass. Ma trận truy vết và danh mục được đồng bộ bằng `node .agents/scripts/sync-test-docs.mjs --write`; kiểm tra bằng `--check`. Các lệnh này chỉ kiểm tra/tạo tài liệu và không cài package.
+**Trạng thái kiểm chứng lần rà soát (2026-12-12):** 79 file test và 913 khai báo test có ID duy nhất. Lần chạy ghi nhận Frontend Unit 42/42 (Customer 30, Internal 12), Infra 6/6, Playwright 98/98 ở lần chạy T4, và Backend `npm test` 780/782 pass (còn 2 ca pre-existing fail tại `inventory-management.spec.ts` `AT-UT-317`, `AT-UT-318`). Toàn bộ kiểm thử Báo cáo Bảo hành (`UC-86`) đã được gỡ bỏ và các ca đặt lịch bảo hành mới (`AT-FE-CUST-029..030`) đã được bổ sung.
 
 Tên test bắt đầu bằng `[AT-<LAYER>-NNN][UC-XX]` hoặc `[AT-<LAYER>-NNN][NFR-SYS]`. Các layer hiện dùng: `UT`, `API`, `FE-CUST`, `FE-INT`, `INFRA`, `E2E`. Mỗi test phải ánh xạ tới nghiệp vụ/nền tảng có căn cứ; không gán UC chỉ để lấp ma trận.
 
@@ -248,7 +247,7 @@ flowchart TD
 | Báo giá & Động cơ tính giá | Ba chế độ tính giá, chính sách thuế 0%, đóng băng snapshot khi duyệt, tạo phiên bản báo giá bổ sung | Unit, Integration |
 | Kho phụ tùng & Moving WAC | Tính giá vốn bình quân di động, kiểm tra tồn khả dụng, chặn xuất âm kho và truy vết thẻ kho | Unit, E2E |
 | Hóa đơn & Thanh toán | Tạo hóa đơn từ báo giá, giới hạn chiết khấu, thanh toán quầy/SePay, kiểm tra quyền sở hữu hóa đơn | Unit, Integration, E2E |
-| Quản lý Bảo hành | Xét hạn bảo hành theo tháng (**Còn hạn** / **Quá hạn**), đặt lịch và tiếp nhận bảo hành, phiếu/hóa đơn 0đ và báo cáo bảo hành | Unit, E2E |
+| Quản lý Bảo hành | Xét hạn bảo hành theo tháng (**Còn hạn** / **Quá hạn**), đặt lịch (gồm tự động chọn ngày khả dụng gần nhất) và tiếp nhận bảo hành, phiếu/hóa đơn 0đ | Unit, Integration, E2E |
 | AI Job Planner & Trợ lý AI Chatbot | Kiểm duyệt kết quả RAG, chống trùng công việc, cơ chế failover/circuit breaker, rate limit, SSE streaming và bảo vệ prompt/anti-IDOR | Unit, Integration, E2E |
 | Quản trị, Danh mục & Dashboard | Quản lý tài khoản nhân sự, danh mục chủ (dịch vụ, loại việc, danh mục chung), chỉ số Dashboard đa vai trò, Báo cáo vận hành v2 và giao diện responsive | Unit, Integration, E2E |
 | Hạ tầng triển khai (Infrastructure) | Kiểm thử cấu trúc stack AWS CDK trong thư mục `infra/` | Unit (Vitest) |
