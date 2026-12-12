@@ -418,7 +418,7 @@ describe('AI System Hardening — NLP, RAG Quality, Gateway Resilience, Security
       warrantyRecords: [],
     };
 
-    it("[AT-UT-125][UC-87] strips private IDs in GUEST mode and strips foreign/REJECTED IDs in CUSTOMER mode", () => {
+    it("[AT-UT-125][UC-86] strips private IDs in GUEST mode and strips foreign/REJECTED IDs in CUSTOMER mode", () => {
       const guestRes = validator.validateAndSanitize(
         {
           reply: 'Đặt lịch',
@@ -473,7 +473,7 @@ describe('AI System Hardening — NLP, RAG Quality, Gateway Resilience, Security
       expect(interventions).toContain('foreign_or_rejected_quotation_id_stripped');
     });
 
-    it("[AT-UT-126][UC-87] enforces GR-04 emergency prefix & CALL_HOTLINE for oil-pressure & overheating in both validator and fallback", () => {
+    it("[AT-UT-126][UC-86] enforces GR-04 emergency prefix & CALL_HOTLINE for oil-pressure & overheating in both validator and fallback", () => {
       const fallbackRes = validator.buildDeterministicFallback({
         message: 'xe dang di bao den do ap suat dau va soi ket nuoc qua nhiet',
         authMode: 'GUEST',

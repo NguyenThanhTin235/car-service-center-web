@@ -26,7 +26,7 @@ function setupDefaultApiCatchAll(page: import('@playwright/test').Page) {
   });
 }
 
-test.describe('Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-86)', () => {
+test.describe('Internal Portal E2E: Warranty Synchronization (Months-Only, UC-81..UC-85)', () => {
   test("[AT-E2E-084][UC-83,UC-85] E2E-INT-WAR-02: Staff Intake (/staff/intake) months-only WarrantyIntakeModal & Billing 0đ badge", async ({
     page,
   }) => {

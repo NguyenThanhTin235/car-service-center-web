@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ReportBasis, ReportFilters, ReportGranularity, ReportTab } from '../types';
 
-const tabs: ReportTab[] = ['executive', 'financial', 'operations', 'inventory', 'quality-warranty'];
+const tabs: ReportTab[] = ['executive', 'financial', 'operations', 'inventory', 'quality'];
 const dateKey = (date: Date) => {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',

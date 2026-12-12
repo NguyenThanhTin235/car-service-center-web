@@ -1,5 +1,5 @@
-export type ReportTab = 'executive' | 'financial' | 'operations' | 'inventory' | 'quality-warranty';
-export type ReportScope = 'executive' | 'financial' | 'operations' | 'services' | 'inventory' | 'workshop' | 'workforce' | 'quality-warranty' | 'quality' | 'warranty';
+export type ReportTab = 'executive' | 'financial' | 'operations' | 'inventory' | 'quality';
+export type ReportScope = 'executive' | 'financial' | 'operations' | 'services' | 'inventory' | 'workshop' | 'workforce' | 'quality';
 export type ReportBasis = 'cash' | 'accrual';
 export type ReportGranularity = 'day' | 'week' | 'month';
 export interface ReportFilters {
@@ -34,13 +34,11 @@ export interface ExecutiveData {
     averageCycleTimeHours: number | null;
     inventory: { lowStockCount: number; outOfStockCount: number; estimatedCostValue: number };
     quality: { overallPassRate: number | null; reworkRate: number | null; qcRecordCount: number };
-    warranty: { workOrderCount: number; netWarrantyPartCost: number; unattributedJobCount: number };
     openReceivables: { invoiceCount: number; amountDue: number };
   };
   coverage: {
     cycleTime: { measuredCount: number; totalCompletedCount: number };
     quality: { recordsWithItems: number; recordsWithoutItems: number };
-    warrantyAttribution: { attributedTechnicianCount: number; unattributedWarrantyJobCount: number };
   };
   dataQuality: { warnings: string[] };
   customerRetention?: { totalCustomersInPeriod: number; returningCustomers: number; returningRate: number | null };
@@ -109,29 +107,10 @@ export interface QualityData {
   coverage: { recordsWithItems: number; recordsWithoutItems: number };
 }
 
-export interface WarrantyData {
-  period: ReportPeriod;
-  metrics: { warrantyWorkOrderCount: number; warrantyJobCount: number; warrantyPartQuantity: number; netWarrantyPartCost: number; unattributedWarrantyJobCount: number };
-  groupBy: 'TECHNICIAN' | 'CATEGORY' | 'PART';
-  rows: Array<Record<string, string | number | null>>;
-  meta: { page: number; limit: number; total: number; totalPages: number };
-  attribution: {
-    rule: string;
-    unattributedCount: number;
-    technicianRows: Array<{ technicianId: number; technicianName: string; warrantyJobCount: number }>;
-  };
-  coverage: { workOrdersWithWarrantyJob: number; workOrdersWithoutFlaggedWarrantyJob: number };
-}
-
 export interface OperationsData {
   services: ServicesData;
   workshop: WorkshopData;
   workforce: WorkforceData;
-}
-
-export interface QualityWarrantyData {
-  quality: QualityData;
-  warranty: WarrantyData;
 }
 
 export interface ReportExportColumn {
@@ -173,7 +152,7 @@ export interface ReportExportJob {
   errorMessage?: string;
 }
 
-export type ReportData = ExecutiveData | FinancialData | OperationsData | InventoryData | QualityWarrantyData;
+export type ReportData = ExecutiveData | FinancialData | OperationsData | InventoryData | QualityData;
 export type ReportLoadState =
   | { status: 'loading' }
   | { status: 'empty'; tab: ReportTab; data: ReportData }

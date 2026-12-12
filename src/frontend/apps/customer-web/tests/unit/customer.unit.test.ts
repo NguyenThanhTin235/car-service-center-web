@@ -4,6 +4,7 @@ import { getDashboardPathByRole } from '../../src/utils/roleRedirect.ts';
 import { getNotificationHref, resolveNotificationHref, getNotificationTypeLabel, getEntityTypeLabel, getNotificationIcon, formatExactDateTimeVi, formatRelativeTimeVi } from '../../src/components/notifications/notificationUtils.ts';
 import { ALL_BOOKING_SLOTS, formatVnd, isBookingSlotInPast, parseComplaintData, parseComplaintText, parseSafeText } from '../../src/utils/customerHelpers.ts';
 import { clearUserChatSessions, consumePendingBookingIntent, GUEST_HISTORY_KEY, GUEST_OPEN_KEY, getUserHistoryKey, getUserOpenKey, isSafeRedirectPath, parseSafeMarkdownLines, parseSseChunkBuffer, PENDING_BOOKING_INTENT_KEY, promoteGuestSessionToUser, savePendingBookingIntent, selectContextualPreamble, type StorageLike, type StoredChatMessage } from '../../src/components/chat/aiChatUtils.ts';
+import { DEFAULT_BOOKING_CONFIG, findNearestAvailableDateForVehicle, formatLocalDateKey, hasVehicleAppointmentOnDate } from '@car-service-center/lib';
 
 // ============================================================================
 // Merged from: apps/customer-web/tests/unit/customer-logic.test.ts
@@ -211,7 +212,7 @@ function createMemoryStorage(): StorageLike {
 
 describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   describe('promoteGuestSessionToUser', () => {
-    it("[AT-FE-CUST-016][UC-87] promotes guest messages containing user input to user scope when user history is empty", () => {
+    it("[AT-FE-CUST-016][UC-86] promotes guest messages containing user input to user scope when user history is empty", () => {
       const storage = createMemoryStorage();
       const guestMsgs: StoredChatMessage[] = [
         {
@@ -239,7 +240,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.ok(storage.getItem(getUserHistoryKey(101))?.includes('Xe phanh kêu két két'));
     });
 
-    it("[AT-FE-CUST-017][UC-87] does not overwrite existing user history during login", () => {
+    it("[AT-FE-CUST-017][UC-86] does not overwrite existing user history during login", () => {
       const storage = createMemoryStorage();
       storage.setItem(
         GUEST_HISTORY_KEY,
@@ -256,7 +257,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.equal(result.messages[0].content, 'Existing user msg');
     });
 
-    it("[AT-FE-CUST-018][UC-87] ignores guest session containing only welcome greeting without user input", () => {
+    it("[AT-FE-CUST-018][UC-86] ignores guest session containing only welcome greeting without user input", () => {
       const storage = createMemoryStorage();
       storage.setItem(
         GUEST_HISTORY_KEY,
@@ -270,7 +271,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('clearUserChatSessions', () => {
-    it("[AT-FE-CUST-019][UC-87] wipes all user_* chat keys and pending booking intent while preserving unrelated keys", () => {
+    it("[AT-FE-CUST-019][UC-86] wipes all user_* chat keys and pending booking intent while preserving unrelated keys", () => {
       const storage = createMemoryStorage();
       storage.setItem(getUserHistoryKey(101), '[]');
       storage.setItem(getUserOpenKey(101), '1');
@@ -289,7 +290,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('Pending Booking Intent round-trip', () => {
-    it("[AT-FE-CUST-020][UC-87] saves and consumes pending booking intent exactly once", () => {
+    it("[AT-FE-CUST-020][UC-86] saves and consumes pending booking intent exactly once", () => {
       const storage = createMemoryStorage();
       savePendingBookingIntent(storage, {
         preselectedServiceIds: [2],
@@ -308,7 +309,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('parseSafeMarkdownLines & isSafeRedirectPath', () => {
-    it("[AT-FE-CUST-021][UC-87] parses bold segments, inline backtick spans, and bullet lists cleanly without raw backticks or HTML injection", () => {
+    it("[AT-FE-CUST-021][UC-86] parses bold segments, inline backtick spans, and bullet lists cleanly without raw backticks or HTML injection", () => {
       const parsed = parseSafeMarkdownLines('Tổng tiền: **2.750.000 ₫**\n- Giờ làm việc `08:00 – 18:00`\n\nHẹn gặp Anh/Chị');
       assert.equal(parsed.length, 4);
       assert.equal(parsed[0].kind, 'paragraph');
@@ -325,7 +326,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.equal(parsed[3].kind, 'paragraph');
     });
 
-    it("[AT-FE-CUST-022][UC-87] permits only safe relative /customer/* redirect paths", () => {
+    it("[AT-FE-CUST-022][UC-86] permits only safe relative /customer/* redirect paths", () => {
       assert.equal(isSafeRedirectPath('/customer/profile?tab=appointments&openBooking=1'), true);
       assert.equal(isSafeRedirectPath('/customer/tracking'), true);
       assert.equal(isSafeRedirectPath('//evil.com'), false);
@@ -336,7 +337,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
   });
 
   describe('selectContextualPreamble & parseSseChunkBuffer', () => {
-    it("[AT-FE-CUST-023][UC-87] returns warm first-turn greeting and avoids repeating greeting or same line on follow-ups", () => {
+    it("[AT-FE-CUST-023][UC-86] returns warm first-turn greeting and avoids repeating greeting or same line on follow-ups", () => {
       const turn0 = selectContextualPreamble({
         userMessage: 'Bảng giá thay dầu động cơ bao nhiêu?',
         turnCount: 0,
@@ -360,7 +361,7 @@ describe('Customer AI Chat Pure Logic — Unit Tests', () => {
       assert.notEqual(turn2, turn1);
     });
 
-    it("[AT-FE-CUST-024][UC-87] parses fragmented SSE frames including multi-chunk rest buffers cleanly", () => {
+    it("[AT-FE-CUST-024][UC-86] parses fragmented SSE frames including multi-chunk rest buffers cleanly", () => {
       const firstPass = parseSseChunkBuffer(
         'event: ack\ndata: {"phase":"thinking"}\n\nevent: delta\ndata: {"reply":"Dạ'
       );
@@ -508,6 +509,63 @@ describe('Warranty Logic — Unit Tests (Months-Only, 2 Statuses: VALID / EXPIRE
     assert.equal(formatExpirationDateSafe(null), 'Không giới hạn');
     assert.equal(formatExpirationDateSafe('not-a-date'), '—');
     assert.ok(formatExpirationDateSafe('2027-06-15T00:00:00.000Z').length > 0);
+  });
+
+  it("[AT-FE-CUST-029][UC-82] findNearestAvailableDateForVehicle skips dates where vehicle already has active booking, closed days, and holidays", () => {
+    // 2026-12-12 is Saturday, 2026-12-13 is Sunday (closed), 2026-12-14 is Monday (holiday), 2026-12-15 is Tuesday (available)
+    const now = new Date(2026, 11, 12, 8, 0, 0);
+    const config = {
+      ...DEFAULT_BOOKING_CONFIG,
+      closedDates: ['2026-12-14'],
+    };
+    const appointments = [
+      { status: 'CONFIRMED', vehicle_id: 101, scheduled_date: '2026-12-12T00:00:00.000Z' },
+      { status: 'CANCELLED', vehicle_id: 101, scheduled_date: '2026-12-15T00:00:00.000Z' },
+      { status: 'REQUESTED', vehicle_id: 202, scheduled_date: '2026-12-15T00:00:00.000Z' },
+    ];
+
+    assert.equal(hasVehicleAppointmentOnDate(appointments, 101, '2026-12-12'), true);
+    assert.equal(hasVehicleAppointmentOnDate(appointments, 101, '2026-12-15'), false);
+
+    const nearest = findNearestAvailableDateForVehicle({
+      fromDate: new Date(2026, 11, 12),
+      vehicleId: 101,
+      config,
+      appointments,
+      now,
+    });
+    assert.ok(nearest);
+    assert.equal(formatLocalDateKey(nearest), '2026-12-15');
+  });
+
+  it("[AT-FE-CUST-030][UC-82] findNearestAvailableDateForVehicle skips today when all slots are past minLeadMinutes and returns null if all days within maxAdvanceDays are booked", () => {
+    // 2026-12-12 at 18:00 (after last slot 16:00) -> 2026-12-13 (Sun closed) -> 2026-12-14 (Mon booked for vehicle) -> 2026-12-15 (Tue free)
+    const lateNow = new Date(2026, 11, 12, 18, 0, 0);
+    const appointments = [
+      { status: 'REQUESTED', vehicle_id: 55, scheduled_date: '2026-12-14' },
+    ];
+    const nearest = findNearestAvailableDateForVehicle({
+      fromDate: new Date(2026, 11, 12),
+      vehicleId: 55,
+      config: DEFAULT_BOOKING_CONFIG,
+      appointments,
+      now: lateNow,
+    });
+    assert.ok(nearest);
+    assert.equal(formatLocalDateKey(nearest), '2026-12-15');
+
+    const exhausted = findNearestAvailableDateForVehicle({
+      fromDate: new Date(2026, 11, 14),
+      vehicleId: 55,
+      config: { ...DEFAULT_BOOKING_CONFIG, maxAdvanceDays: 2 },
+      appointments: [
+        { status: 'REQUESTED', vehicle_id: 55, scheduled_date: '2026-12-14' },
+        { status: 'CONFIRMED', vehicle_id: 55, scheduled_date: '2026-12-15' },
+        { status: 'RESCHEDULED', vehicle_id: 55, scheduled_date: '2026-12-16' },
+      ],
+      now: new Date(2026, 11, 14, 8, 0, 0),
+    });
+    assert.equal(exhausted, null);
   });
 });
 }

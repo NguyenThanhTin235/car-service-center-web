@@ -6,7 +6,6 @@ import type {
   InventoryData,
   OperationsData,
   QualityData,
-  QualityWarrantyData,
   ReportExportDocument,
   ReportFilters,
   ReportTab,
@@ -47,13 +46,8 @@ export async function fetchReportTab(tab: ReportTab, filters: ReportFilters, sig
     }
     case 'inventory':
       return getData<InventoryData>('/api/v2/reports/inventory', { ...params, page: inventoryPage, limit: inventoryLimit }, signal);
-    case 'quality-warranty': {
-      const [quality, warranty] = await Promise.all([
-        getData<QualityData>('/api/v2/reports/quality', { ...params, groupBy: 'item' }, signal),
-        getData<QualityWarrantyData['warranty']>('/api/v2/reports/warranty', { ...params, groupBy: 'CATEGORY' }, signal),
-      ]);
-      return { quality, warranty } satisfies QualityWarrantyData;
-    }
+    case 'quality':
+      return getData<QualityData>('/api/v2/reports/quality', { ...params, groupBy: 'item' }, signal);
   }
 }
 

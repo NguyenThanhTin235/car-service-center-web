@@ -50,22 +50,15 @@ export const qualityReportQuerySchema = Joi.object({
   ...commonFields,
   groupBy: Joi.string().valid('item', 'template').default('item'),
 });
-export const warrantyReportV2QuerySchema = Joi.object({
-  ...commonFields,
-  groupBy: Joi.string().valid('TECHNICIAN', 'CATEGORY', 'PART').default('PART'),
-  categoryId: Joi.number().integer().positive(),
-  technicianId: Joi.number().integer().positive(),
-  sku: Joi.string().max(50),
-});
 export const reportExportQuerySchema = Joi.object({
   ...commonFields,
   scope: Joi.string().valid(
     'executive', 'financial', 'operations', 'services', 'inventory', 'workshop', 'workforce',
-    'quality-warranty', 'quality', 'warranty'
+    'quality'
   ).required(),
   format: Joi.string().valid('csv', 'pdf', 'json').default('csv'),
   basis: Joi.string().valid('cash', 'accrual'),
-  groupBy: Joi.string().valid('item', 'template', 'TECHNICIAN', 'CATEGORY', 'PART'),
+  groupBy: Joi.string().valid('item', 'template'),
   serviceId: Joi.number().integer().positive(),
   categoryId: Joi.number().integer().positive(),
   sku: Joi.string().max(50),
@@ -79,8 +72,7 @@ export const reportExportQuerySchema = Joi.object({
   table: Joi.string().valid(
     'rows', 'executiveSummary', 'items', 'topConsumedItems', 'periodLedgerSummary',
     'receivables', 'series', 'paymentMethodMix', 'revenueByLineType', 'dailyPaymentReconciliation',
-    'services', 'funnel', 'technicians', 'advisors', 'topFailures', 'warrantyRows', 'technicianRows',
-    'categoryRows', 'partRows'
+    'services', 'funnel', 'technicians', 'advisors', 'topFailures'
   ),
 });
 

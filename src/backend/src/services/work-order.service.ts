@@ -318,7 +318,7 @@ export class WorkOrderService {
         created_by_id: advisorId,
       });
 
-      // 7.4. Liên kết các dịch vụ/phụ tùng bảo hành đã chọn từ phiếu gốc sang Phiếu công việc mới (TC-WAR-16)
+      // 7.4. Liên kết các dịch vụ/phụ tùng bảo hành đã chọn từ phiếu gốc sang Phiếu công việc mới (TC-WAR-09)
       let nextSortOrder = 0;
       if (intake.intake_type === 'WARRANTY' && warrantyMeta.warrantyItemKeys.length > 0) {
         nextSortOrder = await this.linkWarrantyItemsToWorkOrder(

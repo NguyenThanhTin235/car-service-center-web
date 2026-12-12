@@ -6,9 +6,9 @@ Kế hoạch kiểm thử được xây dựng nhằm định hướng toàn b�
 
 ### 1.1. Phạm vi kiểm thử
 
-Phạm vi kiểm thử được xác định căn cứ vào tài liệu Đặc tả yêu cầu hệ thống và hồ sơ phân tích nghiệp vụ, bao gồm **21 chức năng cốt lõi** và **09 yêu cầu phi chức năng**.
+Phạm vi kiểm thử được xác định căn cứ vào tài liệu Đặc tả yêu cầu hệ thống và hồ sơ phân tích nghiệp vụ, bao gồm **22 chức năng cốt lõi** và **09 yêu cầu phi chức năng**.
 
-#### 1.1.1. Phạm vi kiểm thử chức năng cốt lõi (21 chức năng)
+#### 1.1.1. Phạm vi kiểm thử chức năng cốt lõi (22 chức năng)
 
 Hoạt động kiểm thử chức năng nhằm xác minh tính chính xác của toàn bộ quy trình nghiệp vụ khép kín trên cả Cổng Khách hàng và Cổng Nội bộ, được tổng hợp theo 11 nhóm phân hệ tại Bảng 1.
 
@@ -22,11 +22,11 @@ Hoạt động kiểm thử chức năng nhằm xác minh tính chính xác củ
 | 6 | Phiếu công việc, khám xe 2D, lập kế hoạch và báo giá | Cố vấn dịch vụ, Khách hàng | Khởi tạo phiếu công việc, ghi nhận hiện trạng tiếp nhận xe, khám xe đánh dấu hư hỏng trên sơ đồ 2D, lập kế hoạch công việc và khai báo nhân công/phụ tùng (thủ công hoặc AI gợi ý), định giá theo 3 mô hình (gói cố định, theo cỡ xe, công và phụ tùng) với chính sách thuế 0%, lập/chiết khấu/duyệt/từ chối/hủy báo giá và đóng băng đơn giá sau khi duyệt. |
 | 7 | Thi công, kiểm định chất lượng và bàn giao xe | Cố vấn dịch vụ, Quản lý dịch vụ | Bắt đầu thi công sau khi duyệt báo giá, xuất kho và nhập trả phụ tùng theo công việc, nghiệm thu chất lượng (Đạt chuyển sang yêu cầu thanh toán; Không đạt tự động tạo công việc sửa lại), kiểm tra điều kiện cổng bàn giao xe, lập biên bản xuất xưởng và đóng hồ sơ vĩnh viễn. |
 | 8 | Hóa đơn và thanh toán | Nhân viên quầy, Khách hàng | Lập hóa đơn nháp đối soát thực dùng theo chính sách thuế 0%, áp dụng chiết khấu hợp lệ, phát hành hóa đơn chính thức, ghi nhận thanh toán (tiền mặt, thẻ POS, chuyển khoản VietQR, thanh toán từng phần), hủy hóa đơn chưa thanh toán và xuất bản in PDF. |
-| 9 | Quản lý bảo hành sau sửa chữa | Khách hàng, Nhân viên quầy, Cố vấn dịch vụ, Quản lý dịch vụ | Tra cứu thời hạn bảo hành tính theo tháng (Còn hạn / Quá hạn), đặt lịch và tiếp nhận bảo hành đối chiếu phiếu dịch vụ gốc, xử lý phiếu/hóa đơn bảo hành 0 đồng hoặc kết hợp dịch vụ tính phí và xem báo cáo phân tích chi phí bảo hành nội bộ. |
+| 9 | Quản lý bảo hành sau sửa chữa | Khách hàng, Nhân viên quầy, Cố vấn dịch vụ | Tra cứu thời hạn bảo hành tính theo tháng (Còn hạn / Quá hạn), đặt lịch và tiếp nhận bảo hành đối chiếu phiếu dịch vụ gốc, xử lý phiếu/hóa đơn bảo hành 0 đồng hoặc kết hợp dịch vụ tính phí. |
 | 10 | Quản lý kho phụ tùng, điều hành xưởng và báo cáo | Quản lý dịch vụ | Quản lý danh mục phụ tùng, mã phụ tùng theo hãng và nhà cung cấp; lập phiếu nhập kho (lưu nháp, ghi sổ, hủy phiếu) tính giá vốn bình quân di động, theo dõi thẻ kho, điều chỉnh kiểm kê, bảng điều hành xưởng và báo cáo vận hành tổng hợp kèm xuất Excel. |
 | 11 | Quản trị hệ thống và dữ liệu danh mục chủ | Quản trị viên | Quản lý tài khoản người dùng, phân quyền theo vai trò và hồ sơ nhân viên; quản lý danh mục dùng chung, nhóm dịch vụ, dịch vụ, loại công việc, tiêu chí kiểm định chất lượng; cấu hình đặt lịch, chế độ bảo trì, nhật ký hệ thống và bảng tổng quan Quản trị. |
 
-_Bảng 1. Phạm vi kiểm thử 21 chức năng cốt lõi của hệ thống_
+_Bảng 1. Phạm vi kiểm thử 22 chức năng cốt lõi của hệ thống_
 
 #### 1.1.2. Phạm vi kiểm thử yêu cầu phi chức năng (09 yêu cầu phi chức năng)
 
@@ -36,7 +36,7 @@ Các yêu cầu phi chức năng được xác định và kiểm chứng bám s
 | :---: | :--- | :--- |
 | 1 | Tính tiện dụng (Usability) | Giao diện Cổng Khách hàng sử dụng ngôn ngữ trạng thái thân thiện, dễ hiểu, có dòng thời gian trực quan; giao diện nhân viên tối ưu hóa thao tác nghiệp vụ; biểu mẫu nhập liệu có kiểm tra hợp lệ tức thời và thông báo lỗi rõ ràng. |
 | 2 | Khả năng đáp ứng (Responsive) | Hệ thống vận hành tương thích trên các trình duyệt hiện đại (Chrome, Edge, Safari); màn hình tiếp nhận xe và nghiệm thu chất lượng hiển thị tối ưu cho máy tính bảng (Tablet) cầm tay tại xưởng. |
-| 3 | Bảo mật (Security) | Mật khẩu người dùng được băm bằng thuật toán bcrypt; phân quyền theo vai trò (RBAC) chặt chẽ ở cả tầng API và giao diện; ẩn tuyệt đối giá vốn và ghi chú nội bộ đối với Khách hàng; giới hạn nghiêm ngặt quyền truy cập Báo cáo bảo hành nội bộ chỉ dành cho Quản lý dịch vụ và Quản trị viên. |
+| 3 | Bảo mật (Security) | Mật khẩu người dùng được băm bằng thuật toán bcrypt; phân quyền theo vai trò (RBAC) chặt chẽ ở cả tầng API và giao diện; ẩn tuyệt đối giá vốn và ghi chú nội bộ đối với Khách hàng; cô lập dữ liệu cá nhân giữa các tài khoản khách hàng. |
 | 4 | Toàn vẹn dữ liệu (Data Integrity) | Sử dụng giao dịch cơ sở dữ liệu (Database Transaction) cho các chuỗi thao tác phức tạp gồm: duyệt báo giá và giữ chỗ kho, xuất/nhập trả kho phụ tùng, thanh toán hóa đơn và xác nhận tài chính, và đóng hồ sơ phiếu công việc. |
 | 5 | Khả năng truy vết (Traceability) | Đảm bảo tính liên kết xuyên suốt của chuỗi dữ liệu cốt lõi: Phát hiện hư hỏng → Công việc → Phụ tùng → Kiểm định chất lượng → Báo giá → Hóa đơn → Bàn giao xe → Lịch sử dịch vụ và Bảo hành. |
 | 6 | Hiệu năng hệ thống (Performance) | Các bảng dữ liệu danh sách hỗ trợ phân trang, tìm kiếm và lọc theo chỉ mục; thời gian phản hồi trung bình của các API thao tác nghiệp vụ đạt dưới 2,5 giây trong môi trường thử nghiệm. |
@@ -100,7 +100,7 @@ Chu kỳ kiểm thử được xác nhận hoàn tất và đủ điều kiện 
 - Hoàn thành thực thi **100%** bộ kịch bản kiểm thử thủ công trong phạm vi kế hoạch và toàn bộ các bộ kiểm thử tự động (Unit test, Integration test, System test E2E và kiểm thử hạ tầng).
 - **100%** bài kiểm thử tự động trên CI đạt trạng thái Thành công (Pass), không còn lỗi biên dịch, lỗi kiểu dữ liệu hay cảnh báo rò rỉ thông tin mật nghiêm trọng.
 - Tỷ lệ đạt (Pass) của bộ kịch bản kiểm thử chức năng thủ công đạt từ **95% trở lên**; **không còn lỗi mức Nghiêm trọng / Ngăn chặn (Critical / Blocker)** làm gián đoạn luồng nghiệp vụ cốt lõi hoặc gây sai lệch số liệu tài chính, tồn kho và chốt chặn bàn giao xe.
-- Toàn bộ **21 chức năng cốt lõi** và **09 yêu cầu phi chức năng** đều được kiểm chứng và ánh xạ đầy đủ trong bảng truy vết kiểm thử.
+- Toàn bộ **22 chức năng cốt lõi** và **09 yêu cầu phi chức năng** đều được kiểm chứng và ánh xạ đầy đủ trong bảng truy vết kiểm thử.
 - Hoàn thiện báo cáo kết quả kiểm thử, thống kê danh sách lỗi tồn đọng (nếu có) và đánh giá độ phủ kiểm thử.
 
 ---
@@ -132,23 +132,23 @@ _Bảng 5. Nhận diện rủi ro và kế hoạch giảm thiểu_
 
 ---
 
-## 2. Kết quả thực thi Automated Test (2026-12-11)
+## 2. Kết quả thực thi Automated Test (2026-12-12)
 
 | Suite | Kết quả xác minh |
 | :--- | :--- |
-| Backend Unit + Integration | 797/797 pass (`npm test`) |
-| Frontend Unit | 40/40 pass (Customer 28, Internal 12) |
-| AWS CDK Infra | 6/6 pass |
-| Playwright E2E | 98/98 pass ở lần chạy T4; sau đó xác nhận 98 test được discover bằng `npx playwright test --list` |
-| Test IDs và traceability | 926 declarations, 926 ID duy nhất, đủ mapping; 88/88 UC/NFR có ít nhất một AT |
+| Backend Unit + Integration | 780/782 pass (`npm test`; 61/62 file pass, 2 ca pre-existing fail tại `inventory-management.spec.ts` `AT-UT-317`, `AT-UT-318`) |
+| Frontend Unit | 42/42 pass (Customer 30, Internal 12) |
+| AWS CDK Infra | 6/6 pass (`npm test`) |
+| Playwright E2E | 98/98 pass ở lần chạy T4 |
+| Test IDs và traceability | 79 file, 913 khai báo `AT-*` duy nhất (gồm `706` ca Nghiệp vụ / Truy vết và `207` ca Hàm phụ / Coverage); 91/91 (`100%`) UC/NFR có cả Automated và Manual TC (`345` TC trong `manual/Test_Cases_V2.xlsx`) |
 
-Coverage Frontend được đo bằng Node V8 coverage. Backend coverage lần này không thu được vì thiếu `@vitest/coverage-v8`; không cài dependency. Chi tiết tại [`COVERAGE_REPORT_TEMPLATE.md`](./COVERAGE_REPORT_TEMPLATE.md). Danh mục hiện hành được sinh bởi [`sync-test-docs.mjs`](../../.agents/scripts/sync-test-docs.mjs).
+Coverage Frontend Unit được đo lại ngày `2026-12-12` bằng Node V8 coverage (`customer-web`: `67.01%` Lines; `internal-web`: `84.11%` Lines). Backend coverage giữ nguyên baseline `2026-12-10` do môi trường chưa cài `@vitest/coverage-v8`. Chi tiết tại [`COVERAGE_REPORT_TEMPLATE.md`](./COVERAGE_REPORT_TEMPLATE.md).
 
 ## 3. Quy trình kiểm thử
 
 Quy trình kiểm thử của nhóm được thực hiện tuần tự qua 6 bước chuẩn:
 
-1. **Phân tích yêu cầu (Requirement Analysis):** Nghiên cứu tài liệu Đặc tả yêu cầu hệ thống, hồ sơ nghiệp vụ, sơ đồ chuyển đổi trạng thái phiếu công việc và các quy tắc nghiệp vụ để xác định phạm vi **21 chức năng cốt lõi** cùng **09 yêu cầu phi chức năng**.
+1. **Phân tích yêu cầu (Requirement Analysis):** Nghiên cứu tài liệu Đặc tả yêu cầu hệ thống, hồ sơ nghiệp vụ, sơ đồ chuyển đổi trạng thái phiếu công việc và các quy tắc nghiệp vụ để xác định phạm vi **22 chức năng cốt lõi** cùng **09 yêu cầu phi chức năng**.
 2. **Lập kế hoạch kiểm thử (Test Planning):** Xác định phạm vi, chuẩn 4 loại kiểm thử áp dụng, cấu hình môi trường CI/Staging, tiêu chí bắt đầu – kết thúc, phân công vai trò của 2 thành viên và đánh giá rủi ro.
 3. **Thiết kế kịch bản kiểm thử (Test Case Development):** Rà soát bộ tiêu chí chấp nhận; biên soạn danh mục kịch bản kiểm thử thủ công theo 9 phân hệ; xây dựng bộ kiểm thử tự động (Unit, Integration, System E2E) và lập bảng truy vết giữa nghiệp vụ, tiêu chí chấp nhận và kịch bản kiểm thử.
 4. **Thiết lập môi trường kiểm thử (Test Environment Setup):** Kiểm tra hoạt động của quy trình tự động trên môi trường CI; triển khai bản dựng mới nhất từ nhánh `develop` lên môi trường Staging, kiểm tra tình trạng máy chủ API, Cổng Khách hàng, Cổng Nội bộ, kết nối MySQL RDS/Redis và nạp dữ liệu mẫu.

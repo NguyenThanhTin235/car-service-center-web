@@ -112,14 +112,37 @@ export interface PublicBookingConfigResponse {
   slotCounts: Record<string, number>;
 }
 
+export interface VehicleAppointmentLike {
+  status: string;
+  vehicle_id?: number | string | null;
+  vehicle?: { id?: number | string | null } | null;
+  scheduled_date: string | Date;
+}
+
+const ACTIVE_VEHICLE_BOOKING_STATUSES = new Set([
+  'REQUESTED',
+  'CONFIRMED',
+  'RESCHEDULED',
+  'ARRIVED',
+]);
+
+export function formatLocalDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate()
+  ).padStart(2, '0')}`;
+}
+
+export function formatDisplayDateVi(date: Date): string {
+  return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+}
+
 export function isDateClosedForBooking(
   date: Date,
   config: BookingScheduleConfig,
-  isStaff = false
+  isStaff = false,
+  now: Date = new Date()
 ): { closed: boolean; reason?: string } {
-  const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate()
-  ).padStart(2, '0')}`;
+  const dateStr = formatLocalDateKey(date);
 
   if (config.closedDates.includes(dateStr)) {
     return { closed: true, reason: `Xưởng tạm nghỉ vào ngày ${dateStr}.` };
@@ -147,8 +170,7 @@ export function isDateClosedForBooking(
   }
 
   if (config.maxAdvanceDays > 0) {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const targetStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const diffDays = Math.floor((targetStart.getTime() - todayStart.getTime()) / 86_400_000);
     if (diffDays > config.maxAdvanceDays) {
@@ -165,21 +187,121 @@ export function isDateClosedForBooking(
 export function findNextOpenBookingDate(
   fromDate: Date,
   config: BookingScheduleConfig,
-  isStaff = false
+  isStaff = false,
+  now: Date = new Date()
 ): Date {
   const candidate = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (candidate < todayStart) {
     candidate.setTime(todayStart.getTime());
   }
   for (let i = 0; i < 60; i++) {
-    if (!isDateClosedForBooking(candidate, config, isStaff).closed) {
+    if (!isDateClosedForBooking(candidate, config, isStaff, now).closed) {
       return candidate;
     }
     candidate.setDate(candidate.getDate() + 1);
   }
   return candidate;
+}
+
+export function hasVehicleAppointmentOnDate(
+  appointments: readonly VehicleAppointmentLike[],
+  vehicleId: number | string | null | undefined,
+  dateStr: string
+): boolean {
+  if (!vehicleId) return false;
+  const targetVid = Number(vehicleId);
+  if (!Number.isFinite(targetVid)) return false;
+
+  return appointments.some((apt) => {
+    if (!ACTIVE_VEHICLE_BOOKING_STATUSES.has(apt.status)) return false;
+    const aptVid = Number(apt.vehicle_id || apt.vehicle?.id);
+    if (aptVid !== targetVid) return false;
+    const aptDateStr =
+      typeof apt.scheduled_date === 'string'
+        ? apt.scheduled_date.substring(0, 10)
+        : new Date(apt.scheduled_date).toISOString().substring(0, 10);
+    return aptDateStr === dateStr;
+  });
+}
+
+export function findFirstValidSlotForDate(
+  date: Date,
+  config: BookingScheduleConfig,
+  slotCounts?: Record<string, number>,
+  activeSlotDateStr?: string,
+  now: Date = new Date()
+): string | null {
+  const slots = config.timeSlots.length > 0 ? config.timeSlots : DEFAULT_BOOKING_CONFIG.timeSlots;
+  const dateStr = formatLocalDateKey(date);
+  for (const slot of slots) {
+    const [hh, mm] = slot.split(':').map(Number);
+    const slotDate = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      hh || 0,
+      mm || 0,
+      0,
+      0
+    );
+    if (slotDate.getTime() < now.getTime() + config.minLeadMinutes * 60_000) continue;
+    if (
+      config.maxBookingsPerSlot > 0 &&
+      slotCounts &&
+      dateStr === activeSlotDateStr &&
+      (slotCounts[slot] || 0) >= config.maxBookingsPerSlot
+    ) {
+      continue;
+    }
+    return slot;
+  }
+  return null;
+}
+
+export function findNearestAvailableDateForVehicle(params: {
+  fromDate: Date;
+  vehicleId: number | string | null | undefined;
+  config: BookingScheduleConfig;
+  appointments: readonly VehicleAppointmentLike[];
+  isStaff?: boolean;
+  now?: Date;
+  maxSearchDays?: number;
+}): Date | null {
+  const {
+    fromDate,
+    vehicleId,
+    config,
+    appointments,
+    isStaff = false,
+    now = new Date(),
+    maxSearchDays,
+  } = params;
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const candidate = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+  if (candidate < todayStart) {
+    candidate.setTime(todayStart.getTime());
+  }
+
+  const limit =
+    maxSearchDays ??
+    (config.maxAdvanceDays > 0 ? Math.min(config.maxAdvanceDays + 1, 180) : 90);
+
+  for (let i = 0; i < limit; i++) {
+    const closedCheck = isDateClosedForBooking(candidate, config, isStaff, now);
+    if (!closedCheck.closed) {
+      const hasSlot = findFirstValidSlotForDate(candidate, config, undefined, undefined, now) !== null;
+      if (hasSlot) {
+        const dateStr = formatLocalDateKey(candidate);
+        if (!vehicleId || !hasVehicleAppointmentOnDate(appointments, vehicleId, dateStr)) {
+          return candidate;
+        }
+      }
+    }
+    candidate.setDate(candidate.getDate() + 1);
+  }
+  return null;
 }
 
 export interface PortalAuthHandlers {

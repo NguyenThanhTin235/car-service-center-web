@@ -1,11 +1,11 @@
 # TỔNG HỢP TIÊU CHÍ CHẤP NHẬN (ACCEPTANCE CRITERIA)
 ## HỆ THỐNG QUẢN LÝ TRUNG TÂM DỊCH VỤ Ô TÔ (CAR SERVICE CENTER)
 
-- **Ngày cập nhật:** 2026-12-11
+- **Ngày cập nhật:** 2026-12-12
 - **Tài liệu tham chiếu:** [`Requirement v3.md`](../requirements/Requirement%20v3.md), [`UseCase V2.md`](../requirements/UseCase%20V2.md), [`TestPlan.md`](./TestPlan.md), [`TRACEABILITY_MATRIX.md`](./TRACEABILITY_MATRIX.md)
-- **Quy mô:** **10** Tiêu chí Nghiệm thu Hệ thống (`AC-01` → `AC-10`) và **133** Tiêu chí Chấp nhận Chi tiết theo Use Case (`AC-01.1` → `AC-87.2` + `AC-NFR.1..3`).
-- **Các tiêu chí vừa được rà soát & định nghĩa bổ sung chi tiết (2026-12-08):** `AC-08.2`, `AC-09.2`, `AC-15.2`, `AC-16.2`, `AC-26.2`, `AC-31.2`, `AC-35.2`, `AC-41.2`, `AC-46.2`, `AC-57.2`, `AC-84.2`, `AC-NFR.2`, `AC-NFR.3` (tách bạch trạng thái rỗng/lỗi, phân quyền sở hữu dữ liệu, quy tắc chống trùng/khóa sau duyệt, phiếu bảo hành hỗn hợp và audit/health/infra).
-- **Kiểm thử tự động:** tham chiếu ma trận [`TRACEABILITY_MATRIX.md`](./TRACEABILITY_MATRIX.md) và danh mục [`AUTOMATED_TEST_CASES.md`](./automatic/AUTOMATED_TEST_CASES.md), được sinh/kiểm tra từ test title có mã `[AT-*][UC-*|NFR-SYS]`. Tại 2026-12-11, có 926 khai báo test truy vết trên 88/88 UC/NFR; đây là chỉ số liên kết test, không thay thế việc đánh giá độ sâu của từng acceptance criterion.
+- **Quy mô:** **10** Tiêu chí Nghiệm thu Hệ thống (`AC-01` → `AC-10`) và **136** Tiêu chí Chấp nhận Chi tiết theo Use Case (`AC-01.1` → `AC-89.1` + `AC-NFR.1..3`).
+- **Các tiêu chí rà soát (2026-12-12):** Đánh số lại liên tục `UC-01` → `UC-89` sau khi gỡ bỏ chức năng Xem báo cáo Bảo hành; Trợ lý AI Chatbot mang mã `UC-86` (`AC-86.1`, `AC-86.2`) và nhóm Quản lý Nhà cung cấp mang mã `UC-86` → `UC-89` (`AC-86.1` → `AC-89.1`) theo [`UseCase V2.md`](../requirements/UseCase%20V2.md).
+- **Kiểm thử tự động:** Tham chiếu ma trận [`TRACEABILITY_MATRIX.md`](./TRACEABILITY_MATRIX.md) và danh mục [`AUTOMATED_TEST_CASES.md`](./automatic/AUTOMATED_TEST_CASES.md). Tại `2026-12-12`, toàn hệ thống có **913** khai báo `AT-*` trên **79** file (trong đó **706** ca `Nghiệp vụ / Truy vết` được ánh xạ vào bảng truy vết Use Case theo Phương án 1 để tránh nhiễu bởi hàm phụ, và **207** ca `Hàm phụ / Coverage` được duy trì trong CI để đo Code Coverage; nhóm Nhà cung cấp `UC-87..UC-90` hiện sử dụng nhãn kế thừa `UC-50`/`UC-51` trong source code).
 
 ---
 
@@ -17,16 +17,16 @@
 | **AC-02** | Khám xe trực quan trên sơ đồ 2D mô phỏng và tạo Điểm lỗi phát hiện (Finding); liên kết đa chiều linh hoạt giữa Finding -> Công việc (Job) -> Phụ tùng. | `UC-33..UC-36, UC-71..UC-74` |
 | **AC-03** | Duy trì tính toàn vẹn chuỗi truy vết Finding -> Job -> Part; kiểm soát tồn kho khả dụng (On-hand - Reserved), giữ chỗ khi duyệt báo giá và không cho xuất âm kho. | `UC-36, UC-40, UC-50` |
 | **AC-04** | Tính đúng đơn giá theo 3 mô hình định giá dịch vụ (FIXED, VEHICLE_SIZE, LABOUR_PARTS), thực thi chính sách Zero-Tax (GrandTotal = Subtotal - Discount) và khóa cứng snapshot đơn giá khi duyệt báo giá. | `UC-27, UC-31, UC-35, UC-37..UC-41, UC-63..UC-78` |
-| **AC-05** | Nhập kho (Bản nháp / Ghi sổ / Hủy) cập nhật đúng tồn thực tế và tính lại giá vốn bình quân di động (Moving WAC); kiểm soát xuất/nhập trả phụ tùng theo định mức Job. | `UC-36, UC-45..UC-54` |
+| **AC-05** | Nhập kho (Bản nháp / Ghi sổ / Hủy) cập nhật đúng tồn thực tế và tính lại giá vốn bình quân di động (Moving WAC); kiểm soát xuất/nhập trả phụ tùng theo định mức Job và quản lý Nhà cung cấp. | `UC-36, UC-45..UC-54, UC-87..UC-90` |
 | **AC-06** | Hoạt động chính xác các cổng kiểm soát quy trình (Gates): Check-in Gate, Quotation Gate, Execution Gate, QC Gate, Financial Gate, Release Gate và Closure Gate. | `UC-11, UC-15, UC-21, UC-27..UC-30, UC-32, UC-34, UC-40..UC-44` |
-| **AC-07** | Hoàn chỉnh Phân hệ Quản lý Bảo hành: tra cứu hạn theo tháng (Còn hạn / Quá hạn), tiếp nhận bảo hành theo phiếu gốc, phiếu/hóa đơn bảo hành 0đ hoặc kết hợp tính phí và báo cáo chi phí vốn bảo hành mật. | `UC-54, UC-81..UC-86` |
+| **AC-07** | Hoàn chỉnh Phân hệ Quản lý Bảo hành: tra cứu hạn theo tháng (Còn hạn / Quá hạn), đặt lịch/tiếp nhận bảo hành theo phiếu gốc, phiếu công việc & hóa đơn bảo hành 0đ hoặc kết hợp tính phí. | `UC-81..UC-85` |
 | **AC-08** | Cung cấp Sổ bảo dưỡng điện tử 4 phần, tra cứu lịch sử sửa chữa trọn đời và hỗ trợ xuất/tải tệp PDF Biên bản bàn giao xe, Hóa đơn dịch vụ chuẩn. | `UC-16, UC-27, UC-38, UC-43, UC-80` |
-| **AC-09** | Tích hợp tiến trình chạy ngầm (Background Job) tự động quét và gửi email nhắc hẹn trước 24 giờ (UC-79), kèm Trợ lý AI Chatbot hỗ trợ Khách vãng lai và Khách hàng (UC-87). | `UC-01, UC-79, UC-87` |
-| **AC-10** | Hệ thống vượt qua bộ kiểm thử tự động (Backend Unit, Frontend Unit, AWS CDK Infra, Backend Integration, Playwright E2E) chạy độc lập không phát sinh chi phí ngoài và đảm bảo an toàn bảo mật/giám sát. | `UC-03, UC-34, UC-44, UC-53, UC-55..UC-58, UC-87, NFR-SYS` |
+| **AC-09** | Tích hợp tiến trình chạy ngầm (Background Job) tự động quét và gửi email nhắc hẹn trước 24 giờ (UC-79), kèm Trợ lý AI Chatbot hỗ trợ Khách vãng lai và Khách hàng (UC-86). | `UC-01, UC-79, UC-86` |
+| **AC-10** | Hệ thống vượt qua bộ kiểm thử tự động (Backend Unit, Frontend Unit, AWS CDK Infra, Backend Integration, Playwright E2E) chạy độc lập không phát sinh chi phí ngoài và đảm bảo an toàn bảo mật/giám sát. | `UC-03, UC-34, UC-44, UC-53, UC-55..UC-58, UC-86, NFR-SYS` |
 
 ---
 
-## 2. TIÊU CHÍ CHẤP NHẬN CHI TIẾT THEO USE CASE (133 TIÊU CHÍ)
+## 2. TIÊU CHÍ CHẤP NHẬN CHI TIẾT THEO USE CASE (136 TIÊU CHÍ)
 
 ### 2.1. Khách vãng lai & Khách hàng — Xác thực, Hồ sơ & Phương tiện (19 AC)
 
@@ -125,7 +125,7 @@
 | `AC-28.1` | UC-28 | Xử lý thanh toán (Process Payment) | AC-01, AC-06 | Ghi nhận thanh toán tiền mặt (tính tiền thối, chặn thiếu tiền), thẻ POS (mã tham chiếu), thanh toán từng phần và chuyển khoản VietQR / SePay IPN. | Manual + Auto |
 | `AC-28.2` | UC-28 | Xử lý thanh toán (Process Payment) | AC-01, AC-06 | Khi hóa đơn thanh toán đủ 100%, tự động kích hoạt xác nhận tài chính mở khóa Cổng bàn giao xe và chặn hủy hóa đơn đã thanh toán. | Manual + Auto |
 
-### 2.5. Điều hành xưởng, Quản lý Kho phụ tùng & Báo cáo (Quản lý dịch vụ) (16 AC)
+### 2.5. Điều hành xưởng, Quản lý Kho phụ tùng, Nhà cung cấp & Báo cáo (Quản lý dịch vụ) (20 AC)
 
 | Mã AC | Use case | Tên Use Case | AC Hệ thống | Tiêu chí chấp nhận chi tiết (Acceptance Criteria) | Nguồn kiểm chứng |
 | :--- | :---: | :--- | :---: | :--- | :--- |
@@ -139,12 +139,16 @@
 | `AC-49.1` | UC-49 | Thêm phụ tùng (Create Inventory Item) | AC-05 | Khai báo mã phụ tùng theo hãng mới (tự cấp mã duy nhất, tồn & giá vốn ban đầu = 0, mức cảnh báo an toàn >= 0) và chặn giá bán <= 0. | Chỉ Manual |
 | `AC-50.1` | UC-50 | Xem phụ tùng (View Inventory Item) | AC-03, AC-05 | Tra cứu phụ tùng theo mã/tên/hãng, lọc phụ tùng dưới mức cảnh báo an toàn, xem tồn khả dụng (On-hand - Reserved) và Thẻ kho chi tiết. | Manual + Auto |
 | `AC-50.2` | UC-50 | Xem phụ tùng (View Inventory Item) | AC-03, AC-05 | Nghiêm cấm chỉnh sửa trực tiếp số lượng tồn kho trên giao diện nếu không thông qua chứng từ hợp lệ. | Manual + Auto |
-| `AC-51.1` | UC-51 | Cập nhật phụ tùng (Update Inventory Item) | AC-05 | Cập nhật thông tin mã phụ tùng (giá bán > 0, mức cảnh báo an toàn, thông số) và quản lý đối tác nhà cung cấp (kiểm tra trùng MST). | Manual + Auto |
+| `AC-51.1` | UC-51 | Cập nhật phụ tùng (Update Inventory Item) | AC-05 | Cập nhật thông tin mã phụ tùng (giá bán > 0, mức cảnh báo an toàn, thông số) và lưu thông tin liên kết danh mục/thương hiệu. | Manual + Auto |
 | `AC-52.1` | UC-52 | Ngừng kinh doanh/Xóa phụ tùng (Delete/Deactivate Inventory Item) | AC-05 | Xóa hoàn toàn phụ tùng chưa phát sinh giao dịch nhập/xuất; ngừng kinh doanh (chặn xóa cứng) phụ tùng đã có giao dịch để bảo toàn lịch sử. | Manual + Auto |
 | `AC-53.1` | UC-53 | Nhập kho (Receive Inventory) | AC-05, AC-10 | Lưu bản nháp phiếu nhập kho để kiểm đếm trước khi ghi sổ; cảnh báo trực quan khi đơn giá nhập >= giá bán niêm yết và chặn số lượng/đơn giá <= 0 hoặc phiếu rỗng. | Manual + Auto |
 | `AC-53.2` | UC-53 | Nhập kho (Receive Inventory) | AC-05, AC-10 | Xác nhận ghi sổ tăng tồn thực tế & tính lại giá vốn bình quân di động (Moving WAC); hỗ trợ hủy phiếu đã ghi sổ kèm lý do hoàn tác tồn kho & giá vốn. | Manual + Auto |
-| `AC-54.1` | UC-54 | Xem báo cáo vận hành (View Operational Report) | AC-05, AC-07 | Xem 5 mục báo cáo vận hành (doanh thu, dịch vụ, hiệu suất, tồn kho, biến động), lọc khoảng ngày GMT+7, kiểm tra quyền & che PII khi export. | Manual + Auto |
+| `AC-54.1` | UC-54 | Xem báo cáo vận hành (View Operational Report) | AC-05, AC-07 | Xem 5 mục báo cáo vận hành (Tổng quan, Tài chính, Điều hành xưởng, Tồn kho, Chất lượng), lọc khoảng ngày GMT+7, kiểm tra quyền & che PII khi export. | Manual + Auto |
 | `AC-54.2` | UC-54 | Xem báo cáo vận hành (View Operational Report) | AC-05, AC-07 | Xuất tệp Excel/CSV tồn kho và phụ tùng xuất ròng (an toàn chống CSV injection, giới hạn dòng, hàng đợi export bất đồng bộ). | Manual + Auto |
+| `AC-87.1` | UC-87 | Thêm nhà cung cấp | AC-05 | Tạo mới nhà cung cấp (mã tự sinh hoặc nhập tay duy nhất, bắt buộc tên, chặn trùng mã số thuế khác null) ở trạng thái Đang hợp tác. | Manual + Auto |
+| `AC-88.1` | UC-88 | Xem nhà cung cấp | AC-05 | Tra cứu, tìm kiếm, lọc trạng thái hợp tác và xem chi tiết thống kê số phiếu nhập, tổng giá trị đã nhập của từng nhà cung cấp. | Manual + Auto |
+| `AC-89.1` | UC-89 | Cập nhật nhà cung cấp | AC-05 | Cập nhật thông tin liên hệ, mã số thuế, địa chỉ của nhà cung cấp hiện có và chặn trùng mã NCC hoặc mã số thuế với NCC khác. | Manual + Auto |
+| `AC-90.1` | UC-90 | Xóa nhà cung cấp | AC-05 | Xóa vĩnh viễn nhà cung cấp chưa phát sinh phiếu nhập kho; chặn xóa vĩnh viễn khi đã có phiếu liên kết và hỗ trợ chuyển đổi Ngừng hợp tác / Đang hợp tác. | Manual + Auto |
 
 ### 2.6. Quản trị Tài khoản, Nhân sự & Danh mục chủ (Quản trị viên) (28 AC)
 
@@ -179,24 +183,23 @@
 | `AC-77.1` | UC-77 | Cập nhật danh mục chung (Update System Catalog) | AC-04 | Cập nhật tên, mô tả, trạng thái, thứ tự hiển thị (khóa đổi loại danh mục khi sửa) và bật/tắt trạng thái danh mục chung. | Manual + Auto |
 | `AC-78.1` | UC-78 | Xóa danh mục chung (Delete System Catalog) | AC-04 | Xóa vĩnh viễn danh mục chung chưa tham chiếu; chặn xóa khi còn liên kết với danh mục hoặc mặt hàng phụ tùng. | Manual + Auto |
 
-### 2.7. Quản lý Bảo hành sau sửa chữa (7 AC)
+### 2.7. Quản lý Bảo hành sau sửa chữa (6 AC)
 
 | Mã AC | Use case | Tên Use Case | AC Hệ thống | Tiêu chí chấp nhận chi tiết (Acceptance Criteria) | Nguồn kiểm chứng |
 | :--- | :---: | :--- | :---: | :--- | :--- |
 | `AC-81.1` | UC-81 | Tra cứu thông tin bảo hành | AC-07 | Khách hàng & nhân viên tra cứu thời hạn bảo hành theo tháng (2 trạng thái Còn hạn / Quá hạn, lọc loại/trạng thái) và kiểm soát quyền sở hữu xe. | Manual + Auto |
-| `AC-82.1` | UC-82 | Đặt lịch hẹn bảo hành | AC-07 | Khách hàng đặt lịch hẹn bảo hành trực tuyến cho hạng mục còn hạn (cho phép kèm dịch vụ tính phí), chặn hạng mục quá hạn hoặc thiếu mô tả sự cố. | Manual + Auto |
+| `AC-82.1` | UC-82 | Đặt lịch hẹn bảo hành | AC-07 | Khách hàng đặt lịch hẹn bảo hành trực tuyến cho hạng mục còn hạn (cho phép kèm dịch vụ tính phí và tự chọn ngày khả dụng gần nhất), chặn hạng mục quá hạn hoặc thiếu mô tả sự cố. | Manual + Auto |
 | `AC-83.1` | UC-83 | Tiếp nhận bảo hành | AC-07 | Lễ tân tiếp nhận xe bảo hành (theo lịch hẹn hoặc vãng lai), đối chiếu phiếu dịch vụ gốc còn hạn theo tháng và chặn khi toàn bộ hạng mục đã quá hạn. | Manual + Auto |
 | `AC-84.1` | UC-84 | Tạo phiếu công việc bảo hành | AC-07 | Cố vấn tạo phiếu công việc bảo hành liên kết phiếu gốc, lập báo giá bảo hành 0 đồng và duyệt giữ chỗ kho phụ tùng. | Manual + Auto |
 | `AC-84.2` | UC-84 | Tạo phiếu công việc bảo hành | AC-07 | Hỗ trợ phiếu kết hợp (MIXED) giữ nguyên 0đ cho hạng mục bảo hành và tính đúng giá hạng mục ngoài bảo hành; cảnh báo thiếu kho khi tồn = 0. | Manual + Auto |
 | `AC-85.1` | UC-85 | Xử lý hóa đơn bảo hành | AC-07 | Thu ngân phát hành hóa đơn bảo hành 0 đồng tự động hoàn tất thanh toán (Financial Cleared) mở khóa bàn giao xe; giữ nguyên Chờ thanh toán nếu có phát sinh phí > 0đ. | Manual + Auto |
-| `AC-86.1` | UC-86 | Xem báo cáo bảo hành | AC-07 | Quản lý/Admin xem báo cáo bảo hành mật (tỷ lệ bảo hành, chi phí vốn MWA phụ tùng bảo hành, lỗi lặp lại theo KTV/dịch vụ) và chặn vai trò không có quyền (403). | Manual + Auto |
 
 ### 2.8. Trợ lý AI Chatbot & Yêu cầu Phi chức năng / Hạ tầng (5 AC)
 
 | Mã AC | Use case | Tên Use Case | AC Hệ thống | Tiêu chí chấp nhận chi tiết (Acceptance Criteria) | Nguồn kiểm chứng |
 | :--- | :---: | :--- | :---: | :--- | :--- |
-| `AC-87.1` | UC-87 | Tương tác Trợ lý AI Chatbot | AC-09, AC-10 | Khách vãng lai & Khách hàng tương tác Trợ lý AI Chatbot đa ngữ cảnh (tư vấn triệu chứng, bảng giá, quy trình 8 bước, cảnh báo khẩn cấp, đặt lịch nhanh, chuyển phiên khi login). | Manual + Auto |
-| `AC-87.2` | UC-87 | Tương tác Trợ lý AI Chatbot | AC-09, AC-10 | Đảm bảo an toàn chống Prompt Injection/IDOR/XSS, giới hạn tần suất (15/30 req/phút), SSE streaming và Zero-500 fallback khi Gemini lỗi. | Manual + Auto |
+| `AC-86.1` | UC-86 | Tương tác Trợ lý AI Chatbot | AC-09, AC-10 | Khách vãng lai & Khách hàng tương tác Trợ lý AI Chatbot đa ngữ cảnh (tư vấn triệu chứng, bảng giá, quy trình 8 bước, cảnh báo khẩn cấp, đặt lịch nhanh, chuyển phiên khi login). | Manual + Auto |
+| `AC-86.2` | UC-86 | Tương tác Trợ lý AI Chatbot | AC-09, AC-10 | Đảm bảo an toàn chống Prompt Injection/IDOR/XSS, giới hạn tần suất (15/30 req/phút), SSE streaming và Zero-500 fallback khi Gemini lỗi. | Manual + Auto |
 | `AC-NFR.1` | NFR-SYS | Hạ tầng AWS CDK, Giám sát, Audit Log & Bảo mật Nền tảng | AC-10 | Đảm bảo hạ tầng AWS CDK (VPC, RDS, S3, ECR/OIDC, Compute, DNS, Observability) và cấu hình cảnh báo vận hành. | Manual + Auto |
 | `AC-NFR.2` | NFR-SYS | Hạ tầng AWS CDK, Giám sát, Audit Log & Bảo mật Nền tảng | AC-10 | Đảm bảo Nhật ký hệ thống (Audit Log) bất biến append-only, che giấu mật khẩu/token/PII và chống CSV injection khi xuất file. | Manual + Auto |
 | `AC-NFR.3` | NFR-SYS | Hạ tầng AWS CDK, Giám sát, Audit Log & Bảo mật Nền tảng | AC-10 | Đảm bảo cổng kiểm tra sức khỏe (/health/live, /health/ready), lưu trữ S3, gửi mail SES và phân giải Multi-Origin CORS. | Manual + Auto |

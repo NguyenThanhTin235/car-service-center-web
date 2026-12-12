@@ -384,7 +384,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
     expect(postRes.status()).toBe(201);
   });
 
-  test("[AT-E2E-075][UC-54,UC-86] E2E-MGR-RPT-01: Quản lý xem đầy đủ 5 thẻ Báo cáo & Thống kê v2 tại /reports (UC-54, UC-86)", async ({ page }) => {
+  test("[AT-E2E-075][UC-54] E2E-MGR-RPT-01: Quản lý xem đầy đủ 5 thẻ Báo cáo & Thống kê v2 tại /reports (UC-54)", async ({ page }) => {
     const period = { startDate: '2026-12-01', endDate: '2026-12-09', timezone: 'Asia/Ho_Chi_Minh' };
     const execPayload = {
       period,
@@ -396,13 +396,11 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
         averageCycleTimeHours: 4.5,
         inventory: { lowStockCount: 2, outOfStockCount: 0, estimatedCostValue: 45000000 },
         quality: { overallPassRate: 95, reworkRate: 5, qcRecordCount: 20 },
-        warranty: { workOrderCount: 2, netWarrantyPartCost: 0, unattributedJobCount: 0 },
         openReceivables: { invoiceCount: 1, amountDue: 5000000 },
       },
       coverage: {
         cycleTime: { measuredCount: 12, totalCompletedCount: 12 },
         quality: { recordsWithItems: 20, recordsWithoutItems: 0 },
-        warrantyAttribution: { attributedTechnicianCount: 2, unattributedWarrantyJobCount: 0 },
       },
       dataQuality: { warnings: [] },
       customerRetention: { totalCustomersInPeriod: 10, returningCustomers: 4, returningRate: 40 },
@@ -496,26 +494,7 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
         }),
       })
     );
-    await page.route('**/api/v2/reports/warranty**', async (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: {
-            period,
-            metrics: { warrantyWorkOrderCount: 2, warrantyJobCount: 2, warrantyPartQuantity: 1, netWarrantyPartCost: 0, unattributedWarrantyJobCount: 0 },
-            groupBy: 'CATEGORY',
-            rows: [],
-            meta: { page: 1, limit: 25, total: 0, totalPages: 1 },
-            attribution: { rule: 'ORIGINAL_TECH', unattributedCount: 0, technicianRows: [] },
-            coverage: { workOrdersWithWarrantyJob: 2, workOrdersWithoutFlaggedWarrantyJob: 0 },
-          },
-        }),
-      })
-    );
-
-    const tabs = ['executive', 'financial', 'operations', 'inventory', 'quality-warranty'];
+    const tabs = ['executive', 'financial', 'operations', 'inventory', 'quality'];
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const tab of tabs) {
       await page.goto(`http://localhost:3001/reports?tab=${tab}`, { waitUntil: 'domcontentloaded' });
@@ -549,13 +528,11 @@ test.describe('Manager Portal E2E: Part Categories, Inventory, Goods Receipt, Re
               averageCycleTimeHours: 4.0,
               inventory: { lowStockCount: 1, outOfStockCount: 0, estimatedCostValue: 30000000 },
               quality: { overallPassRate: 96, reworkRate: 4, qcRecordCount: 10 },
-              warranty: { workOrderCount: 1, netWarrantyPartCost: 0, unattributedJobCount: 0 },
               openReceivables: { invoiceCount: 0, amountDue: 0 },
             },
             coverage: {
               cycleTime: { measuredCount: 8, totalCompletedCount: 8 },
               quality: { recordsWithItems: 10, recordsWithoutItems: 0 },
-              warrantyAttribution: { attributedTechnicianCount: 1, unattributedWarrantyJobCount: 0 },
             },
             dataQuality: { warnings: [] },
           },

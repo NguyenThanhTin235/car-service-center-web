@@ -34,7 +34,10 @@ import {
   BookingScheduleConfig,
   DEFAULT_BOOKING_CONFIG,
   fetchPublicBookingConfig,
+  findFirstValidSlotForDate,
+  findNearestAvailableDateForVehicle,
   findNextOpenBookingDate,
+  formatLocalDateKey,
   isDateClosedForBooking,
 } from '@/lib/api/booking-config.api';
 
@@ -643,6 +646,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       setBookingTime(slots[0] || '08:00');
     }
 
+    setBookingPreselectedVehicleId(null);
     setBookingPreselectedServiceIds(undefined);
     setBookingPreselectedNotes(undefined);
     setBookingIsWarranty(false);
@@ -681,16 +685,38 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       const slots =
         bookingConfig.timeSlots.length > 0 ? bookingConfig.timeSlots : DEFAULT_BOOKING_CONFIG.timeSlots;
 
+      if (intent?.isWarranty && intent?.preselectedVehicleId) {
+        const nearestForVehicle = findNearestAvailableDateForVehicle({
+          fromDate: targetDate,
+          vehicleId: intent.preselectedVehicleId,
+          config: bookingConfig,
+          appointments,
+        });
+        if (nearestForVehicle) {
+          targetDate = nearestForVehicle;
+        }
+      }
+
+      const targetDateStr = formatLocalDateKey(targetDate);
+      const preferredIsOnSameDay = intent?.preferredDate === targetDateStr;
       let targetTime =
-        intent?.preferredTime && slots.includes(intent.preferredTime)
+        preferredIsOnSameDay && intent?.preferredTime && slots.includes(intent.preferredTime)
           ? intent.preferredTime
-          : slots.find((slot) => !isBookingSlotInPast(targetDate, slot)) || '';
+          : findFirstValidSlotForDate(targetDate, bookingConfig) || '';
 
       if (!targetTime) {
         const nextDay = new Date(targetDate);
         nextDay.setDate(nextDay.getDate() + 1);
-        targetDate = findNextOpenBookingDate(nextDay, bookingConfig);
-        targetTime = slots[0] || '08:00';
+        targetDate =
+          intent?.isWarranty && intent?.preselectedVehicleId
+            ? findNearestAvailableDateForVehicle({
+                fromDate: nextDay,
+                vehicleId: intent.preselectedVehicleId,
+                config: bookingConfig,
+                appointments,
+              }) || findNextOpenBookingDate(nextDay, bookingConfig)
+            : findNextOpenBookingDate(nextDay, bookingConfig);
+        targetTime = findFirstValidSlotForDate(targetDate, bookingConfig) || slots[0] || '08:00';
       }
 
       setBookingDate(targetDate);
@@ -720,7 +746,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
 
       setBookingModalOpen(true);
     },
-    [bookingConfig, vehicles, vehiclesLoading]
+    [bookingConfig, vehicles, vehiclesLoading, appointments]
   );
 
   useEffect(() => {

@@ -167,7 +167,7 @@ export default function EmployeesPage() {
       return;
     }
 
-    // TC-ADM-21: Chặn liên kết tài khoản đã được gán cho nhân viên khác
+    // TC-ADM-15: Chặn liên kết tài khoản đã được gán cho nhân viên khác
     if (formData.userId) {
       const selectedUser = availableUsers.find((u) => String(u.id) === formData.userId);
       if (selectedUser?.employee && (!editingEmp || selectedUser.employee.id !== editingEmp.id)) {
