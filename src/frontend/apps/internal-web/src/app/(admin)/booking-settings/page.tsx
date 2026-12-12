@@ -35,6 +35,8 @@ export default function AdminBookingSettingsPage() {
 
   const [newSlot, setNewSlot] = useState('11:00');
   const [newClosedDate, setNewClosedDate] = useState('');
+  const [newBreakStart, setNewBreakStart] = useState('12:00');
+  const [newBreakEnd, setNewBreakEnd] = useState('13:30');
 
   const { isDirty, pendingHref, confirmLeave, cancelLeave } = useUnsavedChangesGuard(
     config,
@@ -156,10 +158,61 @@ export default function AdminBookingSettingsPage() {
     }));
   };
 
+  const handleAddBreakInterval = () => {
+    const start = newBreakStart.trim();
+    const end = newBreakEnd.trim();
+    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(start) || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(end)) {
+      toast.error('Thời gian nghỉ giữa ca phải đúng định dạng HH:mm.');
+      return;
+    }
+    if (toMinutes(start) >= toMinutes(end)) {
+      toast.error(`Giờ bắt đầu nghỉ (${start}) phải nhỏ hơn giờ kết thúc (${end}).`);
+      return;
+    }
+    if (toMinutes(start) < toMinutes(config.openTime) || toMinutes(end) > toMinutes(config.closeTime)) {
+      toast.error(
+        `Thời gian nghỉ giữa ca (${start} – ${end}) phải nằm trong giờ hoạt động (${config.openTime} – ${config.closeTime}).`
+      );
+      return;
+    }
+    const conflictSlot = config.timeSlots.find(
+      (s) => toMinutes(s) >= toMinutes(start) && toMinutes(s) < toMinutes(end)
+    );
+    if (conflictSlot) {
+      toast.error(`Khung giờ ${conflictSlot} đang nằm trong khoảng nghỉ (${start} – ${end}). Hãy xóa khung giờ này trước.`);
+      return;
+    }
+    setConfig((prev) => ({
+      ...prev,
+      breakIntervals: [...(prev.breakIntervals || []), { start, end }].sort(
+        (a, b) => toMinutes(a.start) - toMinutes(b.start)
+      ),
+    }));
+  };
+
+  const handleRemoveBreakInterval = (idx: number) => {
+    setConfig((prev) => ({
+      ...prev,
+      breakIntervals: (prev.breakIntervals || []).filter((_, i) => i !== idx),
+    }));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (toMinutes(config.openTime) >= toMinutes(config.closeTime)) {
       toast.error('Giờ mở cửa phải nhỏ hơn giờ đóng cửa.');
+      return;
+    }
+    if (config.maxBookingsPerSlot < 0 || config.maxBookingsPerSlot > 100) {
+      toast.error('Giới hạn số xe mỗi khung giờ phải từ 0 đến 100.');
+      return;
+    }
+    if (config.minLeadMinutes < 0 || config.minLeadMinutes > 10080) {
+      toast.error('Thời gian đặt trước tối thiểu phải từ 0 đến 10.080 phút.');
+      return;
+    }
+    if (config.maxAdvanceDays < 0 || config.maxAdvanceDays > 365) {
+      toast.error('Số ngày cho phép đặt trước tối đa phải từ 0 đến 365 ngày.');
       return;
     }
     const invalidSlot = config.timeSlots.find(
@@ -351,6 +404,61 @@ export default function AdminBookingSettingsPage() {
               </div>
             )}
           </div>
+
+          {/* Nghỉ giữa ca */}
+          <div className="pt-3 border-t border-slate-100 space-y-3">
+            <div>
+              <p className="text-xs font-bold text-slate-700">Khoảng thời gian nghỉ giữa ca</p>
+              <p className="text-[11px] text-slate-500">Không nhận lịch và không cho thêm khung giờ trong khoảng nghỉ này</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="flex-1 min-w-[100px]">
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Từ giờ</label>
+                <input
+                  type="time"
+                  value={newBreakStart}
+                  onChange={(e) => setNewBreakStart(e.target.value)}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-mono tabular-nums"
+                />
+              </div>
+              <div className="flex-1 min-w-[100px]">
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Đến giờ</label>
+                <input
+                  type="time"
+                  value={newBreakEnd}
+                  onChange={(e) => setNewBreakEnd(e.target.value)}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-mono tabular-nums"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleAddBreakInterval}
+                className="h-9 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                + Thêm ca nghỉ
+              </button>
+            </div>
+            {breakIntervals.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {breakIntervals.map((b, idx) => (
+                  <span
+                    key={`${b.start}-${b.end}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-mono font-semibold"
+                  >
+                    {b.start} – {b.end}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveBreakInterval(idx)}
+                      aria-label={`Xóa giờ nghỉ ${b.start} – ${b.end}`}
+                      className="w-4 h-4 rounded-full hover:bg-amber-200 text-amber-800 flex items-center justify-center cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
           </div>
 
           <div className="hidden lg:flex flex-wrap items-center justify-end gap-2.5">
@@ -427,6 +535,111 @@ export default function AdminBookingSettingsPage() {
                 </span>
                 <span className="block text-[11px] text-amber-800 mt-0.5">
                   Mặc định tắt: Lễ tân bị khóa đặt/dời lịch vào Chủ nhật hoặc các thứ không bật ở trên.
+                </span>
+              </div>
+            </label>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+              <div className="w-9 h-9 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center">
+                <span className="material-symbols-outlined text-[20px]">tune</span>
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Giới hạn &amp; Ràng buộc đặt lịch
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Kiểm soát sức chứa mỗi khung giờ và quy tắc thời gian đặt lịch
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="max-bookings-per-slot"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Số xe tối đa mỗi khung giờ (0 = không giới hạn)
+              </label>
+              <input
+                id="max-bookings-per-slot"
+                type="number"
+                min={0}
+                max={100}
+                value={config.maxBookingsPerSlot}
+                onChange={(e) => {
+                  const val = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+                  setConfig((prev) => ({ ...prev, maxBookingsPerSlot: val }));
+                }}
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Khi đạt giới hạn, hệ thống tự động khóa khung giờ đó cho cả Khách hàng và Lễ tân (tối đa 100).
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="min-lead-minutes"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Đặt trước tối thiểu (phút)
+                </label>
+                <input
+                  id="min-lead-minutes"
+                  type="number"
+                  min={0}
+                  max={10080}
+                  value={config.minLeadMinutes}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(10080, Math.round(Number(e.target.value) || 0)));
+                    setConfig((prev) => ({ ...prev, minLeadMinutes: val }));
+                  }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">0 = không giới hạn</p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="max-advance-days"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Đặt trước tối đa (ngày)
+                </label>
+                <input
+                  id="max-advance-days"
+                  type="number"
+                  min={0}
+                  max={365}
+                  value={config.maxAdvanceDays}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(365, Math.round(Number(e.target.value) || 0)));
+                    setConfig((prev) => ({ ...prev, maxAdvanceDays: val }));
+                  }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">0 = không giới hạn</p>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config.enforceSlotWhitelist}
+                onChange={(e) =>
+                  setConfig((prev) => ({ ...prev, enforceSlotWhitelist: e.target.checked }))
+                }
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#0050cd] focus:ring-blue-600"
+              />
+              <div>
+                <span className="block text-xs font-bold text-slate-900">
+                  Bắt buộc chọn đúng khung giờ đã cấu hình
+                </span>
+                <span className="block text-[11px] text-slate-600 mt-0.5">
+                  Chỉ cho phép đặt lịch vào các mốc giờ nằm trong danh sách Ca sáng / Ca chiều.
                 </span>
               </div>
             </label>
