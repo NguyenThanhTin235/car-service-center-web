@@ -272,6 +272,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
   const [exteriorCondition, setExteriorCondition] = useState<string>('');
   const [belongings, setBelongings] = useState<string>('');
   const [evidenceUrls, setEvidenceUrls] = useState<string[]>([]);
+  const [fieldErrors, setFieldErrors] = useState<{ mileage?: string; exteriorCondition?: string }>({});
+  const mileageInputRef = useRef<HTMLInputElement>(null);
+  const exteriorInputRef = useRef<HTMLTextAreaElement>(null);
   
   const [isSaving, setIsSaving] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -338,11 +341,11 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
   const handleSave = async () => {
     if (!workOrder) return;
     
-    // Validation
+    // Validation with friendly inline errors & scrollIntoView focus
+    const nextErrors: { mileage?: string; exteriorCondition?: string } = {};
     const mil = parseInt(mileage);
     if (isNaN(mil) || mil < 0) {
-      toast.error('Vui lòng nhập số km hợp lệ');
-      return;
+      nextErrors.mileage = 'Thiếu số ODO hợp lệ → Vui lòng nhập số km hiện tại (số nguyên ≥ 0, ví dụ: 45000).';
     }
     const finalComplaint = JSON.stringify({
       tags: customerReported,
@@ -350,9 +353,24 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
     });
 
     if (!exteriorCondition.trim()) {
-      toast.error('Vui lòng ghi nhận tình trạng xe (ngoại thất)');
+      nextErrors.exteriorCondition = 'Thiếu mô tả ngoại thất → Vui lòng ghi nhận tình trạng thân vỏ, vết xước hoặc nhập "Bình thường".';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      if (nextErrors.mileage) {
+        mileageInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        mileageInputRef.current?.focus();
+        toast.error('Vui lòng nhập số ODO (km) hợp lệ trước khi lưu.');
+      } else if (nextErrors.exteriorCondition) {
+        exteriorInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        exteriorInputRef.current?.focus();
+        toast.error('Vui lòng ghi nhận tình trạng ngoại thất trước khi lưu.');
+      }
       return;
     }
+
+    setFieldErrors({});
 
     try {
       setIsSaving(true);
@@ -748,12 +766,29 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
               <div>
                 <label className="block text-body-sm text-on-surface-variant mb-1">Số ODO (km) hiện tại <span className="text-error">*</span></label>
                 <input
+                  ref={mileageInputRef}
                   type="number"
                   value={mileage}
-                  onChange={e => setMileage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f2f4f8] border border-slate-200 rounded-xl text-body-md focus:border-[#0050cd] focus:bg-white outline-none"
+                  onChange={e => {
+                    setMileage(e.target.value);
+                    if (fieldErrors.mileage) {
+                      setFieldErrors(prev => ({ ...prev, mileage: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.mileage)}
+                  className={`w-full px-3.5 py-2.5 bg-[#f2f4f8] border rounded-xl text-body-md focus:bg-white outline-none ${
+                    fieldErrors.mileage
+                      ? 'border-rose-400 focus:border-rose-500 ring-1 ring-rose-200'
+                      : 'border-slate-200 focus:border-[#0050cd]'
+                  }`}
                   placeholder="VD: 45000"
                 />
+                {fieldErrors.mileage && (
+                  <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700 flex items-start gap-1">
+                    <span className="material-symbols-outlined text-[15px] shrink-0 mt-0.5">error</span>
+                    <span>{fieldErrors.mileage}</span>
+                  </p>
+                )}
               </div>
               
               {/* Mức Nhiên Liệu */}
@@ -789,23 +824,45 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
               <div className="md:col-span-2">
                 <label className="block text-body-sm text-on-surface-variant mb-1">Tình trạng ngoại thất <span className="text-error">*</span></label>
                 <textarea
+                  ref={exteriorInputRef}
                   value={exteriorCondition}
-                  onChange={e => setExteriorCondition(e.target.value)}
+                  onChange={e => {
+                    setExteriorCondition(e.target.value);
+                    if (fieldErrors.exteriorCondition) {
+                      setFieldErrors(prev => ({ ...prev, exteriorCondition: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.exteriorCondition)}
                   rows={3}
-                  className="w-full px-3.5 py-2.5 bg-[#f2f4f8] border border-slate-200 rounded-xl text-body-md focus:border-[#0050cd] focus:bg-white outline-none"
+                  className={`w-full px-3.5 py-2.5 bg-[#f2f4f8] border rounded-xl text-body-md focus:bg-white outline-none ${
+                    fieldErrors.exteriorCondition
+                      ? 'border-rose-400 focus:border-rose-500 ring-1 ring-rose-200'
+                      : 'border-slate-200 focus:border-[#0050cd]'
+                  }`}
                   placeholder="Ghi nhận các vết xước, móp méo hiển nhiên..."
                 />
+                {fieldErrors.exteriorCondition && (
+                  <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700 flex items-start gap-1">
+                    <span className="material-symbols-outlined text-[15px] shrink-0 mt-0.5">error</span>
+                    <span>{fieldErrors.exteriorCondition}</span>
+                  </p>
+                )}
               </div>
               
-              {/* Hình ảnh minh chứng */}
-              <div className="md:col-span-2">
-                <label className="block text-body-sm text-on-surface-variant mb-2">Hình ảnh minh chứng</label>
-                <EvidenceUploader 
-                  images={evidenceUrls} 
-                  onChange={setEvidenceUrls} 
-                  readOnly={isReadOnly} 
-                />
-              </div>
+              {/* Hình ảnh minh chứng (collapsible trên Tablet để gọn form) */}
+              <details open={evidenceUrls.length > 0} className="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <summary className="cursor-pointer text-body-sm font-semibold text-slate-700 flex items-center justify-between select-none">
+                  <span>Hình ảnh minh chứng ({evidenceUrls.length} ảnh — tùy chọn)</span>
+                  <span className="material-symbols-outlined text-[18px] text-slate-500">expand_more</span>
+                </summary>
+                <div className="mt-3">
+                  <EvidenceUploader 
+                    images={evidenceUrls} 
+                    onChange={setEvidenceUrls} 
+                    readOnly={isReadOnly} 
+                  />
+                </div>
+              </details>
 
               {!isReadOnly && (
                 <div className="md:col-span-2 flex flex-wrap justify-end gap-3 mt-4">

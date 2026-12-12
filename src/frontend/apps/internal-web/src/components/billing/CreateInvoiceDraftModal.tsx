@@ -209,34 +209,44 @@ export default function CreateInvoiceDraftModal({
         </div>
 
         {/* Footer actions */}
-        <div className="px-6 py-4 border-t border-outline-variant flex items-center justify-between bg-surface-container-low shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-outline-variant text-sm font-medium text-on-surface hover:bg-surface-container-high transition-colors"
-          >
-            Đóng
-          </button>
+        <div className="px-6 py-4 border-t border-outline-variant bg-surface-container-low shrink-0 space-y-2.5">
           {preview && !error && (
+            <p className="text-[11px] text-slate-600 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[15px] text-slate-500">info</span>
+              <span>
+                <strong>Bước 1/2 (Lưu nháp):</strong> Chỉ lưu nội bộ để kiểm tra lại — chưa gửi thông báo hay yêu cầu thanh toán tới khách hàng.
+              </span>
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={handleCreate}
-              disabled={submitting}
-              className="px-6 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-dark transition-colors shadow-sm flex items-center gap-2"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl border border-outline-variant text-sm font-medium text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             >
-              {submitting ? (
-                <>
-                  <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                  <span>Đang khởi tạo...</span>
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-[18px]">add_task</span>
-                  <span>Xác nhận tạo hóa đơn nháp</span>
-                </>
-              )}
+              Đóng
             </button>
-          )}
+            {preview && !error && (
+              <button
+                type="button"
+                onClick={handleCreate}
+                disabled={submitting}
+                className="px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                    <span>Đang lưu nháp...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-[18px]">edit_document</span>
+                    <span>Lưu nháp hóa đơn</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

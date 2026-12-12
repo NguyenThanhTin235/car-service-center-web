@@ -15,6 +15,7 @@ import {
   EmptyState,
   ErrorState,
 } from '@/components/ui';
+import CustomerAftercareNav from '@/components/shared/CustomerAftercareNav';
 
 interface WarrantyViewProps {
   isEmbedded?: boolean;
@@ -161,6 +162,7 @@ export default function WarrantyView({
   return (
     <div className={`space-y-6 min-w-0 overflow-x-hidden ${isEmbedded ? '' : 'max-w-[1320px] mx-auto'}`}>
       {/* Header Section */}
+      {!isEmbedded && <CustomerAftercareNav active="warranty" />}
       {!isEmbedded && (
         <SurfaceCard
           variant="elevated"

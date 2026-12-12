@@ -14,6 +14,7 @@ import { fetchVehicles } from '@/store/slices/vehicleSlice';
 import { downloadHandoverPdfBlob } from '@/lib/api/work-order.api';
 import { downloadInvoicePdfBlob } from '@/lib/api/invoice.api';
 import Toast from '@/components/shared/Toast';
+import CustomerAftercareNav from '@/components/shared/CustomerAftercareNav';
 import { downloadPdfBlob, formatVnd, parseComplaintText } from '@/utils/customerHelpers';
 
 const DEFAULT_COMPLAINT_FALLBACK = 'Kiểm tra bảo dưỡng định kỳ tổng quát phương tiện';
@@ -199,6 +200,8 @@ export default function HistoryView({
   return (
     <div className="w-full max-w-[1440px] mx-auto space-y-6">
       {toastMsg && <Toast message={toastMsg} type={toastType} onClose={() => setToastMsg('')} />}
+
+      {!isEmbedded && <CustomerAftercareNav active="history" />}
 
       {/* ================= HEADER ================= */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

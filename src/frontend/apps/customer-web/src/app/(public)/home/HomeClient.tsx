@@ -641,7 +641,7 @@ export default function HomeClient({
       <HeroSection bookingHref={bookingHref} trackingHref={trackingHref} />
 
       {/* ================= 2. DYNAMIC SERVICE CATALOG ================= */}
-      <section id="services" className="w-full bg-surface-elevated border-b border-hairline py-10 sm:py-12 scroll-mt-16">
+      <section id="services" className="w-full bg-surface-elevated border-b border-hairline py-10 pb-20 sm:py-12 scroll-mt-16">
         <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
             <div className="max-w-2xl">

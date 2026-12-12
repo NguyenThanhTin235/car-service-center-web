@@ -11,6 +11,8 @@ import {
   InvoiceDetailDto,
 } from '@/store/slices/invoiceSlice';
 import Toast from '@/components/shared/Toast';
+import CustomerAftercareNav from '@/components/shared/CustomerAftercareNav';
+import PaymentSuccessBanner, { RecentlyPaidInvoiceInfo } from './PaymentSuccessBanner';
 import { ErrorState, LoadingSkeleton } from '@/components/ui';
 import { downloadInvoicePdfBlob } from '@/lib/api/invoice.api';
 import { StoredChatActionPayload } from '@/components/chat/aiChatUtils';
@@ -35,6 +37,7 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
   const [downloadingPdfId, setDownloadingPdfId] = useState<number | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState<boolean>(false);
+  const [recentlyPaidInvoice, setRecentlyPaidInvoice] = useState<RecentlyPaidInvoiceInfo | null>(null);
   const [paymentTarget, setPaymentTarget] = useState<{
     id: number;
     invoiceNumber: string;
@@ -60,6 +63,17 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
   }, [dispatch]);
 
   const handlePaymentSuccess = () => {
+    const paidSnapshot = paymentTarget
+      ? {
+          id: paymentTarget.id,
+          invoiceNumber: paymentTarget.invoiceNumber,
+          amountDue: paymentTarget.amountDue,
+          licensePlate: paymentTarget.licensePlate,
+        }
+      : null;
+    if (paidSnapshot) {
+      setRecentlyPaidInvoice(paidSnapshot);
+    }
     setToastType('success');
     setToastMsg('Thanh toán hóa đơn trực tuyến thành công!');
     dispatch(fetchMyInvoices({ status: activeTab, search: searchTerm }));
@@ -185,6 +199,19 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
       {/* Toast */}
       {toastMsg && (
         <Toast message={toastMsg} type={toastType} onClose={() => setToastMsg('')} />
+      )}
+
+      {/* Contextual Aftercare Quick Navigation (non-embedded only) */}
+      {!isEmbedded && <CustomerAftercareNav active="invoices" />}
+
+      {/* Payment Success Banner */}
+      {recentlyPaidInvoice && (
+        <PaymentSuccessBanner
+          invoice={recentlyPaidInvoice}
+          downloadingPdf={downloadingPdfId === recentlyPaidInvoice.id}
+          onDownloadPdf={(id, invNumber) => void handleDownloadPdf(id, invNumber)}
+          onDismiss={() => setRecentlyPaidInvoice(null)}
+        />
       )}
 
       {/* Header */}

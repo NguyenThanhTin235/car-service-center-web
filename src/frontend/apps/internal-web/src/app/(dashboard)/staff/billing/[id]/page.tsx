@@ -235,10 +235,15 @@ export default function InvoiceDetailPage() {
                 type="button"
                 onClick={() => setIsIssueConfirmOpen(true)}
                 disabled={actionLoading}
-                className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] hover:brightness-110 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                title="Bước 2/2: Phát hành chính thức và gửi thông báo thanh toán cho khách hàng"
+                className="h-9 px-4 rounded-xl bg-primary hover:brightness-110 text-on-primary text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
               >
-                <span className="material-symbols-outlined text-[18px]">send</span>
-                <span>{invoice.totalAmount === 0 ? 'Phát hành & Quyết toán 0đ' : 'Phát hành hóa đơn'}</span>
+                <span className="material-symbols-outlined text-[18px]">verified</span>
+                <span>
+                  {invoice.totalAmount === 0
+                    ? 'Phát hành & Quyết toán 0đ'
+                    : 'Phát hành hóa đơn chính thức'}
+                </span>
               </button>
 
               <button

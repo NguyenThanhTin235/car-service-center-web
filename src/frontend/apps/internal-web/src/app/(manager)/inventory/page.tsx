@@ -23,6 +23,7 @@ import {
 } from '@/store/slices/inventorySlice';
 import ConfirmModal from '@/components/shared/ConfirmModal';
 import ToggleActionIcon from '@/components/shared/ToggleActionIcon';
+import InventoryItemsFilterBar from '@/components/inventory/InventoryItemsFilterBar';
 
 const PartItemModal = dynamic(
   () => import('./components/PartItemModal').then((m) => m.PartItemModal),
@@ -131,10 +132,12 @@ export default function InventoryPage() {
   >(null);
   const receiptsLoadedRef = useRef(false);
   const suppliersLoadedRef = useRef(false);
+  const itemsSearchMountedRef = useRef(false);
+  const receiptSearchMountedRef = useRef(false);
 
   const loadData = useCallback((page = currentPage) => {
     setCurrentPage(page);
-    dispatch(
+    return dispatch(
       fetchInventoryItems({
         search: search || undefined,
         itemType: itemType !== 'all' ? itemType : undefined,
@@ -148,7 +151,7 @@ export default function InventoryPage() {
 
   const loadReceipts = useCallback((page = receiptPage) => {
     setReceiptPage(page);
-    dispatch(
+    return dispatch(
       fetchReceipts({
         page,
         limit: 10,
@@ -159,6 +162,66 @@ export default function InventoryPage() {
       })
     );
   }, [dispatch, receiptPage, receiptSearch, receiptStatusFilter, receiptSupplierId, receiptTypeFilter]);
+
+  // Debounced live search for Tab 1 (Inventory SKU items)
+  useEffect(() => {
+    if (!itemsSearchMountedRef.current) {
+      itemsSearchMountedRef.current = true;
+      return;
+    }
+    const trimmed = search.trim();
+    if (trimmed !== '' && trimmed.length < 2) return;
+
+    let activeThunk: { abort: () => void } | null = null;
+    const timer = setTimeout(() => {
+      setCurrentPage(1);
+      activeThunk = dispatch(
+        fetchInventoryItems({
+          search: trimmed || undefined,
+          itemType: itemType !== 'all' ? itemType : undefined,
+          partCategoryId: categoryId !== 'all' ? parseInt(categoryId, 10) : undefined,
+          stockStatus: stockStatus !== 'all' ? stockStatus : undefined,
+          page: 1,
+          limit,
+        })
+      );
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      activeThunk?.abort();
+    };
+  }, [search, itemType, categoryId, stockStatus, limit, dispatch]);
+
+  // Debounced live search for Tab 2 (Goods receipts)
+  useEffect(() => {
+    if (!receiptSearchMountedRef.current) {
+      receiptSearchMountedRef.current = true;
+      return;
+    }
+    const trimmed = receiptSearch.trim();
+    if (trimmed !== '' && trimmed.length < 2) return;
+
+    let activeThunk: { abort: () => void } | null = null;
+    const timer = setTimeout(() => {
+      setReceiptPage(1);
+      activeThunk = dispatch(
+        fetchReceipts({
+          page: 1,
+          limit: 10,
+          search: trimmed || undefined,
+          supplierId: receiptSupplierId !== 'all' ? parseInt(receiptSupplierId, 10) : undefined,
+          receiptType: receiptTypeFilter !== 'all' ? receiptTypeFilter : undefined,
+          status: receiptStatusFilter !== 'all' ? receiptStatusFilter : undefined,
+        })
+      );
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      activeThunk?.abort();
+    };
+  }, [receiptSearch, receiptSupplierId, receiptTypeFilter, receiptStatusFilter, dispatch]);
 
   useEffect(() => {
     dispatch(fetchInventoryItems({ page: 1, limit }));
@@ -576,90 +639,22 @@ export default function InventoryPage() {
       ========================================================= */}
       {activeTab === 'items' && (
         <>
-          <div className="saas-card p-4">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5 flex-1">
-                <div className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[260px] flex-1 sm:flex-initial h-9 px-3 rounded-xl bg-slate-50/80 border border-slate-200/80 focus-within:bg-white focus-within:border-[#0866ff] transition-all">
-                  <span className="material-symbols-outlined text-slate-500 text-[18px] shrink-0">
-                    search
-                  </span>
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && loadData(1)}
-                    placeholder="Tìm theo SKU, danh mục, thương hiệu..."
-                    className="flex-1 min-w-0 bg-transparent text-slate-900 placeholder:text-slate-500 text-xs focus:outline-none"
-                  />
-                </div>
-
-                <select
-                  value={itemType}
-                  onChange={(e) => setItemType(e.target.value)}
-                  className="h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-50/80 border border-slate-200/80 rounded-xl focus:border-[#0866ff] outline-none cursor-pointer"
-                >
-                  <option value="all">Loại: Tất cả</option>
-                  <option value="PART">Phụ tùng</option>
-                  <option value="CONSUMABLE">Vật tư tiêu hao</option>
-                  <option value="CHEMICAL">Hóa chất</option>
-                  <option value="ACCESSORY">Phụ kiện</option>
-                </select>
-
-                <select
-                  id="inventory-filter-category"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-50/80 border border-slate-200/80 rounded-xl focus:border-[#0866ff] outline-none max-w-[220px] cursor-pointer"
-                >
-                  <option value="all">Danh mục: Tất cả</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={stockStatus}
-                  onChange={(e) => {
-                    const nextStatus = e.target.value;
-                    setStockStatus(nextStatus);
-                    setCurrentPage(1);
-                    dispatch(
-                      fetchInventoryItems({
-                        search: search || undefined,
-                        itemType: itemType !== 'all' ? itemType : undefined,
-                        partCategoryId: categoryId !== 'all' ? parseInt(categoryId, 10) : undefined,
-                        stockStatus: nextStatus !== 'all' ? nextStatus : undefined,
-                        page: 1,
-                        limit,
-                      })
-                    );
-                  }}
-                  className="h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-50/80 border border-slate-200/80 rounded-xl focus:border-[#0866ff] outline-none cursor-pointer"
-                >
-                  <option value="all">Trạng thái: Tất cả</option>
-                  <option value="low">Sắp hết hàng (≤ Định mức)</option>
-                  <option value="sufficient">Đủ tồn kho</option>
-                </select>
-
-                <button
-                  onClick={handleFilterReset}
-                  className="h-9 px-3 flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100/80 rounded-xl border border-dashed border-slate-300 transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">filter_alt_off</span>
-                  <span>Đặt lại</span>
-                </button>
-                <button
-                  onClick={() => loadData(1)}
-                  className="h-9 px-3.5 flex items-center gap-1.5 text-xs font-bold text-[#0866ff] bg-blue-50/80 hover:bg-blue-100/80 rounded-xl border border-blue-200/80 transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">search</span>
-                  <span>Lọc</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <InventoryItemsFilterBar
+            search={search}
+            onSearchChange={setSearch}
+            itemType={itemType}
+            onItemTypeChange={setItemType}
+            categoryId={categoryId}
+            onCategoryIdChange={setCategoryId}
+            categories={categories}
+            stockStatus={stockStatus}
+            onStockStatusChange={(nextStatus) => {
+              setStockStatus(nextStatus);
+              setCurrentPage(1);
+            }}
+            onSubmit={() => loadData(1)}
+            onReset={handleFilterReset}
+          />
 
           <div className="saas-card overflow-hidden">
             <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
@@ -1043,7 +1038,7 @@ export default function InventoryPage() {
                                   <span className="material-symbols-outlined text-[15px]">
                                     verified
                                   </span>
-                                  <span>Ghi sổ</span>
+                                  <span>Ghi sổ nhập kho</span>
                                 </button>
                               )}
                               <button

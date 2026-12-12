@@ -13,6 +13,7 @@ import { fetchAppointments } from '@/store/slices/appointmentSlice';
 import api from '@/lib/axios';
 import TablePagination from '@/components/shared/TablePagination';
 import StatusPill, { StatusPillTone } from '@/components/shared/StatusPill';
+import IntakeFlowBanner from '@/components/intake/IntakeFlowBanner';
 import toast from 'react-hot-toast';
 
 const WalkInIntakeModal = dynamic(() => import('@/components/intake/WalkInIntakeModal'), { ssr: false });
@@ -427,8 +428,23 @@ export default function IntakePage() {
         </div>
       )}
 
+      {/* 2.5. CHUYỂN NHANH 2 LUỒNG TIẾP NHẬN CHÍNH */}
+      <IntakeFlowBanner
+        appointmentsCount={appointments.length}
+        queuedCount={queuedCount}
+        onFocusAppointments={() => {
+          document.getElementById('intake-appointments-section')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        }}
+        onOpenWalkIn={() => setWalkInModalOpen(true)}
+        onOpenTowIn={() => setTowInModalOpen(true)}
+        onOpenWarranty={() => setWarrantyModalOpen(true)}
+      />
+
       {/* 3. LỊCH HẸN CHỜ TỚI HÔM NAY */}
-      <div className="saas-card overflow-hidden">
+      <div id="intake-appointments-section" className="saas-card overflow-hidden scroll-mt-20">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200/60 text-[#0866ff] flex items-center justify-center">
