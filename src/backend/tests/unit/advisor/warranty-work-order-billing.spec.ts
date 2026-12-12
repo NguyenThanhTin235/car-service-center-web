@@ -338,11 +338,17 @@ describe('Warranty Work Order, Quotation 0đ & Invoice 0đ (UC-84 & UC-85)', () 
 
       const quote = await quotationService.createQuotation(209, 99);
 
-      expect(quote.lines).toHaveLength(2);
-      expect(quote.lines[0].description).toContain('[Bảo hành]');
-      expect(Number(quote.lines[0].snapshotUnitPrice)).toBe(0);
-      expect(quote.lines[1].description).toBe('Đại tu hộp số');
-      expect(Number(quote.lines[1].snapshotUnitPrice)).toBe(3000000);
+      const packageLines = quote.lines.filter((l: any) => l.lineType === 'PACKAGE');
+      const includedLines = quote.lines.filter(
+        (l: any) => l.lineType !== 'PACKAGE' && Number(l.snapshotUnitPrice) === 0
+      );
+
+      expect(packageLines).toHaveLength(2);
+      expect(packageLines[0].description).toContain('[Bảo hành]');
+      expect(Number(packageLines[0].snapshotUnitPrice)).toBe(0);
+      expect(packageLines[1].description).toBe('Đại tu hộp số');
+      expect(Number(packageLines[1].snapshotUnitPrice)).toBe(3000000);
+      expect(includedLines.every((l: any) => l.description.includes('Đã bao gồm'))).toBe(true);
       expect(Number(quote.grandTotal)).toBe(3000000);
     });
 

@@ -63,7 +63,7 @@ export interface FinancialData {
   };
   paymentMethodMix: Array<{ paymentMethod: string; totalAmount: number; paymentCount: number }>;
   revenueByLineType?: Array<{ lineType: string; totalAmount: number; lineCount: number }>;
-  dailyPaymentReconciliation?: Array<{ date: string; cash: number; card: number; qrTransfer: number; total: number }>;
+  dailyPaymentReconciliation?: Array<{ date: string; cash: number; qrTransfer: number; total: number }>;
 }
 
 export interface ServicesData {

@@ -283,34 +283,43 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
   });
 
   describe('ADM-SYSCAT-UT-01: getCatalogs', () => {
-    it("[AT-UT-038][UC-76] lọc theo search, catalogType, phân trang và trả đúng typeCounts", async () => {
-      const countSpy = vi.spyOn(prisma.systemCatalog, 'count').mockResolvedValue(1);
-      const findManySpy = vi.spyOn(prisma.systemCatalog, 'findMany').mockResolvedValue([
-        {
-          id: 1,
-          catalog_type: 'UOM',
-          name: 'Lít',
-          description: 'Đơn vị thể tích',
-          is_active: true,
-          sort_order: 1,
-        } as any,
-      ]);
-      vi.spyOn(prisma.systemCatalog, 'groupBy').mockResolvedValue([
-        { catalog_type: 'UOM', _count: { id: 5 } },
-        { catalog_type: 'CANCEL_REASON', _count: { id: 3 } },
-        { catalog_type: 'TERMS', _count: { id: 2 } },
-      ] as any);
+    it("[AT-UT-038][UC-76] lọc theo search, catalogType, phân trang và loại bỏ bản ghi __* khỏi typeCounts & data", async () => {
+      const findManySpy = vi
+        .spyOn(prisma.systemCatalog, 'findMany')
+        .mockResolvedValueOnce([
+          {
+            id: 1,
+            catalog_type: 'UOM',
+            name: 'Lít',
+            description: 'Đơn vị thể tích',
+            is_active: true,
+            sort_order: 1,
+          } as any,
+          {
+            id: 99,
+            catalog_type: 'UOM',
+            name: '__INTERNAL_UOM__',
+            description: 'Hidden config',
+            is_active: true,
+            sort_order: 99,
+          } as any,
+        ])
+        .mockResolvedValueOnce([
+          { catalog_type: 'UOM', name: 'Lít' },
+          { catalog_type: 'UOM', name: 'Chai' },
+          { catalog_type: 'CANCEL_REASON', name: 'Khách đổi ý' },
+          { catalog_type: 'TERMS', name: '__BOOKING_CONFIG__' },
+          { catalog_type: 'TERMS', name: 'Điều khoản chung' },
+        ] as any);
 
-      const result = await service.getCatalogs('Lít', 'UOM', 2, 5);
+      const result = await service.getCatalogs('Lít', 'UOM', 1, 5);
 
-      expect(countSpy).toHaveBeenCalledWith({
+      expect(findManySpy).toHaveBeenNthCalledWith(1, {
         where: { name: { contains: 'Lít' }, catalog_type: 'UOM' },
-      });
-      expect(findManySpy).toHaveBeenCalledWith({
-        where: { name: { contains: 'Lít' }, catalog_type: 'UOM' },
-        skip: 5,
-        take: 5,
         orderBy: [{ catalog_type: 'asc' }, { sort_order: 'asc' }],
+      });
+      expect(findManySpy).toHaveBeenNthCalledWith(2, {
+        select: { catalog_type: true, name: true },
       });
       expect(result.data).toEqual([
         {
@@ -325,14 +334,14 @@ describe('Unit - SystemCatalogService (TICKET-ADM-07)', () => {
       expect(result.pagination).toEqual({
         totalRecords: 1,
         totalPages: 1,
-        currentPage: 2,
+        currentPage: 1,
         limit: 5,
       });
       expect(result.typeCounts).toEqual({
-        UOM: 5,
-        CANCEL_REASON: 3,
+        UOM: 2,
+        CANCEL_REASON: 1,
         ADJUST_REASON: 0,
-        TERMS: 2,
+        TERMS: 1,
         BRAND: 0,
       });
     });

@@ -180,13 +180,19 @@ function pickKeys(
   return out;
 }
 
-export function escapeCsvCell(value: unknown): string {
-  if (value === null || value === undefined) return '""';
+export function neutralizeFormulaString(value: unknown): string {
+  if (value === null || value === undefined) return '';
   let str = value instanceof Date ? value.toISOString() : String(value);
   str = str.replace(/\0/g, '').replace(/[\r\n]+/g, ' ');
-  // Neutralize spreadsheet formula and LibreOffice DDE prefixes.
+  // Neutralize spreadsheet formula and LibreOffice DDE prefixes (=CMD(...), +..., -..., @..., |..., etc.)
   if (/^[=+\-@|\t\r]/.test(str.trimStart())) {
     str = `'${str}`;
   }
+  return str;
+}
+
+export function escapeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return '""';
+  const str = neutralizeFormulaString(value);
   return `"${str.replace(/"/g, '""')}"`;
 }

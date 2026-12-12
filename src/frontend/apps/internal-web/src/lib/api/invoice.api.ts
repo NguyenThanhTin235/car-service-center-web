@@ -1,6 +1,6 @@
 import api from '@/lib/axios';
 
-export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
+export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED';
 
 export interface InvoiceLine {
   id: number;
@@ -17,7 +17,7 @@ export interface InvoiceLine {
 
 export interface InvoicePaymentRecord {
   id: number;
-  paymentMethod: 'CASH' | 'CARD' | 'QR_TRANSFER';
+  paymentMethod: 'CASH' | 'QR_TRANSFER';
   amount: number;
   tenderedAmount?: number | null;
   paidAt?: string | null;

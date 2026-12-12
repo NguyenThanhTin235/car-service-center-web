@@ -195,9 +195,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   const [vehicleDeleteConfirm, setVehicleDeleteConfirm] = useState<Vehicle | null>(null);
   const [vehicleModalNotice, setVehicleModalNotice] = useState<string | null>(null);
 
-  // ----------------------------------------------------
   // LARGE CALENDAR STATE (MONTHLY GRID FOR CUSTOMER)
-  // ----------------------------------------------------
   const [calendarDate, setCalendarDate] = useState<Date>(new Date());
   const [selectedAptDetail, setSelectedAptDetail] = useState<Appointment | null>(null);
   const [rescheduleApt, setRescheduleApt] = useState<Appointment | null>(null);
@@ -226,9 +224,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedAptDetail, rescheduleApt, cancelApt, vehicleModalOpen, aptActionLoading, vehicleActionLoading]);
 
-  // ----------------------------------------------------
   // 3-STEP APPOINTMENT BOOKING MODAL TRIGGER STATE
-  // ----------------------------------------------------
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [bookingDate, setBookingDate] = useState<Date>(new Date());
   const [bookingTime, setBookingTime] = useState<string>('08:00');
@@ -558,9 +554,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
     }
   };
 
-  // ----------------------------------------------------
   // LARGE CALENDAR LOGIC (Generated for Month View)
-  // ----------------------------------------------------
   const calendarDays = useMemo(() => {
     const year = calendarDate.getFullYear();
     const month = calendarDate.getMonth();

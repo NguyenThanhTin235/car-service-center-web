@@ -562,13 +562,13 @@ export default function BillingQueuePage() {
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <div className="flex items-center justify-center gap-2 whitespace-nowrap">
-                          {rec.status === 'ISSUED' && (
+                          {(rec.status === 'ISSUED' || rec.status === 'PARTIALLY_PAID') && (
                             <button
                               onClick={() => handleOpenPayment(rec.id!)}
                               className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1 shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[15px]">payments</span>
-                              <span>Thu tiền</span>
+                              <span>{rec.status === 'PARTIALLY_PAID' ? 'Thu tiền tiếp' : 'Thu tiền'}</span>
                             </button>
                           )}
 
@@ -683,14 +683,14 @@ export default function BillingQueuePage() {
                       </button>
                     ) : (
                       <>
-                        {rec.status === 'ISSUED' && (
+                        {(rec.status === 'ISSUED' || rec.status === 'PARTIALLY_PAID') && (
                           <button
                             type="button"
                             onClick={() => handleOpenPayment(rec.id!)}
                             className="min-h-10 px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[15px]">payments</span>
-                            <span>Thu tiền</span>
+                            <span>{rec.status === 'PARTIALLY_PAID' ? 'Thu tiền tiếp' : 'Thu tiền'}</span>
                           </button>
                         )}
                         <Link

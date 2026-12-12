@@ -21,22 +21,25 @@ export class SystemCatalogService {
    * UC-71: Lấy danh sách danh mục chung
    */
   async getCatalogs(search?: string, catalogType?: string, page = 1, limit = 10) {
-    const where: { name?: { contains: string }; catalog_type?: CatalogType } = {};
-    if (search) where.name = { contains: search };
-    if (catalogType) where.catalog_type = catalogType as CatalogType;
+    const normalizedSearch = search?.trim() || '';
+    const normalizedType = catalogType?.trim().toUpperCase() || '';
 
-    const skip = (page - 1) * limit;
-    const [totalRecords, catalogs, groupCounts] = await Promise.all([
-      prisma.systemCatalog.count({ where }),
+    const where: {
+      name?: { contains: string };
+      catalog_type?: CatalogType;
+    } = {};
+
+    if (normalizedSearch) where.name = { contains: normalizedSearch };
+    if (normalizedType) where.catalog_type = normalizedType as CatalogType;
+
+    // Filter out internal '__*' config rows in JS because MySQL LIKE treats '_' as a single-char wildcard.
+    const [allMatching, allForCounts] = await Promise.all([
       prisma.systemCatalog.findMany({
         where,
-        skip,
-        take: limit,
         orderBy: [{ catalog_type: 'asc' }, { sort_order: 'asc' }],
       }),
-      prisma.systemCatalog.groupBy({
-        by: ['catalog_type'],
-        _count: { id: true },
+      prisma.systemCatalog.findMany({
+        select: { catalog_type: true, name: true },
       }),
     ]);
 
@@ -47,14 +50,17 @@ export class SystemCatalogService {
       TERMS: 0,
       BRAND: 0,
     };
-    for (const g of groupCounts) {
-      typeCounts[g.catalog_type] = g._count.id;
+    for (const row of allForCounts) {
+      if (!row.name.startsWith('__')) {
+        typeCounts[row.catalog_type] = (typeCounts[row.catalog_type] || 0) + 1;
+      }
     }
 
-    const visibleCatalogs = catalogs.filter((c) => !c.name.startsWith('__'));
-    const hiddenCountOnPage = catalogs.length - visibleCatalogs.length;
+    const visibleCatalogs = allMatching.filter((c) => !c.name.startsWith('__'));
+    const totalRecords = visibleCatalogs.length;
+    const skip = (page - 1) * limit;
 
-    const data = visibleCatalogs.map((c) => ({
+    const data = visibleCatalogs.slice(skip, skip + limit).map((c) => ({
       id: c.id,
       catalogType: c.catalog_type,
       name: c.name,
@@ -63,13 +69,11 @@ export class SystemCatalogService {
       sortOrder: c.sort_order,
     }));
 
-    const adjustedTotal = Math.max(0, totalRecords - hiddenCountOnPage);
-
     return {
       data,
       pagination: {
-        totalRecords: adjustedTotal,
-        totalPages: Math.ceil(adjustedTotal / limit),
+        totalRecords,
+        totalPages: Math.max(1, Math.ceil(totalRecords / limit)),
         currentPage: page,
         limit,
       },

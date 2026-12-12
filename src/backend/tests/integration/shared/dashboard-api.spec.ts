@@ -438,7 +438,7 @@ describe('Integration API - Multi-Portal Dashboard Engine (/api/dashboard/:porta
       expect(res.body.data.quality.qcPassRate).toBe(75);
       expect(res.body.data.alerts.summary).toMatchObject({
         overdueJobs: 1,
-        pendingStockAdjustments: 12,
+        pendingStockAdjustments: 0,
         outOfStockItems: 1,
       });
       expect(res.body.data.alerts.items.some((item: { type: string }) => item.type === 'OVERDUE_JOB')).toBe(true);

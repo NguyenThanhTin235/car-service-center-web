@@ -208,6 +208,55 @@ export class QuotationService {
       const lineInputs: PricingLineItemInput[] = [];
       let sortIndex = 0;
 
+      let hasWarrantyLine = false;
+      const appendIncludedBreakdown = (
+        woService: (typeof wo.services)[number],
+        includedLabel: string
+      ) => {
+        for (const job of woService.jobs || []) {
+          if (Array.isArray(job.labours) && job.labours.length > 0) {
+            for (const labour of job.labours) {
+              lineInputs.push({
+                lineType: 'LABOUR',
+                description: `${labour.description || job.name} (${includedLabel})`,
+                quantity: 1,
+                unitPrice: 0,
+                woServiceId: woService.id,
+                jobId: job.id,
+                jobLabourId: labour.id,
+                sortOrder: sortIndex++,
+              });
+            }
+          } else {
+            lineInputs.push({
+              lineType: 'LABOUR',
+              description: `${job.name} (${includedLabel})`,
+              quantity: 1,
+              unitPrice: 0,
+              woServiceId: woService.id,
+              jobId: job.id,
+              sortOrder: sortIndex++,
+            });
+          }
+
+          for (const part of job.parts || []) {
+            const rawPartName =
+              part.item.part_category.name +
+              (part.item.brand ? ` (${part.item.brand.name})` : ` - ${part.item.sku}`);
+            lineInputs.push({
+              lineType: 'PART',
+              description: `${rawPartName} (${includedLabel})`,
+              quantity: Number(part.planned_quantity),
+              unitPrice: 0,
+              woServiceId: woService.id,
+              jobId: job.id,
+              jobPartId: part.id,
+              sortOrder: sortIndex++,
+            });
+          }
+        }
+      };
+
       for (const woService of wo.services) {
         const isWarrantyPackage =
           wo.order_type === 'WARRANTY' ||
@@ -219,6 +268,7 @@ export class QuotationService {
         if (woService.pricing_type === 'FIXED') {
           const baseFixedPrice = Number(woService.service?.fixed_price || 0);
           const packagePrice = isWarrantyPackage ? calcWarrantyPrice(baseFixedPrice, 'PACKAGE') : baseFixedPrice;
+          if (isWarrantyPackage) hasWarrantyLine = true;
           const desc = isWarrantyPackage && !woService.name.includes('[Bảo hành]')
             ? `[Bảo hành] ${woService.name}`
             : woService.name;
@@ -231,6 +281,7 @@ export class QuotationService {
             woServiceId: woService.id,
             sortOrder: sortIndex++,
           });
+          appendIncludedBreakdown(woService, 'Đã bao gồm trong gói trọn gói');
         }
         // Mô hình 2: Theo kích cỡ xe (VEHICLE_SIZE)
         else if (woService.pricing_type === 'VEHICLE_SIZE') {
@@ -240,6 +291,7 @@ export class QuotationService {
           );
           const baseSizePrice = Number(sizePriceObj?.price || 0);
           const sizePrice = isWarrantyPackage ? calcWarrantyPrice(baseSizePrice, 'PACKAGE') : baseSizePrice;
+          if (isWarrantyPackage) hasWarrantyLine = true;
 
           const sizeLabelsVi: Record<string, string> = {
             SMALL: 'Cỡ nhỏ',
@@ -261,6 +313,7 @@ export class QuotationService {
             woServiceId: woService.id,
             sortOrder: sortIndex++,
           });
+          appendIncludedBreakdown(woService, 'Đã bao gồm theo cỡ xe');
         }
         // Mô hình 3: Nhân công & Phụ tùng thực tế (LABOUR_PARTS)
         else {
@@ -271,6 +324,7 @@ export class QuotationService {
             for (const labour of job.labours) {
               const baseLabourPrice = Number(labour.price);
               const unitPrice = isWarrantyJob ? calcWarrantyPrice(baseLabourPrice, 'LABOUR') : baseLabourPrice;
+              if (isWarrantyJob) hasWarrantyLine = true;
               const desc = isWarrantyJob && !labour.description?.includes('[Bảo hành]')
                 ? `[Bảo hành] ${labour.description || `Tiền công: ${job.name}`}`
                 : labour.description || `Tiền công: ${job.name}`;
@@ -292,6 +346,7 @@ export class QuotationService {
               const isWarrantyPart = Boolean(part.is_warranty);
               const basePartPrice = Number(part.unit_price);
               const unitPrice = isWarrantyPart ? calcWarrantyPrice(basePartPrice, 'PART') : basePartPrice;
+              if (isWarrantyPart) hasWarrantyLine = true;
               const rawPartName =
                 part.item.part_category.name +
                 (part.item.brand ? ` (${part.item.brand.name})` : ` - ${part.item.sku}`);
@@ -319,7 +374,6 @@ export class QuotationService {
       }
 
       // Tự động phân loại đơn hỗn hợp MIXED nếu có cả hạng mục bảo hành (0đ) và dịch vụ phát sinh tính phí (>0đ) (UC-84 Luồng thay thế)
-      const hasWarrantyLine = lineInputs.some((l) => Number(l.unitPrice) === 0);
       const hasChargedLine = lineInputs.some((l) => Number(l.unitPrice) > 0);
       if (hasWarrantyLine && hasChargedLine && wo.order_type !== 'MIXED') {
         await tx.workOrder.update({

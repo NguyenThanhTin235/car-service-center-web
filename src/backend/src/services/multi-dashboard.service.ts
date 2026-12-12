@@ -143,7 +143,7 @@ export class MultiDashboardService {
       prisma.userRole.groupBy({ by: ['role_id'], _count: { user_id: true } }),
       prisma.role.findMany({ select: { id: true, name: true } }),
       prisma.user.findMany({
-        take: 5,
+        take: 200,
         orderBy: { created_at: 'desc' },
         select: { id: true, full_name: true, email: true, is_active: true, created_at: true },
       }),

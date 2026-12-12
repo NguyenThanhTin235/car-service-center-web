@@ -38,8 +38,6 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   SEPAY: 'Chuyển khoản VietQR (SePay)',
   VIETQR: 'Chuyển khoản VietQR',
   VNPAY: 'Cổng thanh toán VNPay',
-  CARD: 'Thẻ tín dụng / ATM',
-  POS: 'Quẹt thẻ POS',
 };
 
 const LINE_TYPE_LABELS: Record<string, string> = {

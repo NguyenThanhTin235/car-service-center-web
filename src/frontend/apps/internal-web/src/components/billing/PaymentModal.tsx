@@ -24,9 +24,9 @@ interface Props {
 
 export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Props) {
   const backdropProps = useBackdropClose(onClose);
-  const [tab, setTab] = useState<'CASH' | 'CARD' | 'SEPAY'>('CASH');
+  const [tab, setTab] = useState<'CASH' | 'SEPAY'>('CASH');
+  const [payAmountInput, setPayAmountInput] = useState<string>(() => String(invoice.amountDue));
   const [tenderedInput, setTenderedInput] = useState<string>(() => String(invoice.amountDue));
-  const [cardRef, setCardRef] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   // SePay state
@@ -47,17 +47,28 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
   }, [onSuccess, onClose]);
 
   const formatMoney = (val: number) => (Number(val) || 0).toLocaleString('vi-VN') + ' đ';
+  const parsedPayAmountRaw = parseVndMoneyInput(payAmountInput);
+  const parsedPayAmount = parsedPayAmountRaw === null ? Number.NaN : Math.round(parsedPayAmountRaw);
+  const isPayAmountInvalid =
+    tab === 'CASH' &&
+    (Number.isNaN(parsedPayAmount) || parsedPayAmount <= 0 || parsedPayAmount > invoice.amountDue);
+  const effectivePayAmount = isPayAmountInvalid ? 0 : Math.min(invoice.amountDue, parsedPayAmount);
+  const remainingAfterPayment = Math.max(0, invoice.amountDue - effectivePayAmount);
+
   const parsedTenderedRaw = parseVndMoneyInput(tenderedInput);
   const parsedTendered = parsedTenderedRaw === null ? Number.NaN : parsedTenderedRaw;
   const isCashInsufficient =
-    tab === 'CASH' && (Number.isNaN(parsedTendered) || parsedTendered < invoice.amountDue);
+    tab === 'CASH' &&
+    !isPayAmountInvalid &&
+    (Number.isNaN(parsedTendered) || parsedTendered < effectivePayAmount);
   const effectiveTendered = Number.isNaN(parsedTendered) ? 0 : parsedTendered;
-  const changeAmount = Math.max(0, effectiveTendered - invoice.amountDue);
+  const changeAmount = Math.max(0, effectiveTendered - effectivePayAmount);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       queueMicrotask(() => {
+        setPayAmountInput(String(invoice.amountDue));
         setTenderedInput(String(invoice.amountDue));
       });
     }
@@ -185,24 +196,27 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (isCashInsufficient) {
+    if (isPayAmountInvalid || isCashInsufficient) {
       return;
     }
 
     try {
       setSubmitting(true);
       await recordManualPayment(invoice.id, {
-        paymentMethod: tab as 'CASH' | 'CARD',
-        amount: invoice.amountDue,
-        tenderedAmount: tab === 'CASH' ? Math.round(parsedTendered) : invoice.amountDue,
-        transactionRef: tab === 'CARD' ? cardRef.trim() : undefined,
+        paymentMethod: 'CASH',
+        amount: effectivePayAmount,
+        tenderedAmount: Math.round(parsedTendered),
       });
 
-      toast.success(
-        tab === 'CASH'
-          ? `Ghi nhận thu tiền mặt thành công! Tiền thối: ${formatMoney(changeAmount)}`
-          : 'Xác nhận thanh toán thẻ thành công!'
-      );
+      if (remainingAfterPayment > 0) {
+        toast.success(
+          `Đã thu đợt này ${formatMoney(effectivePayAmount)}! Còn nợ: ${formatMoney(remainingAfterPayment)}.`
+        );
+      } else {
+        toast.success(
+          `Ghi nhận thu tiền mặt thành công! Tiền thối: ${formatMoney(changeAmount)}`
+        );
+      }
       onSuccess();
       onClose();
     } catch (err: unknown) {
@@ -248,16 +262,17 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
           </button>
         </div>
 
-        {/* Tab selection: 3 Tabs (CASH, CARD, SEPAY) */}
+        {/* Tab selection: 2 Tabs (CASH, SEPAY) */}
         <div className="px-4 sm:px-6 pt-4 shrink-0">
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-surface-container-high rounded-xl">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-surface-container-high rounded-xl">
             <button
               type="button"
               onClick={() => {
                 setTab('CASH');
+                setPayAmountInput(String(invoice.amountDue));
                 setTenderedInput(String(invoice.amountDue));
               }}
-              className={`py-2 px-1 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer ${
+              className={`py-2 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 tab === 'CASH'
                   ? 'bg-surface-container-lowest text-primary shadow-sm font-bold'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -268,23 +283,8 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
             </button>
             <button
               type="button"
-              onClick={() => setTab('CARD')}
-              className={`py-2 px-1 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                tab === 'CARD'
-                  ? 'bg-surface-container-lowest text-primary shadow-sm font-bold'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px] shrink-0">credit_card</span>
-              <span className="truncate">
-                <span className="sm:hidden">Thẻ POS</span>
-                <span className="hidden sm:inline">Quẹt thẻ máy POS</span>
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={() => setTab('SEPAY')}
-              className={`py-2 px-1 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer ${
+              className={`py-2 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 tab === 'SEPAY'
                   ? 'bg-surface-container-lowest text-primary shadow-sm font-bold'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -463,10 +463,70 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
               </div>
             </div>
           ) : (
-            /* TAB 1 & 2: MANUAL CASH & CARD */
+            /* TAB 1: MANUAL CASH */
             <form onSubmit={handleManualSubmit} noValidate className="space-y-4">
-              {tab === 'CASH' ? (
+              {tab === 'CASH' && (
                 <>
+                  <div>
+                    <label className="block text-sm font-medium text-on-surface mb-1">
+                      Số tiền thu đợt này <span className="text-error">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        data-testid="payment-amount-input"
+                        value={payAmountInput}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPayAmountInput(val);
+                          const parsed = parseVndMoneyInput(val);
+                          if (parsed !== null && parsed > 0) {
+                            setTenderedInput(String(Math.round(parsed)));
+                          }
+                        }}
+                        aria-invalid={isPayAmountInvalid}
+                        className={`w-full px-3.5 py-2.5 pr-14 rounded-xl border bg-surface-container-lowest outline-none text-base font-bold font-mono tabular-nums transition-colors ${
+                          isPayAmountInvalid
+                            ? 'border-rose-500 bg-rose-50/40 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20'
+                            : 'border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20'
+                        }`}
+                      />
+                      <span className="absolute right-3.5 top-3 text-xs text-on-surface-variant font-medium">VNĐ</span>
+                    </div>
+                    {isPayAmountInvalid && (
+                      <div
+                        role="alert"
+                        className="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-rose-600 shrink-0" aria-hidden="true">
+                          error
+                        </span>
+                        <span>
+                          Số tiền thu đợt này phải lớn hơn 0 và không vượt quá số nợ còn lại ({formatMoney(invoice.amountDue)}).
+                        </span>
+                      </div>
+                    )}
+                    {!isPayAmountInvalid && remainingAfterPayment > 0 && (
+                      <div
+                        data-testid="partial-payment-summary"
+                        className="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between font-semibold">
+                          <span>Thu đợt này:</span>
+                          <span className="font-mono tabular-nums">{formatMoney(effectivePayAmount)}</span>
+                        </div>
+                        <div className="flex items-center justify-between font-bold text-amber-800">
+                          <span>Số dư còn nợ sau đợt này:</span>
+                          <span className="font-mono tabular-nums">{formatMoney(remainingAfterPayment)}</span>
+                        </div>
+                        <p className="text-[11px] text-amber-800 pt-1 border-t border-amber-200/80">
+                          Hóa đơn sẽ chuyển sang <strong>Đang thanh toán dở dang</strong> và <strong>chưa mở khóa xuất xưởng</strong>.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <div>
                     <label className="block text-sm font-medium text-on-surface mb-1">
                       Số tiền khách đưa <span className="text-error">*</span>
@@ -503,25 +563,37 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                     <div className="flex flex-wrap gap-2 mt-2">
                       <button
                         type="button"
-                        onClick={() => setTenderedInput(String(invoice.amountDue))}
+                        onClick={() => {
+                          setPayAmountInput(String(invoice.amountDue));
+                          setTenderedInput(String(invoice.amountDue));
+                        }}
+                        className="px-2.5 py-1 text-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium transition-colors cursor-pointer"
+                      >
+                        Thu đủ nợ còn lại
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTenderedInput(String(effectivePayAmount || invoice.amountDue))}
                         className="px-2.5 py-1 text-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium transition-colors cursor-pointer"
                       >
                         Đúng số tiền
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setTenderedInput(String(Math.ceil(invoice.amountDue / 100000) * 100000))
-                        }
+                        onClick={() => {
+                          const base = effectivePayAmount || invoice.amountDue;
+                          setTenderedInput(String(Math.ceil(base / 100000) * 100000));
+                        }}
                         className="px-2.5 py-1 text-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium transition-colors cursor-pointer"
                       >
                         Tròn 100k
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setTenderedInput(String(Math.ceil(invoice.amountDue / 500000) * 500000))
-                        }
+                        onClick={() => {
+                          const base = effectivePayAmount || invoice.amountDue;
+                          setTenderedInput(String(Math.ceil(base / 500000) * 500000));
+                        }}
                         className="px-2.5 py-1 text-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium transition-colors cursor-pointer"
                       >
                         Tròn 500k
@@ -539,22 +611,6 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                     </span>
                   </div>
                 </>
-              ) : (
-                <div>
-                  <label className="block text-sm font-medium text-on-surface mb-1">
-                    Mã giao dịch POS / Mã chuẩn chi thẻ
-                  </label>
-                  <input
-                    type="text"
-                    value={cardRef}
-                    onChange={(e) => setCardRef(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm font-mono"
-                    placeholder="Ví dụ: POS-998877 hoặc mã chuẩn chi trên biên lai"
-                  />
-                  <p className="text-xs text-on-surface-variant mt-1">
-                    Nhập mã chuẩn chi in trên biên lai máy POS để phục vụ đối soát kế toán.
-                  </p>
-                </div>
               )}
 
               {/* Action buttons */}
@@ -569,7 +625,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting || isCashInsufficient}
+                  disabled={submitting || isPayAmountInvalid || isCashInsufficient}
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600"
                 >
                   {submitting ? (

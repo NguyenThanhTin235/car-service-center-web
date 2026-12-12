@@ -311,9 +311,11 @@ export class InvoiceService {
       };
     }
 
-    // Các tab hóa đơn: DRAFT, ISSUED, PAID, ALL
+    // Các tab hóa đơn: DRAFT, ISSUED (gồm cả PARTIALLY_PAID), PARTIALLY_PAID, PAID, ALL
     const whereInv: Prisma.InvoiceWhereInput = {};
-    if (tab !== 'ALL') {
+    if (tab === 'ISSUED') {
+      whereInv.status = { in: ['ISSUED', 'PARTIALLY_PAID'] };
+    } else if (tab !== 'ALL') {
       whereInv.status = tab as InvoiceStatus;
     }
 
@@ -839,6 +841,13 @@ export class InvoiceService {
         throw createHttpError('Không thể hủy hóa đơn đã thanh toán thành công (PAID).', 422);
       }
 
+      if (invoice.status === 'PARTIALLY_PAID') {
+        throw createHttpError(
+          'Không thể hủy hóa đơn đã có khoản thanh toán được ghi nhận (PARTIALLY_PAID).',
+          422
+        );
+      }
+
       if (invoice.status === 'CANCELLED') {
         throw createHttpError('Hóa đơn này đã được hủy trước đó.', 422);
       }
@@ -924,7 +933,8 @@ export class InvoiceService {
     for (const inv of allCustomerInvoices) {
       if (inv.status === 'PAID') {
         totalSpent += Number(inv.total_amount);
-      } else if (inv.status === 'ISSUED') {
+      } else if (inv.status === 'ISSUED' || inv.status === 'PARTIALLY_PAID') {
+        totalSpent += Math.max(0, Number(inv.total_amount) - Number(inv.amount_due));
         pendingAmount += Number(inv.amount_due);
         pendingCount += 1;
       }
@@ -940,7 +950,11 @@ export class InvoiceService {
     };
 
     if (status && status !== 'ALL') {
-      where.status = status as InvoiceStatus;
+      if (status === 'ISSUED') {
+        where.status = { in: ['ISSUED', 'PARTIALLY_PAID'] };
+      } else {
+        where.status = status as InvoiceStatus;
+      }
     }
 
     if (search) {

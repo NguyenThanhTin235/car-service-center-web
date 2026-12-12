@@ -52,9 +52,9 @@ export const cancelInvoiceSchema = Joi.object({
 });
 
 export const recordManualPaymentSchema = Joi.object({
-  paymentMethod: Joi.string().valid('CASH', 'CARD').required().messages({
+  paymentMethod: Joi.string().valid('CASH').required().messages({
     'any.required': 'Vui lòng chọn phương thức thanh toán',
-    'any.only': 'Phương thức thanh toán thủ công phải là CASH (Tiền mặt) hoặc CARD (Thẻ)',
+    'any.only': 'Phương thức thanh toán thủ công chỉ hỗ trợ CASH (Tiền mặt)',
   }),
   amount: Joi.number().positive().required().messages({
     'any.required': 'Vui lòng nhập số tiền thanh toán',
@@ -71,7 +71,7 @@ export const recordManualPaymentSchema = Joi.object({
 });
 
 export const billingQueueQuerySchema = Joi.object({
-  tab: Joi.string().valid('PENDING', 'DRAFT', 'ISSUED', 'PAID', 'ALL').default('PENDING'),
+  tab: Joi.string().valid('PENDING', 'DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'PAID', 'ALL').default('PENDING'),
   search: Joi.string().allow('', null).trim(),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(5),

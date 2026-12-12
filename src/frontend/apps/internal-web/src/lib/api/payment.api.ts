@@ -1,7 +1,7 @@
 import api from '@/lib/axios';
 
 export interface ManualPaymentPayload {
-  paymentMethod: 'CASH' | 'CARD';
+  paymentMethod: 'CASH';
   amount: number;
   tenderedAmount?: number;
   transactionRef?: string;
@@ -43,7 +43,7 @@ export interface PaymentStatusResponse {
 }
 
 /**
- * Ghi nhận thanh toán thủ công (Tiền mặt / Thẻ ngân hàng)
+ * Ghi nhận thanh toán thủ công (Tiền mặt)
  */
 export async function recordManualPayment(invoiceId: number, payload: ManualPaymentPayload) {
   const res = await api.post<{

@@ -64,12 +64,10 @@ async function queryDailyPaymentReconciliation(startUtc: Date, endExclusiveUtc: 
   const rows = await prisma.$queryRaw<Array<{
     date_key: string;
     cash: Prisma.Decimal | number;
-    card: Prisma.Decimal | number;
     qr_transfer: Prisma.Decimal | number;
   }>>(Prisma.sql`
     SELECT DATE_FORMAT(DATE_ADD(p.paid_at, INTERVAL 7 HOUR), '%Y-%m-%d') AS date_key,
            SUM(CASE WHEN p.payment_method = 'CASH' THEN p.amount ELSE 0 END) AS cash,
-           SUM(CASE WHEN p.payment_method = 'CARD' THEN p.amount ELSE 0 END) AS card,
            SUM(CASE WHEN p.payment_method = 'QR_TRANSFER' THEN p.amount ELSE 0 END) AS qr_transfer
     FROM payments p
     WHERE p.status = ${PaymentStatus.SUCCESS}
@@ -79,9 +77,8 @@ async function queryDailyPaymentReconciliation(startUtc: Date, endExclusiveUtc: 
   `);
   return rows.map((row) => {
     const cash = asNumber(row.cash);
-    const card = asNumber(row.card);
     const qrTransfer = asNumber(row.qr_transfer);
-    return { date: row.date_key, cash, card, qrTransfer, total: cash + card + qrTransfer };
+    return { date: row.date_key, cash, qrTransfer, total: cash + qrTransfer };
   });
 }
 

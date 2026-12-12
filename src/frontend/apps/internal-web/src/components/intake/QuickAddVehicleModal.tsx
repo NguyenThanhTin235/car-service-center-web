@@ -53,6 +53,18 @@ export default function QuickAddVehicleModal({
     const modelErr = validateRequired(form.model, 'Dòng xe');
     if (modelErr) errs.model = modelErr;
 
+    const yearRaw = form.year.trim();
+    const maxYear = new Date().getFullYear() + 1;
+    let parsedYear: number | undefined;
+    if (yearRaw) {
+      const y = Number(yearRaw);
+      if (!Number.isInteger(y) || y < 1900 || y > maxYear) {
+        errs.year = `Năm sản xuất phải là số nguyên từ 1900 đến ${maxYear}.`;
+      } else {
+        parsedYear = y;
+      }
+    }
+
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
@@ -60,17 +72,6 @@ export default function QuickAddVehicleModal({
 
     setSaving(true);
     setErrors({});
-    const yearRaw = form.year.trim();
-    const maxYear = new Date().getFullYear() + 1;
-    let parsedYear: number | undefined;
-    if (yearRaw) {
-      const y = Number(yearRaw);
-      if (!Number.isInteger(y) || y < 1900 || y > maxYear) {
-        toast.error(`Năm sản xuất phải là số nguyên từ 1900 đến ${maxYear}.`);
-        return;
-      }
-      parsedYear = y;
-    }
 
     try {
       const res = await api.post(`/api/customers/${customerId}/vehicles`, {
@@ -193,10 +194,18 @@ export default function QuickAddVehicleModal({
                 min={1900}
                 max={new Date().getFullYear() + 1}
                 value={form.year}
-                onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, year: e.target.value }));
+                  if (errors.year) setErrors((prev) => ({ ...prev, year: '' }));
+                }}
                 placeholder="VD: 2022"
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                className={`w-full h-10 px-3 rounded-xl border text-xs font-mono focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none ${
+                  errors.year ? 'border-rose-400' : 'border-slate-200'
+                }`}
               />
+              {errors.year && (
+                <p className="text-[11px] font-semibold text-rose-600 mt-1">{errors.year}</p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Màu sắc</label>

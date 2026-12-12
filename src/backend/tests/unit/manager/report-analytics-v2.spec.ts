@@ -73,7 +73,7 @@ describe('Reporting analytics public service seams', () => {
     const report = await financialReportService.getFinancialReport({ ...period, basis: 'cash' }, { exportLimit: 100 });
 
     expect(report.revenueByLineType).toEqual([{ lineType: 'PART', totalAmount: 550, lineCount: 1 }]);
-    expect(report.dailyPaymentReconciliation).toEqual([{ date: '2026-12-04', cash: 100, card: 20, qrTransfer: 5, total: 125 }]);
+    expect(report.dailyPaymentReconciliation).toEqual([{ date: '2026-12-04', cash: 100, qrTransfer: 5, total: 105 }]);
   });
 
   it("[AT-UT-343][UC-54] exports the pre-discount line sheet and explicitly discloses the unallocated invoice discount", async () => {

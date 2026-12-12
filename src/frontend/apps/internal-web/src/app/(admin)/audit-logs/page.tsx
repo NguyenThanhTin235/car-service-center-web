@@ -208,16 +208,25 @@ export default function AuditLogsPage() {
         <div className="flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => {
-              void loadMeta();
-              void loadList(filters);
+            disabled={loading}
+            onClick={async () => {
+              if (preset !== 'custom') {
+                setFilters((prev) => ({ ...prev, ...getDateRangeForPreset(preset) }));
+                await loadMeta();
+              } else {
+                await Promise.all([loadMeta(), loadList(filters)]);
+              }
+              toast.success('Đã làm mới nhật ký hệ thống');
             }}
-            className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition-colors"
+            className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+            <span
+              className={`material-symbols-outlined text-[17px] ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            >
               refresh
             </span>
-            <span>Làm mới</span>
+            <span>{loading ? 'Đang làm mới...' : 'Làm mới'}</span>
           </button>
 
           <button

@@ -237,9 +237,7 @@ export async function saveCheckIn(workOrderId: number, data: Partial<CheckIn>): 
   return response.data;
 }
 
-// ==========================================
 // WO SERVICE (UC-31, UC-32)
-// ==========================================
 
 export interface WoJob {
   id: number;
@@ -378,9 +376,7 @@ export async function getServiceCatalog(params?: { search?: string; all?: boolea
 }
 
 
-// ==========================================
 // UC-34: AI JOB PLANNER
-// ==========================================
 
 export interface AIJobFinding {
   id: number;
@@ -575,9 +571,7 @@ export async function reorderJobs(
   return response.data;
 }
 
-// ==========================================
 // WO JOB PARTS / MATERIALS (UC-36)
-// ==========================================
 
 /**
  * Khai báo thêm phụ tùng vào một Job
@@ -616,9 +610,7 @@ export async function deleteJobPart(
   return response.data;
 }
 
-// ==========================================
 // AI PART PLANNER (AI ĐỀ XUẤT PHỤ TÙNG)
-// ==========================================
 
 export interface AIPartSuggestion {
   item_id: number;

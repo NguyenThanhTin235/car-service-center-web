@@ -206,21 +206,14 @@ export default function HistoryView({
       {/* ================= HEADER ================= */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-accent text-white flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">history_edu</span>
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Lịch sử bảo dưỡng
-              </h1>
-              {!isEmbedded && (
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Tra cứu toàn bộ hồ sơ kỹ thuật, biên bản bàn giao điện tử và phụ tùng đã thay thế.
-                </p>
-              )}
-            </div>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Lịch sử bảo dưỡng
+          </h1>
+          {!isEmbedded && (
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Tra cứu toàn bộ hồ sơ kỹ thuật, biên bản bàn giao điện tử và phụ tùng đã thay thế.
+            </p>
+          )}
         </div>
 
         {/* Quick action buttons */}

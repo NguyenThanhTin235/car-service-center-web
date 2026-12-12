@@ -132,7 +132,7 @@ export function ManagerKpiStrip({ kpis, isLoading, onRevenue, onWip, onQuality, 
             ? `${Number(meta.inExecutionCount) || 0} đang thi công · ${Number(meta.waitingCount) || 0} đang chờ`
             : kpi.key === 'qcPassRate'
             ? `${Number(meta.qcFail) || 0} không đạt · ${Number(meta.reworkJobsCount) || 0} làm lại`
-            : `${Number(meta.overdueJobsCount) || 0} quá hạn · ${Number(meta.pendingAdjustmentsCount) || 0} phiếu kho chờ`;
+            : `${Number(meta.overdueJobsCount) || 0} quá hạn SLA · ${Number(meta.outOfStockItemsCount) || 0} hết kho`;
 
         const progress = Math.max(0, Math.min(100, Number(meta.inExecutionPct) || 0));
         const numVal = typeof kpi.value === 'number' ? kpi.value : Number(kpi.value);

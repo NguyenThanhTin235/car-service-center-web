@@ -4,6 +4,7 @@ import logger from '../loggers/logger';
 import { getRequestContext } from '../utils/request-context.util';
 import {
   escapeCsvCell,
+  neutralizeFormulaString,
   sanitizeAuditPayload,
   sanitizeHeaderText,
 } from '../utils/audit-sanitizer.util';
@@ -419,10 +420,24 @@ export class AuditLogService {
   async exportAuditLogsJson(query: AuditLogFilterParams) {
     const { exportRows, fromDate, toDate, truncated } = await this.prepareExportData(query, 'XLSX');
     return {
-      rows: exportRows.map((r) => ({
-        ...mapListItem(r),
-        userAgent: r.user_agent,
-      })),
+      rows: exportRows.map((r) => {
+        const mapped = mapListItem(r);
+        return {
+          ...mapped,
+          actorName: neutralizeFormulaString(mapped.actorName),
+          actorEmail: neutralizeFormulaString(mapped.actorEmail),
+          actorRole: neutralizeFormulaString(mapped.actorRole),
+          module: neutralizeFormulaString(mapped.module),
+          action: neutralizeFormulaString(mapped.action),
+          entityType: neutralizeFormulaString(mapped.entityType),
+          entityKey: neutralizeFormulaString(mapped.entityKey),
+          errorCode: neutralizeFormulaString(mapped.errorCode),
+          summary: neutralizeFormulaString(mapped.summary),
+          ipAddress: neutralizeFormulaString(mapped.ipAddress),
+          requestId: neutralizeFormulaString(mapped.requestId),
+          userAgent: neutralizeFormulaString(r.user_agent),
+        };
+      }),
       meta: {
         fromDate: fromDate.toISOString(),
         toDate: toDate.toISOString(),

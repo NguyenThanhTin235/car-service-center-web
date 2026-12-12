@@ -3,6 +3,7 @@
 import React, { Suspense, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { DashboardStageBars, type StageBarItem } from '@/components/dashboard/DashboardStageBars';
 import { DashboardActionTable, type TableColumn } from '@/components/dashboard/DashboardActionTable';
@@ -24,14 +25,30 @@ const STATUS: Record<string, { label: string; classes: string }> = {
   FINANCIAL_CLEARED: { label: 'Chờ giao xe', classes: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200' },
   RELEASED: { label: 'Đã giao xe', classes: 'bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-200' },
   CLOSED: { label: 'Đã đóng phiếu', classes: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' },
+  CANCELLED: { label: 'Đã hủy', classes: 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-200' },
 };
+const TERMINAL_STATUSES = new Set(['RELEASED', 'CLOSED', 'CANCELLED']);
 const FILTERS = [
   { key: '', label: 'Tất cả đang mở' },
   { key: 'OVERDUE', label: 'Quá hạn SLA' },
-  { key: 'PENDING_APPROVAL', label: 'Chờ duyệt giá' },
-  { key: 'BILLING_REQUESTED', label: 'Chờ thanh toán' },
   { key: 'WARRANTY_REWORK', label: 'Bảo hành / Làm lại' },
+  { key: 'DRAFT', label: 'Tiếp nhận' },
+  { key: 'IN_PLANNING', label: 'Lập kế hoạch' },
+  { key: 'PENDING_APPROVAL', label: 'Chờ duyệt giá' },
+  { key: 'APPROVED', label: 'Đã duyệt giá' },
+  { key: 'IN_PROGRESS', label: 'Đang sửa chữa' },
+  { key: 'BILLING_REQUESTED', label: 'Chờ thanh toán' },
+  { key: 'FINANCIAL_CLEARED', label: 'Chờ giao xe' },
+  { key: 'RELEASED', label: 'Đã giao xe' },
+  { key: 'CLOSED', label: 'Đã đóng phiếu' },
+  { key: 'CANCELLED', label: 'Đã hủy' },
 ];
+
+const safeExcelCell = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  const str = String(value);
+  return /^[=+\-@|\t\r]/.test(str.trimStart()) ? `'${str}` : str;
+};
 
 export default function ManagerDashboardPage() {
   return <Suspense fallback={<div className="space-y-4 p-4"><div className="h-12 animate-pulse rounded-xl bg-slate-100"/><div className="h-36 animate-pulse rounded-2xl bg-slate-100"/></div>}><ManagerDashboardContent /></Suspense>;
@@ -47,6 +64,7 @@ function ManagerDashboardContent() {
   } = useDashboardData({ portal: 'manager', initialPeriod: '7days' });
   const [selectedFilter, setSelectedFilter] = useState('');
   const [selectedWoId, setSelectedWoId] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
   const filteredWorkOrders = useMemo(() => {
     const activeList = (data?.actionableList || []) as Array<{
       id: number | string;
@@ -123,6 +141,72 @@ function ManagerDashboardContent() {
   ], []);
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const handleExportExcel = async () => {
+    if (filteredWorkOrders.length === 0 || exporting) return;
+    setExporting(true);
+    try {
+      const ExcelJS = (await import('exceljs')).default;
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Lenh sua chua');
+
+      ws.columns = [
+        { header: 'Mã hồ sơ', key: 'woNumber', width: 18 },
+        { header: 'Loại lệnh', key: 'orderType', width: 16 },
+        { header: 'Khách hàng', key: 'customerName', width: 24 },
+        { header: 'Biển số', key: 'vehiclePlate', width: 15 },
+        { header: 'Cố vấn (SA)', key: 'advisorName', width: 22 },
+        { header: 'Trạng thái', key: 'status', width: 20 },
+        { header: 'Quá hạn SLA (job)', key: 'overdueJobsCount', width: 18 },
+        { header: 'Làm lại (job)', key: 'reworkJobsCount', width: 14 },
+        { header: 'Cập nhật', key: 'updatedAt', width: 20 },
+      ];
+
+      const headerRow = ws.getRow(1);
+      headerRow.font = { bold: true };
+
+      for (const row of filteredWorkOrders) {
+        ws.addRow({
+          woNumber: safeExcelCell(row.woNumber),
+          orderType: row.orderType && row.orderType !== 'NORMAL' ? 'Bảo hành' : 'Thông thường',
+          customerName: safeExcelCell(row.customerName),
+          vehiclePlate: safeExcelCell(row.vehiclePlate),
+          advisorName: safeExcelCell(row.advisorName),
+          status: STATUS[row.status]?.label || row.status,
+          overdueJobsCount: Number(row.overdueJobsCount ?? 0),
+          reworkJobsCount: Number(row.reworkJobsCount ?? 0),
+          updatedAt: row.updatedAt
+            ? new Date(row.updatedAt).toLocaleString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : '',
+        });
+      }
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `Lenh_sua_chua_${dateStr}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success(`Đã xuất ${filteredWorkOrders.length} lệnh sửa chữa ra Excel`);
+    } catch (err) {
+      console.error('Export Excel error:', err);
+      toast.error('Không thể xuất file Excel. Vui lòng thử lại.');
+    } finally {
+      setExporting(false);
+    }
+  };
   const lowStockCount = Number(data?.alerts?.summary?.lowStockItems) || 0;
   const pendingAdjustments = Number(data?.alerts?.summary?.pendingStockAdjustments) || 0;
 
@@ -153,7 +237,12 @@ function ManagerDashboardContent() {
             <button
               key={filter.key || 'all'}
               type="button"
-              onClick={() => setSelectedFilter(filter.key)}
+              onClick={() => {
+                setSelectedFilter(filter.key);
+                if (TERMINAL_STATUSES.has(filter.key)) {
+                  setIncludeCompleted(true);
+                }
+              }}
               className={`min-h-8 rounded-full border px-3 text-xs font-semibold transition-colors ${
                 selectedFilter === filter.key
                   ? 'border-blue-700 bg-blue-700 text-white'
@@ -174,15 +263,28 @@ function ManagerDashboardContent() {
             </button>
           )}
         </div>
-        <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-          <input
-            type="checkbox"
-            checked={includeCompleted}
-            onChange={(event) => setIncludeCompleted(event.target.checked)}
-            className="rounded border-slate-300 text-blue-700 focus:ring-blue-600"
-          />
-          Bao gồm hoàn tất trong kỳ
-        </label>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={includeCompleted}
+              onChange={(event) => setIncludeCompleted(event.target.checked)}
+              className="rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+            />
+            Bao gồm hoàn tất trong kỳ
+          </label>
+          <button
+            type="button"
+            onClick={() => void handleExportExcel()}
+            disabled={exporting || isLoading || filteredWorkOrders.length === 0}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              {exporting ? 'progress_activity' : 'download'}
+            </span>
+            <span>{exporting ? 'Đang xuất...' : 'Tải file Excel'}</span>
+          </button>
+        </div>
       </div>
       <DashboardActionTable
         title="Hàng đợi lệnh sửa chữa"

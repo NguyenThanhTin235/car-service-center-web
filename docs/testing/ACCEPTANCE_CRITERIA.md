@@ -122,7 +122,7 @@
 | `AC-16.2` | UC-16 | Xem hóa đơn (View Invoice) | AC-01, AC-08 | Chặn khách hàng xem hoặc thanh toán hóa đơn của khách hàng khác (403) và hiển thị trạng thái rỗng khi chưa có hóa đơn. | Manual + Auto |
 | `AC-27.1` | UC-27 | Xử lý hóa đơn (Process Invoice) | AC-01, AC-04, AC-06, AC-08 | Thu ngân xem hàng đợi thanh toán, khởi tạo hóa đơn nháp đối soát đúng số lượng phụ tùng thực dùng + đơn giá báo giá duyệt (Zero-Tax), áp dụng chiết khấu hợp lệ kèm lý do. | Manual + Auto |
 | `AC-27.2` | UC-27 | Xử lý hóa đơn (Process Invoice) | AC-01, AC-04, AC-06, AC-08 | Chặn tạo hóa đơn khi chưa đạt QC hoặc tạo trùng; phát hành hóa đơn (khóa bất biến, đồng bộ Cổng Khách hàng), hủy hóa đơn chưa thanh toán kèm lý do và xuất PDF. | Manual + Auto |
-| `AC-28.1` | UC-28 | Xử lý thanh toán (Process Payment) | AC-01, AC-06 | Ghi nhận thanh toán tiền mặt (tính tiền thối, chặn thiếu tiền), thẻ POS (mã tham chiếu), thanh toán từng phần và chuyển khoản VietQR / SePay IPN. | Manual + Auto |
+| `AC-28.1` | UC-28 | Xử lý thanh toán (Process Payment) | AC-01, AC-06 | Ghi nhận thanh toán tiền mặt (tính tiền thối, chặn thiếu tiền), thanh toán từng phần và chuyển khoản VietQR / SePay IPN. | Manual + Auto |
 | `AC-28.2` | UC-28 | Xử lý thanh toán (Process Payment) | AC-01, AC-06 | Khi hóa đơn thanh toán đủ 100%, tự động kích hoạt xác nhận tài chính mở khóa Cổng bàn giao xe và chặn hủy hóa đơn đã thanh toán. | Manual + Auto |
 
 ### 2.5. Điều hành xưởng, Quản lý Kho phụ tùng, Nhà cung cấp & Báo cáo (Quản lý dịch vụ) (20 AC)

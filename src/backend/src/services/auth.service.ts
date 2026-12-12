@@ -82,9 +82,7 @@ interface PendingReset {
 }
 
 export class AuthService {
-  // ========================
   // UC-03 Login
-  // ========================
   async login(
     email: string,
     passwordPlain: string,
@@ -218,9 +216,7 @@ export class AuthService {
     await setCache(LOGIN_FAIL_KEY(email), String(attempts), LOGIN_LOCK_SECONDS);
   }
 
-  // ========================
   // Refresh Access Token (with Rotation & Reuse Detection)
-  // ========================
   async refreshSession(
     refreshToken: string,
     expectedPortal?: 'internal' | 'customer'
@@ -301,9 +297,7 @@ export class AuthService {
     return { token: nextAccessToken, refreshToken: nextRefreshToken, user: payload };
   }
 
-  // ========================
   // UC-04 Logout (Blacklist Access Token jti + Revoke Refresh Family)
-  // ========================
   async logout(params?: {
     accessToken?: string | null;
     refreshToken?: string | null;
@@ -365,9 +359,7 @@ export class AuthService {
     ]);
   }
 
-  // ========================
   // UC-02 Register — Bước 1: Gửi OTP
-  // ========================
   async sendOtpForRegister(
     fullName: string,
     phone: string,
@@ -398,9 +390,7 @@ export class AuthService {
     await sendOtpEmail(email, otp, 'register');
   }
 
-  // ========================
   // UC-02 Register — Bước 2: Xác thực OTP & Tạo tài khoản
-  // ========================
   async verifyOtpAndCreateUser(email: string, otp: string) {
     const cached = await getCache(REGISTER_KEY(email));
     if (!cached) {
@@ -451,9 +441,7 @@ export class AuthService {
     return this.issueSessionTokens(payload, 'customer');
   }
 
-  // ========================
   // UC-05 Reset Password — Bước 1: Gửi OTP
-  // ========================
   async sendOtpForReset(email: string): Promise<void> {
     const user = await prisma.user.findUnique({
       where: { email },
@@ -493,9 +481,7 @@ export class AuthService {
     await sendOtpEmail(email, otp, 'reset');
   }
 
-  // ========================
   // UC-05 Reset Password — Bước 1.5: Kiểm tra OTP (không tiêu hủy mã)
-  // ========================
   async verifyResetOtp(email: string, otp: string): Promise<void> {
     const cached = await getCache(RESET_KEY(email));
     if (!cached) {
@@ -509,9 +495,7 @@ export class AuthService {
     }
   }
 
-  // ========================
   // UC-05 Reset Password — Bước 2: Xác thực OTP & Đổi mật khẩu
-  // ========================
   async resetPassword(email: string, otp: string, newPassword: string): Promise<void> {
     const cached = await getCache(RESET_KEY(email));
     if (!cached) {
@@ -551,9 +535,7 @@ export class AuthService {
     });
   }
 
-  // ========================
   // Resend OTP (dùng chung cho register và reset)
-  // ========================
   async resendOtpRegister(email: string): Promise<void> {
     const cached = await getCache(REGISTER_KEY(email));
     if (!cached) {
@@ -582,9 +564,7 @@ export class AuthService {
     await sendOtpEmail(email, otp, 'reset');
   }
 
-  // ========================
   // UC-06: Get own profile
-  // ========================
   async getProfile(userId: number) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -641,9 +621,7 @@ export class AuthService {
     };
   }
 
-  // ========================
   // UC-06: Update own profile
-  // ========================
   async updateProfile(
     userId: number,
     input: { fullName?: string; phone?: string | null; email?: string; address?: string | null }
@@ -768,9 +746,7 @@ export class AuthService {
     };
   }
 
-  // ========================
   // Change own password (authenticated)
-  // ========================
   async changePassword(userId: number, currentPassword: string, newPassword: string): Promise<void> {
     if (currentPassword === newPassword) {
       throw new AuthHttpError(400, 'Mật khẩu mới không được trùng với mật khẩu hiện tại.');

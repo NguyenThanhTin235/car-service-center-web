@@ -273,7 +273,12 @@ export default function CatalogsPage() {
             <button
               key={type}
               type="button"
-              onClick={() => setFilterType(isSelected ? '' : type)}
+              onClick={() => {
+                setFilterType(isSelected ? '' : type);
+                if (!isSelected && search) {
+                  setSearch('');
+                }
+              }}
               className={`text-left p-4 rounded-[24px] flex flex-col justify-between transition-all cursor-pointer relative overflow-hidden group ${
                 theme.container
               } ${

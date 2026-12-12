@@ -30,9 +30,7 @@ async function runInventoryHandler<T>(
   }
 }
 
-// ==========================================
 // PART CATEGORIES
-// ==========================================
 export const getCategories = (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string, 10) || 1;
   const limit = parseInt(req.query.limit as string, 10) || 10;
@@ -68,9 +66,7 @@ export const getBrands = (_req: Request, res: Response) =>
 export const getUoms = (_req: Request, res: Response) =>
   runInventoryHandler(res, () => inventoryService.getUoms());
 
-// ==========================================
 // INVENTORY ITEMS (Variants)
-// ==========================================
 export const getItems = (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string, 10) || 1;
   const limit = parseInt(req.query.limit as string, 10) || 10;

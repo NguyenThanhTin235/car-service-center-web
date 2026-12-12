@@ -91,9 +91,9 @@ const LABELS: Record<string, string> = {
 
 const ENUM_VALUE_LABELS: Record<string, Record<string, string>> = {
   paymentMethod: {
-    CASH: 'Tiền mặt', CARD: 'Thẻ', QR_TRANSFER: 'Chuyển khoản QR', TRANSFER: 'Chuyển khoản ngân hàng',
+    CASH: 'Tiền mặt', QR_TRANSFER: 'Chuyển khoản QR', TRANSFER: 'Chuyển khoản ngân hàng',
     BANK_TRANSFER: 'Chuyển khoản ngân hàng', SEPAY: 'Chuyển khoản VietQR', VIETQR: 'Chuyển khoản VietQR',
-    VNPAY: 'Cổng VNPay', POS: 'Quẹt thẻ POS',
+    VNPAY: 'Cổng VNPay',
   },
   lineType: {
     PACKAGE: 'Dịch vụ trọn gói', LABOUR: 'Nhân công', PART: 'Phụ tùng', MATERIAL: 'Vật tư', FEE: 'Phụ phí',

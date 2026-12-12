@@ -99,7 +99,7 @@
 | 31 | **`ReferenceType`** | `GOODS_RECEIPT`, `JOB`, `ADJUSTMENT` | Chứng từ nguồn phát sinh thẻ kho: GOODS_RECEIPT (Phiếu nhập kho), JOB (Đầu việc sửa chữa), ADJUSTMENT (Phiếu điều chỉnh kiểm kê) |
 | 32 | **`AdjustmentStatus`** | `PENDING`, `APPROVED`, `REJECTED` | Trạng thái đề xuất điều chỉnh kho: PENDING (Chờ quản lý duyệt) → APPROVED (Đã duyệt điều chỉnh tồn kho) / REJECTED (Từ chối đề xuất) |
 | 33 | **`InvoiceStatus`** | `DRAFT`, `ISSUED`, `PAID`, `CANCELLED` | Vòng đời hóa đơn: DRAFT (Bản nháp) → ISSUED (Đã phát hành gửi khách) → PAID (Đã thanh toán đủ, hoặc hóa đơn bảo hành 0đ tự động PAID) → CANCELLED (Đã hủy) |
-| 34 | **`PaymentMethod`** | `CASH`, `CARD`, `QR_TRANSFER` | Phương thức thanh toán: CASH (Tiền mặt tại quầy thu ngân), CARD (Quẹt thẻ POS), QR_TRANSFER (Chuyển khoản VietQR tự động qua SePay) |
+| 34 | **`PaymentMethod`** | `CASH`, `QR_TRANSFER` | Phương thức thanh toán: CASH (Tiền mặt tại quầy thu ngân), QR_TRANSFER (Chuyển khoản VietQR tự động qua SePay) |
 | 35 | **`PaymentStatus`** | `PENDING`, `SUCCESS`, `FAILED` | Trạng thái giao dịch thanh toán: PENDING (Chờ giao dịch/Chờ SePay Webhook) → SUCCESS (Thanh toán thành công) → FAILED (Thất bại/Hết hạn) |
 | 36 | **`CatalogType`** | `UOM`, `CANCEL_REASON`, `ADJUST_REASON`, `TERMS`, `BRAND` | Nhóm danh mục dùng chung: UOM (Đơn vị tính: Cái, Lít, Bộ, Giờ), CANCEL_REASON (Lý do hủy lịch/hủy lệnh), ADJUST_REASON (Lý do điều chỉnh kiểm kê), TERMS (Điều khoản thanh toán & bảo hành), BRAND (Thương hiệu phụ tùng: Bosch, Denso, Motul, Castrol, v.v.) |
 | 37 | **`NotificationType`** | `APPOINTMENT_CONFIRMED`, `APPOINTMENT_CANCELLED`, `CHECKIN_READY`, `QUOTATION_SENT`, `QUOTATION_APPROVED`, `QUOTATION_REJECTED`, `INVOICE_ISSUED`, `PAYMENT_SUCCESS`, `VEHICLE_READY`, `BILLING_REQUEST`, `GENERAL` | Loại thông báo: APPOINTMENT_CONFIRMED, APPOINTMENT_CANCELLED, CHECKIN_READY, QUOTATION_SENT, QUOTATION_APPROVED, QUOTATION_REJECTED, INVOICE_ISSUED, PAYMENT_SUCCESS, VEHICLE_READY, BILLING_REQUEST, GENERAL |
@@ -945,7 +945,7 @@
 ---
 ## 43. Giao dịch Thanh toán (`payments`)
 
-*Lưu trữ từng giao dịch thanh toán của khách hàng (Tiền mặt, Thẻ POS hoặc Chuyển khoản VietQR tự động qua SePay Payment Gateway).*
+*Lưu trữ từng giao dịch thanh toán của khách hàng (Tiền mặt hoặc Chuyển khoản VietQR tự động qua SePay Payment Gateway).*
 
 **payments**(id, invoice_id, payment_method, amount, tendered_amount, transaction_ref, gateway_provider, payment_url, payment_payload, status, failure_reason, expires_at, paid_at, received_by_id, created_at)
 
@@ -953,7 +953,7 @@
 |:---:|:---|:---|:---|:---|:---|
 | 1 | `id` | INT AUTO_INCREMENT | Khóa chính, Tự tăng (PK) | Mã định danh giao dịch thanh toán | |
 | 2 | `invoice_id` | INT | Khóa ngoại → `invoices(id)`; Không rỗng (NOT NULL) | Mã hóa đơn được thanh toán | |
-| 3 | `payment_method` | ENUM (PaymentMethod) | Không rỗng (NOT NULL) | Phương thức thanh toán áp dụng | CASH: Tiền mặt; CARD: Thẻ POS; QR_TRANSFER: Chuyển khoản VietQR tự động |
+| 3 | `payment_method` | ENUM (PaymentMethod) | Không rỗng (NOT NULL) | Phương thức thanh toán áp dụng | CASH: Tiền mặt; QR_TRANSFER: Chuyển khoản VietQR tự động |
 | 4 | `amount` | DECIMAL(12,2) | Không rỗng (NOT NULL) | Số tiền thanh toán thực tế | |
 | 5 | `tendered_amount` | DECIMAL(12,2) | Cho phép rỗng (NULL) | Số tiền mặt khách đưa (Thu tiền mặt) | Tiền mặt khách đưa tại quầy, dùng tính tiền thừa thối lại |
 | 6 | `transaction_ref` | VARCHAR(255) | Duy nhất (UNIQUE); Cho phép rỗng (NULL) | Mã tham chiếu giao dịch ngân hàng / SePay | Mã giao dịch đối soát ngân hàng hoặc mã tham chiếu SePay Webhook |

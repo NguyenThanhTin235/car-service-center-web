@@ -65,7 +65,7 @@ Tiểu luận chuyên ngành tập trung xây dựng một giải pháp khả d�
 - Công cụ tính giá tự động hỗ trợ 3 mô hình định giá dịch vụ, chính sách không áp dụng thuế giá trị gia tăng bán ra cho khách hàng (thuế bằng 0 đồng) và quy tắc cố định đơn giá tại thời điểm duyệt báo giá.
 - Vòng đời Báo giá: Lập báo giá, Cập nhật chiết khấu (% hoặc tiền mặt), Phê duyệt/Từ chối báo giá (tự động giữ chỗ phụ tùng trong kho) và Hủy báo giá.
 - Thi công sửa chữa, tự động xuất kho và hoàn trả phụ tùng thừa theo đúng định mức công việc, và nghiệm thu chất lượng đa tiêu chí (Đạt / Cần sửa lại).
-- Thanh toán & Quyết toán tài chính với cơ chế tự động xác nhận hoàn tất công nợ (bao gồm thanh toán tiền mặt, thẻ thanh toán và chuyển khoản quét mã VietQR tự động đối soát).
+- Thanh toán & Quyết toán tài chính với cơ chế tự động xác nhận hoàn tất công nợ (bao gồm thanh toán tiền mặt và chuyển khoản quét mã VietQR tự động đối soát).
 - Bàn giao xe xuất xưởng, Đóng hồ sơ (do Cố vấn dịch vụ hoặc hệ thống thực hiện tự động sau bàn giao) và đồng bộ Sổ bảo dưỡng điện tử.
 - Phân hệ Quản lý Bảo hành chuyên biệt: Tra cứu điều kiện bảo hành theo tháng (2 trạng thái **Còn hạn** / **Quá hạn**), Đặt lịch bảo hành, Tiếp nhận bảo hành, Lập phiếu công việc bảo hành 0 đồng và Phát hành hóa đơn 0 đồng.
 - Trợ lý AI tích hợp đa điểm chạm: Trợ lý trò chuyện trực tuyến tư vấn & tra cứu thông tin cá nhân cho Khách hàng trên cổng khách hàng và tính năng gợi ý công việc / phụ tùng cho Cố vấn dịch vụ.
@@ -185,7 +185,7 @@ _Bảng 1-3: Yêu cầu chức năng nghiệp vụ – Nhân viên quầy dịch
 | FDS-B03 | Quản lý hồ sơ khách hàng | Lưu trữ/Cập nhật | QĐ-FDS03 | Tra cứu, tạo mới, cập nhật hồ sơ khách hàng và phương tiện tại quầy; kiểm tra trùng lặp thông tin. |
 | FDS-B04 | Tra cứu phiếu công việc | Tra cứu | QĐ-FDS04 | Tra cứu trạng thái tổng quát của Phiếu công việc để phản hồi thông tin cho khách hàng. |
 | FDS-B05 | Xử lý hóa đơn thương mại | Tính toán/Lưu trữ | QĐ-FDS05 | Nhận yêu cầu thanh toán, kiểm tra các dòng chi phí đã duyệt, lập hóa đơn nháp và phát hành hóa đơn chính thức. |
-| FDS-B06 | Xử lý thanh toán | Lưu trữ | QĐ-FDS06 | Thu tiền mặt, thẻ thanh toán hoặc tạo mã VietQR thanh toán (tự động đối soát giao dịch); khi nhận đủ tiền, hệ thống tự động xác nhận hoàn tất quyết toán tài chính. |
+| FDS-B06 | Xử lý thanh toán | Lưu trữ | QĐ-FDS06 | Thu tiền mặt hoặc tạo mã VietQR thanh toán (tự động đối soát giao dịch); khi nhận đủ tiền, hệ thống tự động xác nhận hoàn tất quyết toán tài chính. |
 | FDS-B07 | Tiếp nhận xe bảo hành | Xử lý | QĐ-FDS07 | Tiếp nhận phương tiện đến bảo hành (theo hẹn hoặc đột xuất), chọn phiếu dịch vụ gốc để hệ thống đối chiếu thời hạn bảo hành (theo tháng) và đưa vào hàng đợi tiếp nhận diện bảo hành. |
 | FDS-B08 | Xử lý hóa đơn bảo hành | Lưu trữ/Xử lý | QĐ-FDS08 | Lập và phát hành hóa đơn bảo hành 0 đồng cho phiếu công việc bảo hành; hệ thống tự động xác nhận hoàn tất tài chính cho phép xe xuất xưởng. |
 
@@ -350,7 +350,7 @@ _Bảng 1-12c: Quy định/công thức – Hệ thống tự động_
 | **CT-INV01** | Giá vốn bình quân di động | $\bar{C}_{mới} = \frac{Q_{cũ} \times \bar{C}_{cũ} + Q_{nhập} \times P_{ròng}}{Q_{cũ} + Q_{nhập}}$ | Tự động tính toán lại giá vốn bình quân gia quyền ngay khi chuyển phiếu nhập kho sang trạng thái **Đã ghi sổ**, với $P_{ròng}$ là đơn giá mua ròng sau chiết khấu trước VAT. |
 | **CT-INV02** | Cân bằng tồn kho | $\text{Tồn thực tế} = \text{Tồn đầu} + \text{Nhập} + \text{Hoàn trả} - \text{Xuất}$ | Không cho phép xuất kho khi tồn thực tế nhỏ hơn số lượng yêu cầu; mọi biến động đều phải được ghi nhận trên Thẻ kho. |
 | **CT-BILL01** | Tổng giá trị hóa đơn | $\mathbf{Tiền\ hóa\ đơn = Tổng\ hạng\ mục\ tính\ phí\ được\ duyệt - Chiết\ khấu}$ | **Không thuế đầu ra:** Tổng các dòng phí được Cố vấn chuyển sang trừ đi giá trị chiết khấu đã được duyệt trên báo giá. |
-| **CT-BILL02** | Số tiền còn phải trả | $\text{Còn phải trả} = \text{Tổng hóa đơn} - \text{Đã thanh toán hợp lệ}$ | Khách hàng thanh toán đủ qua quầy (tiền mặt/thẻ thanh toán) hoặc mã VietQR (tự động đối soát); khi số tiền còn phải trả bằng 0 VNĐ thì hóa đơn chuyển sang trạng thái **Đã thanh toán**. |
+| **CT-BILL02** | Số tiền còn phải trả | $\text{Còn phải trả} = \text{Tổng hóa đơn} - \text{Đã thanh toán hợp lệ}$ | Khách hàng thanh toán đủ qua quầy (tiền mặt) hoặc mã VietQR (tự động đối soát); khi số tiền còn phải trả bằng 0 VNĐ thì hóa đơn chuyển sang trạng thái **Đã thanh toán**. |
 | **CT-WAR01** | Quyết toán hóa đơn bảo hành | $\mathbf{Hóa\ đơn\ bảo\ hành = 0\ VNĐ}$ | Đối với phiếu công việc bảo hành 100%, hóa đơn phát hành cho khách hàng có giá trị đúng 0 VNĐ; tự động xác nhận hoàn tất tài chính. |
 
 ### Chi tiết 3 Mô hình định giá dịch vụ

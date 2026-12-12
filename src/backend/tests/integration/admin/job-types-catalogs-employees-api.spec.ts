@@ -297,21 +297,26 @@ describe('Integration API - System Catalogs (/api/system-catalogs & /api/catalog
 
   describe('ADM-SYSCAT-API-01: GET /api/system-catalogs & /api/catalogs', () => {
     it("[AT-API-014][UC-76] GET /api/system-catalogs trả 200 kèm typeCounts và phân trang", async () => {
-      vi.spyOn(prisma.systemCatalog, 'count').mockResolvedValue(1);
-      vi.spyOn(prisma.systemCatalog, 'findMany').mockResolvedValue([
-        {
-          id: 1,
-          catalog_type: 'UOM',
-          name: 'Cái',
-          description: 'Đơn vị cái',
-          is_active: true,
-          sort_order: 1,
-        } as any,
-      ]);
-      vi.spyOn(prisma.systemCatalog, 'groupBy').mockResolvedValue([
-        { catalog_type: 'UOM', _count: { id: 4 } },
-        { catalog_type: 'CANCEL_REASON', _count: { id: 2 } },
-      ] as any);
+      vi.spyOn(prisma.systemCatalog, 'findMany')
+        .mockResolvedValueOnce([
+          {
+            id: 1,
+            catalog_type: 'UOM',
+            name: 'Cái',
+            description: 'Đơn vị cái',
+            is_active: true,
+            sort_order: 1,
+          } as any,
+        ])
+        .mockResolvedValueOnce([
+          { catalog_type: 'UOM', name: 'Cái' },
+          { catalog_type: 'UOM', name: 'Bộ' },
+          { catalog_type: 'UOM', name: 'Lít' },
+          { catalog_type: 'UOM', name: 'Chiếc' },
+          { catalog_type: 'CANCEL_REASON', name: 'Khách đổi lịch' },
+          { catalog_type: 'CANCEL_REASON', name: 'Hết phụ tùng' },
+          { catalog_type: 'TERMS', name: '__INTERNAL_FLAG' },
+        ] as any);
 
       const res = await request(app).get('/api/system-catalogs?catalogType=UOM&page=1&limit=10');
 
@@ -355,7 +360,7 @@ describe('Integration API - System Catalogs (/api/system-catalogs & /api/catalog
     });
 
     it("[AT-API-016][UC-72,UC-76] trả 500 khi DB gặp lỗi", async () => {
-      vi.spyOn(prisma.systemCatalog, 'count').mockRejectedValue(new Error('Database error'));
+      vi.spyOn(prisma.systemCatalog, 'findMany').mockRejectedValue(new Error('Database error'));
 
       const res = await request(app).get('/api/system-catalogs');
 

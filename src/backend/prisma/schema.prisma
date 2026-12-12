@@ -234,13 +234,13 @@ enum AdjustmentStatus {
 enum InvoiceStatus {
   DRAFT
   ISSUED
+  PARTIALLY_PAID
   PAID
   CANCELLED
 }
 
 enum PaymentMethod {
   CASH
-  CARD
   QR_TRANSFER
 }
 

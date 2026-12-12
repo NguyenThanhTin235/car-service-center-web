@@ -563,7 +563,7 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
       expect(res.body.data.invoiceStatus).toBe('PAID');
     });
 
-    it("[AT-API-255][UC-28] INV-API-16: Báo lỗi 422 khi số tiền thanh toán không bằng amount_due", async () => {
+    it("[AT-API-255][UC-28] INV-API-16: Báo lỗi 422 khi số tiền thanh toán vượt quá amount_due", async () => {
       (prisma.invoice.findUnique as any).mockResolvedValue({
         id: 301,
         status: 'ISSUED',
@@ -576,11 +576,11 @@ describe('Integration API - Invoice & Payment Portal (SPEC-INV / UC-16, UC-27, U
         .set('Authorization', `Bearer ${staffToken}`)
         .send({
           paymentMethod: 'CASH',
-          amount: 500000, // Thanh toán thiếu -> Báo lỗi MVP full payment
+          amount: 1500000, // Vượt quá amount_due -> Báo lỗi 422
         });
 
       expect(res.status).toBe(422);
-      expect(res.body.message).toContain('Số tiền thanh toán phải bằng đúng số tiền còn phải trả');
+      expect(res.body.message).toContain('Số tiền thanh toán không được vượt quá số tiền còn phải trả');
     });
 
     it("[AT-API-256][UC-28] INV-API-17: Chặn SA ghi nhận thanh toán -> 403 Forbidden", async () => {

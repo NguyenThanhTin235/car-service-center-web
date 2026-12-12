@@ -149,6 +149,7 @@ class ManagerDashboardService {
             OR: [
               { status: { in: ACTIVE_WIP_STATUSES } },
               { status: { in: COMPLETED_STATUSES }, OR: completedPeriodWhere.OR },
+              { status: WorkOrderStatus.CANCELLED, updated_at: periodWhere },
             ],
           }
         : { status: { in: ACTIVE_WIP_STATUSES } };
@@ -171,8 +172,6 @@ class ManagerDashboardService {
         completedLabours,
         advisorActiveGroups,
         advisorCompletedGroups,
-        pendingAdjustments,
-        pendingAdjustmentTotal,
         inventoryItems,
         actionableWorkOrders,
       ] = await Promise.all([
@@ -231,6 +230,8 @@ class ManagerDashboardService {
             name: true,
             status: true,
             started_at: true,
+            created_at: true,
+            updated_at: true,
             estimated_hours: true,
             is_rework: true,
             wo_service: {
@@ -286,19 +287,6 @@ class ManagerDashboardService {
           where: { ...completedPeriodWhere },
           _count: { id: true },
         }),
-        prisma.stockAdjustment.findMany({
-          where: { status: 'PENDING' },
-          take: 10,
-          orderBy: { created_at: 'asc' },
-          select: {
-            id: true,
-            created_at: true,
-            adjustment_quantity: true,
-            reason: true,
-            item: { select: { sku: true, part_category: { select: { name: true } } } },
-          },
-        }),
-        prisma.stockAdjustment.count({ where: { status: 'PENDING' } }),
         prisma.inventoryItem.findMany({
           where: { is_active: true },
           select: { id: true, sku: true, on_hand: true, reorder_level: true, part_category: { select: { name: true } } },
@@ -313,7 +301,7 @@ class ManagerDashboardService {
             advisor: { select: { id: true, full_name: true } },
             services: {
               select: {
-                jobs: { select: { status: true, started_at: true, estimated_hours: true, is_rework: true } },
+                jobs: { select: { status: true, started_at: true, created_at: true, updated_at: true, estimated_hours: true, is_rework: true } },
               },
             },
           },
@@ -344,8 +332,11 @@ class ManagerDashboardService {
       const qcPassRate = qcTotal ? Number(((qcPass / qcTotal) * 100).toFixed(1)) : null;
       const activeJobsWithMetrics = activeJobs.map((job) => {
         const hours = Number(job.estimated_hours || 0) > 0 ? Number(job.estimated_hours) : 8;
-        const elapsedHours = job.started_at ? (now.getTime() - job.started_at.getTime()) / 3_600_000 : 0;
-        const overdueHours = job.started_at && elapsedHours > hours ? Number((elapsedHours - hours).toFixed(1)) : 0;
+        const startRef =
+          job.started_at ??
+          (job.status === JobStatus.IN_PROGRESS ? (job.updated_at ?? job.created_at) : null);
+        const elapsedHours = startRef ? (now.getTime() - startRef.getTime()) / 3_600_000 : 0;
+        const overdueHours = startRef && elapsedHours > hours ? Number((elapsedHours - hours).toFixed(1)) : 0;
         return { ...job, overdueHours };
       });
       const overdueJobs = activeJobsWithMetrics.filter((job) => job.overdueHours > 0);
@@ -435,16 +426,20 @@ class ManagerDashboardService {
         .sort((a, b) => b.activeWos - a.activeWos)
         .slice(0, 6);
 
-      const pendingAdjustmentCount = Number(pendingAdjustmentTotal) || 0;
+      const pendingAdjustmentCount = 0;
       const warrantyRate = totalWorkOrdersInPeriod
         ? Number(((warrantyWorkOrdersInPeriod / totalWorkOrdersInPeriod) * 100).toFixed(1))
         : null;
       const actionableList = actionableWorkOrders.map((order) => {
         const jobs = (order.services || []).flatMap((service) => service.jobs || []);
         const orderOverdueJobs = jobs.filter((job) => {
-          if (!job.started_at || !OPEN_JOB_STATUSES.some((status) => status === job.status)) return false;
+          if (!OPEN_JOB_STATUSES.some((status) => status === job.status)) return false;
+          const startRef =
+            job.started_at ??
+            (job.status === JobStatus.IN_PROGRESS ? (job.updated_at ?? job.created_at) : null);
+          if (!startRef) return false;
           const slaHours = Number(job.estimated_hours || 0) > 0 ? Number(job.estimated_hours) : 8;
-          return (now.getTime() - job.started_at.getTime()) / 3_600_000 > slaHours;
+          return (now.getTime() - startRef.getTime()) / 3_600_000 > slaHours;
         }).length;
         const orderReworkJobs = jobs.filter((job) => job.status === JobStatus.REWORK || job.is_rework).length;
         return {
@@ -486,18 +481,6 @@ class ManagerDashboardService {
           subtitle: `${wo.wo_number} • ${wo.vehicle.license_plate}`,
           entityType: 'WORK_ORDER',
           entityId: wo.id,
-        });
-      }
-      for (const adjustment of pendingAdjustments.slice(0, 5)) {
-        alerts.push({
-          id: `stock-adjustment-${adjustment.id}`,
-          type: 'PENDING_STOCK_ADJUSTMENT',
-          severity: 'HIGH',
-          title: `Phiếu điều chỉnh chờ duyệt: ${adjustment.item.sku}`,
-          subtitle: `${adjustment.item.part_category.name} • ${adjustment.reason}`,
-          entityType: 'STOCK_ADJUSTMENT',
-          entityId: adjustment.id,
-          targetRoute: '/inventory',
         });
       }
       if (outOfStockItems.length) {
@@ -545,7 +528,7 @@ class ManagerDashboardService {
         .reduce((sum, status) => sum + (activeStatusCountMap[status] || 0), 0);
       const waitingCount = [WorkOrderStatus.PENDING_APPROVAL, WorkOrderStatus.BILLING_REQUESTED, WorkOrderStatus.FINANCIAL_CLEARED]
         .reduce((sum, status) => sum + (activeStatusCountMap[status] || 0), 0);
-      const criticalAlertCount = overdueJobs.length + pendingAdjustmentCount + outOfStockItems.length;
+      const criticalAlertCount = overdueJobs.length + outOfStockItems.length;
 
       const qcPassRateValue = qcPassRate === null ? '—' : qcPassRate;
       return {

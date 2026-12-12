@@ -94,7 +94,7 @@ Phạm vi kiểm thử bao gồm toàn bộ các chức năng nghiệp vụ đư
 - Tiếp nhận xe tại quầy (khách hẹn trước, khách vãng lai, xe cứu hộ) và đưa vào hàng đợi tiếp nhận.
 - Tiếp nhận xe bảo hành: chọn phiếu sửa chữa gốc có thu phí đã hoàn tất, kiểm tra thời hạn bảo hành theo tháng và đưa vào hàng đợi tiếp nhận diện bảo hành (`UC-83`).
 - Tạo mới, cập nhật, vô hiệu hóa/khôi phục và xuất Excel hồ sơ khách hàng và phương tiện ngay tại quầy.
-- Lập hóa đơn nháp, áp dụng chiết khấu hợp lệ, phát hành hóa đơn (bao gồm hóa đơn bảo hành 0 đồng tự động quyết toán `UC-85`) và xử lý thanh toán tiền mặt, thẻ POS hoặc chuyển khoản VietQR (SePay).
+- Lập hóa đơn nháp, áp dụng chiết khấu hợp lệ, phát hành hóa đơn (bao gồm hóa đơn bảo hành 0 đồng tự động quyết toán `UC-85`) và xử lý thanh toán tiền mặt hoặc chuyển khoản VietQR (SePay).
 
 **Cố vấn dịch vụ (Service Advisor – SA) – UC-29 đến UC-43, UC-84:**
 - Khởi tạo phiếu công việc (Work Order) từ phiếu tiếp nhận, kể cả phiếu bảo hành.
@@ -186,7 +186,7 @@ Dựa trên danh mục Use Case và luồng nghiệp vụ chính, bộ test case
 | 5 | `TC_Advisor_WorkOrder` | Khởi tạo phiếu công việc, check-in, khám xe 2D, lập kế hoạch và AI gợi ý việc/phụ tùng, báo giá (tạo, chiết khấu, duyệt/từ chối 3 hướng, hủy), thi công & hoàn kho, kiểm tra chất lượng, đề nghị hóa đơn, bàn giao xe & sổ bảo dưỡng | UC-29 đến UC-43, UC-80 |
 | 6 | `TC_Manager_Process` | Danh mục & mã phụ tùng (SKU), nhà cung cấp, lưu nháp/ghi sổ/hủy phiếu nhập kho tính Moving WAC, giữ chỗ/xuất/hoàn kho, cảnh báo tồn, thẻ kho và bảng điều hành xưởng | UC-44 đến UC-53, UC-87 đến UC-90 |
 | 7 | `TC_Warranty` | Tra cứu hạn bảo hành theo tháng (**Còn hạn** / **Quá hạn**), đặt lịch & tiếp nhận bảo hành theo phiếu gốc, lập phiếu & báo giá 0đ (kèm phiếu kết hợp dịch vụ tính phí), cảnh báo kho, nghiệm thu, hóa đơn 0đ tự quyết toán và chính sách không gia hạn chu kỳ bảo hành miễn phí | UC-81 đến UC-85 |
-| 8 | `TC_Billing_Invoice_Process` | Hàng đợi thu ngân, lập hóa đơn nháp đối soát thực dùng, chiết khấu quầy, phát hành chính thức, thanh toán tiền mặt/thẻ POS/VietQR, thanh toán từng phần, hủy hóa đơn và tải PDF | UC-16, UC-26 đến UC-28 |
+| 8 | `TC_Billing_Invoice_Process` | Hàng đợi thu ngân, lập hóa đơn nháp đối soát thực dùng, chiết khấu quầy, phát hành chính thức, thanh toán tiền mặt/VietQR, thanh toán từng phần, hủy hóa đơn và tải PDF | UC-16, UC-26 đến UC-28 |
 | 9 | `TC_Dashboard_Report` | Bảng tổng quan của 5 vai trò (Khách hàng, Lễ tân, Cố vấn, Quản lý, Quản trị viên), lọc biểu đồ không chồng chéo và khớp phân trang, 5 mục Báo cáo vận hành và tải Excel tồn kho | UC-44, UC-54 |
 
 ---

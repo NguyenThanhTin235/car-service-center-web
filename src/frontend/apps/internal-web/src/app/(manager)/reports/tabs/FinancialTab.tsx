@@ -73,10 +73,10 @@ export function FinancialTab({ data }: { data: FinancialData }) {
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Tổng tiền từ giao dịch thanh toán thành công, theo ngày GMT+7 và phương thức ghi nhận.</p>
           <div className="mt-3 max-h-72 overflow-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
-              <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400"><tr><th className="px-3 py-2">Ngày</th><th className="px-3 py-2 text-right">Tiền mặt</th><th className="px-3 py-2 text-right">Thẻ</th><th className="px-3 py-2 text-right">QR</th><th className="px-3 py-2 text-right">Tổng</th></tr></thead>
+              <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400"><tr><th className="px-3 py-2">Ngày</th><th className="px-3 py-2 text-right">Tiền mặt</th><th className="px-3 py-2 text-right">QR</th><th className="px-3 py-2 text-right">Tổng</th></tr></thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {(data.dailyPaymentReconciliation ?? []).map((row) => <tr key={row.date}><td className="px-3 py-2.5 font-mono">{row.date}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{money(row.cash)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{money(row.card)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{money(row.qrTransfer)}</td><td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums">{money(row.total)}</td></tr>)}
-                {(!data.dailyPaymentReconciliation || data.dailyPaymentReconciliation.length === 0) && <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500 dark:text-slate-400">Chưa có thanh toán thành công trong kỳ.</td></tr>}
+                {(data.dailyPaymentReconciliation ?? []).map((row) => <tr key={row.date}><td className="px-3 py-2.5 font-mono">{row.date}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{money(row.cash)}</td><td className="px-3 py-2.5 text-right font-mono tabular-nums">{money(row.qrTransfer)}</td><td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums">{money(row.total)}</td></tr>)}
+                {(!data.dailyPaymentReconciliation || data.dailyPaymentReconciliation.length === 0) && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-500 dark:text-slate-400">Chưa có thanh toán thành công trong kỳ.</td></tr>}
               </tbody>
             </table>
           </div>

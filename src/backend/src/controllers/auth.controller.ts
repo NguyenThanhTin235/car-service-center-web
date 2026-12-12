@@ -54,9 +54,7 @@ function setPortalAuthCookies(
 }
 
 export class AuthController {
-  // ========================
   // UC-03: Login
-  // ========================
   async login(req: Request, res: Response): Promise<void> {
     const { error, value } = loginSchema.validate(req.body);
     if (error) {
@@ -88,9 +86,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // Refresh Access Token
-  // ========================
   async refresh(req: Request, res: Response): Promise<void> {
     const portal = resolvePortal(req);
     const cookieRefresh =
@@ -136,9 +132,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-04: Logout
-  // ========================
   async logout(req: Request, res: Response): Promise<void> {
     const portal = resolvePortalFromHeaders({
       headerPortal: req.headers['x-portal'],
@@ -184,9 +178,7 @@ export class AuthController {
     res.status(200).json({ status: 'success', message: 'Đã đăng xuất thành công.' });
   }
 
-  // ========================
   // UC-02: Send OTP for Registration
-  // ========================
   async sendOtpRegister(req: Request, res: Response): Promise<void> {
     const { error, value } = sendOtpRegisterSchema.validate(req.body);
     if (error) {
@@ -210,9 +202,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-02: Verify OTP & Create User
-  // ========================
   async verifyOtpRegister(req: Request, res: Response): Promise<void> {
     const { error, value } = verifyOtpRegisterSchema.validate(req.body);
     if (error) {
@@ -238,9 +228,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-02: Resend OTP (Register)
-  // ========================
   async resendOtpRegister(req: Request, res: Response): Promise<void> {
     const { email } = req.body;
     if (!email) {
@@ -256,9 +244,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-05: Forgot Password (Send OTP)
-  // ========================
   async forgotPassword(req: Request, res: Response): Promise<void> {
     const { error, value } = forgotPasswordSchema.validate(req.body);
     if (error) {
@@ -279,9 +265,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-05: Verify Reset OTP (kiểm tra trước khi sang trang đặt mật khẩu)
-  // ========================
   async verifyOtpReset(req: Request, res: Response): Promise<void> {
     const { error, value } = verifyOtpResetSchema.validate(req.body);
     if (error) {
@@ -298,9 +282,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-05: Reset Password
-  // ========================
   async resetPassword(req: Request, res: Response): Promise<void> {
     const { error, value } = resetPasswordSchema.validate(req.body);
     if (error) {
@@ -321,9 +303,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-05: Resend OTP (Reset)
-  // ========================
   async resendOtpReset(req: Request, res: Response): Promise<void> {
     const { email } = req.body;
     if (!email) {
@@ -339,9 +319,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-06: Get own profile
-  // ========================
   async getMe(req: Request, res: Response): Promise<void> {
     try {
       const data = await authService.getProfile(req.user!.id);
@@ -370,9 +348,7 @@ export class AuthController {
     });
   }
 
-  // ========================
   // UC-06: Update own profile
-  // ========================
   async updateMe(req: Request, res: Response): Promise<void> {
     const { error, value } = updateMeSchema.validate(req.body, { stripUnknown: true });
     if (error) {
@@ -397,9 +373,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // Change own password (authenticated)
-  // ========================
   async changePassword(req: Request, res: Response): Promise<void> {
     const { error, value } = changePasswordSchema.validate(req.body, { stripUnknown: true });
     if (error) {

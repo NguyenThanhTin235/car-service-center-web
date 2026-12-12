@@ -381,7 +381,7 @@ export default function WorkOrderDetailPage() {
           <div
             className={`order-3 ${
               hasExtraHeaderBadges
-                ? '2xl:order-2 w-full 2xl:w-auto 2xl:flex-1 pt-1.5 2xl:pt-0 border-t 2xl:border-t-0'
+                ? 'w-full pt-2 border-t'
                 : 'xl:order-2 w-full xl:w-auto xl:flex-1 pt-1.5 xl:pt-0 border-t xl:border-t-0'
             } min-w-0 overflow-x-auto no-scrollbar py-0.5 border-slate-100`}
           >
@@ -397,7 +397,7 @@ export default function WorkOrderDetailPage() {
           {/* Right: Prev / Next Work Order Switcher */}
           <div
             className={`order-2 ${
-              hasExtraHeaderBadges ? '2xl:order-3' : 'xl:order-3'
+              hasExtraHeaderBadges ? '' : 'xl:order-3'
             } flex items-center justify-end gap-2 shrink-0`}
           >
             {totalCount > 0 && (

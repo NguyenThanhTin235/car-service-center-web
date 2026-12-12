@@ -744,8 +744,15 @@ export default function TabQuotation({
                             {groupIdx + 1}.{lineIdx + 1}
                           </td>
                           <td className="py-3 px-4">
-                            <div className="font-semibold text-xs sm:text-sm text-on-surface">
-                              {normalizeVehicleSizeDescription(line.description)}
+                            <div className="font-semibold text-xs sm:text-sm text-on-surface flex flex-wrap items-center gap-1.5">
+                              <span>{normalizeVehicleSizeDescription(line.description)}</span>
+                              {!isPackage &&
+                                Number(line.snapshotUnitPrice) === 0 &&
+                                line.description.includes('Đã bao gồm') && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200/80 text-[10px] font-semibold whitespace-nowrap">
+                                    Trong gói
+                                  </span>
+                                )}
                             </div>
                             {showJobSubtext && (
                               <div className="text-[11px] text-on-surface-variant mt-0.5 flex items-center gap-1">

@@ -602,7 +602,7 @@ CREATE TABLE `invoice_lines` (
 CREATE TABLE `payments` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `invoice_id` INTEGER NOT NULL,
-    `payment_method` ENUM('CASH', 'CARD', 'QR_TRANSFER') NOT NULL,
+    `payment_method` ENUM('CASH', 'QR_TRANSFER') NOT NULL,
     `amount` DECIMAL(12, 2) NOT NULL,
     `transaction_ref` VARCHAR(255) NULL,
     `gateway_provider` VARCHAR(50) NULL,

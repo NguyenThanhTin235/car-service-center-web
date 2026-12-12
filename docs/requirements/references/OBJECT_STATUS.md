@@ -180,7 +180,7 @@ Quản lý chứng từ nhập kho mua hàng từ nhà cung cấp và nhập t�
 ---
 
 ## 9. Giao dịch thanh toán
-Theo dõi từng giao dịch thu tiền mặt, thẻ ngân hàng hoặc chuyển khoản VietQR.
+Theo dõi từng giao dịch thu tiền mặt hoặc chuyển khoản VietQR.
 
 | Từ trạng thái | Trạng thái tiếp theo | Sự kiện kích hoạt | Đối tượng thực hiện |
 |---|---|---|---|

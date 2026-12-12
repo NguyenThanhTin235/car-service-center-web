@@ -10,9 +10,7 @@ const ITEM_INCLUDE = {
 } satisfies Prisma.InventoryItemInclude;
 
 export class InventoryService {
-  // ==========================================
   // PART CATEGORY (Master)
-  // ==========================================
   async getCategories(search?: string, itemType?: ItemType, page: number = 1, limit: number = 10) {
     const skip = (page - 1) * limit;
     const where: Prisma.PartCategoryWhereInput = {};
@@ -165,9 +163,7 @@ export class InventoryService {
     return { deleted: true };
   }
 
-  // ==========================================
   // INVENTORY ITEM (Variant)
-  // ==========================================
   async getItems(
     search?: string,
     itemType?: ItemType,
@@ -301,6 +297,15 @@ export class InventoryService {
     warrantyMonths?: number | null;
     compatibilityNotes?: string | null;
   }) {
+    if (!Number.isFinite(data.sellingPrice) || data.sellingPrice <= 0) {
+      throw new Error('Giá bán phải lớn hơn 0');
+    }
+    if (
+      data.reorderLevel !== undefined &&
+      (!Number.isInteger(data.reorderLevel) || data.reorderLevel < 0)
+    ) {
+      throw new Error('Mức tồn tối thiểu không được nhỏ hơn 0');
+    }
     const category = await this.assertCategoryExists(data.partCategoryId);
     if (data.brandId) await this.assertBrandExists(data.brandId);
 
@@ -486,9 +491,7 @@ export class InventoryService {
     return { deleted: true };
   }
 
-  // ==========================================
   // BRANDS & UOM (SystemCatalog)
-  // ==========================================
   async getBrands() {
     return prisma.systemCatalog.findMany({
       where: { catalog_type: CatalogType.BRAND, is_active: true },
@@ -503,9 +506,7 @@ export class InventoryService {
     });
   }
 
-  // ==========================================
   // GOODS RECEIPT
-  // ==========================================
   async getReceipts(
     page: number = 1,
     limit: number = 10,
@@ -993,9 +994,7 @@ export class InventoryService {
     });
   }
 
-  // ==========================================
   // STOCK CARD (THẺ KHO THEO SKU)
-  // ==========================================
   async getItemMovements(itemId: number, page: number = 1, limit: number = 15) {
     const item = await prisma.inventoryItem.findUnique({
       where: { id: itemId },
@@ -1107,9 +1106,7 @@ export class InventoryService {
     };
   }
 
-  // ==========================================
   // SUPPLIERS
-  // ==========================================
   async getSuppliers(search?: string, includeInactive: boolean = false) {
     const where: Prisma.SupplierWhereInput = {};
     if (!includeInactive) where.is_active = true;
@@ -1450,9 +1447,7 @@ export class InventoryService {
     };
   }
 
-  // ==========================================
   // HELPERS
-  // ==========================================
   private async assertCategoryExists(id: number) {
     const category = await prisma.partCategory.findUnique({ where: { id } });
     if (!category) throw new Error('Không tìm thấy danh mục phụ tùng');

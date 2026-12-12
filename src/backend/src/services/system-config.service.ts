@@ -618,9 +618,7 @@ export class SystemConfigService {
     }
   }
 
-  // =========================================================
   // 2.1 WORKSHOP CONFIG
-  // =========================================================
   sanitizeWorkshopConfig(raw: Partial<WorkshopConfig>, strict = false): WorkshopConfig {
     const merged: WorkshopConfig = {
       ...DEFAULT_WORKSHOP_CONFIG,
@@ -739,9 +737,7 @@ export class SystemConfigService {
     return validated;
   }
 
-  // =========================================================
   // 2.2 APPEARANCE CONFIG
-  // =========================================================
   sanitizeAppearanceConfig(raw: Partial<AppearanceConfig>, strict = false): AppearanceConfig {
     const colors = {
       ...DEFAULT_APPEARANCE_CONFIG.colors,
@@ -833,9 +829,7 @@ export class SystemConfigService {
     return validated;
   }
 
-  // =========================================================
   // 2.4 NOTIFICATION CONFIG
-  // =========================================================
   sanitizeNotificationConfig(
     raw: Partial<NotificationConfig>,
     strict = false
@@ -919,9 +913,7 @@ export class SystemConfigService {
     return validated;
   }
 
-  // =========================================================
   // 2.5 MAINTENANCE CONFIG & RUNTIME
-  // =========================================================
   sanitizeMaintenanceConfig(raw: Partial<MaintenanceConfig>, strict = false): MaintenanceConfig {
     const notifyBeforeMinutesRaw = Number(
       raw.notifyBeforeMinutes ?? DEFAULT_MAINTENANCE_CONFIG.notifyBeforeMinutes

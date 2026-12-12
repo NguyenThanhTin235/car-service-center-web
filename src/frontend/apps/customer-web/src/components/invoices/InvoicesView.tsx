@@ -102,11 +102,11 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
       if (invoices.length === 0) return false;
       const target =
         (invoiceId ? invoices.find((inv) => Number(inv.id) === Number(invoiceId)) : null) ||
-        invoices.find((inv) => inv.status === 'ISSUED') ||
+        invoices.find((inv) => inv.status === 'ISSUED' || inv.status === 'PARTIALLY_PAID') ||
         invoices[0];
       if (!target) return false;
 
-      if (target.status === 'ISSUED') {
+      if (target.status === 'ISSUED' || target.status === 'PARTIALLY_PAID') {
         handleOpenPayModal(target);
       } else {
         void openInvoiceDetail(target.id);
@@ -176,7 +176,7 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
   const filteredInvoices = useMemo(() => {
     return invoices.filter((inv) => {
       if (activeTab === 'PAID' && inv.status !== 'PAID') return false;
-      if (activeTab === 'ISSUED' && inv.status !== 'ISSUED') return false;
+      if (activeTab === 'ISSUED' && inv.status !== 'ISSUED' && inv.status !== 'PARTIALLY_PAID') return false;
       if (deferredSearchTerm.trim()) {
         const query = deferredSearchTerm.toLowerCase();
         const matchNumber = inv.invoiceNumber.toLowerCase().includes(query);
@@ -477,6 +477,11 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5" />
                             Đã thanh toán
                           </span>
+                        ) : inv.status === 'PARTIALLY_PAID' ? (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5" />
+                            Đang thanh toán dở dang
+                          </span>
                         ) : (
                           <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-100 text-error border border-red-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-error mr-1.5 animate-pulse" />
@@ -736,7 +741,7 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
             {/* 1. VietQR */}
             <div className="border border-slate-200 dark:border-surface-container-highest rounded-2xl p-3.5 flex items-start gap-3 bg-slate-50/60 dark:bg-surface-container-low/40 hover:border-blue-300 transition-colors">
               <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
@@ -750,20 +755,7 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
               </div>
             </div>
 
-            {/* 2. Quẹt thẻ POS */}
-            <div className="border border-slate-200 dark:border-surface-container-highest rounded-2xl p-3.5 flex items-start gap-3 bg-slate-50/60 dark:bg-surface-container-low/40 hover:border-indigo-300 transition-colors">
-              <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[20px]">credit_card</span>
-              </div>
-              <div className="min-w-0">
-                <span className="font-bold text-xs text-on-surface block">Thẻ ngân hàng (POS)</span>
-                <span className="text-[11px] text-on-surface-variant leading-tight block mt-0.5">
-                  Quẹt thẻ ATM, Visa, Mastercard, JCB trực tiếp tại xưởng
-                </span>
-              </div>
-            </div>
-
-            {/* 3. Tiền mặt tại quầy */}
+            {/* 2. Tiền mặt tại quầy */}
             <div className="border border-slate-200 dark:border-surface-container-highest rounded-2xl p-3.5 flex items-start gap-3 bg-slate-50/60 dark:bg-surface-container-low/40 hover:border-emerald-300 transition-colors">
               <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-[20px]">point_of_sale</span>

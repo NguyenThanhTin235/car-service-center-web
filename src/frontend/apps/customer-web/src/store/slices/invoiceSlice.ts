@@ -5,7 +5,7 @@ export interface InvoiceListItemDto {
   id: number;
   workOrderId: number;
   invoiceNumber: string;
-  status: 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
+  status: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED';
   subtotal: number;
   discountAmount: number;
   taxAmount: number;
@@ -32,6 +32,7 @@ export interface InvoiceLineItemDto {
   unitPrice: number;
   amount: number;
   sortOrder: number;
+  serviceName?: string | null;
 }
 
 export interface InvoicePaymentDto {
@@ -47,7 +48,7 @@ export interface InvoiceDetailDto {
   id: number;
   workOrderId: number;
   invoiceNumber: string;
-  status: 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
+  status: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED';
   subtotal: number;
   discountAmount: number;
   taxAmount: number;

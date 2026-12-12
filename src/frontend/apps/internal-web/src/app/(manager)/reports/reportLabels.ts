@@ -1,13 +1,11 @@
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: 'Tiền mặt',
-  CARD: 'Thẻ',
   QR_TRANSFER: 'Chuyển khoản QR',
   TRANSFER: 'Chuyển khoản ngân hàng',
   BANK_TRANSFER: 'Chuyển khoản ngân hàng',
   SEPAY: 'Chuyển khoản VietQR',
   VIETQR: 'Chuyển khoản VietQR',
   VNPAY: 'Cổng VNPay',
-  POS: 'Quẹt thẻ POS',
 };
 
 const LINE_TYPE_LABELS: Record<string, string> = {

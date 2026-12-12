@@ -734,9 +734,7 @@ export class WorkOrderService {
     });
   }
 
-  // ==========================================
   // UC-31: Thêm hạng mục dịch vụ vào Work Order
-  // ==========================================
 
   /**
    * Thêm một dịch vụ từ danh mục (Service) vào Work Order
@@ -810,9 +808,7 @@ export class WorkOrderService {
     return woService;
   }
 
-  // ==========================================
   // UC-32: Xóa hạng mục dịch vụ khỏi Work Order
-  // ==========================================
 
   /**
    * Xóa một dịch vụ khỏi Work Order
@@ -1703,9 +1699,7 @@ export class WorkOrderService {
     });
   }
 
-  // ==========================================
   // UC-15: Theo dõi tiến độ sửa chữa (Customer Tracking)
-  // ==========================================
 
   /**
    * Lấy danh sách phiếu công việc của khách hàng
@@ -3644,9 +3638,7 @@ export class WorkOrderService {
     });
   }
 
-  // ==========================================
   // ĐÓNG HỒ SƠ PHIẾU CÔNG VIỆC (CLOSURE GATE)
-  // ==========================================
 
   /**
    * Kiểm tra điều kiện & đóng hồ sơ trong transaction.
@@ -3766,9 +3758,7 @@ export class WorkOrderService {
     }
   }
 
-  // ==========================================
   // LỊCH SỬ SỬA CHỮA DÀNH CHO KHÁCH HÀNG
-  // ==========================================
 
   async getMyRepairHistory(
     userId: number,
