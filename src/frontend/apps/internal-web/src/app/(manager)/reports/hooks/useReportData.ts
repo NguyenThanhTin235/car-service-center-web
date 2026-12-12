@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { fetchReportTab } from '../reportApi';
-import type { ReportData, ReportFilters, ReportLoadState, ReportTab } from '../types';
+import type { QualityData, ReportData, ReportFilters, ReportLoadState, ReportTab } from '../types';
 
 function errorMessage(error: unknown): string {
   if (error && typeof error === 'object') {
@@ -34,8 +34,8 @@ function isEmptyReport(tab: ReportTab, data: ReportData): boolean {
     const inventory = data as Extract<ReportData, { snapshot: unknown }>;
     return inventory.snapshot.totalActiveSkus === 0 && inventory.items.length === 0;
   }
-  const qualityWarranty = data as Extract<ReportData, { quality: unknown }>;
-  return qualityWarranty.quality.metrics.qcRecordCount === 0 && qualityWarranty.warranty.metrics.warrantyWorkOrderCount === 0;
+  const quality = data as QualityData;
+  return quality.metrics.qcRecordCount === 0;
 }
 
 export function useReportData(tab: ReportTab, filters: ReportFilters, inventoryPage = 1, inventoryLimit = 25) {

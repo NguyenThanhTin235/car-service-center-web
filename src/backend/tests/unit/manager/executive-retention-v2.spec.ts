@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { prismaMock, financialMock, workshopMock, inventoryMock, qualityMock, warrantyMock } = vi.hoisted(() => ({
+const { prismaMock, financialMock, workshopMock, inventoryMock, qualityMock } = vi.hoisted(() => ({
   prismaMock: { $queryRaw: vi.fn() },
   financialMock: { getFinancialReport: vi.fn() },
   workshopMock: { getWorkshopReport: vi.fn() },
   inventoryMock: { getInventoryReport: vi.fn() },
-  qualityMock: { getQualityReport: vi.fn(), getWarrantyReport: vi.fn() },
+  qualityMock: { getQualityReport: vi.fn() },
 }));
 
 vi.mock('../../../src/utils/prisma', () => ({ __esModule: true, default: prismaMock }));
@@ -38,10 +38,6 @@ beforeEach(() => {
   qualityMock.getQualityReport.mockResolvedValue({
     metrics: { overallPassRate: 100, reworkRate: 0, qcRecordCount: 4 },
     coverage: { recordsWithItems: 4, recordsWithoutItems: 0 },
-  });
-  qualityMock.getWarrantyReport.mockResolvedValue({
-    metrics: { warrantyWorkOrderCount: 0, netWarrantyPartCost: 0, unattributedWarrantyJobCount: 0 },
-    attribution: { technicianRows: [], unattributedCount: 0 },
   });
   prismaMock.$queryRaw.mockResolvedValue([{ total_customers: 10, returning_customers: 3 }]);
 });

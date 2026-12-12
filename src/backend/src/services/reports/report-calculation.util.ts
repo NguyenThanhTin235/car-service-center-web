@@ -72,12 +72,6 @@ export function calculateRate(numerator: number, denominator: number): number | 
   return Number(((numerator / denominator) * 100).toFixed(1));
 }
 
-export type WarrantyJobAttributionInput = { id: number; originalJobId: number | null };
-export type OriginalJobLaboursInput = {
-  id: number;
-  labours: Array<{ employeeId: number | null; employeeName: string | null }>;
-};
-
 export function summarizeCycleTime(rows: Array<{ createdAt: Date; releasedAt: Date | null; closedAt: Date | null }>) {
   const validSamples = rows.flatMap((row) => {
     const endAt = row.releasedAt ?? row.closedAt;
@@ -91,40 +85,5 @@ export function summarizeCycleTime(rows: Array<{ createdAt: Date; releasedAt: Da
       : null,
     measuredCount: validSamples.length,
     totalCompletedCount: rows.length,
-  };
-}
-
-export function attributeWarrantyJobs(
-  warrantyJobs: WarrantyJobAttributionInput[],
-  originalJobs: OriginalJobLaboursInput[]
-): { technicians: Array<{ technicianId: number; technicianName: string; warrantyJobCount: number }>; unattributedCount: number } {
-  const originals = new Map(originalJobs.map((job) => [job.id, job]));
-  const technicianCounts = new Map<number, { technicianId: number; technicianName: string; warrantyJobIds: Set<number> }>();
-  let unattributedCount = 0;
-
-  for (const job of warrantyJobs) {
-    const original = job.originalJobId === null ? undefined : originals.get(job.originalJobId);
-    const assigned = new Map<number, string>();
-    for (const labour of original?.labours ?? []) {
-      if (labour.employeeId !== null) assigned.set(labour.employeeId, labour.employeeName ?? `KTV #${labour.employeeId}`);
-    }
-    if (assigned.size === 0) {
-      unattributedCount += 1;
-      continue;
-    }
-    for (const [technicianId, technicianName] of assigned) {
-      const row = technicianCounts.get(technicianId) ?? { technicianId, technicianName, warrantyJobIds: new Set<number>() };
-      row.warrantyJobIds.add(job.id);
-      technicianCounts.set(technicianId, row);
-    }
-  }
-
-  return {
-    technicians: Array.from(technicianCounts.values()).map(({ technicianId, technicianName, warrantyJobIds }) => ({
-      technicianId,
-      technicianName,
-      warrantyJobCount: warrantyJobIds.size,
-    })),
-    unattributedCount,
   };
 }

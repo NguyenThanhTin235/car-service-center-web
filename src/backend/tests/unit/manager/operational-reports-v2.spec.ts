@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
-import { MovementType, WorkOrderType } from '@prisma/client';
+import { MovementType } from '@prisma/client';
 
 const { recordSafeMock } = vi.hoisted(() => ({ recordSafeMock: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../../../src/services/audit-log.service', () => ({
@@ -11,13 +11,11 @@ import { parseReportDateRange } from '../../../src/services/reports/report-date.
 import { reportExportQuerySchema, validateReportQuery, type ReportQuery } from '../../../src/dtos/report-v2.dto';
 import {
   allocateActualHours,
-  attributeWarrantyJobs,
   calculateStockMovementTotals,
   summarizeCycleTime,
 } from '../../../src/services/reports/report-calculation.util';
 import { calculatePeriodLedgerRow, formatInventoryItemName } from '../../../src/services/reports/inventory-report.service';
 import { aggregateRevenueSeries } from '../../../src/services/reports/financial-report.service';
-import { buildWarrantyWorkOrderFilter } from '../../../src/services/reports/quality-warranty-report.service';
 import { capExportRows, reportExportService, toCsv } from '../../../src/services/reports/report-export.service';
 import { requirePermissionSets, requirePermissions } from '../../../src/middlewares/permission.middleware';
 import { withReportCache } from '../../../src/services/reports/report-cache.util';
@@ -117,33 +115,6 @@ describe('Operational report calculations', () => {
   });
 });
 
-describe('Warranty report rules', () => {
-  it("[AT-UT-329][UC-54] includes WARRANTY orders and MIXED orders only when warranty jobs or parts exist", () => {
-    const where = buildWarrantyWorkOrderFilter(new Date('2026-12-01T17:00:00Z'), new Date('2026-12-02T17:00:00Z'));
-    expect(where.OR[0].order_type).toBe(WorkOrderType.WARRANTY);
-    const mixedRule = where.OR[1] as { order_type: WorkOrderType; services: unknown };
-    expect(mixedRule.order_type).toBe(WorkOrderType.MIXED);
-    expect(JSON.stringify(mixedRule.services)).toContain('is_warranty');
-  });
-
-  it("[AT-UT-330][UC-54] attributes only to original-job technicians and counts null or unstaffed originals as unattributed", () => {
-    const result = attributeWarrantyJobs(
-      [
-        { id: 50, originalJobId: 10 },
-        { id: 51, originalJobId: null },
-        { id: 52, originalJobId: 11 },
-      ],
-      [
-        { id: 10, labours: [{ employeeId: 7, employeeName: 'KTV công việc gốc' }] },
-        { id: 11, labours: [] },
-      ]
-    );
-    expect(result.technicians).toEqual([{ technicianId: 7, technicianName: 'KTV công việc gốc', warrantyJobCount: 1 }]);
-    expect(result.unattributedCount).toBe(2);
-    expect(result.technicians.some((row) => row.technicianName.includes('sửa'))).toBe(false);
-  });
-});
-
 describe('Report export safety', () => {
   it("[AT-UT-331][UC-54] neutralizes spreadsheet formulas in CSV cells", () => {
     const csv = toCsv([{ label: 'Doanh thu', value: '=SUM(A1)' }]);
@@ -176,12 +147,12 @@ describe('Report export safety', () => {
   it("[AT-UT-334][UC-54] accepts actual report sheet keys for CSV selection without dropping legacy keys", () => {
     const acceptedSheets = [
       'paymentMethodMix', 'revenueByLineType', 'dailyPaymentReconciliation', 'services',
-      'periodLedgerSummary', 'warrantyRows', 'executiveSummary', 'topConsumedItems',
+      'periodLedgerSummary', 'topFailures', 'executiveSummary', 'topConsumedItems',
     ];
     for (const table of acceptedSheets) {
       const query = validateReportQuery<ReportQuery>(reportExportQuerySchema, {
         scope: table === 'periodLedgerSummary' || table === 'topConsumedItems' ? 'inventory'
-          : table === 'warrantyRows' ? 'quality-warranty' : 'financial',
+          : table === 'topFailures' ? 'quality' : 'financial',
         format: 'csv', table,
       });
       expect(query.table).toBe(table);

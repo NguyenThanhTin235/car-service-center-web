@@ -22,7 +22,7 @@ const REPORT_DISCLAIMER = 'Báo cáo quản trị nội bộ — Không có giá
 
 type ReportScope =
   | 'executive' | 'financial' | 'operations' | 'services' | 'inventory' | 'workshop'
-  | 'workforce' | 'quality-warranty' | 'quality' | 'warranty';
+  | 'workforce' | 'quality';
 type ExportFormat = 'csv' | 'pdf' | 'json';
 type ExportQuery = ReportQuery & {
   scope: ReportScope;
@@ -82,12 +82,11 @@ const LABELS: Record<string, string> = {
   netIssuedQuantity: 'Xuất ròng', issuedQuantity: 'Số lượng xuất', returnedQuantity: 'Số lượng trả',
   receivedQuantity: 'Số lượng nhập', netIssuedCost: 'Giá vốn xuất ròng', label: 'Nội dung',
   templateName: 'Mẫu kiểm tra', itemName: 'Hạng mục kiểm tra', templateItemName: 'Tiêu chí kiểm tra',
-  templateItemId: 'Mã tiêu chí', warrantyJobCount: 'Số việc bảo hành', partCount: 'Số lượng phụ tùng',
+  templateItemId: 'Mã tiêu chí', partCount: 'Số lượng phụ tùng',
   quantity: 'Số lượng', netCost: 'Chi phí ròng', category: 'Nhóm', value: 'Giá trị', metric: 'Chỉ số', detail: 'Ghi chú',
   qcRecordCount: 'Lượt kiểm tra QC', passedRecordCount: 'Lượt đạt QC', failedRecordCount: 'Lượt không đạt QC',
   overallPassRate: 'Tỷ lệ đạt QC (%)', completedJobCount: 'Công việc hoàn tất', reworkJobCount: 'Công việc làm lại',
-  reworkRate: 'Tỷ lệ làm lại (%)', warrantyWorkOrderCount: 'Lệnh bảo hành', warrantyPartQuantity: 'Số lượng phụ tùng bảo hành',
-  netWarrantyPartCost: 'Giá vốn phụ tùng bảo hành', unattributedWarrantyJobCount: 'Ca bảo hành chưa quy trách nhiệm',
+  reworkRate: 'Tỷ lệ làm lại (%)',
 };
 
 const ENUM_VALUE_LABELS: Record<string, Record<string, string>> = {
@@ -126,9 +125,6 @@ const EXECUTIVE_METRIC_LABELS: Record<string, string> = {
   'quality.overallPassRate': 'Tỷ lệ đạt kiểm tra QC (%)',
   'quality.reworkRate': 'Tỷ lệ làm lại (%)',
   'quality.qcRecordCount': 'Lượt kiểm tra QC',
-  'warranty.workOrderCount': 'Ca bảo hành',
-  'warranty.netWarrantyPartCost': 'Giá vốn phụ tùng bảo hành ròng',
-  'warranty.unattributedJobCount': 'Ca bảo hành chưa quy trách nhiệm',
   'openReceivables.invoiceCount': 'Hóa đơn còn phải thu',
   'openReceivables.amountDue': 'Công nợ đang mở',
 };
@@ -139,7 +135,7 @@ const SHEET_TITLES: Record<string, string> = {
   dailyPaymentReconciliation: 'Đối soát tiền thu theo ngày', services: 'Dịch vụ', funnel: 'Trạng thái lệnh sửa chữa',
   technicians: 'Hiệu suất kỹ thuật viên', advisors: 'Hiệu suất cố vấn', items: 'Tồn kho',
   topConsumedItems: 'Phụ tùng sử dụng', periodLedgerSummary: 'Nhập – Xuất – Tồn theo kỳ',
-  topFailures: 'Lỗi kiểm tra chất lượng', warrantyRows: 'Chi tiết bảo hành', technicianRows: 'Kỹ thuật viên bảo hành',
+  topFailures: 'Lỗi kiểm tra chất lượng',
 };
 
 function primitiveValue(value: unknown): ExportValue | undefined {
@@ -255,9 +251,6 @@ function buildSheets(scope: ReportScope, data: Record<string, unknown>): ReportE
     add('periodLedgerSummary', data.periodLedgerSummary);
   } else if (scope === 'quality') {
     add('topFailures', data.topFailures);
-  } else if (scope === 'warranty') {
-    add('warrantyRows', data.rows);
-    add('technicianRows', getPath(data, ['attribution', 'technicianRows']));
   } else if (scope === 'operations') {
     const services = data.services as Record<string, unknown>;
     const workshop = data.workshop as Record<string, unknown>;
@@ -266,12 +259,6 @@ function buildSheets(scope: ReportScope, data: Record<string, unknown>): ReportE
     add('funnel', workshop?.funnel);
     add('technicians', workforce?.technicians);
     add('advisors', workforce?.advisors);
-  } else if (scope === 'quality-warranty') {
-    const quality = data.quality as Record<string, unknown>;
-    const warranty = data.warranty as Record<string, unknown>;
-    add('topFailures', quality?.topFailures);
-    add('warrantyRows', warranty?.rows);
-    add('technicianRows', getPath(warranty, ['attribution', 'technicianRows']));
   }
   return sheets.filter((sheet): sheet is ReportExportSheet => Boolean(sheet));
 }
@@ -297,8 +284,6 @@ function collectKpis(scope: ReportScope, data: Record<string, unknown>): ReportE
     add('Tỷ lệ khách quay lại', retention?.returningRate);
     const quality = metrics?.quality as Record<string, unknown> | undefined;
     add('Tỷ lệ đạt kiểm tra QC', quality?.overallPassRate);
-    const warranty = metrics?.warranty as Record<string, unknown> | undefined;
-    add('Giá vốn phụ tùng bảo hành', warranty?.netWarrantyPartCost);
     const ar = metrics?.openReceivables as Record<string, unknown> | undefined;
     add('Công nợ đang mở', ar?.amountDue);
   } else if (scope === 'financial') {
@@ -318,14 +303,6 @@ function collectKpis(scope: ReportScope, data: Record<string, unknown>): ReportE
     const workshop = data.workshop as Record<string, unknown> | undefined;
     add('Lệnh sửa chữa hoàn tất', workshop?.completedWorkOrders);
     add('Chu kỳ sửa chữa trung bình (giờ)', workshop?.cycleTimeHours);
-  } else if (scope === 'quality-warranty') {
-    const quality = (data.quality ?? {}) as Record<string, unknown>;
-    const metrics = quality.metrics as Record<string, unknown> | undefined;
-    add('Tỷ lệ đạt kiểm tra QC', metrics?.overallPassRate);
-    add('Lệnh việc cần làm lại', metrics?.reworkJobCount);
-    const warranty = (data.warranty ?? {}) as Record<string, unknown>;
-    const warrantyMetrics = warranty.metrics as Record<string, unknown> | undefined;
-    add('Chi phí phụ tùng bảo hành', warrantyMetrics?.netWarrantyPartCost);
   } else {
     const metrics = data.metrics as Record<string, unknown> | undefined;
     for (const [key, value] of Object.entries(metrics ?? {})) add(labelFor(key), value);
@@ -373,20 +350,9 @@ async function loadExportData(query: ExportQuery): Promise<{ data: unknown; trun
     data = await operationsReportService.getWorkshopReport(request);
   } else if (query.scope === 'workforce') {
     data = await operationsReportService.getWorkforceReport(request, { exportLimit: MAX_EXPORT_ROWS });
-  } else if (query.scope === 'quality-warranty') {
-    const qualityGroupBy = query.groupBy === 'template' ? 'template' : 'item';
-    const warrantyGroupBy = ['TECHNICIAN', 'CATEGORY', 'PART'].includes(query.groupBy ?? '') ? query.groupBy : 'PART';
-    const [quality, warranty] = await Promise.all([
-      qualityWarrantyReportService.getQualityReport({ ...request, groupBy: qualityGroupBy }, { includeAllFailures: true }),
-      qualityWarrantyReportService.getWarrantyReport({ ...request, groupBy: warrantyGroupBy }, { exportLimit: MAX_EXPORT_ROWS }),
-    ]);
-    data = { quality, warranty };
-  } else if (query.scope === 'quality') {
+  } else {
     const groupBy = query.groupBy === 'template' ? 'template' : 'item';
     data = await qualityWarrantyReportService.getQualityReport({ ...request, groupBy }, { includeAllFailures: true });
-  } else {
-    const groupBy = ['TECHNICIAN', 'CATEGORY', 'PART'].includes(query.groupBy ?? '') ? query.groupBy : 'PART';
-    data = await qualityWarrantyReportService.getWarrantyReport({ ...request, groupBy }, { exportLimit: MAX_EXPORT_ROWS });
   }
   return { data, truncated: hasTruncatedData(data) };
 }
@@ -433,7 +399,7 @@ function buildDocument(
     executive: 'Báo cáo tổng quan điều hành', financial: 'Báo cáo tài chính quản trị',
     operations: 'Báo cáo điều hành xưởng', services: 'Báo cáo dịch vụ', inventory: 'Báo cáo tồn kho',
     workshop: 'Báo cáo luồng công việc', workforce: 'Báo cáo nhân sự vận hành',
-    'quality-warranty': 'Báo cáo chất lượng và bảo hành', quality: 'Báo cáo chất lượng', warranty: 'Báo cáo bảo hành',
+    quality: 'Báo cáo chất lượng',
   };
   return {
     title: titles[query.scope],

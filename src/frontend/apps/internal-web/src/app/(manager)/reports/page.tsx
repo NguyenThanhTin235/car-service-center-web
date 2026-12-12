@@ -9,7 +9,7 @@ import { ExecutiveTab } from './tabs/ExecutiveTab';
 import { FinancialTab } from './tabs/FinancialTab';
 import { InventoryTab } from './tabs/InventoryTab';
 import { OperationsTab } from './tabs/OperationsTab';
-import { QualityWarrantyTab } from './tabs/QualityWarrantyTab';
+import { QualityTab } from './tabs/QualityTab';
 import type { ReportData, ReportFilters, ReportTab } from './types';
 
 type ReportContentProps = {
@@ -26,7 +26,7 @@ function ReportContent({ data, tab, filters, onInventoryPageChange, onInventoryP
     case 'financial': return <FinancialTab data={data as Extract<ReportData, { revenue: unknown }>} />;
     case 'operations': return <OperationsTab data={data as Extract<ReportData, { services: unknown }>} />;
     case 'inventory': return <InventoryTab data={data as Extract<ReportData, { snapshot: unknown }>} filters={filters} onPageChange={onInventoryPageChange} onPageSizeChange={onInventoryPageSizeChange} />;
-    case 'quality-warranty': return <QualityWarrantyTab data={data as Extract<ReportData, { quality: unknown }>} />;
+    case 'quality': return <QualityTab data={data as Extract<ReportData, { failureGrouping: unknown }>} />;
   }
 }
 

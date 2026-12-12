@@ -25,12 +25,11 @@ class ExecutiveReportService {
         limit: 10,
         sortDir: query.sortDir,
       };
-      const [financial, workshop, inventory, quality, warranty, previousWorkshop, retentionRows] = await Promise.all([
+      const [financial, workshop, inventory, quality, previousWorkshop, retentionRows] = await Promise.all([
         financialReportService.getFinancialReport({ ...baseQuery, basis: 'cash' }),
         operationsReportService.getWorkshopReport(baseQuery),
         inventoryReportService.getInventoryReport(baseQuery),
         qualityWarrantyReportService.getQualityReport({ ...baseQuery, groupBy: 'item' }),
-        qualityWarrantyReportService.getWarrantyReport({ ...baseQuery, groupBy: 'PART' }),
         query.compare === 'previous'
           ? operationsReportService.getWorkshopReport({
               ...baseQuery,
@@ -85,11 +84,6 @@ class ExecutiveReportService {
             reworkRate: quality.metrics.reworkRate,
             qcRecordCount: quality.metrics.qcRecordCount,
           },
-          warranty: {
-            workOrderCount: warranty.metrics.warrantyWorkOrderCount,
-            netWarrantyPartCost: warranty.metrics.netWarrantyPartCost,
-            unattributedJobCount: warranty.metrics.unattributedWarrantyJobCount,
-          },
           openReceivables: {
             invoiceCount: financial.receivables.openInvoiceCount,
             amountDue: financial.receivables.amountDue,
@@ -103,18 +97,11 @@ class ExecutiveReportService {
         coverage: {
           cycleTime: workshop.cycleTimeCoverage,
           quality: quality.coverage,
-          warrantyAttribution: {
-            attributedTechnicianCount: warranty.attribution.technicianRows.length,
-            unattributedWarrantyJobCount: warranty.attribution.unattributedCount,
-          },
         },
         dataQuality: {
           warnings: [
             ...(workshop.cycleTimeCoverage.measuredCount < workshop.cycleTimeCoverage.totalCompletedCount
               ? ['Một số lệnh hoàn tất thiếu mốc thời gian để tính chu kỳ.']
-              : []),
-            ...(warranty.attribution.unattributedCount > 0
-              ? ['Một số ca bảo hành không có kỹ thuật viên từ công việc gốc; không gán cho KTV sửa bảo hành.']
               : []),
           ],
         },

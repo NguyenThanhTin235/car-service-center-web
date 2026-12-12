@@ -51,7 +51,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
           { label: 'Tài chính', href: '/reports?tab=financial' },
           { label: 'Điều hành xưởng', href: '/reports?tab=operations' },
           { label: 'Tồn kho', href: '/reports?tab=inventory' },
-          { label: 'Bảo hành', href: '/reports?tab=quality-warranty' },
+          { label: 'Chất lượng', href: '/reports?tab=quality' },
         ],
       },
     ],

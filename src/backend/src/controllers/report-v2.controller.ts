@@ -71,10 +71,6 @@ export const getQualityReportV2 = createReportHandler(
   (filters) => qualityWarrantyReportService.getQualityReport(filters),
   'Tải báo cáo chất lượng thành công.'
 );
-export const getWarrantyReportV2 = createReportHandler(
-  (filters) => qualityWarrantyReportService.getWarrantyReport(filters),
-  'Tải báo cáo bảo hành thành công.'
-);
 
 export async function createExportJobV2(req: Request, res: Response): Promise<void> {
   const actor: ExportActor = (req as Request & { user?: ExportActor }).user ?? {};

@@ -10,7 +10,6 @@ import {
   getInventoryReportV2,
   getQualityReportV2,
   getServicesReportV2,
-  getWarrantyReportV2,
   getWorkforceReportV2,
   getWorkshopReportV2,
 } from '../controllers/report-v2.controller';
@@ -44,7 +43,6 @@ router.get('/inventory', authenticate, canViewInventory, reportReadRateLimiter, 
 router.get('/workshop', authenticate, canViewOperations, reportReadRateLimiter, getWorkshopReportV2);
 router.get('/workforce', authenticate, canViewWorkforce, reportReadRateLimiter, getWorkforceReportV2);
 router.get('/quality', authenticate, canViewReports, reportReadRateLimiter, getQualityReportV2);
-router.get('/warranty', authenticate, canViewReports, reportReadRateLimiter, getWarrantyReportV2);
 
 router.post('/export-jobs', authenticate, canExportReport, reportExportRateLimiter, createExportJobV2);
 router.get('/export-jobs', authenticate, listExportJobsV2);

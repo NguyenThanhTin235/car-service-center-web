@@ -25,7 +25,6 @@ export function ExecutiveTab({ data }: { data: ExecutiveData }) {
         <ReportKpiCard size="lg" label="Chu kỳ sửa chữa TB" value={kpis.averageCycleTimeHours === null ? '—' : `${number.format(kpis.averageCycleTimeHours)} giờ`} detail={`${number.format(coverage.cycleTime.measuredCount)} / ${number.format(coverage.cycleTime.totalCompletedCount)} lệnh có đủ mốc`} icon="schedule" highlight="obsidian" />
         <ReportKpiCard size="lg" label="Sắp chạm mức đặt hàng" value={number.format(kpis.inventory.lowStockCount)} detail={`${number.format(kpis.inventory.outOfStockCount)} mã đã hết hàng`} icon="inventory_2" tone="warning" highlight="obsidian" />
         <ReportKpiCard size="lg" label="Đạt kiểm tra QC" value={kpis.quality.overallPassRate === null ? '—' : `${number.format(kpis.quality.overallPassRate)}%`} detail={`${number.format(kpis.quality.qcRecordCount)} lượt kiểm tra`} icon="verified" tone="success" highlight="silver" />
-        <ReportKpiCard size="lg" label="Ca bảo hành" value={number.format(kpis.warranty.workOrderCount)} detail={`${currency(kpis.warranty.netWarrantyPartCost)} giá vốn phụ tùng ròng`} icon="build_circle" tone="warning" highlight="blue" />
         <ReportKpiCard size="lg" label="Công nợ đang mở" value={currency(kpis.openReceivables.amountDue)} detail={`${number.format(kpis.openReceivables.invoiceCount)} hóa đơn còn phải thu`} icon="account_balance_wallet" highlight="navy" />
       </div>
     </div>

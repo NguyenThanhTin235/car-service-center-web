@@ -21,7 +21,7 @@ vi.mock('../../../src/utils/prisma', () => ({
   },
 }));
 
-describe('Integration API - Manager Operational, Financial & Warranty Reports (UC-54, UC-86)', () => {
+describe('Integration API - Manager Operational & Financial Reports (UC-54)', () => {
   const managerToken = generateToken({
     id: 10,
     email: 'manager@autocare.vn',
@@ -136,34 +136,7 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     expect(spy).toHaveBeenCalledWith('revenue', '2026-12-01', '2026-12-09');
   });
 
-  it("[AT-API-150][UC-86] RPT-API-05: GET /api/reports/warranty kiểm tra role check controller (SA -> 403), Joi schema (400) và MANAGER -> 200 (UC-86)", async () => {
-    // SA dù được cấp analytics.report.view vẫn bị chặn bởi role check chuyên trách ở report.controller
-    mockUserWithPermissions(20, 'SA', ['analytics.report.view']);
-    const saRes = await request(app)
-      .get('/api/reports/warranty')
-      .set('Authorization', `Bearer ${saToken}`);
-    expect(saRes.status).toBe(403);
-
-    // MANAGER truyền groupBy không hợp lệ -> 400
-    mockUserWithPermissions(10, 'MANAGER', ['analytics.report.view']);
-    const badQuery = await request(app)
-      .get('/api/reports/warranty?groupBy=INVALID_GROUP')
-      .set('Authorization', `Bearer ${managerToken}`);
-    expect(badQuery.status).toBe(400);
-
-    // MANAGER hợp lệ -> 200
-    vi.spyOn(reportService, 'getWarrantyReport').mockResolvedValue({
-      summary: { totalWarrantyCases: 4, warrantyRate: 5.2 },
-      topFaultyParts: [],
-    } as any);
-    const okRes = await request(app)
-      .get('/api/reports/warranty?groupBy=PART&startDate=2026-12-01&endDate=2026-12-09')
-      .set('Authorization', `Bearer ${managerToken}`);
-    expect(okRes.status).toBe(200);
-    expect(okRes.body.data.summary.totalWarrantyCases).toBe(4);
-  });
-
-  it("[AT-API-151][UC-54,UC-86] RPT-API-06: Các endpoint /api/v2/reports/* (executive, services, inventory, workshop, workforce, quality, warranty) trả 200 (UC-54, UC-86)", async () => {
+  it("[AT-API-151][UC-54] RPT-API-06: Các endpoint /api/v2/reports/* (executive, services, inventory, workshop, workforce, quality) trả 200 (UC-54)", async () => {
     mockUserWithPermissions(10, 'MANAGER', ['analytics.report.view']);
     vi.spyOn(executiveReportService, 'getExecutiveReport').mockResolvedValue({ kpis: { revenue: 100 } } as any);
     vi.spyOn(operationsReportService, 'getServicesReport').mockResolvedValue({ rows: [] } as any);
@@ -171,7 +144,6 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
     vi.spyOn(operationsReportService, 'getWorkshopReport').mockResolvedValue({ stages: [] } as any);
     vi.spyOn(operationsReportService, 'getWorkforceReport').mockResolvedValue({ technicians: [] } as any);
     vi.spyOn(qualityWarrantyReportService, 'getQualityReport').mockResolvedValue({ reworkRate: 2.1 } as any);
-    vi.spyOn(qualityWarrantyReportService, 'getWarrantyReport').mockResolvedValue({ warrantyClaims: 3 } as any);
 
     const endpoints = [
       '/api/v2/reports/executive',
@@ -180,7 +152,6 @@ describe('Integration API - Manager Operational, Financial & Warranty Reports (U
       '/api/v2/reports/workshop',
       '/api/v2/reports/workforce',
       '/api/v2/reports/quality',
-      '/api/v2/reports/warranty',
     ];
 
     for (const ep of endpoints) {
