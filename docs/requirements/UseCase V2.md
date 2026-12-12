@@ -16,9 +16,9 @@
 | **Quản lý dịch vụ** | UC-44 đến UC-54, UC-88 đến UC-91 | 15 use case |
 | **Quản trị viên** | UC-55 đến UC-78 | 24 use case |
 | **Hệ thống tự động** | UC-79 | 1 use case |
-| **Phân hệ quản lý bảo hành** | UC-81 đến UC-86 | 6 use case |
+| **Phân hệ quản lý bảo hành** | UC-81 đến UC-85 | 5 use case |
 | **Trợ lý AI Chatbot** | UC-87 | 1 use case |
-| **Tổng cộng** | **UC-01 đến UC-91** | **91 use case** |
+| **Tổng cộng** | **UC-01 đến UC-85, UC-87 đến UC-91** | **90 use case** |
 
 ---
 
@@ -845,75 +845,16 @@
 | **Mã Use case**    | UC-54 |
 | ------------------ | ------ |
 | **Tên Use case**   | Xem báo cáo vận hành |
-| **Mô tả**          | Quản lý dịch vụ tra cứu, phân tích số liệu thống kê theo 5 phân hệ (Tổng quan, Tài chính, Điều hành xưởng, Tồn kho, Bảo hành) theo khoảng thời gian tùy chọn và xuất tệp báo cáo phục vụ quản trị. |
+| **Mô tả**          | Quản lý dịch vụ tra cứu, phân tích số liệu thống kê theo 5 phân hệ (Tổng quan, Tài chính, Điều hành xưởng, Tồn kho, Chất lượng) theo khoảng thời gian tùy chọn và xuất tệp báo cáo phục vụ quản trị. |
 | **Đối tượng**      | Quản lý dịch vụ |
 | **Tiền điều kiện** | Quản lý dịch vụ đã đăng nhập vào hệ thống. |
 | **Hậu điều kiện**  | Thành công: Hệ thống hiển thị đầy đủ các chỉ số thống kê, biểu đồ phân tích và bảng dữ liệu theo kỳ đã chọn; hỗ trợ xuất tệp báo cáo.<br>Thất bại: Hệ thống thông báo lỗi nếu khoảng thời gian không hợp lệ hoặc không thể tải dữ liệu. |
-| **Luồng cơ bản**   | 1. Quản lý dịch vụ mở màn hình Báo cáo vận hành.<br>2. Quản lý chọn một trong 5 thẻ báo cáo: Tổng quan, Tài chính, Điều hành xưởng, Tồn kho hoặc Bảo hành.<br>3. Quản lý chọn khoảng thời gian (Từ ngày - Đến ngày) cùng các bộ lọc bổ sung (ví dụ cơ sở doanh thu theo tiền đã thu hay hóa đơn đã phát hành, gom nhóm theo ngày, tuần hoặc tháng) và nhấn Thống kê.<br>4. Hệ thống tải và hiển thị số liệu tương ứng theo từng thẻ:<br>- Tổng quan: Doanh thu so sánh kỳ trước, số hóa đơn đã thu, lệnh hoàn tất, thời gian chu kỳ trung bình, tồn kho cảnh báo, tỷ lệ kiểm định chất lượng, lượt bảo hành và công nợ phải thu.<br>- Tài chính: Xu hướng doanh thu, cơ cấu phương thức thanh toán, cơ cấu hạng mục hóa đơn, đối soát tiền thu theo ngày và công nợ phải thu.<br>- Điều hành xưởng: Phân bổ trạng thái lệnh sửa chữa, dịch vụ phổ biến và hiệu suất cố vấn, kỹ thuật viên.<br>- Tồn kho: Giá trị tồn kho hiện tại, số mã chạm hoặc dưới mức an toàn, nhóm phụ tùng sử dụng nhiều và bảng tồn kho chi tiết.<br>- Bảo hành: Tỷ lệ kiểm định chất lượng, lỗi lặp lại và thống kê chi phí bảo hành. |
+| **Luồng cơ bản**   | 1. Quản lý dịch vụ mở màn hình Báo cáo vận hành.<br>2. Quản lý chọn một trong 5 thẻ báo cáo: Tổng quan, Tài chính, Điều hành xưởng, Tồn kho hoặc Chất lượng.<br>3. Quản lý chọn khoảng thời gian (Từ ngày - Đến ngày) cùng các bộ lọc bổ sung (ví dụ cơ sở doanh thu theo tiền đã thu hay hóa đơn đã phát hành, gom nhóm theo ngày, tuần hoặc tháng) và nhấn Thống kê.<br>4. Hệ thống tải và hiển thị số liệu tương ứng theo từng thẻ:<br>- Tổng quan: Doanh thu so sánh kỳ trước, số hóa đơn đã thu, lệnh hoàn tất, thời gian chu kỳ trung bình, tồn kho cảnh báo, tỷ lệ kiểm định chất lượng và công nợ phải thu.<br>- Tài chính: Xu hướng doanh thu, cơ cấu phương thức thanh toán, cơ cấu hạng mục hóa đơn, đối soát tiền thu theo ngày và công nợ phải thu.<br>- Điều hành xưởng: Phân bổ trạng thái lệnh sửa chữa, dịch vụ phổ biến và hiệu suất cố vấn, kỹ thuật viên.<br>- Tồn kho: Giá trị tồn kho hiện tại, số mã chạm hoặc dưới mức an toàn, nhóm phụ tùng sử dụng nhiều và bảng tồn kho chi tiết.<br>- Chất lượng: Số lượt kiểm định chất lượng, tỷ lệ đạt kiểm định tổng thể, tỷ lệ công việc cần làm lại và danh sách hạng mục không đạt nhiều nhất. |
 | **Luồng thay thế** | [Xuất báo cáo] Tại thanh công cụ, quản lý chọn xuất tệp Excel, PDF hoặc CSV, hoặc theo dõi tải xuống tại danh sách tác vụ xuất gần đây.<br><br>[Kho phụ tùng an toàn] Tại thẻ Tồn kho, nếu tất cả phụ tùng đều đạt mức an toàn, bộ đếm cảnh báo hiển thị giá trị 0. |
 | **Luồng ngoại lệ** | Tại bước 3, nếu ngày bắt đầu lớn hơn ngày kết thúc, hệ thống cảnh báo "Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc." và khóa nút thống kê.<br><br>Nếu không phát sinh giao dịch nào trong kỳ đã chọn, hệ thống hiển thị trạng thái rỗng và các chỉ số bằng 0. |
 
 ---
 
-## UC-88 – Thêm nhà cung cấp
-
-| **Mã Use case**    | UC-88 |
-| ------------------ | ------ |
-| **Tên Use case**   | Thêm nhà cung cấp |
-| **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên tạo mới thông tin nhà cung cấp phụ tùng vào hệ thống để phục vụ quản lý nguồn hàng và lập chứng từ nhập kho. |
-| **Đối tượng**      | Quản lý dịch vụ, Quản trị viên |
-| **Tiền điều kiện** | Người dùng đã đăng nhập với vai trò Quản lý dịch vụ hoặc Quản trị viên. |
-| **Hậu điều kiện**  | Thành công: Nhà cung cấp mới được lưu ở trạng thái Đang hợp tác (có mã tự sinh hoặc mã nhập tay duy nhất) và hiển thị trong danh sách.<br>Thất bại: Hệ thống thông báo lỗi, nhà cung cấp không được thêm. |
-| **Luồng cơ bản**   | 1. Người dùng truy cập phân hệ Kho phụ tùng, mở mục Nhà cung cấp và chọn Thêm nhà cung cấp (hoặc nhấn Thêm nhanh NCC trên biểu mẫu nhập kho).<br>2. Hệ thống hiển thị biểu mẫu nhập thông tin nhà cung cấp.<br>3. Người dùng nhập tên nhà cung cấp (bắt buộc) cùng các thông tin tùy chọn gồm mã nhà cung cấp, mã số thuế, người liên hệ, số điện thoại, email và địa chỉ.<br>4. Người dùng nhấn Lưu lại.<br>5. Hệ thống kiểm tra hợp lệ, tự động sinh mã nhà cung cấp nếu để trống và bảo đảm mã nhà cung cấp cùng mã số thuế không bị trùng lặp.<br>6. Hệ thống lưu nhà cung cấp mới, hiển thị thông báo thành công và cập nhật danh sách. |
-| **Luồng thay thế** | [Hủy thao tác] Tại màn hình nhập liệu, người dùng chọn Hủy: Hệ thống đóng biểu mẫu mà không lưu dữ liệu. |
-| **Luồng ngoại lệ** | Tại bước 5, nếu bỏ trống tên nhà cung cấp, trùng mã nhà cung cấp hoặc trùng mã số thuế với nhà cung cấp khác trong hệ thống, hệ thống từ chối lưu và hiển thị thông báo lỗi tại trường tương ứng. Use case quay lại bước 3. |
-
----
-
-## UC-89 – Xem nhà cung cấp
-
-| **Mã Use case**    | UC-89 |
-| ------------------ | ------ |
-| **Tên Use case**   | Xem nhà cung cấp |
-| **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên tra cứu danh sách, tìm kiếm và xem chi tiết thông tin liên hệ cùng thống kê số lượng, giá trị phiếu nhập kho đã thực hiện của từng nhà cung cấp. |
-| **Đối tượng**      | Quản lý dịch vụ, Quản trị viên |
-| **Tiền điều kiện** | Người dùng đã đăng nhập với vai trò Quản lý dịch vụ hoặc Quản trị viên. |
-| **Hậu điều kiện**  | Thành công: Danh sách và thông tin chi tiết nhà cung cấp kèm số liệu thống kê nhập kho được hiển thị chính xác.<br>Thất bại: Hệ thống thông báo lỗi nếu không thể tải dữ liệu. |
-| **Luồng cơ bản**   | 1. Người dùng truy cập phân hệ Kho phụ tùng và chọn mục Nhà cung cấp.<br>2. Hệ thống tải và hiển thị danh sách nhà cung cấp gồm mã, tên, mã số thuế, người liên hệ, số điện thoại, trạng thái (Đang hợp tác hoặc Ngừng hợp tác), tổng số phiếu nhập và tổng giá trị đã nhập kho.<br>3. Người dùng nhập từ khóa tìm kiếm (theo tên, mã, mã số thuế, số điện thoại hoặc tên người liên hệ) hoặc bật bộ lọc hiển thị cả nhà cung cấp đã ngừng hợp tác.<br>4. Hệ thống cập nhật danh sách theo tiêu chí lọc.<br>5. Người dùng chọn một nhà cung cấp để xem đầy đủ thông tin chi tiết. |
-| **Luồng thay thế** | Không có. |
-| **Luồng ngoại lệ** | Tại bước 2 hoặc 4, nếu không có nhà cung cấp nào khớp tiêu chí tìm kiếm, hệ thống hiển thị thông báo không tìm thấy nhà cung cấp phù hợp. |
-
----
-
-## UC-90 – Cập nhật nhà cung cấp
-
-| **Mã Use case**    | UC-90 |
-| ------------------ | ------ |
-| **Tên Use case**   | Cập nhật nhà cung cấp |
-| **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên chỉnh sửa thông tin liên hệ, mã số thuế, địa chỉ hoặc thông tin định danh của nhà cung cấp hiện có. |
-| **Đối tượng**      | Quản lý dịch vụ, Quản trị viên |
-| **Tiền điều kiện** | Người dùng đã đăng nhập với vai trò Quản lý dịch vụ hoặc Quản trị viên và nhà cung cấp cần sửa đang tồn tại trong hệ thống. |
-| **Hậu điều kiện**  | Thành công: Thông tin mới của nhà cung cấp được lưu và cập nhật.<br>Thất bại: Hệ thống thông báo lỗi, dữ liệu cũ được giữ nguyên. |
-| **Luồng cơ bản**   | 1. Người dùng mở danh sách nhà cung cấp và chọn Chỉnh sửa trên dòng nhà cung cấp cần cập nhật.<br>2. Hệ thống hiển thị biểu mẫu với thông tin hiện tại của nhà cung cấp.<br>3. Người dùng chỉnh sửa các thông tin cần thay đổi (mã nhà cung cấp, tên, mã số thuế, người liên hệ, số điện thoại, email, địa chỉ).<br>4. Người dùng nhấn Lưu thay đổi.<br>5. Hệ thống kiểm tra hợp lệ và bảo đảm mã nhà cung cấp cùng mã số thuế không trùng với nhà cung cấp khác.<br>6. Hệ thống lưu thay đổi, thông báo thành công và làm mới danh sách. |
-| **Luồng thay thế** | [Hủy thao tác] Tại màn hình nhập liệu, người dùng chọn Hủy: Hệ thống đóng biểu mẫu mà không lưu thay đổi. |
-| **Luồng ngoại lệ** | Tại bước 5, nếu bỏ trống tên nhà cung cấp hoặc mã nhà cung cấp, mã số thuế mới bị trùng với nhà cung cấp khác, hệ thống báo lỗi và yêu cầu chỉnh sửa lại. Use case quay lại bước 3. |
-
----
-
-## UC-91 – Xóa nhà cung cấp
-
-| **Mã Use case**    | UC-91 |
-| ------------------ | ------ |
-| **Tên Use case**   | Xóa nhà cung cấp |
-| **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên thực hiện xóa vĩnh viễn nhà cung cấp chưa phát sinh chứng từ nhập kho hoặc chuyển đổi trạng thái ngừng hợp tác để bảo toàn lịch sử đối soát. |
-| **Đối tượng**      | Quản lý dịch vụ, Quản trị viên |
-| **Tiền điều kiện** | Người dùng đã đăng nhập với vai trò Quản lý dịch vụ hoặc Quản trị viên và nhà cung cấp cần xử lý đang tồn tại trong hệ thống. |
-| **Hậu điều kiện**  | Thành công: Nhà cung cấp chưa có phiếu nhập liên kết được xóa vĩnh viễn, hoặc trạng thái hợp tác được chuyển đổi giữa Đang hợp tác và Ngừng hợp tác.<br>Thất bại: Hệ thống thông báo lỗi, dữ liệu nhà cung cấp được giữ nguyên. |
-| **Luồng cơ bản**   | 1. Người dùng truy cập danh sách nhà cung cấp và chọn Xóa trên nhà cung cấp cần xử lý.<br>2. Hệ thống hiển thị hộp thoại xác nhận thao tác xóa.<br>3. Người dùng nhấn Xác nhận.<br>4. Hệ thống kiểm tra nhà cung cấp có phiếu nhập kho nào liên kết hay không.<br>5. Nếu chưa có phiếu nhập kho liên kết, hệ thống xóa vĩnh viễn nhà cung cấp, thông báo thành công và cập nhật danh sách. |
-| **Luồng thay thế** | [Ngừng hợp tác hoặc hợp tác lại] Đối với nhà cung cấp đã phát sinh phiếu nhập kho hoặc muốn tạm ngừng giao dịch, người dùng chọn chuyển đổi trạng thái trên dòng nhà cung cấp giữa Đang hợp tác và Ngừng hợp tác mà không làm mất lịch sử nhập kho.<br><br>[Hủy thao tác] Tại bước 2, người dùng chọn Hủy: Hệ thống đóng hộp thoại và giữ nguyên dữ liệu. |
-| **Luồng ngoại lệ** | Tại bước 4, nếu nhà cung cấp đã có phiếu nhập kho liên kết, hệ thống từ chối xóa vĩnh viễn, thông báo số lượng phiếu liên kết và hướng dẫn chuyển sang trạng thái Ngừng hợp tác. |
-
----
 
 # PHẦN 6 – QUẢN TRỊ VIÊN
 
@@ -1320,8 +1261,7 @@
 > Phân hệ quản lý toàn diện quy trình bảo hành phương tiện, phụ tùng và dịch vụ kỹ thuật.  
 > - **Kế thừa quy trình cốt lõi:** Sử dụng phiếu công việc làm hồ sơ trung tâm xuyên suốt chu trình: Bản nháp, Đang lập kế hoạch, Chờ duyệt báo giá, Đã duyệt, Đang sửa chữa, Chờ thanh toán, Đã quyết toán tài chính, Đã giao xe, Đã đóng hồ sơ.  
 > - **Chính sách 0 đồng và Quyết toán tự động:** Áp dụng đơn giá 0 đồng cho các hạng mục bảo hành hợp lệ; khi phát hành hóa đơn 0 đồng, hệ thống tự động hoàn tất quyết toán tài chính để xe đủ điều kiện bàn giao nhanh chóng.  
-> - **Hạch toán chi phí nội bộ:** Phụ tùng bảo hành xuất kho làm giảm tồn kho vật lý thực tế và hạch toán chi phí vốn theo giá vốn bình quân di động.  
-> - **Phân quyền báo cáo bảo hành:** Báo cáo chi phí và tỷ lệ lỗi bảo hành chỉ dành cho Quản lý dịch vụ và Quản trị viên.
+> - **Hạch toán chi phí nội bộ:** Phụ tùng bảo hành xuất kho làm giảm tồn kho vật lý thực tế và hạch toán chi phí vốn theo giá vốn bình quân di động.
 
 ---
 
@@ -1334,7 +1274,6 @@
 | UC-83 | Tiếp nhận bảo hành | Nhân viên quầy dịch vụ | Tiếp nhận xe đến xưởng theo diện bảo hành, đối chiếu điều kiện còn hạn với phiếu gốc và chuyển sang hàng đợi Cố vấn. |
 | UC-84 | Tạo phiếu công việc bảo hành | Cố vấn dịch vụ | Lập phiếu công việc bảo hành, đánh dấu hạng mục bảo hành áp dụng đơn giá 0 đồng và lập báo giá duyệt thi công. |
 | UC-85 | Xử lý hóa đơn bảo hành | Nhân viên quầy dịch vụ | Phát hành hóa đơn 0 đồng; hệ thống tự động ghi nhận đã thanh toán và hoàn tất quyết toán tài chính. |
-| UC-86 | Xem báo cáo bảo hành | Quản lý dịch vụ, Quản trị viên | Xem thống kê tỷ lệ xe bảo hành, chi phí vốn phụ tùng bảo hành và các lỗi kỹ thuật lặp lại. |
 
 ---
 
@@ -1413,21 +1352,6 @@
 
 ---
 
-## UC-86 – Xem báo cáo bảo hành
-
-| **Mã Use case**    | UC-86 |
-| ------------------ | ------ |
-| **Tên Use case**   | Xem báo cáo bảo hành |
-| **Mô tả**          | Quản lý dịch vụ hoặc Quản trị viên theo dõi các chỉ số thống kê chuyên sâu về bảo hành gồm tỷ lệ xe bảo hành, chi phí vốn phụ tùng bảo hành xuất kho theo giá vốn bình quân, phụ tùng lỗi lặp lại và thông tin nhà cung cấp liên quan. |
-| **Đối tượng**      | Quản lý dịch vụ, Quản trị viên |
-| **Tiền điều kiện** | Người dùng đã đăng nhập với vai trò Quản lý dịch vụ hoặc Quản trị viên. |
-| **Hậu điều kiện**  | Thành công: Hệ thống hiển thị các khối chỉ số, biểu đồ và bảng kê chi phí bảo hành theo kỳ lọc; cho phép xuất tệp báo cáo.<br>Thất bại: Hệ thống thông báo lỗi hoặc từ chối truy cập nếu không đúng thẩm quyền. |
-| **Luồng cơ bản**   | 1. Quản lý dịch vụ mở mục Báo cáo vận hành và chọn thẻ Bảo hành.<br>2. Hệ thống kiểm tra quyền truy cập và tải dữ liệu theo bộ lọc mặc định của tháng hiện tại.<br>3. Quản lý chọn khoảng thời gian thống kê (Từ ngày - Đến ngày) và tiêu chí phân tích (nhóm dịch vụ, danh mục phụ tùng hoặc kỹ thuật viên).<br>4. Quản lý nhấn Xem báo cáo.<br>5. Hệ thống hiển thị các nhóm chỉ số chính: tổng lượt tiếp nhận và tỷ lệ xe bảo hành, tổng chi phí vốn phụ tùng xuất kho cho bảo hành, danh sách phụ tùng lỗi lặp lại kèm nhà cung cấp, và thống kê lỗi kỹ thuật lặp lại theo thợ hoặc nhóm dịch vụ.<br>6. Quản lý có thể chọn xuất báo cáo về máy khi cần lưu trữ. |
-| **Luồng thay thế** | [Đặt lại bộ lọc] Tại bước 3, quản lý nhấn Đặt lại để đưa khoảng thời gian và tiêu chí lọc về mặc định tháng hiện tại. |
-| **Luồng ngoại lệ** | Tại bước 1, nếu tài khoản không thuộc vai trò Quản lý dịch vụ hoặc Quản trị viên, hệ thống từ chối truy cập, ghi nhận nhật ký hệ thống và thông báo không có quyền xem dữ liệu tài chính và chất lượng.<br><br>Tại bước 4, nếu ngày bắt đầu lớn hơn ngày kết thúc, hệ thống thông báo khoảng thời gian không hợp lệ. |
-
----
-
 # PHẦN 9 – TRỢ LÝ AI CHATBOT
 
 ---
@@ -1445,8 +1369,9 @@
 | **Luồng thay thế** | [Chuyển sang đăng nhập khi cần tra cứu cá nhân hoặc đặt lịch] Khi Khách vãng lai yêu cầu đặt lịch hoặc xem thông tin xe cá nhân, Trợ lý AI hiển thị nút yêu cầu đăng nhập; sau khi khách đăng nhập thành công, phiên trò chuyện tự động nâng cấp lên chế độ Khách hàng để tiếp tục luồng đang thực hiện.<br><br>[Kết nối hỗ trợ qua Hotline] Khi yêu cầu vượt phạm vi tư vấn tự động hoặc khách cần gặp nhân viên trực tiếp, Trợ lý AI hiển thị nút Gọi Hotline 1900 6868. |
 | **Luồng ngoại lệ** | Tại bước 4, nếu người dùng gửi tin nhắn quá nhanh vượt giới hạn tần suất cho phép, hệ thống thông báo tạm giới hạn và đề nghị thử lại sau ít phút.<br><br>Tại bước 5, nếu dịch vụ trợ lý AI gặp sự cố kết nối hoặc quá thời gian phản hồi, hệ thống thông báo lỗi thân thiện và gợi ý gọi Hotline trung tâm. |
 
+---
 
-# PHẦN 10 – BỔ SUNG USE CASE QUẢN LÝ NHÀ CUNG CẤP
+# PHẦN 10 – BỔ SUNG USE CASE QUẢN KÝ NHÀ CUNG CẤP
 
 ## UC-88 – Thêm nhà cung cấp
 

@@ -37,7 +37,7 @@ Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành 
 | Khách hàng | CUS | Cổng Khách hàng | Quản lý xe, lịch hẹn, theo dõi tiến độ, duyệt báo giá, xem hóa đơn, tra cứu bảo hành & sổ bảo dưỡng |
 | Nhân viên quầy | FDS | Không gian Quầy dịch vụ | Tiếp nhận xe, quản lý lịch hẹn, thu ngân (hóa đơn/thanh toán), hỗ trợ bàn giao xe |
 | Cố vấn dịch vụ | SA | Không gian Cố vấn | Vận hành chính: Phiếu công việc, Tiếp nhận hiện trạng, Khám xe, Công việc/Phụ tùng, Báo giá, Kiểm định, Bàn giao, Đóng hồ sơ |
-| Quản lý dịch vụ | MGR | Không gian Quản lý | Giám sát vận hành (chỉ xem Phiếu công việc qua Bảng điều hành), quản lý kho & nhà cung cấp, báo cáo vận hành & bảo hành |
+| Quản lý dịch vụ | MGR | Không gian Quản lý | Giám sát vận hành (chỉ xem Phiếu công việc qua Bảng điều hành), quản lý kho & nhà cung cấp, báo cáo vận hành |
 | Quản trị viên | ADM | Không gian Quản trị | Quản lý tài khoản, vai trò/phân quyền, nhân sự, danh mục nền tảng, cấu hình xưởng/đặt lịch/bảo trì, giám sát & nhật ký |
 | Hệ thống tự động | SYS | Tiến trình nền tự động | Gửi email nhắc hẹn (24h), đồng bộ trạng thái bảo trì, dọn nhật ký hệ thống định kỳ |
 
@@ -132,7 +132,6 @@ Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành 
 | UC-83 | Tiếp nhận bảo hành | FDS | Must |
 | UC-84 | Tạo phiếu công việc bảo hành | SA | Must |
 | UC-85 | Xử lý hóa đơn bảo hành | FDS | Must |
-| UC-86 | Xem báo cáo bảo hành | MGR/ADM | Must |
 | UC-87 | Tương tác Trợ lý AI Chatbot | GST/CUS | Should |
 
 ---
@@ -308,7 +307,7 @@ Xây dựng một nền tảng web quản lý toàn bộ quy trình vận hành 
                                              → [Cố vấn / Hệ thống] Đóng Phiếu công việc (Cổng đóng hồ sơ)
                                                 → Sổ bảo dưỡng & Thời hạn bảo hành được cập nhật
 ```
-*(Ghi chú: Quản lý dịch vụ giám sát toàn bộ tiến trình trên Bảng điều hành xưởng ở chế độ chỉ đọc Phiếu công việc, đồng thời quản lý Nhập kho nhà cung cấp và theo dõi Báo cáo vận hành/Bảo hành).*
+*(Ghi chú: Quản lý dịch vụ giám sát toàn bộ tiến trình trên Bảng điều hành xưởng ở chế độ chỉ đọc Phiếu công việc, đồng thời quản lý Nhập kho nhà cung cấp và theo dõi Báo cáo vận hành).*
 
 ---
 
