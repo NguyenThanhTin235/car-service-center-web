@@ -77,7 +77,7 @@ for i in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:${BACKEND_PORT}/health" >/dev/null 2>&1; then
     customer_code=$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:${CUSTOMER_PORT}/" || echo "000")
     internal_code=$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:${INTERNAL_PORT}/" || echo "000")
-    if [[ "${customer_code}" =~ ^[234][0-9]{2}$ && "${internal_code}" =~ ^[234][0-9]{2}$ ]]; then
+    if [[ "${customer_code}" =~ ^[23][0-9]{2}$ && "${internal_code}" =~ ^[23][0-9]{2}$ ]]; then
       printf '%s\n' "${TARGET_TAG}" > "${STATE_DIR}/.current_tag"
       echo "==> [${ENV_NAME}] Rollback to ${TARGET_TAG} succeeded on attempt ${i}/30 (backend=200, customer=${customer_code}, internal=${internal_code})."
       exit 0

@@ -1148,8 +1148,9 @@ export class WorkOrderService {
       'BILLING_REQUESTED',
       'FINANCIAL_CLEARED',
     ];
+    const prismaClient = prisma as Partial<typeof prisma>;
     const approvedQuotation =
-      typeof (prisma as any).quotation?.findFirst === 'function'
+      typeof prismaClient.quotation?.findFirst === 'function'
         ? await prisma.quotation.findFirst({
             where: { work_order_id: workOrderId, status: 'APPROVED' },
             select: { id: true },
@@ -1452,15 +1453,16 @@ export class WorkOrderService {
     }
 
     if (job.status === 'PLANNED') {
+      const prismaClient = prisma as Partial<typeof prisma>;
       const wo =
-        typeof (prisma as any).workOrder?.findUnique === 'function'
+        typeof prismaClient.workOrder?.findUnique === 'function'
           ? await prisma.workOrder.findUnique({
               where: { id: workOrderId },
               select: { status: true },
             })
           : null;
       const approvedQuotation =
-        typeof (prisma as any).quotation?.findFirst === 'function'
+        typeof prismaClient.quotation?.findFirst === 'function'
           ? await prisma.quotation.findFirst({
               where: { work_order_id: workOrderId, status: 'APPROVED' },
               select: { id: true },

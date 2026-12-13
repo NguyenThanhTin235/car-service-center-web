@@ -100,22 +100,68 @@ export default function AuditLogsPage() {
   }, []);
 
   useEffect(() => {
-    void loadMeta();
-  }, [loadMeta]);
+    let active = true;
+    (async () => {
+      try {
+        const data = await auditLogApi.getMeta();
+        if (active) setMeta(data);
+      } catch {
+        // Non-blocking: filter dropdowns degrade gracefully
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
-    void loadList(filters);
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    (async () => {
+      try {
+        const res = await auditLogApi.getList(filters, controller.signal);
+        if (controller.signal.aborted) return;
+        setItems(res.data || []);
+        setPagination(res.meta || { page: 1, limit: 10, total: 0, totalPages: 1 });
+      } catch (err: unknown) {
+        const e = err as { name?: string; code?: string; response?: { status?: number; data?: { message?: string } } };
+        if (
+          controller.signal.aborted ||
+          e?.name === 'AbortError' ||
+          e?.name === 'CanceledError' ||
+          e?.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+        const status = e?.response?.status;
+        if (status === 403) {
+          setError('Bạn không có quyền xem Nhật ký hệ thống (chỉ dành cho Quản trị viên).');
+        } else {
+          setError(e?.response?.data?.message || 'Không thể tải danh sách nhật ký hệ thống.');
+        }
+      } finally {
+        if (abortRef.current === controller) {
+          setLoading(false);
+        }
+      }
+    })();
+
     return () => {
-      abortRef.current?.abort();
+      controller.abort();
     };
-  }, [filters, loadList]);
+  }, [filters]);
 
   const handleFiltersChange = useCallback((patch: Partial<AuditLogQueryParams>) => {
+    setLoading(true);
+    setError(null);
     setFilters((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const handlePresetChange = useCallback((nextPreset: QuickDatePreset) => {
     setPreset(nextPreset);
+    setLoading(true);
+    setError(null);
     if (nextPreset === 'custom') {
       setFilters((prev) => ({ ...prev, page: 1 }));
     } else {
@@ -126,6 +172,8 @@ export default function AuditLogsPage() {
 
   const handleReset = useCallback(() => {
     setPreset('30d');
+    setLoading(true);
+    setError(null);
     setFilters({
       page: 1,
       limit: 10,

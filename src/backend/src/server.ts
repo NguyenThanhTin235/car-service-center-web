@@ -14,6 +14,7 @@ import {
 } from './monitoring/collectors/runtime.collector';
 import logger from './loggers/logger';
 import { initSocketServer } from './socket';
+import { ensureRbacBootstrapped } from './rbac/rbac.bootstrap';
 
 dotenv.config();
 
@@ -27,6 +28,16 @@ const start = async () => {
     logger.warn('Failed to connect to Redis, using in-memory fallback cache', {
       error: (error as Error).message,
     });
+  }
+
+  // Ensure RBAC roles, permissions & default grants exist before serving traffic
+  try {
+    await ensureRbacBootstrapped();
+  } catch (error) {
+    logger.error('Failed to bootstrap RBAC catalog on startup', {
+      error: (error as Error).message,
+    });
+    throw error;
   }
 
   // Khởi động các Job chạy nền & Monitoring Collectors

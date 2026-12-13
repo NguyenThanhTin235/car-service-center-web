@@ -132,11 +132,11 @@ _Bảng 5. Nhận diện rủi ro và kế hoạch giảm thiểu_
 
 ---
 
-## 2. Kết quả thực thi Automated Test (2026-12-12)
+## 2. Kết quả thực thi Automated Test (2026-12-13)
 
 | Suite | Kết quả xác minh |
 | :--- | :--- |
-| Backend Unit + Integration | 780/782 pass (`npm test`; 61/62 file pass, 2 ca pre-existing fail tại `inventory-management.spec.ts` `AT-UT-317`, `AT-UT-318`) |
+| Backend Unit + Integration | 784/784 pass (`npm test`; 63/63 file pass, bao gồm `rbac-bootstrap.spec.ts` mới và `inventory-management.spec.ts` 36/36 pass) |
 | Frontend Unit | 42/42 pass (Customer 30, Internal 12) |
 | AWS CDK Infra | 6/6 pass (`npm test`) |
 | Playwright E2E | 98/98 pass ở lần chạy T4 |

@@ -105,9 +105,12 @@ if [[ "${ENV_NAME}" == "prod" && "${HOST_MEM_MB}" -gt 0 && "${HOST_MEM_MB}" -lt 
   fi
 fi
 
-if [[ "${RUN_DB_BACKUP:-false}" == "true" || ( "${ENV_NAME}" == "prod" && "${SKIP_DB_BACKUP:-false}" != "true" ) ]]; then
+if [[ "${ENV_NAME}" == "prod" && "${SKIP_DB_BACKUP:-false}" != "true" ]]; then
+  echo "==> [prod] Running mandatory pre-migration database backup..."
+  "${SCRIPT_DIR}/backup-db.sh" "prod" "${AWS_REGION}"
+elif [[ "${RUN_DB_BACKUP:-false}" == "true" ]]; then
   echo "==> [${ENV_NAME}] Running pre-migration database backup..."
-  "${SCRIPT_DIR}/backup-db.sh" "${ENV_NAME}" "${AWS_REGION}" || echo "WARNING: [${ENV_NAME}] Pre-migration backup skipped or failed; continuing deployment." >&2
+  "${SCRIPT_DIR}/backup-db.sh" "${ENV_NAME}" "${AWS_REGION}" || echo "WARNING: [${ENV_NAME}] Pre-migration backup skipped or failed on non-prod; continuing deployment." >&2
 fi
 
 echo "==> [${ENV_NAME}] Running Prisma database migrations..."
@@ -142,7 +145,7 @@ for i in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:${BACKEND_PORT}/health" >/dev/null 2>&1; then
     customer_code=$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:${CUSTOMER_PORT}/" || echo "000")
     internal_code=$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:${INTERNAL_PORT}/" || echo "000")
-    if [[ "${customer_code}" =~ ^[234][0-9]{2}$ && "${internal_code}" =~ ^[234][0-9]{2}$ ]]; then
+    if [[ "${customer_code}" =~ ^[23][0-9]{2}$ && "${internal_code}" =~ ^[23][0-9]{2}$ ]]; then
       healthy=true
       echo "==> [${ENV_NAME}] Healthy on attempt ${i}/30 (backend=200, customer=${customer_code}, internal=${internal_code})"
       break

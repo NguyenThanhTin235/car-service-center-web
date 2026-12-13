@@ -241,6 +241,7 @@ enum InvoiceStatus {
 
 enum PaymentMethod {
   CASH
+  CARD // Deprecated: giữ tương thích ngược cho dữ liệu lịch sử & Rollback (đã khóa tạo mới ở DTO/UI)
   QR_TRANSFER
 }
 
