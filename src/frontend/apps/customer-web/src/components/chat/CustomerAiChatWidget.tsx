@@ -45,9 +45,11 @@ export default function CustomerAiChatWidget() {
 
   useEffect(() => {
     if (restoredDraft !== null) {
-      setInputValue(restoredDraft);
-      clearRestoredDraft();
-      inputRef.current?.focus();
+      queueMicrotask(() => {
+        setInputValue(restoredDraft);
+        clearRestoredDraft();
+        inputRef.current?.focus();
+      });
     }
   }, [restoredDraft, clearRestoredDraft]);
 
@@ -194,11 +196,14 @@ export default function CustomerAiChatWidget() {
           onClick={() => setIsOpen(true)}
           aria-label="Mở trợ lý tư vấn AI AutoCare Pro"
           data-testid="ai-chat-fab"
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 min-w-[52px] min-h-[52px] px-4 py-3 rounded-full bg-accent hover:bg-accent-hover text-white shadow-xl border border-white/20 inline-flex items-center gap-2.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] motion-reduce:transition-none cursor-pointer"
+          className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 w-12 h-12 sm:w-auto sm:h-auto sm:min-w-[52px] sm:min-h-[52px] p-0 sm:px-4 sm:py-3 rounded-full bg-accent hover:bg-accent-hover text-white shadow-xl border border-white/20 inline-flex items-center justify-center sm:gap-2.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] motion-reduce:transition-none cursor-pointer"
         >
           <span className="material-symbols-outlined text-[22px]">support_agent</span>
           <span className="hidden sm:inline text-sm font-bold tracking-tight">Hỏi Trợ lý AI</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+          <span
+            className="absolute top-2.5 right-2.5 sm:static w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
+            aria-hidden="true"
+          />
         </button>
       )}
 
@@ -367,7 +372,10 @@ export default function CustomerAiChatWidget() {
                 data-testid="ai-chat-cancel"
                 className="min-w-[44px] min-h-[44px] rounded-xl bg-surface-muted hover:bg-status-danger-soft hover:text-status-danger text-ink-primary border border-hairline flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
-                <span className="material-symbols-outlined text-[20px]">stop_circle</span>
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+                  <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" />
+                </svg>
               </button>
             ) : (
               <button
@@ -375,7 +383,11 @@ export default function CustomerAiChatWidget() {
                 disabled={!inputValue.trim()}
                 aria-label="Gửi tin nhắn"
                 data-testid="ai-chat-send"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-accent hover:bg-accent-hover disabled:bg-surface-muted disabled:text-ink-muted text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors shrink-0 ${
+                  inputValue.trim()
+                    ? 'bg-accent hover:bg-accent-hover text-white cursor-pointer'
+                    : 'bg-surface-muted text-ink-muted cursor-not-allowed'
+                }`}
               >
                 <span className="material-symbols-outlined text-[20px]">send</span>
               </button>

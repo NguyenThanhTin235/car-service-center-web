@@ -9,16 +9,21 @@ import {
   fetchInventoryItems,
   fetchAllInventoryItems,
   toggleInventoryItem,
+  deleteInventoryItem,
   fetchPartCategories,
   fetchBrands,
   fetchReceipts,
   fetchSuppliers,
+  toggleSupplier,
+  deleteSupplier,
   postDraftReceipt,
   InventoryItem,
   GoodsReceipt,
   Supplier,
 } from '@/store/slices/inventorySlice';
 import ConfirmModal from '@/components/shared/ConfirmModal';
+import ToggleActionIcon from '@/components/shared/ToggleActionIcon';
+import InventoryItemsFilterBar from '@/components/inventory/InventoryItemsFilterBar';
 
 const PartItemModal = dynamic(
   () => import('./components/PartItemModal').then((m) => m.PartItemModal),
@@ -48,13 +53,6 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   ACCESSORY: 'Phụ kiện',
 };
 
-const ITEM_TYPE_BADGE: Record<string, string> = {
-  PART: 'bg-blue-50 text-[#0050cd] border-blue-200/80',
-  CONSUMABLE: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
-  CHEMICAL: 'bg-amber-50 text-amber-800 border-amber-200/80',
-  ACCESSORY: 'bg-purple-50 text-purple-800 border-purple-200/80',
-};
-
 const RECEIPT_STATUS_BADGE: Record<string, { label: string; className: string }> = {
   POSTED: {
     label: 'Đã ghi sổ',
@@ -78,6 +76,7 @@ export default function InventoryPage() {
     itemsSummary,
     pagination,
     loading,
+    actionLoading,
     error,
     categories,
     brands,
@@ -126,34 +125,19 @@ export default function InventoryPage() {
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
 
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [itemToToggle, setItemToToggle] = useState<InventoryItem | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'toggle' | 'delete'; item: InventoryItem }
+    | { type: 'toggleSupplier' | 'deleteSupplier'; supplier: Supplier }
+    | null
+  >(null);
   const receiptsLoadedRef = useRef(false);
   const suppliersLoadedRef = useRef(false);
+  const itemsSearchMountedRef = useRef(false);
+  const receiptSearchMountedRef = useRef(false);
 
-  useEffect(() => {
-    loadData(1);
-    dispatch(fetchPartCategories());
-    dispatch(fetchBrands());
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'receipts' && !receiptsLoadedRef.current) {
-      receiptsLoadedRef.current = true;
-      loadReceipts(1);
-      if (!suppliersLoadedRef.current) {
-        suppliersLoadedRef.current = true;
-        dispatch(fetchSuppliers());
-      }
-    } else if (activeTab === 'suppliers' && !suppliersLoadedRef.current) {
-      suppliersLoadedRef.current = true;
-      dispatch(fetchSuppliers());
-    }
-  }, [activeTab]);
-
-  const loadData = (page = currentPage) => {
+  const loadData = useCallback((page = currentPage) => {
     setCurrentPage(page);
-    dispatch(
+    return dispatch(
       fetchInventoryItems({
         search: search || undefined,
         itemType: itemType !== 'all' ? itemType : undefined,
@@ -163,11 +147,11 @@ export default function InventoryPage() {
         limit,
       })
     );
-  };
+  }, [categoryId, currentPage, dispatch, itemType, limit, search, stockStatus]);
 
-  const loadReceipts = (page = receiptPage) => {
+  const loadReceipts = useCallback((page = receiptPage) => {
     setReceiptPage(page);
-    dispatch(
+    return dispatch(
       fetchReceipts({
         page,
         limit: 10,
@@ -177,7 +161,95 @@ export default function InventoryPage() {
         status: receiptStatusFilter !== 'all' ? receiptStatusFilter : undefined,
       })
     );
-  };
+  }, [dispatch, receiptPage, receiptSearch, receiptStatusFilter, receiptSupplierId, receiptTypeFilter]);
+
+  // Debounced live search for Tab 1 (Inventory SKU items)
+  useEffect(() => {
+    if (!itemsSearchMountedRef.current) {
+      itemsSearchMountedRef.current = true;
+      return;
+    }
+    const trimmed = search.trim();
+    if (trimmed !== '' && trimmed.length < 2) return;
+
+    let activeThunk: { abort: () => void } | null = null;
+    const timer = setTimeout(() => {
+      setCurrentPage(1);
+      activeThunk = dispatch(
+        fetchInventoryItems({
+          search: trimmed || undefined,
+          itemType: itemType !== 'all' ? itemType : undefined,
+          partCategoryId: categoryId !== 'all' ? parseInt(categoryId, 10) : undefined,
+          stockStatus: stockStatus !== 'all' ? stockStatus : undefined,
+          page: 1,
+          limit,
+        })
+      );
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      activeThunk?.abort();
+    };
+  }, [search, itemType, categoryId, stockStatus, limit, dispatch]);
+
+  // Debounced live search for Tab 2 (Goods receipts)
+  useEffect(() => {
+    if (!receiptSearchMountedRef.current) {
+      receiptSearchMountedRef.current = true;
+      return;
+    }
+    const trimmed = receiptSearch.trim();
+    if (trimmed !== '' && trimmed.length < 2) return;
+
+    let activeThunk: { abort: () => void } | null = null;
+    const timer = setTimeout(() => {
+      setReceiptPage(1);
+      activeThunk = dispatch(
+        fetchReceipts({
+          page: 1,
+          limit: 10,
+          search: trimmed || undefined,
+          supplierId: receiptSupplierId !== 'all' ? parseInt(receiptSupplierId, 10) : undefined,
+          receiptType: receiptTypeFilter !== 'all' ? receiptTypeFilter : undefined,
+          status: receiptStatusFilter !== 'all' ? receiptStatusFilter : undefined,
+        })
+      );
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      activeThunk?.abort();
+    };
+  }, [receiptSearch, receiptSupplierId, receiptTypeFilter, receiptStatusFilter, dispatch]);
+
+  useEffect(() => {
+    dispatch(fetchInventoryItems({ page: 1, limit }));
+    dispatch(fetchPartCategories());
+    dispatch(fetchBrands());
+    if (!receiptsLoadedRef.current) {
+      receiptsLoadedRef.current = true;
+      dispatch(fetchReceipts({ page: 1, limit: 10 }));
+    }
+    if (!suppliersLoadedRef.current) {
+      suppliersLoadedRef.current = true;
+      dispatch(fetchSuppliers({ includeInactive: true }));
+    }
+  }, [dispatch, limit]);
+
+  useEffect(() => {
+    if (activeTab === 'receipts' && !receiptsLoadedRef.current) {
+      receiptsLoadedRef.current = true;
+      queueMicrotask(() => loadReceipts(1));
+      if (!suppliersLoadedRef.current) {
+        suppliersLoadedRef.current = true;
+        dispatch(fetchSuppliers({ includeInactive: true }));
+      }
+    } else if (activeTab === 'suppliers' && !suppliersLoadedRef.current) {
+      suppliersLoadedRef.current = true;
+      dispatch(fetchSuppliers({ includeInactive: true }));
+    }
+  }, [activeTab, dispatch, loadReceipts]);
 
   const refreshAllInventoryData = useCallback(() => {
     loadData(currentPage);
@@ -185,9 +257,9 @@ export default function InventoryPage() {
       loadReceipts(receiptPage);
     }
     if (suppliersLoadedRef.current || activeTab === 'suppliers') {
-      dispatch(fetchSuppliers());
+      dispatch(fetchSuppliers({ includeInactive: true }));
     }
-  }, [activeTab, currentPage, receiptPage]);
+  }, [activeTab, currentPage, dispatch, loadData, loadReceipts, receiptPage]);
 
   const handleFilterReset = () => {
     setSearch('');
@@ -290,21 +362,76 @@ export default function InventoryPage() {
   };
 
   const handleToggleClick = (item: InventoryItem) => {
-    setItemToToggle(item);
-    setIsConfirmOpen(true);
+    setConfirmAction({ type: 'toggle', item });
   };
 
-  const handleConfirmToggle = async () => {
-    if (!itemToToggle) return;
-    const res = await dispatch(toggleInventoryItem(itemToToggle.id));
-    if (res.meta.requestStatus === 'fulfilled') {
-      toast.success('Cập nhật trạng thái thành công');
-      loadData(currentPage);
-      dispatch(fetchAllInventoryItems());
-    } else {
-      toast.error('Lỗi khi cập nhật trạng thái');
+  const handleDeleteClick = (item: InventoryItem) => {
+    setConfirmAction({ type: 'delete', item });
+  };
+
+  const handleToggleSupplierClick = (supplier: Supplier) => {
+    setConfirmAction({ type: 'toggleSupplier', supplier });
+  };
+
+  const handleDeleteSupplierClick = (supplier: Supplier) => {
+    setConfirmAction({ type: 'deleteSupplier', supplier });
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    if (confirmAction.type === 'toggleSupplier') {
+      const { supplier } = confirmAction;
+      const res = await dispatch(toggleSupplier(supplier.id));
+      if (toggleSupplier.fulfilled.match(res)) {
+        const isNowActive = res.payload?.data?.isActive ?? !supplier.isActive;
+        toast.success(
+          isNowActive
+            ? `Đã hợp tác lại với nhà cung cấp "${supplier.name}"`
+            : `Đã ngừng hợp tác với nhà cung cấp "${supplier.name}"`
+        );
+        dispatch(fetchSuppliers({ includeInactive: true }));
+      } else {
+        toast.error((res.payload as string) || 'Lỗi khi cập nhật trạng thái nhà cung cấp');
+      }
+      setConfirmAction(null);
+      return;
     }
-    setIsConfirmOpen(false);
+
+    if (confirmAction.type === 'deleteSupplier') {
+      const { supplier } = confirmAction;
+      const res = await dispatch(deleteSupplier(supplier.id));
+      if (deleteSupplier.fulfilled.match(res)) {
+        toast.success(`Đã xóa nhà cung cấp "${supplier.name}"`);
+        dispatch(fetchSuppliers({ includeInactive: true }));
+      } else {
+        toast.error((res.payload as string) || 'Không thể xóa nhà cung cấp');
+      }
+      setConfirmAction(null);
+      return;
+    }
+
+    if (confirmAction.type === 'toggle') {
+      const { item } = confirmAction;
+      const res = await dispatch(toggleInventoryItem(item.id));
+      if (toggleInventoryItem.fulfilled.match(res)) {
+        toast.success('Cập nhật trạng thái thành công');
+        loadData(currentPage);
+        dispatch(fetchAllInventoryItems());
+      } else {
+        toast.error((res.payload as string) || 'Lỗi khi cập nhật trạng thái');
+      }
+    } else if (confirmAction.type === 'delete') {
+      const { item } = confirmAction;
+      const res = await dispatch(deleteInventoryItem(item.id));
+      if (deleteInventoryItem.fulfilled.match(res)) {
+        toast.success('Xóa phụ tùng thành công');
+        loadData(currentPage);
+        dispatch(fetchAllInventoryItems());
+      } else {
+        toast.error((res.payload as string) || 'Không thể xóa phụ tùng');
+      }
+    }
+    setConfirmAction(null);
   };
 
   return (
@@ -512,90 +639,22 @@ export default function InventoryPage() {
       ========================================================= */}
       {activeTab === 'items' && (
         <>
-          <div className="saas-card p-4">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5 flex-1">
-                <div className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[260px] flex-1 sm:flex-initial h-9 px-3 rounded-xl bg-slate-50/80 border border-slate-200/80 focus-within:bg-white focus-within:border-[#0866ff] transition-all">
-                  <span className="material-symbols-outlined text-slate-500 text-[18px] shrink-0">
-                    search
-                  </span>
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && loadData(1)}
-                    placeholder="Tìm theo SKU, danh mục, thương hiệu..."
-                    className="flex-1 min-w-0 bg-transparent text-slate-900 placeholder:text-slate-500 text-xs focus:outline-none"
-                  />
-                </div>
-
-                <select
-                  value={itemType}
-                  onChange={(e) => setItemType(e.target.value)}
-                  className="h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-50/80 border border-slate-200/80 rounded-xl focus:border-[#0866ff] outline-none cursor-pointer"
-                >
-                  <option value="all">Loại: Tất cả</option>
-                  <option value="PART">Phụ tùng</option>
-                  <option value="CONSUMABLE">Vật tư tiêu hao</option>
-                  <option value="CHEMICAL">Hóa chất</option>
-                  <option value="ACCESSORY">Phụ kiện</option>
-                </select>
-
-                <select
-                  id="inventory-filter-category"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-50/80 border border-slate-200/80 rounded-xl focus:border-[#0866ff] outline-none max-w-[220px] cursor-pointer"
-                >
-                  <option value="all">Danh mục: Tất cả</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={stockStatus}
-                  onChange={(e) => {
-                    const nextStatus = e.target.value;
-                    setStockStatus(nextStatus);
-                    setCurrentPage(1);
-                    dispatch(
-                      fetchInventoryItems({
-                        search: search || undefined,
-                        itemType: itemType !== 'all' ? itemType : undefined,
-                        partCategoryId: categoryId !== 'all' ? parseInt(categoryId, 10) : undefined,
-                        stockStatus: nextStatus !== 'all' ? nextStatus : undefined,
-                        page: 1,
-                        limit,
-                      })
-                    );
-                  }}
-                  className="h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-50/80 border border-slate-200/80 rounded-xl focus:border-[#0866ff] outline-none cursor-pointer"
-                >
-                  <option value="all">Trạng thái: Tất cả</option>
-                  <option value="low">Sắp hết hàng (≤ Định mức)</option>
-                  <option value="sufficient">Đủ tồn kho</option>
-                </select>
-
-                <button
-                  onClick={handleFilterReset}
-                  className="h-9 px-3 flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100/80 rounded-xl border border-dashed border-slate-300 transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">filter_alt_off</span>
-                  <span>Đặt lại</span>
-                </button>
-                <button
-                  onClick={() => loadData(1)}
-                  className="h-9 px-3.5 flex items-center gap-1.5 text-xs font-bold text-[#0866ff] bg-blue-50/80 hover:bg-blue-100/80 rounded-xl border border-blue-200/80 transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">search</span>
-                  <span>Lọc</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <InventoryItemsFilterBar
+            search={search}
+            onSearchChange={setSearch}
+            itemType={itemType}
+            onItemTypeChange={setItemType}
+            categoryId={categoryId}
+            onCategoryIdChange={setCategoryId}
+            categories={categories}
+            stockStatus={stockStatus}
+            onStockStatusChange={(nextStatus) => {
+              setStockStatus(nextStatus);
+              setCurrentPage(1);
+            }}
+            onSubmit={() => loadData(1)}
+            onReset={handleFilterReset}
+          />
 
           <div className="saas-card overflow-hidden">
             <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
@@ -752,6 +811,15 @@ export default function InventoryPage() {
                                   {item.isActive ? 'block' : 'check_circle'}
                                 </span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteClick(item)}
+                                aria-label={`Xóa phụ tùng ${item.name}`}
+                                className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white border border-rose-200/80 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                                title="Xóa phụ tùng"
+                              >
+                                <span className="material-symbols-outlined text-[17px]">delete</span>
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -878,17 +946,17 @@ export default function InventoryPage() {
 
           <div className="saas-card overflow-hidden">
             <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-              <table className="w-full text-left border-collapse min-w-[940px]">
+              <table className="w-full text-left border-collapse min-w-[1060px]">
                 <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur">
-                  <tr className="h-11 border-b border-slate-200/80 text-xs text-slate-600 font-bold uppercase tracking-wider">
-                    <th className="py-3 px-5 font-mono">Số Phiếu Nhập</th>
-                    <th className="py-3 px-5">Ngày nhập</th>
-                    <th className="py-3 px-5">Nhà cung cấp / Loại</th>
-                    <th className="py-3 px-5">Số Hóa đơn VAT</th>
-                    <th className="py-3 px-5 text-center">Mặt hàng</th>
-                    <th className="py-3 px-5 text-right">Tổng thanh toán</th>
-                    <th className="py-3 px-5 text-center">Trạng thái</th>
-                    <th className="py-3 px-5 text-center">Thao tác</th>
+                  <tr className="h-11 border-b border-slate-200/80 text-xs text-slate-600 font-bold uppercase tracking-wider whitespace-nowrap">
+                    <th className="py-3 px-4 font-mono">Số Phiếu Nhập</th>
+                    <th className="py-3 px-4">Ngày nhập</th>
+                    <th className="py-3 px-4">Nhà cung cấp / Loại</th>
+                    <th className="py-3 px-4">Số Hóa đơn VAT</th>
+                    <th className="py-3 px-4 text-center">Mặt hàng</th>
+                    <th className="py-3 px-4 text-right">Tổng thanh toán</th>
+                    <th className="py-3 px-4 text-center">Trạng thái</th>
+                    <th className="py-3 px-4 text-center">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 text-xs">
@@ -911,7 +979,7 @@ export default function InventoryPage() {
                       const totalQty = r.items.reduce((acc, i) => acc + i.quantity, 0);
                       return (
                         <tr key={r.id} className="hover:bg-blue-50/25 transition-colors">
-                          <td className="py-3.5 px-5">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
                             <span className="font-mono text-xs font-bold text-[#0866ff]">
                               {r.receiptNumber}
                             </span>
@@ -919,23 +987,23 @@ export default function InventoryPage() {
                               Lập bởi: {r.createdBy?.fullName || 'Quản lý kho'}
                             </div>
                           </td>
-                          <td className="py-3.5 px-5 font-mono text-xs text-slate-700">
+                          <td className="py-3.5 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
                             {new Date(r.receivedDate).toLocaleDateString('vi-VN')}
                           </td>
-                          <td className="py-3.5 px-5">
+                          <td className="py-3.5 px-4">
                             <div className="font-semibold text-slate-900">
                               {r.supplier?.name || '— Nhập tồn đầu kỳ —'}
                             </div>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-slate-500 whitespace-nowrap">
                               {r.receiptType === 'OPENING_STOCK'
                                 ? 'Nhập số dư đầu kỳ'
                                 : 'Nhập mua hàng NCC'}
                             </span>
                           </td>
-                          <td className="py-3.5 px-5 font-mono text-xs font-semibold text-slate-700">
+                          <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
                             {r.referenceNo || '—'}
                           </td>
-                          <td className="py-3.5 px-5 text-center text-xs">
+                          <td className="py-3.5 px-4 text-center text-xs whitespace-nowrap">
                             <span className="font-mono font-bold text-slate-900">
                               {r.items.length} SKU
                             </span>
@@ -943,7 +1011,7 @@ export default function InventoryPage() {
                               Tổng SL: {totalQty}
                             </div>
                           </td>
-                          <td className="py-3.5 px-5 text-right font-mono font-extrabold text-slate-900">
+                          <td className="py-3.5 px-4 text-right font-mono font-extrabold text-slate-900 whitespace-nowrap">
                             {r.grandTotal.toLocaleString('vi-VN')} ₫
                             {r.taxRate > 0 && (
                               <div className="text-[10px] font-normal text-slate-500">
@@ -951,26 +1019,26 @@ export default function InventoryPage() {
                               </div>
                             )}
                           </td>
-                          <td className="py-3.5 px-5 text-center">
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusBadge.className}`}
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap ${statusBadge.className}`}
                             >
                               {statusBadge.label}
                             </span>
                           </td>
-                          <td className="py-3.5 px-5 text-center">
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1.5">
                               {r.status === 'DRAFT' && (
                                 <button
                                   type="button"
                                   onClick={() => handleQuickPostDraft(r)}
-                                  className="h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                  className="h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                                   title="Xác nhận ghi sổ và cộng tồn kho ngay"
                                 >
                                   <span className="material-symbols-outlined text-[15px]">
                                     verified
                                   </span>
-                                  <span>Ghi sổ</span>
+                                  <span>Ghi sổ nhập kho</span>
                                 </button>
                               )}
                               <button
@@ -979,7 +1047,7 @@ export default function InventoryPage() {
                                   setSelectedReceipt(r);
                                   setIsReceiptDetailOpen(true);
                                 }}
-                                className="h-8 px-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                className="h-8 px-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                               >
                                 <span className="material-symbols-outlined text-[16px]">
                                   visibility
@@ -1071,19 +1139,20 @@ export default function InventoryPage() {
                     <th className="py-3 px-5">Đại diện liên hệ</th>
                     <th className="py-3 px-5 text-center">Số phiếu nhập</th>
                     <th className="py-3 px-5 text-right">Tổng giá trị đã nhập</th>
+                    <th className="py-3 px-5 text-center">Trạng thái</th>
                     <th className="py-3 px-5 text-center">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 text-xs">
                   {suppliersLoading ? (
                     <tr>
-                      <td colSpan={7} className="text-center py-12 text-slate-500 text-xs">
+                      <td colSpan={8} className="text-center py-12 text-slate-500 text-xs">
                         Đang tải danh sách nhà cung cấp...
                       </td>
                     </tr>
                   ) : filteredSuppliers.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="text-center py-12 text-slate-400 text-xs">
+                      <td colSpan={8} className="text-center py-12 text-slate-400 text-xs">
                         Không tìm thấy nhà cung cấp nào
                       </td>
                     </tr>
@@ -1095,7 +1164,15 @@ export default function InventoryPage() {
                         </td>
                         <td className="py-3.5 px-5">
                           <div className="font-semibold text-slate-900">{s.name}</div>
-                          <div className="text-xs text-slate-500">{s.address || s.email || '—'}</div>
+                          {s.email && (
+                            <div className="text-xs text-slate-600 mt-0.5">{s.email}</div>
+                          )}
+                          {s.address && (
+                            <div className="text-xs text-slate-500 mt-0.5">{s.address}</div>
+                          )}
+                          {!s.email && !s.address && (
+                            <div className="text-xs text-slate-400 mt-0.5">—</div>
+                          )}
                         </td>
                         <td className="py-3.5 px-5 font-mono text-xs text-slate-700">
                           {s.taxCode || '—'}
@@ -1113,18 +1190,54 @@ export default function InventoryPage() {
                           {(s.totalPurchaseValue || 0).toLocaleString('vi-VN')} ₫
                         </td>
                         <td className="py-3.5 px-5 text-center">
-                          <button
-                            type="button"
-                            aria-label={`Chỉnh sửa nhà cung cấp ${s.name}`}
-                            onClick={() => {
-                              setSelectedSupplier(s);
-                              setIsSupplierModalOpen(true);
-                            }}
-                            className="w-8 h-8 mx-auto rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
-                            title="Chỉnh sửa nhà cung cấp"
-                          >
-                            <span className="material-symbols-outlined text-[17px]">edit</span>
-                          </button>
+                          <StatusPill
+                            label={s.isActive ? 'Đang hợp tác' : 'Ngừng hợp tác'}
+                            tone={s.isActive ? 'success' : 'danger'}
+                          />
+                        </td>
+                        <td className="py-3.5 px-5 text-center">
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              aria-label={`Chỉnh sửa nhà cung cấp ${s.name}`}
+                              onClick={() => {
+                                setSelectedSupplier(s);
+                                setIsSupplierModalOpen(true);
+                              }}
+                              className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
+                              title="Chỉnh sửa nhà cung cấp"
+                            >
+                              <span className="material-symbols-outlined text-[17px]">edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={s.isActive}
+                              aria-label={
+                                s.isActive
+                                  ? `Ngừng hợp tác với ${s.name}`
+                                  : `Hợp tác lại với ${s.name}`
+                              }
+                              onClick={() => handleToggleSupplierClick(s)}
+                              className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                                s.isActive
+                                  ? 'bg-rose-50 hover:bg-rose-500 hover:text-white border-rose-200/80 text-rose-600'
+                                  : 'bg-emerald-50 hover:bg-emerald-500 hover:text-white border-emerald-200/80 text-emerald-600'
+                              }`}
+                              title={s.isActive ? 'Ngừng hợp tác' : 'Hợp tác lại'}
+                            >
+                              <ToggleActionIcon isActive={s.isActive} />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Xóa nhà cung cấp ${s.name}`}
+                              onClick={() => handleDeleteSupplierClick(s)}
+                              className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white border border-rose-200/80 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                              title="Xóa nhà cung cấp"
+                            >
+                              <span className="material-symbols-outlined text-[17px]">delete</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -1183,23 +1296,65 @@ export default function InventoryPage() {
           isOpen={isSupplierModalOpen}
           onClose={() => setIsSupplierModalOpen(false)}
           supplier={selectedSupplier}
-          onSuccess={() => dispatch(fetchSuppliers())}
+          onSuccess={() => dispatch(fetchSuppliers({ includeInactive: true }))}
         />
       )}
 
-      {isConfirmOpen && (
-        <ConfirmModal
-          isOpen={isConfirmOpen}
-          title={itemToToggle?.isActive ? 'Ngừng kinh doanh phụ tùng' : 'Kích hoạt phụ tùng'}
-          message={`Bạn có chắc chắn muốn ${
-            itemToToggle?.isActive ? 'ngừng' : 'kích hoạt lại'
-          } mã SKU ${itemToToggle?.sku}?`}
-          onConfirm={handleConfirmToggle}
-          onCancel={() => setIsConfirmOpen(false)}
-          confirmText="Đồng ý"
-          isDestructive={itemToToggle?.isActive ? true : false}
-        />
-      )}
+      {confirmAction && (() => {
+        const modalProps = (() => {
+          switch (confirmAction.type) {
+            case 'deleteSupplier':
+              return {
+                title: 'Xóa nhà cung cấp',
+                message: `Bạn có chắc chắn muốn xóa nhà cung cấp "${confirmAction.supplier.name}"? Hành động này không thể hoàn tác.`,
+                confirmText: 'Xóa',
+                isDestructive: true,
+              };
+            case 'toggleSupplier':
+              return {
+                title: confirmAction.supplier.isActive
+                  ? 'Ngừng hợp tác với nhà cung cấp'
+                  : 'Hợp tác lại với nhà cung cấp',
+                message: confirmAction.supplier.isActive
+                  ? `Bạn có chắc chắn muốn ngừng hợp tác với nhà cung cấp "${confirmAction.supplier.name}"? Nhà cung cấp này sẽ bị ẩn khỏi danh sách chọn khi lập phiếu nhập kho mới, lịch sử nhập hàng cũ vẫn được giữ nguyên.`
+                  : `Bạn có chắc chắn muốn hợp tác lại với nhà cung cấp "${confirmAction.supplier.name}"?`,
+                confirmText: confirmAction.supplier.isActive ? 'Ngừng hợp tác' : 'Hợp tác lại',
+                isDestructive: confirmAction.supplier.isActive,
+              };
+            case 'delete':
+              return {
+                title: 'Xóa phụ tùng',
+                message: `Bạn có chắc chắn muốn xóa phụ tùng ${confirmAction.item.name} (${confirmAction.item.sku})? Hành động này không thể hoàn tác.`,
+                confirmText: 'Xóa',
+                isDestructive: true,
+              };
+            case 'toggle':
+              return {
+                title: confirmAction.item.isActive
+                  ? 'Ngừng kinh doanh phụ tùng'
+                  : 'Kích hoạt phụ tùng',
+                message: `Bạn có chắc chắn muốn ${
+                  confirmAction.item.isActive ? 'ngừng' : 'kích hoạt lại'
+                } mã SKU ${confirmAction.item.sku}?`,
+                confirmText: 'Đồng ý',
+                isDestructive: confirmAction.item.isActive,
+              };
+          }
+        })();
+
+        return (
+          <ConfirmModal
+            isOpen={true}
+            title={modalProps.title}
+            message={modalProps.message}
+            onConfirm={handleConfirmAction}
+            onCancel={() => setConfirmAction(null)}
+            confirmText={modalProps.confirmText}
+            isDestructive={modalProps.isDestructive}
+            isLoading={actionLoading}
+          />
+        );
+      })()}
     </div>
   );
 }

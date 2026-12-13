@@ -1,6 +1,5 @@
 import PDFDocument from 'pdfkit';
-import path from 'path';
-import fs from 'fs';
+import { registerVietnameseFonts } from './pdf-font.util';
 
 export interface HandoverPdfData {
   woNumber: string;
@@ -42,25 +41,6 @@ const FUEL_LABELS: Record<string, string> = {
  */
 export function generateHandoverPdfBuffer(data: HandoverPdfData): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const bundledFontRegular = path.join(__dirname, '../../assets/fonts/Arial-Regular.ttf');
-    const bundledFontBold = path.join(__dirname, '../../assets/fonts/Arial-Bold.ttf');
-    const windowsFontRegular = 'C:/Windows/Fonts/arial.ttf';
-    const windowsFontBold = 'C:/Windows/Fonts/arialbd.ttf';
-
-    let fontRegular = 'Helvetica';
-    let fontBold = 'Helvetica-Bold';
-    let isUnicodeSupported = false;
-
-    if (fs.existsSync(bundledFontRegular) && fs.existsSync(bundledFontBold)) {
-      fontRegular = bundledFontRegular;
-      fontBold = bundledFontBold;
-      isUnicodeSupported = true;
-    } else if (fs.existsSync(windowsFontRegular) && fs.existsSync(windowsFontBold)) {
-      fontRegular = windowsFontRegular;
-      fontBold = windowsFontBold;
-      isUnicodeSupported = true;
-    }
-
     const doc = new PDFDocument({
       margins: { top: 30, bottom: 25, left: 38, right: 38 },
       size: 'A4',
@@ -77,15 +57,9 @@ export function generateHandoverPdfBuffer(data: HandoverPdfData): Promise<Buffer
     doc.on('end', () => resolve(Buffer.concat(buffers)));
     doc.on('error', reject);
 
-    const safeText = (text: string | null | undefined): string => {
-      if (!text) return '';
-      if (isUnicodeSupported) return String(text);
-      return String(text)
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D');
-    };
+    const { safeText, isUnicodeSupported } = registerVietnameseFonts(doc);
+    const fontRegular = isUnicodeSupported ? 'ReportFont' : 'Helvetica';
+    const fontBold = isUnicodeSupported ? 'ReportFont-Bold' : 'Helvetica-Bold';
 
     const formatDate = (date: string | Date | null | undefined): string => {
       if (!date) return '-';
@@ -266,7 +240,7 @@ export function generateHandoverPdfBuffer(data: HandoverPdfData): Promise<Buffer
           const imgBuffer = Buffer.from(base64Data, 'base64');
           doc.image(imgBuffer, col2X + 15, y + 2, { fit: [155, 46], align: 'center', valign: 'center' });
         }
-      } catch (e) {
+      } catch {
         doc.fillColor('#94a3b8').fontSize(8).text(safeText('[Đã ký xác nhận điện tử]'), col2X + 5, y + 20, { width: 175, align: 'center' });
       }
     } else {

@@ -608,7 +608,7 @@
 |-----|------|---------|
 | id | INT AI PK | |
 | invoice_id | INT FK(invoices) NOT NULL | |
-| payment_method | ENUM('CASH','CARD','QR_TRANSFER') NOT NULL | |
+| payment_method | ENUM('CASH','QR_TRANSFER') NOT NULL | |
 | amount | DECIMAL(12,2) NOT NULL | Không vượt Amount Due |
 | transaction_ref | VARCHAR(255) UNIQUE NULL | Mã giao dịch QR/Card (Chống trùng callback) |
 | gateway_provider | VARCHAR(50) NULL | VNPay, Momo, Stripe... |

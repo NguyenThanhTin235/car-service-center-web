@@ -1,22 +1,178 @@
-import { IntakeType, WorkOrderSourceType, FuelLevel, WoCloseType, MovementType, ReferenceType } from '@prisma/client';
+import { IntakeStatus, IntakeType, PricingType, Prisma, WorkOrderSourceType, WorkOrderStatus, FuelLevel, WoCloseType, MovementType, ReferenceType, AuditAction, InvoiceStatus } from '@prisma/client';
+import { auditLogService } from './audit-log.service';
 import {
   isValidWorkOrderTransition,
   WO_AUTO_CLOSE_ON_HANDOVER,
   CUSTOMER_HISTORY_STATUSES,
 } from '../constants/work-order-status.constant';
 import prisma from '../utils/prisma';
-import { WorkOrderRepository } from '../repositories/work-order.repository';
+import { WorkOrderRepository, INVENTORY_ITEM_SUMMARY_SELECT } from '../repositories/work-order.repository';
 import { IntakeRepository } from '../repositories/intake.repository';
 import { notificationService } from './notification.service';
+import { inventoryService } from './inventory.service';
 import { generateHandoverPdfBuffer } from '../utils/pdf-handover.util';
 import { getFrontendBaseUrl } from '../utils/cors.util';
+import {
+  attachWarrantyContextToRecords,
+  parseWarrantyItemKey,
+  parseWarrantyMetadataFromNotes,
+} from '../utils/warranty-metadata.util';
 
 const workOrderRepo = new WorkOrderRepository();
 const intakeRepo = new IntakeRepository();
 
-/**
- * Map IntakeType → WorkOrderSourceType
- */
+const WO_TRACKING_DETAIL_INCLUDE = {
+  customer: { select: { id: true, full_name: true, phone: true, email: true } },
+  vehicle: { select: { id: true, license_plate: true, make: true, model: true, year: true, color: true, vehicle_size: true } },
+  advisor: { select: { id: true, full_name: true, phone: true } },
+  check_in: true,
+  services: {
+    include: {
+      service: { select: { id: true, name: true, category: { select: { name: true } } } },
+      jobs: {
+        include: {
+          labours: {
+            include: {
+              employee: {
+                include: {
+                  skills: { include: { skill: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      qc_records: {
+        orderBy: { created_at: 'desc' as const },
+        include: {
+          inspector: { select: { id: true, full_name: true } },
+          items: {
+            include: {
+              rework_jobs: { select: { id: true, description: true } },
+            },
+          },
+        },
+      },
+    },
+    orderBy: { sort_order: 'asc' as const },
+  },
+  inspections: {
+    include: {
+      findings: {
+        where: { is_visible_to_customer: true },
+        orderBy: { created_at: 'asc' as const },
+      },
+    },
+  },
+  invoices: {
+    where: { status: { in: ['ISSUED', 'PAID'] as InvoiceStatus[] } },
+    orderBy: { created_at: 'desc' as const },
+    take: 1,
+    select: {
+      id: true,
+      invoice_number: true,
+      status: true,
+      total_amount: true,
+      amount_due: true,
+      issued_at: true,
+    },
+  },
+  quotations: {
+    orderBy: { created_at: 'desc' as const },
+    include: {
+      lines: { orderBy: { sort_order: 'asc' as const } },
+      created_by: { select: { id: true, full_name: true } },
+    },
+  },
+};
+
+const MARKER_LABELS: Record<string, string> = {
+  DENT: 'Móp méo',
+  SCRATCH: 'Trầy xước',
+  DAMAGE: 'Hư hỏng bể vỡ',
+  RUST: 'Rỉ sét',
+  MISSING: 'Thiếu phụ tùng',
+};
+
+function formatFindingServiceName(markerType?: string | null, partName?: string | null): string {
+  const markerLabel = (markerType && MARKER_LABELS[markerType]) || markerType || 'Lỗi kỹ thuật';
+  return `Khắc phục lỗi: ${markerLabel} tại ${partName || 'bộ phận xe'}`;
+}
+
+const JOB_PART_DETAIL_INCLUDE = {
+  job: {
+    select: {
+      id: true,
+      name: true,
+      wo_service: { select: { id: true, name: true } },
+    },
+  },
+  item: { select: INVENTORY_ITEM_SUMMARY_SELECT },
+};
+
+function notifyWorkOrderStarted(
+  wo: {
+    id: number;
+    wo_number: string;
+    customer_id: number;
+    customer?: { full_name?: string | null; email?: string | null } | null;
+    vehicle: { license_plate: string; make: string; model: string };
+    advisor?: { full_name?: string | null } | null;
+  },
+  serviceName?: string
+) {
+  if (!wo.customer?.email) return;
+  const trackingLink = `${getFrontendBaseUrl()}/customer/tracking`;
+  const actionLine = serviceName
+    ? `Phiếu công việc <b>${wo.wo_number}</b> cho xe <b>${wo.vehicle.license_plate}</b> (${wo.vehicle.make} ${wo.vehicle.model}) đã chính thức <b>bắt đầu thi công</b> hạng mục: <b>${serviceName}</b>.`
+    : `Phiếu công việc <b>${wo.wo_number}</b> cho xe <b>${wo.vehicle.license_plate}</b> (${wo.vehicle.make} ${wo.vehicle.model}) đã chính thức <b>bắt đầu thi công</b> tại xưởng dịch vụ.`;
+  const emailHtml = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
+      <div style="background-color: #1e40af; padding: 24px; text-align: center; color: #ffffff;">
+        <h2 style="margin: 0; font-size: 20px; font-weight: bold;">CAR SERVICE CENTER</h2>
+        <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Thông Báo Bắt Đầu Thi Công Dịch Vụ</p>
+      </div>
+      <div style="padding: 24px; background: #ffffff;">
+        <p>Kính gửi Quý khách <b>${wo.customer.full_name || 'Khách hàng'}</b>,</p>
+        <p>${actionLine}</p>
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin: 20px 0;">
+          <p style="margin: 0 0 6px 0; color: #1e40af; font-weight: bold;">Trạng thái: Đang thực hiện (In Progress)</p>
+          <p style="margin: 0; font-size: 13px; color: #475569;">Cố vấn phụ trách: <b>${wo.advisor?.full_name || 'Tổ kỹ thuật'}</b></p>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${trackingLink}" style="display: inline-block; background-color: #1e40af; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: bold;">
+            🔍 Xem Tiến Độ Trực Tuyến
+          </a>
+        </div>
+      </div>
+      <div style="background-color: #f1f5f9; padding: 16px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
+        Hotline hỗ trợ: 1900 6868 | Email: cskh@carservice.vn<br/>
+        Hệ thống Dịch vụ & Chăm sóc Kỹ thuật Ô tô Toàn diện
+      </div>
+    </div>
+  `;
+
+  notificationService
+    .notifyAndEmail({
+      userId: wo.customer_id,
+      type: serviceName ? 'SERVICE_ITEM_STARTED' : 'WORK_ORDER_STARTED',
+      title: serviceName
+        ? `Xe ${wo.vehicle.license_plate} bắt đầu hạng mục ${serviceName}`
+        : `Xe ${wo.vehicle.license_plate} đã bắt đầu thi công`,
+      message: serviceName
+        ? `Phiếu công việc ${wo.wo_number} đã bắt đầu thi công hạng mục: ${serviceName}.`
+        : `Phiếu công việc ${wo.wo_number} cho xe ${wo.vehicle.license_plate} đã chính thức bắt đầu thi công tại xưởng.`,
+      entityType: 'WORK_ORDER',
+      entityId: wo.id,
+      email: wo.customer.email,
+      subject: serviceName
+        ? `[Car Service Center] Xe ${wo.vehicle.license_plate} đã bắt đầu thi công hạng mục ${serviceName}`
+        : `[Car Service Center] Xe ${wo.vehicle.license_plate} đã bắt đầu thi công dịch vụ`,
+      html: emailHtml,
+    })
+    .catch((err: unknown) => console.warn('[StartWork Notification Error]', (err as Error)?.message));
+}
+
 function mapIntakeToSourceType(intakeType: IntakeType): WorkOrderSourceType {
   const mapping: Record<IntakeType, WorkOrderSourceType> = {
     WALK_IN: 'WALK_IN',
@@ -40,7 +196,6 @@ export class WorkOrderService {
    */
   async createWorkOrder(intakeRecordId: number, advisorId: number) {
     return prisma.$transaction(async (tx) => {
-      // 1. Tìm IntakeRecord
       const intake = await tx.intakeRecord.findUnique({
         where: { id: intakeRecordId },
         include: {
@@ -54,21 +209,18 @@ export class WorkOrderService {
         throw new Error('Không tìm thấy phiếu tiếp nhận.');
       }
 
-      // 2. Kiểm tra trạng thái intake
       if (intake.status !== 'QUEUED') {
         throw new Error(
           `Phiếu tiếp nhận không ở trạng thái chờ xử lý. Trạng thái hiện tại: ${intake.status}`
         );
       }
 
-      // 3. Kiểm tra thông tin bắt buộc
       if (!intake.customer_id || !intake.vehicle_id) {
         throw new Error(
           'Phiếu tiếp nhận thiếu thông tin khách hàng hoặc phương tiện. Không thể tạo phiếu công việc.'
         );
       }
 
-      // 4. Kiểm tra xe chưa có WO đang mở
       const activeWo = await workOrderRepo.findActiveByVehicleId(intake.vehicle_id, tx);
       if (activeWo) {
         throw new Error(
@@ -76,22 +228,30 @@ export class WorkOrderService {
         );
       }
 
-      // 5. Sinh mã WO
       const woNumber = await workOrderRepo.generateWoNumber(tx);
 
-      // 6. Xác định source_type và appointment_id
       const sourceType = mapIntakeToSourceType(intake.intake_type);
 
-      // Tìm appointment_id nếu intake có nguồn từ lịch hẹn
-      let appointmentId: number | null = null;
-      if (intake.intake_type === 'APPOINTMENT') {
+      // Tìm appointment_id nếu intake có nguồn từ lịch hẹn (bao gồm lịch hẹn bảo hành)
+      const warrantyMeta =
+        intake.intake_type === 'WARRANTY'
+          ? parseWarrantyMetadataFromNotes(intake.notes)
+          : { parentWoRef: null, warrantyItemKeys: [], symptoms: null, appointmentId: null };
+
+      let appointmentId: number | null = warrantyMeta.appointmentId ?? null;
+      if (
+        !appointmentId &&
+        (intake.intake_type === 'APPOINTMENT' || intake.intake_type === 'WARRANTY') &&
+        typeof (tx as unknown as { appointment?: typeof tx.appointment }).appointment?.findFirst === 'function'
+      ) {
         const appointment = await tx.appointment.findFirst({
           where: {
             customer_id: intake.customer_id,
             vehicle_id: intake.vehicle_id,
             status: 'ARRIVED',
+            work_order: null,
           },
-          orderBy: { created_at: 'desc' },
+          orderBy: { updated_at: 'desc' },
           select: { id: true },
         });
         appointmentId = appointment?.id ?? null;
@@ -99,32 +259,31 @@ export class WorkOrderService {
 
       // UC-84: Kế thừa thông tin bảo hành từ IntakeRecord
       let parentWorkOrderId: number | null = null;
-      let warrantyReason: string | null = null;
+      const warrantyReason: string | null = warrantyMeta.symptoms;
       const claimApprovedById: number | null = null;
 
       if (intake.intake_type === 'WARRANTY') {
-        if (!parentWorkOrderId && intake.notes) {
-          const matchWoNum = intake.notes.match(/Phiếu dịch vụ gốc:\s*#?([A-Za-z0-9\-_]+)/);
-          if (matchWoNum) {
-            const rawRef = matchWoNum[1].trim();
-            const foundWo = await tx.workOrder.findFirst({
-              where: {
-                OR: [
-                  { wo_number: rawRef },
-                  !isNaN(Number(rawRef)) ? { id: Number(rawRef) } : {},
-                ],
-              },
-              select: { id: true },
-            });
-            if (foundWo) {
-              parentWorkOrderId = foundWo.id;
-            }
+        if (warrantyMeta.parentWoRef) {
+          const rawRef = warrantyMeta.parentWoRef;
+          const foundWo = await tx.workOrder.findFirst({
+            where: {
+              OR: [
+                { wo_number: rawRef },
+                !isNaN(Number(rawRef)) ? { id: Number(rawRef) } : {},
+              ],
+            },
+            select: { id: true },
+          });
+          if (foundWo) {
+            parentWorkOrderId = foundWo.id;
           }
+        }
 
-          const matchComplaint = intake.notes.match(/Hiện tượng sự cố:\s*([^\n\r]+)/);
-          if (matchComplaint && !warrantyReason) {
-            warrantyReason = matchComplaint[1].trim();
-          }
+        if (!parentWorkOrderId && warrantyMeta.warrantyItemKeys.length > 0) {
+          parentWorkOrderId = await this.inferParentWoIdFromWarrantyKeys(
+            tx,
+            warrantyMeta.warrantyItemKeys
+          );
         }
 
         if (!parentWorkOrderId) {
@@ -159,6 +318,18 @@ export class WorkOrderService {
         created_by_id: advisorId,
       });
 
+      // 7.4. Liên kết các dịch vụ/phụ tùng bảo hành đã chọn từ phiếu gốc sang Phiếu công việc mới (TC-WAR-09)
+      let nextSortOrder = 0;
+      if (intake.intake_type === 'WARRANTY' && warrantyMeta.warrantyItemKeys.length > 0) {
+        nextSortOrder = await this.linkWarrantyItemsToWorkOrder(
+          tx,
+          workOrder.id,
+          advisorId,
+          warrantyMeta.warrantyItemKeys,
+          parentWorkOrderId
+        );
+      }
+
       // 7.5. Copy dịch vụ yêu cầu từ Intake -> WoService (Snapshot warranty)
       if (intake.services && intake.services.length > 0) {
         const servicesData = intake.services
@@ -169,7 +340,7 @@ export class WorkOrderService {
             name: is.service!.name,
             pricing_type: is.service!.pricing_type,
             status: 'PENDING' as const,
-            sort_order: idx + 1,
+            sort_order: nextSortOrder + idx + 1,
             warranty_months: is.service!.warranty_months ?? 0,
           }));
         if (servicesData.length > 0) {
@@ -183,32 +354,303 @@ export class WorkOrderService {
         data: { status: 'CONVERTED' },
       });
 
+      await auditLogService.record(tx, {
+        userId: advisorId,
+        module: 'WORK_ORDER',
+        action: AuditAction.CREATE,
+        entityType: 'WORK_ORDER',
+        entityId: workOrder.id,
+        entityKey: workOrder.wo_number,
+        summary: `Tạo phiếu công việc ${workOrder.wo_number} (${workOrder.order_type})`,
+        afterData: {
+          woNumber: workOrder.wo_number,
+          orderType: workOrder.order_type,
+          sourceType,
+          intakeRecordId,
+          status: 'DRAFT',
+        },
+      });
+
       return workOrder;
     });
+  }
+
+  private async inferParentWoIdFromWarrantyKeys(
+    tx: Prisma.TransactionClient,
+    keys: string[]
+  ): Promise<number | null> {
+    const svcIds: number[] = [];
+    const partIds: number[] = [];
+    for (const k of keys) {
+      const parsed = parseWarrantyItemKey(k);
+      if (!parsed.id) continue;
+      if (parsed.type === 'SERVICE') svcIds.push(parsed.id);
+      else if (parsed.type === 'PART') partIds.push(parsed.id);
+      else {
+        svcIds.push(parsed.id);
+        partIds.push(parsed.id);
+      }
+    }
+
+    if (svcIds.length > 0 && tx.woService?.findMany) {
+      const svcs = await tx.woService.findMany({
+        where: { id: { in: svcIds } },
+        select: { work_order_id: true },
+        take: 1,
+      });
+      if (svcs?.[0]?.work_order_id) return svcs[0].work_order_id;
+    }
+
+    if (partIds.length > 0 && tx.jobPart?.findMany) {
+      const parts = await tx.jobPart.findMany({
+        where: { id: { in: partIds } },
+        select: { job: { select: { wo_service: { select: { work_order_id: true } } } } },
+        take: 1,
+      });
+      if (parts?.[0]?.job?.wo_service?.work_order_id) {
+        return parts[0].job.wo_service.work_order_id;
+      }
+    }
+
+    return null;
+  }
+
+  private async linkWarrantyItemsToWorkOrder(
+    tx: Prisma.TransactionClient,
+    workOrderId: number,
+    advisorId: number,
+    warrantyItemKeys: string[],
+    parentWorkOrderId: number | null
+  ): Promise<number> {
+    if (!tx.woService?.create || !tx.job?.create) {
+      return 0;
+    }
+
+    const serviceIds = new Set<number>();
+    const partIds = new Set<number>();
+    for (const k of warrantyItemKeys) {
+      const parsed = parseWarrantyItemKey(k);
+      if (!parsed.id) continue;
+      if (parsed.type === 'SERVICE') serviceIds.add(parsed.id);
+      else if (parsed.type === 'PART') partIds.add(parsed.id);
+      else {
+        serviceIds.add(parsed.id);
+        partIds.add(parsed.id);
+      }
+    }
+
+    const srcServices =
+      serviceIds.size > 0 && typeof tx.woService?.findMany === 'function'
+        ? await tx.woService.findMany({
+            where: {
+              id: { in: Array.from(serviceIds) },
+              ...(parentWorkOrderId ? { work_order_id: parentWorkOrderId } : {}),
+            },
+            include: {
+              service: true,
+              jobs: {
+                include: { labours: true },
+                orderBy: { id: 'asc' },
+              },
+            },
+          })
+        : [];
+
+    const srcParts =
+      partIds.size > 0 && typeof tx.jobPart?.findMany === 'function'
+        ? await tx.jobPart.findMany({
+            where: {
+              id: { in: Array.from(partIds) },
+              ...(parentWorkOrderId
+                ? { job: { wo_service: { work_order_id: parentWorkOrderId } } }
+                : {}),
+            },
+            include: {
+              item: true,
+              job: {
+                include: {
+                  labours: true,
+                  wo_service: {
+                    include: { service: true },
+                  },
+                },
+              },
+            },
+          })
+        : [];
+
+    let sortOrder = 0;
+    const createdServiceByParentSvcId = new Map<number, { id: number }>();
+    const createdJobByParentJobId = new Map<number, { id: number }>();
+
+    const ensureTargetWoService = async (srcSvc: {
+      id: number;
+      service_id?: number | null;
+      name: string;
+      pricing_type: PricingType;
+    }) => {
+      if (createdServiceByParentSvcId.has(srcSvc.id)) {
+        return createdServiceByParentSvcId.get(srcSvc.id)!;
+      }
+      sortOrder += 1;
+      const createdSvc = await tx.woService.create({
+        data: {
+          work_order_id: workOrderId,
+          service_id: srcSvc.service_id ?? null,
+          name: srcSvc.name,
+          pricing_type: srcSvc.pricing_type,
+          status: 'PENDING',
+          sort_order: sortOrder,
+          // Hạng mục bảo hành 0đ không tự sinh thêm thời hạn bảo hành mới (Phương án A)
+          warranty_months: 0,
+        },
+      });
+      createdServiceByParentSvcId.set(srcSvc.id, createdSvc);
+      return createdSvc;
+    };
+
+    const ensureTargetWarrantyJob = async (
+      targetWoServiceId: number,
+      srcJob: {
+        id: number;
+        job_type_id?: number | null;
+        job_template_id?: number | null;
+        name?: string | null;
+        description?: string | null;
+        estimated_hours?: Prisma.Decimal | number | null;
+        labours?: Array<{
+          employee_id: number | null;
+          job_type_id: number;
+          price: Prisma.Decimal | number;
+          estimated_hours: Prisma.Decimal | number | null;
+          description?: string | null;
+        }>;
+      } | null,
+      fallbackName: string
+    ) => {
+      if (srcJob && createdJobByParentJobId.has(srcJob.id)) {
+        return createdJobByParentJobId.get(srcJob.id)!;
+      }
+      const createdJob = await tx.job.create({
+        data: {
+          wo_service_id: targetWoServiceId,
+          job_type_id: srcJob?.job_type_id ?? null,
+          job_template_id: srcJob?.job_template_id ?? null,
+          name: srcJob?.name || fallbackName,
+          description: srcJob?.description ?? null,
+          estimated_hours: (srcJob?.estimated_hours as Prisma.Decimal | number | null | undefined) ?? null,
+          status: 'PLANNED',
+          is_warranty: true,
+          original_job_id: srcJob?.id ?? null,
+          created_by_id: advisorId,
+        },
+      });
+
+      if (srcJob?.labours && srcJob.labours.length > 0 && tx.jobLabour?.create) {
+        for (const lab of srcJob.labours) {
+          if (!lab.job_type_id) continue;
+          await tx.jobLabour.create({
+            data: {
+              job_id: createdJob.id,
+              job_type_id: lab.job_type_id,
+              description: lab.description || createdJob.name,
+              employee_id: null,
+              estimated_hours: lab.estimated_hours ?? srcJob.estimated_hours ?? null,
+              price: 0,
+            },
+          });
+        }
+      }
+
+      if (srcJob) {
+        createdJobByParentJobId.set(srcJob.id, createdJob);
+      }
+      return createdJob;
+    };
+
+    // 1. Tạo các dịch vụ bảo hành được chọn (SERVICE-{id})
+    for (const srcSvc of srcServices) {
+      const targetSvc = await ensureTargetWoService(srcSvc);
+      if (srcSvc.jobs && srcSvc.jobs.length > 0) {
+        for (const srcJob of srcSvc.jobs) {
+          await ensureTargetWarrantyJob(targetSvc.id, srcJob, `Bảo hành: ${srcSvc.name}`);
+        }
+      } else {
+        await ensureTargetWarrantyJob(targetSvc.id, null, `Bảo hành: ${srcSvc.name}`);
+      }
+    }
+
+    // 2. Tạo các phụ tùng bảo hành được chọn (PART-{id}) gắn vào WoService & Job tương ứng
+    for (const srcPart of srcParts) {
+      const parentSvc = srcPart.job?.wo_service;
+      if (!parentSvc) continue;
+      const targetSvc = await ensureTargetWoService(parentSvc);
+      const targetJob = await ensureTargetWarrantyJob(
+        targetSvc.id,
+        srcPart.job,
+        `Bảo hành phụ tùng: ${parentSvc.name}`
+      );
+
+      if (tx.jobPart?.create) {
+        const usedQty =
+          srcPart.status === 'USED' && Number(srcPart.issued_quantity) > 0
+            ? Math.max(
+                1,
+                Number(srcPart.issued_quantity) - (Number(srcPart.returned_quantity) || 0)
+              )
+            : Number(srcPart.planned_quantity) || 1;
+
+        await tx.jobPart.create({
+          data: {
+            job_id: targetJob.id,
+            item_id: srcPart.item_id,
+            status: 'PLANNED',
+            is_warranty: true,
+            planned_quantity: usedQty,
+            issued_quantity: 0,
+            returned_quantity: 0,
+            unit_price: 0,
+            // Phụ tùng bảo hành 0đ không tự sinh thêm thời hạn bảo hành mới (Phương án A)
+            warranty_months: 0,
+          },
+        });
+      }
+    }
+
+    return sortOrder;
   }
 
   /**
    * Lấy danh sách hàng đợi tiếp nhận cho Advisor
    */
   async getIntakeQueueForAdvisor(filters: {
-    status?: any;
+    status?: IntakeStatus;
     search?: string;
     page?: number;
     limit?: number;
   }) {
-    return intakeRepo.findAll({
+    const result = await intakeRepo.findAll({
       status: filters.status,
       search: filters.search,
       page: filters.page || 1,
       limit: filters.limit || 50,
     });
+    const enrichedData = await attachWarrantyContextToRecords(
+      prisma,
+      result.data,
+      (r) => r.intake_type === 'WARRANTY'
+    );
+    return {
+      ...result,
+      data: enrichedData,
+    };
   }
 
   /**
    * Lấy danh sách Work Order
    */
   async getWorkOrders(filters: {
-    status?: any;
+    status?: WorkOrderStatus;
     advisorId?: number;
     search?: string;
     page?: number;
@@ -218,11 +660,54 @@ export class WorkOrderService {
   }
 
   /**
+   * Gắn thông tin reserved và available (= on_hand - reserved) vào danh sách JobPart.item
+   */
+  private async attachStockAvailability(
+    parts: Array<{
+      item_id?: number;
+      item?: {
+        id?: number;
+        on_hand?: unknown;
+        reserved?: number;
+        available?: number;
+      } | null;
+    }>
+  ): Promise<void> {
+    if (!Array.isArray(parts) || parts.length === 0) return;
+    const itemIds = parts
+      .map((p) => Number(p?.item_id ?? p?.item?.id))
+      .filter((id) => Number.isFinite(id) && id > 0);
+    if (itemIds.length === 0) return;
+
+    const reservedMap = await inventoryService.getReservedQuantityMap(itemIds);
+    for (const part of parts) {
+      if (part?.item) {
+        const itemId = Number(part.item.id ?? part.item_id);
+        const onHand = Number(part.item.on_hand ?? 0);
+        const reserved = reservedMap.get(itemId) || 0;
+        part.item.reserved = reserved;
+        part.item.available = Math.max(0, Number((onHand - reserved).toFixed(2)));
+      }
+    }
+  }
+
+  /**
    * Lấy chi tiết Work Order
    */
   async getWorkOrderById(id: number) {
     const wo = await workOrderRepo.findById(id);
     if (!wo) throw new Error('Không tìm thấy phiếu công việc.');
+
+    const allParts: Parameters<WorkOrderService['attachStockAvailability']>[0] = [];
+    for (const svc of (wo as { services?: Array<{ jobs?: Array<{ parts?: Parameters<WorkOrderService['attachStockAvailability']>[0] }> }> }).services || []) {
+      for (const job of svc.jobs || []) {
+        for (const part of job.parts || []) {
+          allParts.push(part);
+        }
+      }
+    }
+    await this.attachStockAvailability(allParts);
+
     return wo;
   }
 
@@ -249,9 +734,7 @@ export class WorkOrderService {
     });
   }
 
-  // ==========================================
   // UC-31: Thêm hạng mục dịch vụ vào Work Order
-  // ==========================================
 
   /**
    * Thêm một dịch vụ từ danh mục (Service) vào Work Order
@@ -325,9 +808,7 @@ export class WorkOrderService {
     return woService;
   }
 
-  // ==========================================
   // UC-32: Xóa hạng mục dịch vụ khỏi Work Order
-  // ==========================================
 
   /**
    * Xóa một dịch vụ khỏi Work Order
@@ -488,7 +969,7 @@ export class WorkOrderService {
    * Cập nhật thông tin hạng mục dịch vụ (WoService)
    * Chỉ cho phép sửa khi chưa có việc hoặc việc chưa phân công
    */
-  async updateService(workOrderId: number, woServiceId: number, data: { name?: string; pricing_type?: any }) {
+  async updateService(workOrderId: number, woServiceId: number, data: { name?: string; pricing_type?: PricingType }) {
     const wo = await prisma.workOrder.findUnique({ where: { id: workOrderId } });
     if (!wo) throw new Error('Không tìm thấy phiếu công việc.');
 
@@ -543,20 +1024,8 @@ export class WorkOrderService {
       throw new Error('Vết lỗi không thuộc về phiếu công việc này.');
     }
 
-    const markerLabel =
-      finding.marker_type === 'DENT'
-        ? 'Móp méo'
-        : finding.marker_type === 'SCRATCH'
-        ? 'Trầy xước'
-        : finding.marker_type === 'DAMAGE'
-        ? 'Hư hỏng bể vỡ'
-        : finding.marker_type === 'RUST'
-        ? 'Rỉ sét'
-        : finding.marker_type === 'MISSING'
-        ? 'Thiếu phụ tùng'
-        : finding.marker_type || 'Lỗi kỹ thuật';
-
-    const serviceName = `Khắc phục lỗi: ${markerLabel} tại ${finding.part_name || 'bộ phận xe'}`;
+    const markerLabel = (finding.marker_type && MARKER_LABELS[finding.marker_type]) || finding.marker_type || 'Lỗi kỹ thuật';
+    const serviceName = formatFindingServiceName(finding.marker_type, finding.part_name);
 
     return await prisma.$transaction(async (tx) => {
       // 1. Tính sort_order
@@ -673,6 +1142,24 @@ export class WorkOrderService {
       throw new Error(`Phiếu công việc đã ở trạng thái ${wo.status}, không thể thêm công việc.`);
     }
 
+    const approvedWoStatuses = [
+      'APPROVED',
+      'IN_PROGRESS',
+      'BILLING_REQUESTED',
+      'FINANCIAL_CLEARED',
+    ];
+    const prismaClient = prisma as Partial<typeof prisma>;
+    const approvedQuotation =
+      typeof prismaClient.quotation?.findFirst === 'function'
+        ? await prisma.quotation.findFirst({
+            where: { work_order_id: workOrderId, status: 'APPROVED' },
+            select: { id: true },
+          })
+        : null;
+    if (approvedWoStatuses.includes(wo.status) || approvedQuotation) {
+      throw new Error('Không thể thêm công việc hoặc nhân công khi báo giá đã được phê duyệt.');
+    }
+
     if (!data.name || !data.name.trim()) {
       throw new Error('Tên công việc không được để trống.');
     }
@@ -710,19 +1197,7 @@ export class WorkOrderService {
         if (!serviceName && data.finding_id) {
           const finding = await tx.finding.findUnique({ where: { id: data.finding_id } });
           if (finding) {
-            const markerLabel =
-              finding.marker_type === 'DENT'
-                ? 'Móp méo'
-                : finding.marker_type === 'SCRATCH'
-                ? 'Trầy xước'
-                : finding.marker_type === 'DAMAGE'
-                ? 'Hư hỏng bể vỡ'
-                : finding.marker_type === 'RUST'
-                ? 'Rỉ sét'
-                : finding.marker_type === 'MISSING'
-                ? 'Thiếu phụ tùng'
-                : finding.marker_type || 'Lỗi kỹ thuật';
-            serviceName = `Khắc phục lỗi: ${markerLabel} tại ${finding.part_name || 'bộ phận xe'}`;
+            serviceName = formatFindingServiceName(finding.marker_type, finding.part_name);
           }
         }
 
@@ -977,6 +1452,35 @@ export class WorkOrderService {
       );
     }
 
+    if (job.status === 'PLANNED') {
+      const prismaClient = prisma as Partial<typeof prisma>;
+      const wo =
+        typeof prismaClient.workOrder?.findUnique === 'function'
+          ? await prisma.workOrder.findUnique({
+              where: { id: workOrderId },
+              select: { status: true },
+            })
+          : null;
+      const approvedQuotation =
+        typeof prismaClient.quotation?.findFirst === 'function'
+          ? await prisma.quotation.findFirst({
+              where: { work_order_id: workOrderId, status: 'APPROVED' },
+              select: { id: true },
+            })
+          : null;
+      const approvedWoStatuses = [
+        'APPROVED',
+        'IN_PROGRESS',
+        'BILLING_REQUESTED',
+        'FINANCIAL_CLEARED',
+        'RELEASED',
+        'CLOSED',
+      ];
+      if ((wo && approvedWoStatuses.includes(wo.status)) || approvedQuotation) {
+        throw new Error('Không thể chỉnh sửa công việc và nhân công khi báo giá đã được phê duyệt.');
+      }
+    }
+
     if (data.technician_id) {
       const tech = await prisma.employee.findUnique({
         where: { id: data.technician_id },
@@ -993,8 +1497,7 @@ export class WorkOrderService {
     const prevEmployeeId = job.labours[0]?.employee_id ?? null;
 
     const fullUpdatedJob = await prisma.$transaction(async (tx) => {
-      // 1. Cập nhật Job
-      const updatedJob = await tx.job.update({
+      await tx.job.update({
         where: { id: jobId },
         data: {
           name: data.name !== undefined ? data.name.trim() : undefined,
@@ -1079,7 +1582,7 @@ export class WorkOrderService {
   /**
    * Xóa công việc khi chưa phân công
    */
-  async deleteJob(workOrderId: number, jobId: number, advisorUserId: number) {
+  async deleteJob(workOrderId: number, jobId: number, _advisorUserId: number) {
     const job = await prisma.job.findUnique({
       where: { id: jobId },
       include: {
@@ -1120,7 +1623,7 @@ export class WorkOrderService {
     ];
     const hasApprovedQuotation = wo.quotations && wo.quotations.length > 0;
     const isJobInApprovedQuotation = job.quotation_lines?.some(
-      (ql: any) => ql.quotation?.status === 'APPROVED'
+      (ql) => ql.quotation?.status === 'APPROVED'
     );
 
     if (approvedWoStatuses.includes(wo.status) || hasApprovedQuotation || isJobInApprovedQuotation) {
@@ -1198,9 +1701,7 @@ export class WorkOrderService {
     });
   }
 
-  // ==========================================
   // UC-15: Theo dõi tiến độ sửa chữa (Customer Tracking)
-  // ==========================================
 
   /**
    * Lấy danh sách phiếu công việc của khách hàng
@@ -1213,70 +1714,7 @@ export class WorkOrderService {
           notIn: CUSTOMER_HISTORY_STATUSES,
         },
       },
-      include: {
-        customer: { select: { id: true, full_name: true, phone: true, email: true } },
-        vehicle: { select: { id: true, license_plate: true, make: true, model: true, year: true, color: true, vehicle_size: true } },
-        advisor: { select: { id: true, full_name: true, phone: true } },
-        check_in: true,
-        services: {
-          include: {
-            service: { select: { id: true, name: true, category: { select: { name: true } } } },
-            jobs: {
-              include: {
-                labours: {
-                  include: {
-                    employee: {
-                      include: {
-                        skills: { include: { skill: true } }
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            qc_records: {
-              orderBy: { created_at: 'desc' },
-              include: {
-                inspector: { select: { id: true, full_name: true } },
-                items: {
-                  include: {
-                    rework_jobs: { select: { id: true, description: true } },
-                  },
-                },
-              },
-            },
-          },
-          orderBy: { sort_order: 'asc' },
-        },
-        inspections: {
-          include: {
-            findings: {
-              where: { is_visible_to_customer: true },
-              orderBy: { created_at: 'asc' },
-            },
-          },
-        },
-        invoices: {
-          where: { status: { in: ['ISSUED', 'PAID'] } },
-          orderBy: { created_at: 'desc' },
-          take: 1,
-          select: {
-            id: true,
-            invoice_number: true,
-            status: true,
-            total_amount: true,
-            amount_due: true,
-            issued_at: true,
-          },
-        },
-        quotations: {
-          orderBy: { created_at: 'desc' },
-          include: {
-            lines: { orderBy: { sort_order: 'asc' } },
-            created_by: { select: { id: true, full_name: true } },
-          },
-        },
-      },
+      include: WO_TRACKING_DETAIL_INCLUDE,
       orderBy: { created_at: 'desc' },
     });
 
@@ -1290,68 +1728,7 @@ export class WorkOrderService {
     const wo = await prisma.workOrder.findUnique({
       where: { id },
       include: {
-        customer: { select: { id: true, full_name: true, phone: true, email: true } },
-        vehicle: { select: { id: true, license_plate: true, make: true, model: true, year: true, color: true, vehicle_size: true } },
-        advisor: { select: { id: true, full_name: true, phone: true } },
-        check_in: true,
-        services: {
-          include: {
-            service: { select: { id: true, name: true, category: { select: { name: true } } } },
-            jobs: {
-              include: {
-                labours: {
-                  include: {
-                    employee: {
-                      include: {
-                        skills: { include: { skill: true } }
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            qc_records: {
-              orderBy: { created_at: 'desc' },
-              include: {
-                inspector: { select: { id: true, full_name: true } },
-                items: {
-                  include: {
-                    rework_jobs: { select: { id: true, description: true } },
-                  },
-                },
-              },
-            },
-          },
-          orderBy: { sort_order: 'asc' },
-        },
-        inspections: {
-          include: {
-            findings: {
-              where: { is_visible_to_customer: true },
-              orderBy: { created_at: 'asc' },
-            },
-          },
-        },
-        invoices: {
-          where: { status: { in: ['ISSUED', 'PAID'] } },
-          orderBy: { created_at: 'desc' },
-          take: 1,
-          select: {
-            id: true,
-            invoice_number: true,
-            status: true,
-            total_amount: true,
-            amount_due: true,
-            issued_at: true,
-          },
-        },
-        quotations: {
-          orderBy: { created_at: 'desc' },
-          include: {
-            lines: { orderBy: { sort_order: 'asc' } },
-            created_by: { select: { id: true, full_name: true } },
-          },
-        },
+        ...WO_TRACKING_DETAIL_INCLUDE,
         release: true,
       },
     });
@@ -1361,9 +1738,7 @@ export class WorkOrderService {
     }
 
     if (wo.customer_id !== userId) {
-      const err: any = new Error('Bạn không có quyền truy cập phiếu công việc này');
-      err.statusCode = 403;
-      throw err;
+      throw Object.assign(new Error('Bạn không có quyền truy cập phiếu công việc này'), { statusCode: 403 });
     }
 
     return this.mapToTrackingDto(wo);
@@ -1373,7 +1748,11 @@ export class WorkOrderService {
    * Map dữ liệu Work Order sang DTO Theo dõi tiến độ cho khách hàng
    * với 4 giai đoạn kỹ thuật tổng quát
    */
-  private mapToTrackingDto(wo: any) {
+  private mapToTrackingDto(
+    wo: Prisma.WorkOrderGetPayload<{ include: typeof WO_TRACKING_DETAIL_INCLUDE }> & {
+      release?: { id: number; release_notes: string | null; released_at: Date } | null;
+    }
+  ) {
     const status = wo.status;
 
     // 1. Tổng hợp biên bản KCS kiểm định chất lượng xuất xưởng cho khách hàng
@@ -1436,11 +1815,11 @@ export class WorkOrderService {
     const isQcPassed = totalQcItems > 0 && failedQcItems === 0;
 
     // 2. Tính toán tiến trình và giai đoạn kỹ thuật
-    let currentStep = 1;
-    let progressPercent = 25;
+    let currentStep: number;
+    let progressPercent: number;
 
     const totalServices = wo.services?.length || 0;
-    const completedServices = wo.services?.filter((s: any) => s.status === 'COMPLETED').length || 0;
+    const completedServices = wo.services?.filter((s) => s.status === 'COMPLETED').length || 0;
 
     if (['RELEASED', 'CLOSED'].includes(status)) {
       currentStep = 4;
@@ -1545,7 +1924,7 @@ export class WorkOrderService {
               id: l.employee.id,
               fullName: l.employee.full_name,
               position: l.employee.position,
-              skills: (l.employee.skills || []).map((sk: any) => sk.skill?.name).filter(Boolean),
+              skills: (l.employee.skills || []).map((sk) => sk.skill?.name).filter(Boolean),
             };
             break;
           }
@@ -1603,21 +1982,21 @@ export class WorkOrderService {
         phone: wo.advisor.phone,
       },
       mechanic: assignedMechanic,
-      services: (wo.services || []).map((s: any) => {
-        let derivedStatus = s.status;
+      services: (wo.services || []).map((s) => {
+        let derivedStatus = s.status as string;
         const jobs = s.jobs || [];
         if (jobs.length > 0) {
           const hasRework = jobs.some(
-            (j: any) => j.status === 'REWORK' || (j.is_rework && j.status !== 'PASSED' && j.status !== 'COMPLETED')
+            (j) => j.status === 'REWORK' || (j.is_rework && j.status !== 'PASSED' && j.status !== 'COMPLETED')
           );
-          const allPassed = jobs.every((j: any) => j.status === 'PASSED');
+          const allPassed = jobs.every((j) => j.status === 'PASSED');
           if (hasRework) {
             derivedStatus = 'REWORK';
           } else if (allPassed) {
             derivedStatus = 'PASSED';
-          } else if (jobs.every((j: any) => j.status === 'COMPLETED' || j.status === 'PASSED')) {
+          } else if (jobs.every((j) => j.status === 'COMPLETED' || j.status === 'PASSED')) {
             derivedStatus = 'COMPLETED';
-          } else if (jobs.some((j: any) => j.status === 'IN_PROGRESS' || j.status === 'COMPLETED')) {
+          } else if (jobs.some((j) => j.status === 'IN_PROGRESS' || j.status === 'COMPLETED')) {
             derivedStatus = 'IN_PROGRESS';
           } else {
             derivedStatus = 'PENDING';
@@ -1678,7 +2057,7 @@ export class WorkOrderService {
           sentAt: latest.sent_at,
           approvedAt: latest.approved_at,
           createdAt: latest.created_at,
-          lines: (latest.lines || []).map((l: any) => ({
+          lines: (latest.lines || []).map((l) => ({
             id: l.id,
             lineType: l.line_type,
             description: l.description,
@@ -1689,7 +2068,7 @@ export class WorkOrderService {
           })),
         };
       })(),
-      quotations: (wo.quotations || []).map((q: any) => {
+      quotations: (wo.quotations || []).map((q) => {
         const vMatch = q.quotation_number.match(/-V(\d+)$/i);
         const seqMatch = q.quotation_number.match(/-(\d+)$/);
         const version = vMatch ? parseInt(vMatch[1], 10) : (seqMatch ? parseInt(seqMatch[1], 10) : 1);
@@ -1718,7 +2097,7 @@ export class WorkOrderService {
           sentAt: q.sent_at,
           approvedAt: q.approved_at,
           createdAt: q.created_at,
-          lines: (q.lines || []).map((l: any) => ({
+          lines: (q.lines || []).map((l) => ({
             id: l.id,
             lineType: l.line_type,
             description: l.description,
@@ -1730,10 +2109,10 @@ export class WorkOrderService {
         };
       }),
       cumulativeSummary: (() => {
-        const approvedQuotes = (wo.quotations || []).filter((q: any) => q.status === 'APPROVED');
-        const approvedSubtotal = approvedQuotes.reduce((acc: number, q: any) => acc + Number(q.subtotal), 0);
-        const approvedDiscount = approvedQuotes.reduce((acc: number, q: any) => acc + Number(q.discount_amount), 0);
-        const approvedGrandTotal = approvedQuotes.reduce((acc: number, q: any) => acc + Number(q.grand_total), 0);
+        const approvedQuotes = (wo.quotations || []).filter((q) => q.status === 'APPROVED');
+        const approvedSubtotal = approvedQuotes.reduce((acc: number, q) => acc + Number(q.subtotal), 0);
+        const approvedDiscount = approvedQuotes.reduce((acc: number, q) => acc + Number(q.discount_amount), 0);
+        const approvedGrandTotal = approvedQuotes.reduce((acc: number, q) => acc + Number(q.grand_total), 0);
         return {
           totalApprovedGrandTotal: approvedGrandTotal,
           totalApprovedSubtotal: approvedSubtotal,
@@ -1776,6 +2155,7 @@ export class WorkOrderService {
         },
       },
       include: {
+        ...JOB_PART_DETAIL_INCLUDE,
         job: {
           select: {
             id: true,
@@ -1787,24 +2167,6 @@ export class WorkOrderService {
                 name: true,
               },
             },
-          },
-        },
-        item: {
-          select: {
-            id: true,
-            sku: true,
-            selling_price: true,
-            on_hand: true,
-            part_category: {
-              select: {
-                id: true,
-                code: true,
-                name: true,
-                item_type: true,
-                uom: { select: { id: true, name: true } },
-              },
-            },
-            brand: { select: { id: true, name: true } },
           },
         },
       },
@@ -1842,15 +2204,16 @@ export class WorkOrderService {
         await prisma.jobPart.update({
           where: { id: part.id },
           data: {
-            status: targetStatus as any,
+            status: targetStatus as typeof part.status,
             issued_quantity: targetIssued,
           },
         });
-        part.status = targetStatus as any;
-        (part as any).issued_quantity = targetIssued;
+        part.status = targetStatus as typeof part.status;
+        part.issued_quantity = targetIssued as unknown as typeof part.issued_quantity;
       }
     }
 
+    await this.attachStockAvailability(parts);
     return parts;
   }
 
@@ -1895,13 +2258,16 @@ export class WorkOrderService {
     });
     if (!item) throw new Error('Phụ tùng / vật tư không tồn tại trong kho.');
     if (!item.is_active) throw new Error('Mặt hàng này hiện đang ngưng hoạt động trong kho.');
+    if (item.part_category && !item.part_category.is_active) {
+      throw new Error('Danh mục của mặt hàng này hiện đang ngừng hoạt động.');
+    }
 
     const unitPrice = data.unit_price !== undefined ? data.unit_price : Number(item.selling_price);
 
     // 4. Xác định trạng thái ban đầu của phụ tùng theo trạng thái hiện tại của Job
     let initialPartStatus: 'PLANNED' | 'RESERVED' | 'ISSUED' | 'USED' = 'PLANNED';
     let initialIssuedQty = 0;
-    const currentJobStatus = (job as any).status;
+    const currentJobStatus = job.status;
     if (currentJobStatus === 'COMPLETED' || currentJobStatus === 'PASSED') {
       initialPartStatus = 'USED';
       initialIssuedQty = Number(data.planned_quantity);
@@ -1925,33 +2291,7 @@ export class WorkOrderService {
         is_warranty: isPartWarranty,
         warranty_months: item.warranty_months ?? 0,
       },
-      include: {
-        job: {
-          select: {
-            id: true,
-            name: true,
-            wo_service: { select: { id: true, name: true } },
-          },
-        },
-        item: {
-          select: {
-            id: true,
-            sku: true,
-            selling_price: true,
-            on_hand: true,
-            part_category: {
-              select: {
-                id: true,
-                code: true,
-                name: true,
-                item_type: true,
-                uom: { select: { id: true, name: true } },
-              },
-            },
-            brand: { select: { id: true, name: true } },
-          },
-        },
-      },
+      include: JOB_PART_DETAIL_INCLUDE,
     });
 
     // 5. Ghi nhận bút toán Xuất kho (ISSUE) vào Thẻ kho (Stock Movement) & trừ tồn kho chỉ khi đã thực xuất (Job đang thi công/hoàn thành)
@@ -1994,36 +2334,37 @@ export class WorkOrderService {
     return jobPart;
   }
 
-  /**
-   * UC-36: Cập nhật thông tin phụ tùng trong Job
-   */
-  async updateJobPart(workOrderId: number, jobId: number, partId: number, data: {
-    planned_quantity?: number;
-    unit_price?: number;
-    status?: any;
-    is_warranty?: boolean;
-  }) {
+  private async ensureEditableJobPart(workOrderId: number, jobId: number, partId: number, actionLabel: string) {
     const wo = await prisma.workOrder.findUnique({
       where: { id: workOrderId },
       select: { id: true, status: true },
     });
     if (!wo) throw new Error('Không tìm thấy phiếu công việc.');
     if (['CLOSED', 'CANCELLED', 'RELEASED'].includes(wo.status)) {
-      throw new Error(`Phiếu công việc đang ở trạng thái ${wo.status}, không thể cập nhật phụ tùng.`);
+      throw new Error(`Phiếu công việc đang ở trạng thái ${wo.status}, không thể ${actionLabel} phụ tùng.`);
     }
 
     const jobPart = await prisma.jobPart.findFirst({
       where: {
         id: partId,
         job_id: jobId,
-        job: {
-          wo_service: {
-            work_order_id: workOrderId,
-          },
-        },
+        job: { wo_service: { work_order_id: workOrderId } },
       },
     });
     if (!jobPart) throw new Error('Không tìm thấy phụ tùng trong công việc này.');
+    return jobPart;
+  }
+
+  /**
+   * UC-36: Cập nhật thông tin phụ tùng trong Job
+   */
+  async updateJobPart(workOrderId: number, jobId: number, partId: number, data: {
+    planned_quantity?: number;
+    unit_price?: number;
+    status?: 'PLANNED' | 'RESERVED' | 'ISSUED' | 'USED' | 'RETURNED';
+    is_warranty?: boolean;
+  }) {
+    await this.ensureEditableJobPart(workOrderId, jobId, partId, 'cập nhật');
 
     const updated = await prisma.jobPart.update({
       where: { id: partId },
@@ -2033,33 +2374,7 @@ export class WorkOrderService {
         ...(data.status !== undefined && { status: data.status }),
         ...(data.is_warranty !== undefined && { is_warranty: data.is_warranty }),
       },
-      include: {
-        job: {
-          select: {
-            id: true,
-            name: true,
-            wo_service: { select: { id: true, name: true } },
-          },
-        },
-        item: {
-          select: {
-            id: true,
-            sku: true,
-            selling_price: true,
-            on_hand: true,
-            part_category: {
-              select: {
-                id: true,
-                code: true,
-                name: true,
-                item_type: true,
-                uom: { select: { id: true, name: true } },
-              },
-            },
-            brand: { select: { id: true, name: true } },
-          },
-        },
-      },
+      include: JOB_PART_DETAIL_INCLUDE,
     });
 
     return updated;
@@ -2069,27 +2384,7 @@ export class WorkOrderService {
    * UC-36: Xóa phụ tùng khỏi Job
    */
   async removePartFromJob(workOrderId: number, jobId: number, partId: number) {
-    const wo = await prisma.workOrder.findUnique({
-      where: { id: workOrderId },
-      select: { id: true, status: true },
-    });
-    if (!wo) throw new Error('Không tìm thấy phiếu công việc.');
-    if (['CLOSED', 'CANCELLED', 'RELEASED'].includes(wo.status)) {
-      throw new Error(`Phiếu công việc đang ở trạng thái ${wo.status}, không thể xóa phụ tùng.`);
-    }
-
-    const jobPart = await prisma.jobPart.findFirst({
-      where: {
-        id: partId,
-        job_id: jobId,
-        job: {
-          wo_service: {
-            work_order_id: workOrderId,
-          },
-        },
-      },
-    });
-    if (!jobPart) throw new Error('Không tìm thấy phụ tùng cần xóa.');
+    const jobPart = await this.ensureEditableJobPart(workOrderId, jobId, partId, 'xóa');
 
     if (Number(jobPart.issued_quantity) > 0) {
       throw new Error('Phụ tùng này đã được xuất kho thi công, không thể xóa trực tiếp. Vui lòng thực hiện nhập trả kho trước.');
@@ -2107,7 +2402,7 @@ export class WorkOrderService {
    * Kích hoạt: WorkOrder APPROVED -> IN_PROGRESS, WoService PENDING -> IN_PROGRESS
    * Điều kiện: Work Order phải ở trạng thái APPROVED (đã duyệt báo giá)
    */
-  async startWork(workOrderId: number, userId: number, userRole: string) {
+  async startWork(workOrderId: number, userId: number, _userRole: string) {
     return await prisma.$transaction(async (tx) => {
       const wo = await tx.workOrder.findUnique({
         where: { id: workOrderId },
@@ -2153,9 +2448,10 @@ export class WorkOrderService {
       }
 
       const serviceIds = (wo.services || []).map((s) => s.id);
+      const jobPartClient = (tx as unknown as { jobPart?: typeof tx.jobPart }).jobPart;
       const allJobParts =
-        serviceIds.length > 0 && (tx as any).jobPart
-          ? await (tx as any).jobPart.findMany({
+        serviceIds.length > 0 && jobPartClient
+          ? await jobPartClient.findMany({
               where: {
                 job: {
                   wo_service_id: { in: serviceIds },
@@ -2216,7 +2512,7 @@ export class WorkOrderService {
         });
 
         // Xuất kho phụ tùng cho tất cả các công việc bắt đầu thi công
-        if ((tx as any).jobPart) {
+        if (jobPartClient) {
           for (const p of allJobParts) {
             if (p.status !== 'USED' && p.status !== 'ISSUED') {
               await this.issueJobPartWithStock(
@@ -2233,48 +2529,7 @@ export class WorkOrderService {
 
       // 4. Gửi email thông báo cho khách hàng
       if (wo.customer?.email) {
-        const trackingLink = `${getFrontendBaseUrl()}/customer/tracking`;
-        const emailHtml = `
-          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
-            <div style="background-color: #1e40af; padding: 24px; text-align: center; color: #ffffff;">
-              <h2 style="margin: 0; font-size: 20px; font-weight: bold;">CAR SERVICE CENTER</h2>
-              <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Thông Báo Bắt Đầu Thi Công Dịch Vụ</p>
-            </div>
-            <div style="padding: 24px; background: #ffffff;">
-              <p>Kính gửi Quý khách <b>${wo.customer?.full_name || 'Khách hàng'}</b>,</p>
-              <p>Phiếu công việc <b>${wo.wo_number}</b> cho xe <b>${wo.vehicle.license_plate}</b> (${wo.vehicle.make} ${wo.vehicle.model}) đã chính thức <b>bắt đầu thi công</b> tại xưởng dịch vụ.</p>
-              
-              <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin: 20px 0;">
-                <p style="margin: 0 0 6px 0; color: #1e40af; font-weight: bold;">Trạng thái: Đang thực hiện (In Progress)</p>
-                <p style="margin: 0; font-size: 13px; color: #475569;">Cố vấn phụ trách: <b>${wo.advisor?.full_name || 'Tổ kỹ thuật'}</b></p>
-              </div>
-
-              <div style="text-align: center; margin: 24px 0;">
-                <a href="${trackingLink}" style="display: inline-block; background-color: #1e40af; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: bold;">
-                  🔍 Xem Tiến Độ Trực Tuyến
-                </a>
-              </div>
-            </div>
-            <div style="background-color: #f1f5f9; padding: 16px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
-              Hotline hỗ trợ: 1900 6868 | Email: cskh@carservice.vn<br/>
-              Hệ thống Dịch vụ & Chăm sóc Kỹ thuật Ô tô Toàn diện
-            </div>
-          </div>
-        `;
-
-        notificationService
-          .notifyAndEmail({
-            userId: wo.customer_id,
-            type: 'WORK_ORDER_STARTED',
-            title: `Xe ${wo.vehicle.license_plate} đã bắt đầu thi công`,
-            message: `Phiếu công việc ${wo.wo_number} cho xe ${wo.vehicle.license_plate} đã chính thức bắt đầu thi công tại xưởng.`,
-            entityType: 'WORK_ORDER',
-            entityId: wo.id,
-            email: wo.customer.email,
-            subject: `[Car Service Center] Xe ${wo.vehicle.license_plate} đã bắt đầu thi công dịch vụ`,
-            html: emailHtml,
-          })
-          .catch((err: any) => console.warn('[StartWork Notification Error]', err?.message));
+        notifyWorkOrderStarted(wo);
       } else {
         notificationService
           .notifyAndEmail({
@@ -2285,7 +2540,9 @@ export class WorkOrderService {
             entityType: 'WORK_ORDER',
             entityId: wo.id,
           })
-          .catch((err: any) => console.warn('[StartWork Notification Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[StartWork Notification Error]', err instanceof Error ? err.message : String(err))
+          );
       }
 
       return updatedWo;
@@ -2304,7 +2561,7 @@ export class WorkOrderService {
    * - Các Job thuộc WoService này có status PLANNED chuyển sang IN_PROGRESS
    * - Các WoService khác trong WorkOrder vẫn giữ nguyên trạng thái PENDING
    */
-  async startService(workOrderId: number, woServiceId: number, userId: number, userRole: string) {
+  async startService(workOrderId: number, woServiceId: number, _userId: number, _userRole: string) {
     return await prisma.$transaction(async (tx) => {
       const wo = await tx.workOrder.findUnique({
         where: { id: workOrderId },
@@ -2382,48 +2639,7 @@ export class WorkOrderService {
 
       // 4. Nếu WorkOrder lần đầu chuyển sang IN_PROGRESS, gửi email thông báo khách hàng
       if (transitionedWoToInProgress && wo.customer?.email) {
-        const trackingLink = `${getFrontendBaseUrl()}/customer/tracking`;
-        const emailHtml = `
-          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
-            <div style="background-color: #1e40af; padding: 24px; text-align: center; color: #ffffff;">
-              <h2 style="margin: 0; font-size: 20px; font-weight: bold;">CAR SERVICE CENTER</h2>
-              <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Thông Báo Bắt Đầu Thi Công Dịch Vụ</p>
-            </div>
-            <div style="padding: 24px; background: #ffffff;">
-              <p>Kính gửi Quý khách <b>${wo.customer?.full_name || 'Khách hàng'}</b>,</p>
-              <p>Phiếu công việc <b>${wo.wo_number}</b> cho xe <b>${wo.vehicle.license_plate}</b> (${wo.vehicle.make} ${wo.vehicle.model}) đã chính thức <b>bắt đầu thi công</b> hạng mục: <b>${woService.name}</b>.</p>
-              
-              <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin: 20px 0;">
-                <p style="margin: 0 0 6px 0; color: #1e40af; font-weight: bold;">Trạng thái: Đang thực hiện (In Progress)</p>
-                <p style="margin: 0; font-size: 13px; color: #475569;">Cố vấn phụ trách: <b>${wo.advisor?.full_name || 'Tổ kỹ thuật'}</b></p>
-              </div>
-
-              <div style="text-align: center; margin: 24px 0;">
-                <a href="${trackingLink}" style="display: inline-block; background-color: #1e40af; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: bold;">
-                  🔍 Xem Tiến Độ Trực Tuyến
-                </a>
-              </div>
-            </div>
-            <div style="background-color: #f1f5f9; padding: 16px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
-              Hotline hỗ trợ: 1900 6868 | Email: cskh@carservice.vn<br/>
-              Hệ thống Dịch vụ & Chăm sóc Kỹ thuật Ô tô Toàn diện
-            </div>
-          </div>
-        `;
-
-        notificationService
-          .notifyAndEmail({
-            userId: wo.customer_id,
-            type: 'SERVICE_ITEM_STARTED',
-            title: `Xe ${wo.vehicle.license_plate} bắt đầu hạng mục ${woService.name}`,
-            message: `Phiếu công việc ${wo.wo_number} đã bắt đầu thi công hạng mục: ${woService.name}.`,
-            entityType: 'WORK_ORDER',
-            entityId: wo.id,
-            email: wo.customer.email,
-            subject: `[Car Service Center] Xe ${wo.vehicle.license_plate} đã bắt đầu thi công hạng mục ${woService.name}`,
-            html: emailHtml,
-          })
-          .catch((err: any) => console.warn('[StartService Notification Error]', err?.message));
+        notifyWorkOrderStarted(wo, woService.name);
       } else if (transitionedWoToInProgress) {
         notificationService
           .notifyAndEmail({
@@ -2434,7 +2650,9 @@ export class WorkOrderService {
             entityType: 'WORK_ORDER',
             entityId: wo.id,
           })
-          .catch((err: any) => console.warn('[StartService Notification Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[StartService Notification Error]', err instanceof Error ? err.message : String(err))
+          );
       }
 
       return updatedService;
@@ -2513,19 +2731,19 @@ export class WorkOrderService {
    * - Nếu tất cả job con đều COMPLETED hoặc PASSED -> COMPLETED
    * - Ngược lại (có ít nhất 1 job IN_PROGRESS, COMPLETED, REWORK... và còn job chưa xong) -> IN_PROGRESS
    */
-  async syncServiceStatusFromJobs(tx: any, woServiceId: number) {
+  async syncServiceStatusFromJobs(tx: Prisma.TransactionClient, woServiceId: number) {
     const jobs = await tx.job.findMany({
       where: { wo_service_id: woServiceId },
       select: { status: true },
     });
 
-    let newStatus: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' = 'PENDING';
+    let newStatus: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
 
     if (jobs.length === 0) {
       newStatus = 'PENDING';
     } else {
-      const allPlanned = jobs.every((j: any) => j.status === 'PLANNED');
-      const allDone = jobs.every((j: any) => j.status === 'COMPLETED' || j.status === 'PASSED');
+      const allPlanned = jobs.every((j) => j.status === 'PLANNED');
+      const allDone = jobs.every((j) => j.status === 'COMPLETED' || j.status === 'PASSED');
 
       if (allDone) {
         newStatus = 'COMPLETED';
@@ -2543,11 +2761,83 @@ export class WorkOrderService {
   }
 
   /**
+   * Trừ tồn kho on_hand, ghi StockMovement(ISSUE) và gửi cảnh báo tồn kho thấp nếu chạm ngưỡng.
+   */
+  private async deductStockOnIssue(
+    tx: Prisma.TransactionClient,
+    part: {
+      id: number;
+      job_id: number;
+      item_id: number;
+      planned_quantity: unknown;
+      item?: {
+        id: number;
+        sku?: string;
+        on_hand?: unknown;
+        average_cost?: Prisma.Decimal | number;
+        reorder_level?: number;
+        part_category?: { name?: string } | null;
+      } | null;
+    },
+    qtyToIssue: number,
+    jobLabel: string,
+    woNumber: string,
+    userId: number
+  ) {
+    if (qtyToIssue <= 0 || !tx.inventoryItem) return;
+    const invItem =
+      part.item ??
+      (await tx.inventoryItem.findUnique({
+        where: { id: part.item_id },
+      }));
+
+    if (!invItem) return;
+
+    const newOnHand = Math.max(0, Number(invItem.on_hand) - qtyToIssue);
+    await tx.inventoryItem.update({
+      where: { id: invItem.id },
+      data: { on_hand: newOnHand },
+    });
+    invItem.on_hand = newOnHand;
+
+    if (tx.stockMovement) {
+      await tx.stockMovement.create({
+        data: {
+          item_id: invItem.id,
+          movement_type: MovementType.ISSUE,
+          reference_type: ReferenceType.JOB,
+          reference_id: part.job_id,
+          job_id: part.job_id,
+          job_part_id: part.id,
+          quantity: -qtyToIssue,
+          unit_cost: invItem.average_cost ?? 0,
+          balance_after: newOnHand,
+          notes: `Xuất phụ tùng cho công việc [${jobLabel}] · Lệnh sửa chữa #${woNumber}`,
+          created_by_id: userId,
+        },
+      });
+    }
+
+    const reorderLevel = Number(invItem.reorder_level ?? 0);
+    if (newOnHand <= reorderLevel) {
+      notificationService
+        .sendInAppToRoles(['MANAGER'], {
+          type: 'LOW_STOCK_ALERT',
+          title: `Cảnh báo tồn kho thấp (${invItem.sku})`,
+          message: `Phụ tùng ${invItem.sku} chỉ còn ${newOnHand} trong kho (mức tối thiểu: ${reorderLevel}).`,
+          entityType: 'INVENTORY',
+          entityId: invItem.id,
+        })
+        .catch((err) => console.error('Failed to send low stock alert:', err));
+    }
+  }
+
+  /**
    * Xuất kho 1 dòng JobPart: cập nhật status = ISSUED, trừ on_hand và ghi StockMovement(ISSUE)
    */
   private async issueJobPartWithStock(
-    tx: any,
-    part: any,
+    tx: Prisma.TransactionClient,
+    part: Parameters<WorkOrderService['deductStockOnIssue']>[1],
     jobLabel: string,
     woNumber: string,
     userId: number
@@ -2557,56 +2847,11 @@ export class WorkOrderService {
       where: { id: part.id },
       data: {
         status: 'ISSUED',
-        issued_quantity: part.planned_quantity,
+        issued_quantity: qtyToIssue,
       },
     });
 
-    if (qtyToIssue > 0 && tx.inventoryItem) {
-      const invItem =
-        part.item ??
-        (await tx.inventoryItem.findUnique({
-          where: { id: part.item_id },
-        }));
-
-      if (invItem) {
-        const newOnHand = Math.max(0, Number(invItem.on_hand) - qtyToIssue);
-        await tx.inventoryItem.update({
-          where: { id: invItem.id },
-          data: { on_hand: newOnHand },
-        });
-
-        if (tx.stockMovement) {
-          await tx.stockMovement.create({
-            data: {
-              item_id: invItem.id,
-              movement_type: MovementType.ISSUE,
-              reference_type: ReferenceType.JOB,
-              reference_id: part.job_id,
-              job_id: part.job_id,
-              job_part_id: part.id,
-              quantity: -qtyToIssue,
-              unit_cost: invItem.average_cost ?? 0,
-              balance_after: newOnHand,
-              notes: `Xuất phụ tùng cho công việc [${jobLabel}] · Lệnh sửa chữa #${woNumber}`,
-              created_by_id: userId,
-            },
-          });
-        }
-
-        const reorderLevel = Number(invItem.reorder_level ?? 0);
-        if (newOnHand <= reorderLevel) {
-          notificationService
-            .sendInAppToRoles(['MANAGER'], {
-              type: 'LOW_STOCK_ALERT',
-              title: `Cảnh báo tồn kho thấp (${invItem.sku})`,
-              message: `Phụ tùng ${invItem.sku} chỉ còn ${newOnHand} trong kho (mức tối thiểu: ${reorderLevel}).`,
-              entityType: 'INVENTORY',
-              entityId: invItem.id,
-            })
-            .catch((err) => console.error('Failed to send low stock alert:', err));
-        }
-      }
-    }
+    await this.deductStockOnIssue(tx, part, qtyToIssue, jobLabel, woNumber, userId);
   }
 
   /**
@@ -2616,7 +2861,7 @@ export class WorkOrderService {
    * - PLANNED: Nếu WO đã duyệt báo giá thì Giữ chỗ (RESERVED), ngược lại Đã lên kế hoạch (PLANNED), issued_quantity = 0
    */
   async syncJobPartsStatusFromJob(
-    tx: any,
+    tx: Prisma.TransactionClient,
     jobId: number,
     jobStatus: string,
     woStatus?: string,
@@ -2641,22 +2886,32 @@ export class WorkOrderService {
       if (jobStatus === 'COMPLETED' || jobStatus === 'PASSED') {
         if (part.status === 'RETURNED') continue;
 
-        const issuedQty =
+        const alreadyReturned =
+          part.status === 'USED' ? Number(part.returned_quantity) || 0 : 0;
+        const baseIssued =
           Number(part.issued_quantity) > 0
             ? Number(part.issued_quantity)
             : Number(part.planned_quantity) || 0;
+        const availableQty = Math.max(
+          0,
+          Number((baseIssued - alreadyReturned).toFixed(2))
+        );
         const usageOverride = meta?.partsUsage?.find((u) => u.jobPartId === part.id);
         const usedQty =
-          usageOverride !== undefined ? Number(usageOverride.usedQuantity) : issuedQty;
+          usageOverride !== undefined ? Number(usageOverride.usedQuantity) : availableQty;
 
-        if (!Number.isFinite(usedQty) || usedQty < 0 || usedQty > issuedQty) {
+        if (!Number.isFinite(usedQty) || usedQty < 0 || usedQty > availableQty) {
           throw new Error(
-            `Số lượng thực dùng không hợp lệ (phải từ 0 đến ${issuedQty}).`
+            `Số lượng thực dùng không hợp lệ (phải từ 0 đến ${availableQty}).`
           );
         }
 
-        const returnedQty = Math.max(0, Number((issuedQty - usedQty).toFixed(2)));
-        const wasIssued = part.status === 'ISSUED' || Number(part.issued_quantity) > 0;
+        const returnedQty = Math.max(0, Number((availableQty - usedQty).toFixed(2)));
+        const totalReturned = Number((alreadyReturned + returnedQty).toFixed(2));
+        const wasIssued =
+          part.status === 'ISSUED' ||
+          part.status === 'USED' ||
+          Number(part.issued_quantity) > 0;
 
         if (usedQty === 0) {
           await tx.jobPart.update({
@@ -2664,41 +2919,32 @@ export class WorkOrderService {
             data: {
               status: 'RETURNED',
               issued_quantity: 0,
-              returned_quantity: returnedQty,
-            },
-          });
-        } else if (returnedQty === 0) {
-          await tx.jobPart.update({
-            where: { id: part.id },
-            data: {
-              status: 'USED',
-              issued_quantity: usedQty,
-              returned_quantity: 0,
+              returned_quantity: totalReturned,
             },
           });
         } else {
-          // Một phần đã sử dụng, phần dư thừa tách thành dòng RETURNED
+          // Giữ nguyên planned_quantity và bản ghi JobPart gốc để QuotationLine/Invoice đối soát chuẩn:
+          // số lượng thực dùng = issued_quantity - returned_quantity
           await tx.jobPart.update({
             where: { id: part.id },
             data: {
               status: 'USED',
-              planned_quantity: usedQty,
-              issued_quantity: usedQty,
-              returned_quantity: 0,
+              issued_quantity: baseIssued,
+              returned_quantity: totalReturned,
             },
           });
-          await tx.jobPart.create({
-            data: {
-              job_id: part.job_id,
-              item_id: part.item_id,
-              status: 'RETURNED',
-              is_warranty: part.is_warranty,
-              planned_quantity: returnedQty,
-              issued_quantity: 0,
-              returned_quantity: returnedQty,
-              unit_price: part.unit_price,
-            },
-          });
+
+          // Nếu nhảy thẳng PLANNED/RESERVED -> COMPLETED (chưa từng xuất kho trước đó), phải trừ on_hand theo usedQty
+          if (!wasIssued) {
+            await this.deductStockOnIssue(
+              tx,
+              part,
+              usedQty,
+              meta?.jobName || `Job #${jobId}`,
+              meta?.woNumber || '',
+              meta?.userId || 1
+            );
+          }
         }
 
         if (returnedQty > 0 && wasIssued && tx.inventoryItem) {
@@ -2711,6 +2957,13 @@ export class WorkOrderService {
               where: { id: invItem.id },
               data: { on_hand: newOnHand },
             });
+            const sourceIssue = tx.stockMovement && typeof tx.stockMovement.findFirst === 'function'
+              ? await tx.stockMovement.findFirst({
+                  where: { job_part_id: part.id, movement_type: MovementType.ISSUE },
+                  orderBy: { id: 'desc' },
+                  select: { id: true, unit_cost: true },
+                })
+              : null;
             if (tx.stockMovement) {
               await tx.stockMovement.create({
                 data: {
@@ -2718,10 +2971,11 @@ export class WorkOrderService {
                   movement_type: MovementType.RETURN,
                   reference_type: ReferenceType.JOB,
                   reference_id: jobId,
+                  ...(sourceIssue ? { source_movement_id: sourceIssue.id } : {}),
                   job_id: jobId,
                   job_part_id: part.id,
                   quantity: returnedQty,
-                  unit_cost: invItem.average_cost ?? 0,
+                  unit_cost: sourceIssue?.unit_cost ?? invItem.average_cost ?? 0,
                   balance_after: newOnHand,
                   notes: `Hoàn trả vật tư thừa khi hoàn thành công việc [${meta?.jobName || `Job #${jobId}`}] · Lệnh sửa chữa #${meta?.woNumber || ''}`,
                   created_by_id: meta?.userId || 1,
@@ -2773,29 +3027,32 @@ export class WorkOrderService {
       await tx.notification.create({
         data: {
           user_id: meta.customerId,
-          type: 'INFO',
+          notification_type: 'GENERAL',
           title: 'Hoàn trả phụ tùng thừa về kho',
           message: `Công việc "${meta.jobName || `Job #${jobId}`}" (${meta.woNumber || ''}) đã hoàn tất và hoàn kho: ${partNames}.${reductionText}`,
-          link: meta.woId ? `/customer/tracking?woId=${meta.woId}` : '/customer/tracking',
+          entity_type: meta.woId ? 'WORK_ORDER' : null,
+          entity_id: meta.woId ?? null,
         },
       });
     }
   }
 
   /**
-   * Kiểm tra tồn kho đủ trước khi bắt đầu công việc (IN_PROGRESS)
+   * Kiểm tra tồn kho đủ trước khi bắt đầu công việc (IN_PROGRESS) hoặc hoàn thành thẳng từ PLANNED (COMPLETED)
    */
   private ensureSufficientPartsStock(
     jobParts: Array<{
+      id?: number;
       item_id: number;
       status: string;
-      planned_quantity: any;
+      planned_quantity: unknown;
       item?: {
         sku?: string;
         on_hand: number;
         part_category?: { name?: string } | null;
       } | null;
-    }>
+    }>,
+    partsUsage?: Array<{ jobPartId: number; usedQuantity: number }>
   ) {
     const neededByItem = new Map<
       number,
@@ -2803,10 +3060,13 @@ export class WorkOrderService {
     >();
 
     for (const part of jobParts) {
-      if (part.status === 'ISSUED' || part.status === 'USED') continue;
+      if (part.status === 'ISSUED' || part.status === 'USED' || part.status === 'RETURNED') continue;
       if (!part.item) continue;
 
-      const qty = Number(part.planned_quantity) || 0;
+      const override = part.id !== undefined ? partsUsage?.find((u) => u.jobPartId === part.id) : undefined;
+      const qty = override !== undefined
+        ? Number(override.usedQuantity) || 0
+        : Number(part.planned_quantity) || 0;
       if (qty <= 0) continue;
 
       const existing = neededByItem.get(part.item_id);
@@ -2892,8 +3152,9 @@ export class WorkOrderService {
         );
       }
 
-      if (status === 'IN_PROGRESS' && (tx as any).jobPart) {
-        const jobParts = await (tx as any).jobPart.findMany({
+      const txJobPart = (tx as unknown as { jobPart?: typeof tx.jobPart }).jobPart;
+      if ((status === 'IN_PROGRESS' || status === 'COMPLETED') && txJobPart) {
+        const jobParts = await txJobPart.findMany({
           where: { job_id: jobId },
           include: {
             item: {
@@ -2903,7 +3164,10 @@ export class WorkOrderService {
             },
           },
         });
-        this.ensureSufficientPartsStock(jobParts);
+        this.ensureSufficientPartsStock(
+          jobParts,
+          status === 'COMPLETED' ? partsUsage : undefined
+        );
       }
 
       const updatedJob = await tx.job.update({
@@ -2930,48 +3194,7 @@ export class WorkOrderService {
 
       // Nếu lần đầu WorkOrder chuyển sang IN_PROGRESS, gửi email thông báo khách hàng
       if (transitionedWo && wo.customer?.email) {
-        const trackingLink = `${getFrontendBaseUrl()}/customer/tracking`;
-        const emailHtml = `
-          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
-            <div style="background-color: #1e40af; padding: 24px; text-align: center; color: #ffffff;">
-              <h2 style="margin: 0; font-size: 20px; font-weight: bold;">CAR SERVICE CENTER</h2>
-              <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Thông Báo Bắt Đầu Thi Công Dịch Vụ</p>
-            </div>
-            <div style="padding: 24px; background: #ffffff;">
-              <p>Kính gửi Quý khách <b>${wo.customer?.full_name || 'Khách hàng'}</b>,</p>
-              <p>Phiếu công việc <b>${wo.wo_number}</b> cho xe <b>${wo.vehicle.license_plate}</b> (${wo.vehicle.make} ${wo.vehicle.model}) đã chính thức <b>bắt đầu thi công</b> tại xưởng dịch vụ.</p>
-              
-              <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin: 20px 0;">
-                <p style="margin: 0 0 6px 0; color: #1e40af; font-weight: bold;">Trạng thái: Đang thực hiện (In Progress)</p>
-                <p style="margin: 0; font-size: 13px; color: #475569;">Cố vấn phụ trách: <b>${wo.advisor?.full_name || 'Tổ kỹ thuật'}</b></p>
-              </div>
-
-              <div style="text-align: center; margin: 24px 0;">
-                <a href="${trackingLink}" style="display: inline-block; background-color: #1e40af; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: bold;">
-                  🔍 Xem Tiến Độ Trực Tuyến
-                </a>
-              </div>
-            </div>
-            <div style="background-color: #f1f5f9; padding: 16px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
-              Hotline hỗ trợ: 1900 6868 | Email: cskh@carservice.vn<br/>
-              Hệ thống Dịch vụ & Chăm sóc Kỹ thuật Ô tô Toàn diện
-            </div>
-          </div>
-        `;
-
-        notificationService
-          .notifyAndEmail({
-            userId: wo.customer_id,
-            type: 'WORK_ORDER_STARTED',
-            title: `Xe ${wo.vehicle.license_plate} đã bắt đầu thi công`,
-            message: `Phiếu công việc ${wo.wo_number} cho xe ${wo.vehicle.license_plate} đã chính thức bắt đầu thi công tại xưởng.`,
-            entityType: 'WORK_ORDER',
-            entityId: wo.id,
-            email: wo.customer.email,
-            subject: `[Car Service Center] Xe ${wo.vehicle.license_plate} đã bắt đầu thi công dịch vụ`,
-            html: emailHtml,
-          })
-          .catch((err: any) => console.warn('[StartWork Notification Error]', err?.message));
+        notifyWorkOrderStarted(wo);
       } else if (transitionedWo) {
         notificationService
           .notifyAndEmail({
@@ -2982,7 +3205,9 @@ export class WorkOrderService {
             entityType: 'WORK_ORDER',
             entityId: wo.id,
           })
-          .catch((err: any) => console.warn('[StartWork Notification Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[StartWork Notification Error]', err instanceof Error ? err.message : String(err))
+          );
       }
 
       return updatedJob;
@@ -3059,6 +3284,13 @@ export class WorkOrderService {
                     where: { id: invItem.id },
                     data: { on_hand: newOnHand },
                   });
+                  const sourceIssue = tx.stockMovement && typeof tx.stockMovement.findFirst === 'function'
+                    ? await tx.stockMovement.findFirst({
+                        where: { job_part_id: part.id, movement_type: MovementType.ISSUE },
+                        orderBy: { id: 'desc' },
+                        select: { id: true, unit_cost: true },
+                      })
+                    : null;
                   if (tx.stockMovement) {
                     await tx.stockMovement.create({
                       data: {
@@ -3066,10 +3298,11 @@ export class WorkOrderService {
                         movement_type: MovementType.RETURN,
                         reference_type: ReferenceType.JOB,
                         reference_id: job.id,
+                        ...(sourceIssue ? { source_movement_id: sourceIssue.id } : {}),
                         job_id: job.id,
                         job_part_id: part.id,
                         quantity: qtyToReturn,
-                        unit_cost: invItem.average_cost ?? 0,
+                        unit_cost: sourceIssue?.unit_cost ?? invItem.average_cost ?? 0,
                         balance_after: newOnHand,
                         notes: `Hoàn trả kho do khách hủy dịch vụ · Lệnh sửa chữa #${wo.wo_number}`,
                         created_by_id: userId,
@@ -3132,6 +3365,18 @@ export class WorkOrderService {
         },
       });
 
+      await auditLogService.record(tx, {
+        userId,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'WORK_ORDER',
+        entityId: workOrderId,
+        entityKey: wo.wo_number,
+        summary: `Xuất trả xe (hủy dịch vụ) cho ${wo.wo_number}`,
+        beforeData: { status: wo.status },
+        afterData: { status: 'RELEASED', cancelRelease: true, odometer: releaseOdo },
+      });
+
       // 4. Gửi email xác nhận bàn giao nhận lại xe nếu khách hàng có email
       if (wo.customer?.email) {
         const emailHtml = `
@@ -3162,6 +3407,7 @@ export class WorkOrderService {
           .notifyAndEmail({
             userId: wo.customer_id,
             type: 'VEHICLE_HANDOVER',
+            eventKey: 'VEHICLE_READY_HANDOVER',
             title: `Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             message: `Phương tiện ${wo.vehicle.license_plate} theo phiếu ${wo.wo_number} đã hoàn tất thủ tục bàn giao và xuất trả xe.`,
             entityType: 'WORK_ORDER',
@@ -3169,19 +3415,34 @@ export class WorkOrderService {
             email: wo.customer.email,
             subject: `[Car Service Center] Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             html: emailHtml,
+            variables: {
+              customerName: wo.customer?.full_name || '',
+              licensePlate: wo.vehicle.license_plate,
+              workOrderCode: wo.wo_number,
+            },
           })
-          .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[ReleaseVehicle Notification Error]', err instanceof Error ? err.message : String(err))
+          );
       } else {
         notificationService
           .notifyAndEmail({
             userId: wo.customer_id,
             type: 'VEHICLE_HANDOVER',
+            eventKey: 'VEHICLE_READY_HANDOVER',
             title: `Biên bản xuất trả xe ${wo.vehicle.license_plate}`,
             message: `Phương tiện ${wo.vehicle.license_plate} theo phiếu ${wo.wo_number} đã hoàn tất thủ tục bàn giao và xuất trả xe.`,
             entityType: 'WORK_ORDER',
             entityId: wo.id,
+            variables: {
+              customerName: wo.customer?.full_name || '',
+              licensePlate: wo.vehicle.license_plate,
+              workOrderCode: wo.wo_number,
+            },
           })
-          .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
+          .catch((err: unknown) =>
+            console.warn('[ReleaseVehicle Notification Error]', err instanceof Error ? err.message : String(err))
+          );
       }
 
       return {
@@ -3304,6 +3565,18 @@ export class WorkOrderService {
         },
       });
 
+      await auditLogService.record(tx, {
+        userId,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'VEHICLE_RELEASE',
+        entityId: workOrderId,
+        entityKey: wo.wo_number,
+        summary: `Bàn giao xuất xưởng xe ${wo.vehicle.license_plate} (${wo.wo_number})`,
+        beforeData: { status: wo.status },
+        afterData: { status: 'RELEASED', odometerAtRelease: returnMileageVal },
+      });
+
       // Gửi thông báo In-App + Socket.IO và email xác nhận kèm nội dung nghiệm thu bàn giao xe
       const emailHtml = wo.customer?.email
         ? `
@@ -3337,6 +3610,7 @@ export class WorkOrderService {
         .notifyAndEmail({
           userId: wo.customer_id,
           type: 'VEHICLE_HANDOVER',
+          eventKey: 'VEHICLE_READY_HANDOVER',
           title: `Bàn giao xe ${wo.vehicle.license_plate} thành công`,
           message: `Phương tiện ${wo.vehicle.license_plate} (${wo.vehicle.make} ${wo.vehicle.model}) đã hoàn tất bàn giao xuất xưởng. Chân thành cảm ơn Quý khách!`,
           entityType: 'WORK_ORDER',
@@ -3344,8 +3618,15 @@ export class WorkOrderService {
           email: wo.customer?.email || undefined,
           subject: `[Car Service Center] Biên bản bàn giao xuất xưởng xe ${wo.vehicle.license_plate}`,
           html: emailHtml,
+          variables: {
+            customerName: wo.customer?.full_name || '',
+            licensePlate: wo.vehicle.license_plate,
+            workOrderCode: wo.wo_number,
+          },
         })
-        .catch((err: any) => console.warn('[ReleaseVehicle Notification Error]', err?.message));
+        .catch((err: unknown) =>
+          console.warn('[ReleaseVehicle Notification Error]', err instanceof Error ? err.message : String(err))
+        );
 
       // Tự động đóng hồ sơ sau khi bàn giao thành công (nếu bật cấu hình)
       const finalWo = await this.tryAutoClose(tx, workOrderId, userId, updatedWo);
@@ -3359,9 +3640,7 @@ export class WorkOrderService {
     });
   }
 
-  // ==========================================
   // ĐÓNG HỒ SƠ PHIẾU CÔNG VIỆC (CLOSURE GATE)
-  // ==========================================
 
   /**
    * Kiểm tra điều kiện & đóng hồ sơ trong transaction.
@@ -3372,7 +3651,7 @@ export class WorkOrderService {
    * 4. Nếu có hóa đơn hợp lệ (không CANCELLED): tất cả phải PAID (nhánh cancel-release không có hóa đơn → bỏ qua)
    */
   async closeWorkOrderInTx(
-    tx: any,
+    tx: Prisma.TransactionClient,
     workOrderId: number,
     userId: number,
     closeType: WoCloseType,
@@ -3394,18 +3673,18 @@ export class WorkOrderService {
     }
     if (!wo.release) throw new Error('Phiếu công việc chưa có biên bản bàn giao xe.');
 
-    const jobs = wo.services.flatMap((s: any) => s.jobs);
-    const runningJobs = jobs.filter((j: any) => ['IN_PROGRESS', 'REWORK'].includes(j.status));
+    const jobs = wo.services.flatMap((s) => s.jobs);
+    const runningJobs = jobs.filter((j) => ['IN_PROGRESS', 'REWORK'].includes(j.status));
     if (runningJobs.length > 0) {
       throw new Error(`Còn ${runningJobs.length} công việc đang thực hiện. Không thể đóng hồ sơ.`);
     }
-    const reservedParts = jobs.flatMap((j: any) => j.parts).filter((p: any) => p.status === 'RESERVED');
+    const reservedParts = jobs.flatMap((j) => j.parts).filter((p) => p.status === 'RESERVED');
     if (reservedParts.length > 0) {
       throw new Error(`Còn ${reservedParts.length} phụ tùng đang giữ chỗ. Vui lòng giải phóng trước khi đóng hồ sơ.`);
     }
 
-    const validInvoices = wo.invoices.filter((i: any) => i.status !== 'CANCELLED');
-    if (validInvoices.some((i: any) => i.status !== 'PAID')) {
+    const validInvoices = wo.invoices.filter((i) => i.status !== 'CANCELLED');
+    if (validInvoices.some((i) => i.status !== 'PAID')) {
       throw new Error('Hóa đơn chưa được thanh toán đầy đủ. Không thể đóng hồ sơ.');
     }
 
@@ -3438,6 +3717,18 @@ export class WorkOrderService {
       },
     });
 
+    await auditLogService.record(tx, {
+      userId,
+      module: 'WORK_ORDER',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'WORK_ORDER',
+      entityId: workOrderId,
+      entityKey: wo.wo_number,
+      summary: `Đóng hồ sơ Work Order ${wo.wo_number} (${closeType})`,
+      beforeData: { status: wo.status },
+      afterData: { status: 'CLOSED', closeType },
+    });
+
     return closed;
   }
 
@@ -3453,20 +3744,23 @@ export class WorkOrderService {
   /**
    * Thử tự động đóng hồ sơ sau bàn giao. Gate thất bại → giữ RELEASED, không rollback bàn giao.
    */
-  private async tryAutoClose(tx: any, workOrderId: number, userId: number, fallback: any) {
+  private async tryAutoClose<T>(
+    tx: Prisma.TransactionClient,
+    workOrderId: number,
+    userId: number,
+    fallback: T
+  ) {
     if (!WO_AUTO_CLOSE_ON_HANDOVER) return fallback;
     try {
       // Gate chỉ ném lỗi nghiệp vụ trước khi ghi DB → transaction bàn giao không bị ảnh hưởng
       return await this.closeWorkOrderInTx(tx, workOrderId, userId, 'AUTO', 'Tự động đóng sau bàn giao xe');
-    } catch (err: any) {
-      console.warn(`[AutoClose WO ${workOrderId}] Bỏ qua: ${err?.message}`);
+    } catch (err: unknown) {
+      console.warn(`[AutoClose WO ${workOrderId}] Bỏ qua: ${err instanceof Error ? err.message : String(err)}`);
       return fallback;
     }
   }
 
-  // ==========================================
   // LỊCH SỬ SỬA CHỮA DÀNH CHO KHÁCH HÀNG
-  // ==========================================
 
   async getMyRepairHistory(
     userId: number,
@@ -3479,7 +3773,7 @@ export class WorkOrderService {
         ? { updated_at: { ...(filters.from && { gte: filters.from }), ...(filters.to && { lte: filters.to }) } }
         : {};
 
-    const where: any = {
+    const where: Prisma.WorkOrderWhereInput = {
       customer_id: userId,
       status: { in: CUSTOMER_HISTORY_STATUSES },
       ...(filters.vehicleId && { vehicle_id: filters.vehicleId }),
@@ -3511,7 +3805,7 @@ export class WorkOrderService {
 
     return {
       items: items.map((wo) => {
-        let releaseInfo: any = {};
+        let releaseInfo: Record<string, unknown>;
         try {
           releaseInfo = wo.release?.release_notes ? JSON.parse(wo.release.release_notes) : {};
         } catch {
@@ -3525,7 +3819,7 @@ export class WorkOrderService {
             if (typeof parsed === 'object' && parsed !== null) {
               const parts: string[] = [];
               if (Array.isArray(parsed.tags) && parsed.tags.length > 0) {
-                const validTags = parsed.tags.filter((t: any) => typeof t === 'string' && t.trim().length > 0);
+                const validTags = parsed.tags.filter((t: unknown) => typeof t === 'string' && t.trim().length > 0);
                 if (validTags.length > 0) parts.push(validTags.join(', '));
               }
               if (typeof parsed.notes === 'string' && parsed.notes.trim()) {
@@ -3590,15 +3884,24 @@ export class WorkOrderService {
     if (!wo) throw new Error('Không tìm thấy phiếu công việc.');
     if (!wo.release) throw new Error('Phiếu công việc chưa có biên bản bàn giao xe.');
 
-    let parsedNotes: any = {};
+    let parsedNotes: {
+      returnMileage?: number;
+      returnFuel?: string;
+      belongingsReturned?: boolean;
+      carWashCompleted?: boolean;
+      oldPartsAction?: string;
+      notes?: string;
+      warrantyTerms?: string;
+      customerSignature?: string;
+    };
     try {
       if (wo.release.release_notes?.startsWith('{')) {
         parsedNotes = JSON.parse(wo.release.release_notes);
       } else {
-        parsedNotes = { notes: wo.release.release_notes };
+        parsedNotes = { notes: wo.release.release_notes ?? undefined };
       }
     } catch {
-      parsedNotes = { notes: wo.release.release_notes };
+      parsedNotes = { notes: wo.release.release_notes ?? undefined };
     }
 
     const pdfBuffer = await generateHandoverPdfBuffer({

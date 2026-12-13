@@ -149,38 +149,113 @@ export default function InvoiceDetailModal({
                         </td>
                       </tr>
                     ) : (
-                      selectedInvoice.lines.map((item) => {
-                        const isReturnedPart =
-                          (item.lineType === 'PART' || item.lineType === 'MATERIAL') && item.quantity === 0;
-                        return (
-                        <tr key={item.id} className={isReturnedPart ? 'bg-emerald-50/40' : undefined}>
-                          <td className="py-2.5 px-3">
-                            <span className={`font-semibold block ${isReturnedPart ? 'text-on-surface-variant line-through' : 'text-on-surface'}`}>
-                              {item.description}
-                            </span>
-                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                              <span className="text-[10px] text-outline">
-                                Loại: {item.lineType === 'PART' ? 'Phụ tùng' : item.lineType === 'LABOUR' ? 'Công thợ' : 'Dịch vụ'}
-                              </span>
-                              {isReturnedPart && (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-semibold">
-                                  Hoàn kho — Không tính phí
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 text-center font-mono">
-                            {item.quantity}
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-mono">
-                            {item.unitPrice.toLocaleString()}
-                          </td>
-                          <td className={`py-2.5 px-3 text-right font-bold font-mono ${isReturnedPart ? 'text-emerald-700' : 'text-on-surface'}`}>
-                            {item.amount.toLocaleString()}
-                          </td>
-                        </tr>
-                        );
-                      })
+                      (() => {
+                        const groups: Array<{
+                          serviceName: string;
+                          lines: typeof selectedInvoice.lines;
+                          subtotal: number;
+                        }> = [];
+                        const idxMap = new Map<string, number>();
+                        for (const line of selectedInvoice.lines) {
+                          const name = line.serviceName?.trim() || 'Hạng mục chung';
+                          const existingIdx = idxMap.get(name);
+                          if (existingIdx === undefined) {
+                            idxMap.set(name, groups.length);
+                            groups.push({
+                              serviceName: name,
+                              lines: [line],
+                              subtotal: Number(line.amount) || 0,
+                            });
+                          } else {
+                            groups[existingIdx].lines.push(line);
+                            groups[existingIdx].subtotal += Number(line.amount) || 0;
+                          }
+                        }
+
+                        return groups.map((group, groupIdx) => (
+                          <React.Fragment key={`${group.serviceName}-${groupIdx}`}>
+                            <tr className="bg-blue-50/70 border-y border-blue-200/80">
+                              <td colSpan={4} className="py-2.5 px-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-bold text-primary text-xs">
+                                    Dịch vụ {groupIdx + 1}: {group.serviceName}
+                                  </span>
+                                  <span className="font-mono font-bold text-primary text-xs tabular-nums">
+                                    {group.subtotal.toLocaleString('vi-VN')} đ
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                            {group.lines.map((item, lineIdx) => {
+                              const isReturnedPart =
+                                (item.lineType === 'PART' || item.lineType === 'MATERIAL') && item.quantity === 0;
+                              const isIncluded =
+                                item.lineType !== 'PACKAGE' &&
+                                Number(item.unitPrice) === 0 &&
+                                item.description.includes('Đã bao gồm');
+                              return (
+                                <tr key={item.id} className={isReturnedPart ? 'bg-emerald-50/40' : undefined}>
+                                  <td className="py-2.5 px-3">
+                                    <div className="flex items-start gap-1.5">
+                                      <span className="text-[10px] font-mono text-outline mt-0.5 shrink-0">
+                                        {groupIdx + 1}.{lineIdx + 1}
+                                      </span>
+                                      <div className="min-w-0">
+                                        <span
+                                          className={`font-semibold block ${
+                                            isReturnedPart
+                                              ? 'text-on-surface-variant line-through'
+                                              : isIncluded
+                                                ? 'text-on-surface-variant font-medium'
+                                                : 'text-on-surface'
+                                          }`}
+                                        >
+                                          {item.description}
+                                        </span>
+                                        <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                          <span className="text-[10px] text-outline">
+                                            Loại:{' '}
+                                            {item.lineType === 'PART'
+                                              ? 'Phụ tùng'
+                                              : item.lineType === 'LABOUR'
+                                                ? 'Nhân công'
+                                                : item.lineType === 'PACKAGE'
+                                                  ? 'Trọn gói'
+                                                  : 'Dịch vụ'}
+                                          </span>
+                                          {isIncluded && (
+                                            <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200/80 text-[10px] font-semibold">
+                                              Trong gói
+                                            </span>
+                                          )}
+                                          {isReturnedPart && !isIncluded && (
+                                            <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-semibold">
+                                              Hoàn kho — Không tính phí
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-2.5 px-3 text-center font-mono tabular-nums">
+                                    {item.quantity}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                                    {item.unitPrice.toLocaleString('vi-VN')}
+                                  </td>
+                                  <td
+                                    className={`py-2.5 px-3 text-right font-bold font-mono tabular-nums ${
+                                      isReturnedPart && !isIncluded ? 'text-emerald-700' : 'text-on-surface'
+                                    }`}
+                                  >
+                                    {item.amount.toLocaleString('vi-VN')}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </React.Fragment>
+                        ));
+                      })()
                     )}
                   </tbody>
                 </table>
@@ -208,10 +283,20 @@ export default function InvoiceDetailModal({
                     {selectedInvoice.totalAmount.toLocaleString()} đ
                   </span>
                 </div>
+                {selectedInvoice.totalAmount > selectedInvoice.amountDue && (
+                  <div className="flex justify-between text-emerald-700 font-medium">
+                    <span>Đã thanh toán:</span>
+                    <span className="font-mono">{Math.max(0, selectedInvoice.totalAmount - selectedInvoice.amountDue).toLocaleString('vi-VN')} đ</span>
+                  </div>
+                )}
                 {selectedInvoice.status !== 'PAID' && (
                   <div className="flex justify-between items-center text-xs text-error font-semibold pt-1">
-                    <span>Số tiền còn lại cần thanh toán:</span>
-                    <span className="font-mono">{selectedInvoice.amountDue.toLocaleString()} đ</span>
+                    <span>
+                      {selectedInvoice.status === 'PARTIALLY_PAID'
+                        ? 'Số tiền còn nợ (Đang thanh toán dở dang):'
+                        : 'Số tiền còn lại cần thanh toán:'}
+                    </span>
+                    <span className="font-mono">{selectedInvoice.amountDue.toLocaleString('vi-VN')} đ</span>
                   </div>
                 )}
               </div>
@@ -224,7 +309,7 @@ export default function InvoiceDetailModal({
                     <div key={p.id} className="p-2.5 rounded-lg bg-surface-container-low border border-surface-container-highest flex justify-between items-center">
                       <div>
                         <span className="font-semibold text-on-surface">
-                          Hình thức: {p.paymentMethod === 'CASH' ? 'Tiền mặt' : p.paymentMethod === 'CARD' ? 'Thẻ POS' : 'Chuyển khoản SePay'}
+                          Hình thức: {p.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản SePay'}
                         </span>
                         {p.transactionRef && (
                           <p className="text-[10px] text-outline font-mono">Mã giao dịch: {p.transactionRef}</p>

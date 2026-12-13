@@ -34,7 +34,9 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => {
+      setMounted(true);
+    });
   }, []);
 
   const formatTime = (d?: Date) => {

@@ -1,6 +1,27 @@
 import prisma from '../utils/prisma';
 import { MarkerType, Severity } from '@prisma/client';
 
+const INSPECTION_DETAIL_INCLUDE = {
+  created_by: { select: { id: true, full_name: true } },
+  findings: {
+    include: {
+      created_by: { select: { id: true, full_name: true } },
+      job_findings: {
+        include: {
+          job: {
+            select: {
+              id: true,
+              name: true,
+              status: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: { created_at: 'asc' as const },
+  },
+};
+
 export class InspectionService {
   /**
    * Lấy hoặc tự động tạo phiên kiểm tra xe (Inspection) cho Work Order
@@ -20,26 +41,7 @@ export class InspectionService {
     // Tìm inspection hiện tại của WO
     let inspection = await prisma.inspection.findFirst({
       where: { work_order_id: workOrderId },
-      include: {
-        created_by: { select: { id: true, full_name: true } },
-        findings: {
-          include: {
-            created_by: { select: { id: true, full_name: true } },
-            job_findings: {
-              include: {
-                job: {
-                  select: {
-                    id: true,
-                    name: true,
-                    status: true,
-                  },
-                },
-              },
-            },
-          },
-          orderBy: { created_at: 'asc' },
-        },
-      },
+      include: INSPECTION_DETAIL_INCLUDE,
     });
 
     // Nếu chưa có, tự động tạo mới
@@ -51,26 +53,7 @@ export class InspectionService {
           created_by_id: creatorId,
           status: 'IN_PROGRESS',
         },
-        include: {
-          created_by: { select: { id: true, full_name: true } },
-          findings: {
-            include: {
-              created_by: { select: { id: true, full_name: true } },
-              job_findings: {
-                include: {
-                  job: {
-                    select: {
-                      id: true,
-                      name: true,
-                      status: true,
-                    },
-                  },
-                },
-              },
-            },
-            orderBy: { created_at: 'asc' },
-          },
-        },
+        include: INSPECTION_DETAIL_INCLUDE,
       });
     }
 
@@ -282,7 +265,13 @@ export class InspectionService {
     }
 
     // Cập nhật finding data
-    const updateData: any = {};
+    const updateData: {
+      description?: string;
+      severity?: typeof data.severity;
+      evidence_urls?: string[];
+      recommendation?: string;
+      is_visible_to_customer?: boolean;
+    } = {};
     if (data.description !== undefined) updateData.description = data.description;
     if (data.severity !== undefined) updateData.severity = data.severity;
     if (data.evidence_urls !== undefined) updateData.evidence_urls = data.evidence_urls;

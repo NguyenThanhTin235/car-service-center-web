@@ -254,6 +254,30 @@ export const updatePartCategory = createAsyncThunk(
   }
 );
 
+export const togglePartCategory = createAsyncThunk(
+  'inventory/toggleCategory',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      const response = await api.patch(`/api/part-categories/${id}/toggle`);
+      return response.data;
+    } catch (error: unknown) {
+      return rejectWithValue(getApiError(error, 'Lỗi khi chuyển trạng thái danh mục'));
+    }
+  }
+);
+
+export const deletePartCategory = createAsyncThunk(
+  'inventory/deleteCategory',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      const response = await api.delete(`/api/part-categories/${id}`);
+      return response.data;
+    } catch (error: unknown) {
+      return rejectWithValue(getApiError(error, 'Lỗi khi xóa danh mục'));
+    }
+  }
+);
+
 export const fetchBrands = createAsyncThunk(
   'inventory/fetchBrands',
   async (_, { rejectWithValue }) => {
@@ -322,6 +346,18 @@ export const toggleInventoryItem = createAsyncThunk(
       return response.data;
     } catch (error: unknown) {
       return rejectWithValue(getApiError(error, 'Lỗi khi cập nhật trạng thái phụ tùng'));
+    }
+  }
+);
+
+export const deleteInventoryItem = createAsyncThunk(
+  'inventory/deleteItem',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      const response = await api.delete(`/api/inventory-items/${id}`);
+      return response.data;
+    } catch (error: unknown) {
+      return rejectWithValue(getApiError(error, 'Lỗi khi xóa phụ tùng'));
     }
   }
 );
@@ -446,6 +482,30 @@ export const updateSupplier = createAsyncThunk(
   }
 );
 
+export const toggleSupplier = createAsyncThunk(
+  'inventory/toggleSupplier',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      const response = await api.patch(`/api/inventory/suppliers/${id}/toggle`);
+      return response.data;
+    } catch (error: unknown) {
+      return rejectWithValue(getApiError(error, 'Lỗi khi cập nhật trạng thái nhà cung cấp'));
+    }
+  }
+);
+
+export const deleteSupplier = createAsyncThunk(
+  'inventory/deleteSupplier',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      const response = await api.delete(`/api/inventory/suppliers/${id}`);
+      return response.data;
+    } catch (error: unknown) {
+      return rejectWithValue(getApiError(error, 'Lỗi khi xóa nhà cung cấp'));
+    }
+  }
+);
+
 const inventorySlice = createSlice({
   name: 'inventory',
   initialState,
@@ -456,7 +516,6 @@ const inventorySlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch Items
       .addCase(fetchInventoryItems.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -477,7 +536,6 @@ const inventorySlice = createSlice({
         state.error = action.payload as string;
       })
       
-      // Fetch All Items (for KPI & Autocomplete)
       .addCase(fetchAllInventoryItems.fulfilled, (state, action) => {
         state.allItems = Array.isArray(action.payload?.data?.items)
           ? action.payload.data.items
@@ -486,7 +544,6 @@ const inventorySlice = createSlice({
           : [];
       })
 
-      // Fetch Item Movements (Stock Card)
       .addCase(fetchItemMovements.pending, (state) => {
         state.movementsLoading = true;
       })
@@ -500,7 +557,6 @@ const inventorySlice = createSlice({
         state.movementsLoading = false;
       })
 
-      // Fetch Receipts
       .addCase(fetchReceipts.pending, (state) => {
         state.receiptsLoading = true;
       })
@@ -514,7 +570,6 @@ const inventorySlice = createSlice({
         state.receiptsLoading = false;
       })
 
-      // Fetch / Create / Update Suppliers
       .addCase(fetchSuppliers.pending, (state) => {
         state.suppliersLoading = true;
       })
@@ -556,11 +611,17 @@ const inventorySlice = createSlice({
         isAnyOf(
           createInventoryItem.pending,
           updateInventoryItem.pending,
+          toggleInventoryItem.pending,
+          deleteInventoryItem.pending,
           createReceipt.pending,
           postDraftReceipt.pending,
           cancelReceipt.pending,
           createPartCategory.pending,
-          updatePartCategory.pending
+          updatePartCategory.pending,
+          togglePartCategory.pending,
+          deletePartCategory.pending,
+          toggleSupplier.pending,
+          deleteSupplier.pending
         ),
         (state) => {
           state.actionLoading = true;
@@ -571,11 +632,17 @@ const inventorySlice = createSlice({
         isAnyOf(
           createInventoryItem.fulfilled,
           updateInventoryItem.fulfilled,
+          toggleInventoryItem.fulfilled,
+          deleteInventoryItem.fulfilled,
           createReceipt.fulfilled,
           postDraftReceipt.fulfilled,
           cancelReceipt.fulfilled,
           createPartCategory.fulfilled,
-          updatePartCategory.fulfilled
+          updatePartCategory.fulfilled,
+          togglePartCategory.fulfilled,
+          deletePartCategory.fulfilled,
+          toggleSupplier.fulfilled,
+          deleteSupplier.fulfilled
         ),
         (state) => {
           state.actionLoading = false;
@@ -585,11 +652,17 @@ const inventorySlice = createSlice({
         isAnyOf(
           createInventoryItem.rejected,
           updateInventoryItem.rejected,
+          toggleInventoryItem.rejected,
+          deleteInventoryItem.rejected,
           createReceipt.rejected,
           postDraftReceipt.rejected,
           cancelReceipt.rejected,
           createPartCategory.rejected,
-          updatePartCategory.rejected
+          updatePartCategory.rejected,
+          togglePartCategory.rejected,
+          deletePartCategory.rejected,
+          toggleSupplier.rejected,
+          deleteSupplier.rejected
         ),
         (state, action) => {
           state.actionLoading = false;

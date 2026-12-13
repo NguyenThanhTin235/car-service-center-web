@@ -59,9 +59,10 @@ export default function ProfileSecurityForm() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
       const msg =
-        err?.response?.data?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại.';
+        e?.response?.data?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại.';
       setErrorMsg(msg);
       toast.error(msg);
     } finally {

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import {
   getInvoiceById,
@@ -35,7 +35,6 @@ const ConfirmModal = dynamic(
 
 export default function InvoiceDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const invoiceId = Number(params?.id);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -49,24 +48,25 @@ export default function InvoiceDetailPage() {
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [paymentPage, setPaymentPage] = useState<number>(1);
 
-  useEffect(() => {
-    if (invoiceId) {
-      loadInvoice();
-    }
-  }, [invoiceId]);
-
-  const loadInvoice = async () => {
+  const loadInvoice = React.useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await getInvoiceById(invoiceId);
       setInvoice(data);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Không thể tải chi tiết hóa đơn.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      setError(e.response?.data?.message || e.message || 'Không thể tải chi tiết hóa đơn.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [invoiceId]);
+
+  useEffect(() => {
+    if (invoiceId) {
+      void Promise.resolve().then(() => loadInvoice());
+    }
+  }, [invoiceId, loadInvoice]);
 
   const handleConfirmIssue = async () => {
     setIsIssueConfirmOpen(false);
@@ -75,8 +75,9 @@ export default function InvoiceDetailPage() {
       await issueInvoice(invoiceId);
       toast.success('Phát hành hóa đơn chính thức thành công! Đã gửi thông báo cho khách hàng.');
       await loadInvoice();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi phát hành hóa đơn');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi phát hành hóa đơn');
     } finally {
       setActionLoading(false);
     }
@@ -88,8 +89,9 @@ export default function InvoiceDetailPage() {
       await cancelInvoice(invoiceId, reason);
       toast.success('Đã hủy hóa đơn thành công.');
       await loadInvoice();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi hủy hóa đơn');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi hủy hóa đơn');
       throw err;
     } finally {
       setActionLoading(false);
@@ -109,8 +111,9 @@ export default function InvoiceDetailPage() {
       link.remove();
       setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       toast.success('Đã tải hóa đơn PDF thành công', { id: 'pdf-toast' });
-    } catch (err: any) {
-      toast.error('Không thể xuất file PDF: ' + err.message, { id: 'pdf-toast' });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
+      toast.error('Không thể xuất file PDF: ' + msg, { id: 'pdf-toast' });
     }
   };
 
@@ -232,10 +235,15 @@ export default function InvoiceDetailPage() {
                 type="button"
                 onClick={() => setIsIssueConfirmOpen(true)}
                 disabled={actionLoading}
-                className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] hover:brightness-110 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                title="Bước 2/2: Phát hành chính thức và gửi thông báo thanh toán cho khách hàng"
+                className="h-9 px-4 rounded-xl bg-primary hover:brightness-110 text-on-primary text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
               >
-                <span className="material-symbols-outlined text-[18px]">send</span>
-                <span>{invoice.totalAmount === 0 ? 'Phát hành & Quyết toán 0đ' : 'Phát hành hóa đơn'}</span>
+                <span className="material-symbols-outlined text-[18px]">verified</span>
+                <span>
+                  {invoice.totalAmount === 0
+                    ? 'Phát hành & Quyết toán 0đ'
+                    : 'Phát hành hóa đơn chính thức'}
+                </span>
               </button>
 
               <button
@@ -250,7 +258,7 @@ export default function InvoiceDetailPage() {
             </>
           )}
 
-          {invoice.status === 'ISSUED' && (
+          {(invoice.status === 'ISSUED' || invoice.status === 'PARTIALLY_PAID') && (
             <>
               <button
                 type="button"
@@ -259,7 +267,7 @@ export default function InvoiceDetailPage() {
                 className="h-9 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
               >
                 <span className="material-symbols-outlined text-[18px]">payments</span>
-                <span>Thu tiền ngay</span>
+                <span>{invoice.status === 'PARTIALLY_PAID' ? 'Thu tiền tiếp' : 'Thu tiền ngay'}</span>
               </button>
 
               <button
@@ -272,15 +280,17 @@ export default function InvoiceDetailPage() {
                 <span>In / Xuất PDF</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setIsCancelModalOpen(true)}
-                disabled={actionLoading}
-                className="h-9 px-3.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">cancel</span>
-                <span>Hủy hóa đơn</span>
-              </button>
+              {invoice.status === 'ISSUED' && (
+                <button
+                  type="button"
+                  onClick={() => setIsCancelModalOpen(true)}
+                  disabled={actionLoading}
+                  className="h-9 px-3.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">cancel</span>
+                  <span>Hủy hóa đơn</span>
+                </button>
+              )}
             </>
           )}
 
@@ -389,6 +399,13 @@ export default function InvoiceDetailPage() {
             <span className="text-[#0050cd] font-mono tabular-nums">{formatVND(invoice.totalAmount)}</span>
           </div>
 
+          {invoice.totalAmount > invoice.amountDue && (
+            <div className="w-full sm:w-80 flex justify-between text-xs font-bold text-emerald-700">
+              <span>Đã thanh toán:</span>
+              <span className="font-mono tabular-nums">{formatVND(Math.max(0, invoice.totalAmount - invoice.amountDue))}</span>
+            </div>
+          )}
+
           <div className="w-full sm:w-80 flex justify-between text-xs font-bold pt-1">
             <span>Số tiền còn phải trả:</span>
             {invoice.amountDue > 0 ? (
@@ -397,6 +414,23 @@ export default function InvoiceDetailPage() {
               <span className="text-emerald-600 font-bold">0 ₫ (Đã thanh toán đủ)</span>
             )}
           </div>
+
+          {invoice.status === 'PARTIALLY_PAID' && (
+            <div
+              role="status"
+              data-testid="partial-payment-banner"
+              className="w-full mt-2 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-2.5"
+            >
+              <span className="material-symbols-outlined text-[18px] text-amber-700 shrink-0 mt-0.5">warning</span>
+              <div>
+                <p className="font-bold">Hóa đơn đang thanh toán dở dang — Đang khóa xuất xưởng</p>
+                <p className="mt-0.5">
+                  Đã thu <strong>{formatVND(Math.max(0, invoice.totalAmount - invoice.amountDue))}</strong> • Còn nợ{' '}
+                  <strong>{formatVND(invoice.amountDue)}</strong>. Vui lòng nhấn <strong>Thu tiền tiếp</strong> để tất toán đủ 100% trước khi bàn giao xe.
+                </p>
+              </div>
+            </div>
+          )}
 
           {invoice.notes && (
             <div className="w-full mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
@@ -431,6 +465,7 @@ export default function InvoiceDetailPage() {
             <table className="w-full text-left text-xs min-w-[620px]">
               <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
                 <tr>
+                  <th className="py-2.5 px-3">Đợt</th>
                   <th className="py-2.5 px-3">Thời gian</th>
                   <th className="py-2.5 px-3">Phương thức</th>
                   <th className="py-2.5 px-3">Mã tham chiếu / Chuẩn chi</th>
@@ -440,15 +475,16 @@ export default function InvoiceDetailPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {invoice.payments.slice((paymentPage - 1) * 5, paymentPage * 5).map((p) => (
+                {invoice.payments.slice((paymentPage - 1) * 5, paymentPage * 5).map((p, idx) => (
                   <tr key={p.id}>
+                    <td className="py-2.5 px-3 font-mono font-bold text-slate-700 whitespace-nowrap">
+                      Đợt {(paymentPage - 1) * 5 + idx + 1}
+                    </td>
                     <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{formatDate(p.paidAt || p.createdAt)}</td>
                     <td className="py-2.5 px-3 font-bold text-slate-800">
                       {p.paymentMethod === 'CASH'
                         ? 'Tiền mặt'
-                        : p.paymentMethod === 'CARD'
-                          ? 'Thẻ (POS)'
-                          : 'Trực tuyến (SePay)'}
+                        : 'Trực tuyến (SePay)'}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-600">
                       {p.transactionRef || '-'}

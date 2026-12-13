@@ -1,7 +1,8 @@
 import prisma from '../utils/prisma';
-import { QcResult, JobStatus, ServiceStatus, WorkOrderStatus, InspectionTemplateType } from '@prisma/client';
+import { AuditAction, QcResult, JobStatus, Prisma, ServiceStatus, WorkOrderStatus, InspectionTemplateType } from '@prisma/client';
 import { SubmitQcDto } from '../dtos/qc.dto';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 
 // Danh sách các tiêu chí kiểm định KCS ô tô tiêu chuẩn mặc định khi dịch vụ chưa gán template
 const DEFAULT_AUTOMOTIVE_QC_ITEMS = [
@@ -87,7 +88,7 @@ export class QcService {
     let completedJobs = 0;
     let passedJobs = 0;
     let reworkJobs = 0;
-    let totalServices = workOrder.services.length;
+    const totalServices = workOrder.services.length;
     let passedServices = 0;
 
     const formattedServices = workOrder.services.map((wos) => {
@@ -196,13 +197,28 @@ export class QcService {
    * Helper nội bộ: Đánh giá kiểm định chất lượng cho 1 dịch vụ trong transaction
    */
   private async evaluateSingleService(
-    tx: any,
-    workOrder: any,
+    tx: Prisma.TransactionClient,
+    workOrder: {
+      id: number;
+      wo_number: string;
+      customer_id: number;
+      services: Array<{
+        id: number;
+        name: string;
+        status: ServiceStatus;
+        jobs: Array<{
+          id: number;
+          name: string;
+          status: JobStatus;
+          labours?: Array<{ employee?: { user_id?: number | null } | null }>;
+        }>;
+      }>;
+    },
     inspectorId: number,
     dto: SubmitQcDto,
-    defaultJobType: any
+    defaultJobType: { id: number } | null
   ) {
-    const woService = workOrder.services.find((s: any) => s.id === dto.woServiceId);
+    const woService = workOrder.services.find((s) => s.id === dto.woServiceId);
     if (!woService) {
       throw new Error(`Dịch vụ ID ${dto.woServiceId} không thuộc phiếu công việc này`);
     }
@@ -223,6 +239,21 @@ export class QcService {
         overall_result: overallResult,
         notes: dto.notes || null,
         inspector_id: inspectorId,
+      },
+    });
+
+    await auditLogService.record(tx, {
+      userId: inspectorId,
+      module: 'WORK_ORDER',
+      action: AuditAction.CREATE,
+      entityType: 'QC_RECORD',
+      entityId: qcRecord.id,
+      entityKey: `QC-${qcRecord.id}`,
+      summary: `Kiểm định QC dịch vụ #${dto.woServiceId}: ${overallResult}`,
+      afterData: {
+        woServiceId: dto.woServiceId,
+        overallResult,
+        itemCount: dto.items.length,
       },
     });
 
@@ -382,7 +413,9 @@ export class QcService {
   /**
    * Chặn nghiệm thu KCS nếu trong phiếu vẫn còn công việc chưa hoàn thành (PLANNED / IN_PROGRESS / REWORK)
    */
-  private ensureAllJobsCompletedForQc(workOrder: any) {
+  private ensureAllJobsCompletedForQc(workOrder: {
+    services?: Array<{ jobs?: Array<{ status: JobStatus; name: string }> }>;
+  }) {
     const incompleteJobs: string[] = [];
     for (const svc of workOrder.services || []) {
       for (const job of svc.jobs || []) {
@@ -418,25 +451,32 @@ export class QcService {
       ? `Dịch vụ [${serviceLabel}] của phiếu ${woNumber} đã đạt kiểm định chất lượng KCS.`
       : `Dịch vụ [${serviceLabel}] của phiếu ${woNumber} không đạt KCS và cần thực hiện sửa lại (Rework).`;
 
+    const eventKey = isPass ? 'REPAIR_COMPLETED' : 'QC_FAILED';
+    const qcVars = { workOrderCode: woNumber };
+
     if (advisorId) {
       notificationService
         .sendInApp({
           userId: advisorId,
           type,
+          eventKey,
           title,
           message,
           entityType: 'WORK_ORDER',
           entityId: workOrderId,
+          variables: qcVars,
         })
         .catch((err) => console.error('Failed to notify advisor on QC outcome:', err));
     } else {
       notificationService
         .sendInAppToRoles(['SA'], {
           type,
+          eventKey,
           title,
           message,
           entityType: 'WORK_ORDER',
           entityId: workOrderId,
+          variables: qcVars,
         })
         .catch((err) => console.error('Failed to notify SA on QC outcome:', err));
     }
@@ -447,10 +487,12 @@ export class QcService {
           .sendInApp({
             userId: techUserId,
             type: 'QC_FAILED',
+            eventKey: 'QC_FAILED',
             title,
             message,
             entityType: 'WORK_ORDER',
             entityId: workOrderId,
+            variables: qcVars,
           })
           .catch((err) => console.error('Failed to notify technician on QC failure:', err));
       }
@@ -498,10 +540,10 @@ export class QcService {
       const defaultJobType = await tx.jobType.findFirst({ select: { id: true } });
       const evaluation = await this.evaluateSingleService(tx, workOrder, inspectorId, dto, defaultJobType);
 
-      const woService = workOrder.services.find((s: any) => s.id === dto.woServiceId);
+      const woService = workOrder.services.find((s) => s.id === dto.woServiceId);
       const techUserIds = new Set<number>();
       for (const job of woService?.jobs || []) {
-        for (const lab of (job as any).labours || []) {
+        for (const lab of (job as { labours?: Array<{ employee?: { user_id?: number | null } | null }> }).labours || []) {
           if (lab.employee?.user_id) techUserIds.add(lab.employee.user_id);
         }
       }
@@ -584,8 +626,8 @@ export class QcService {
 
       let overallPassCount = 0;
       let totalFailCount = 0;
-      const allCreatedReworkJobs: any[] = [];
-      const results: any[] = [];
+      const allCreatedReworkJobs: unknown[] = [];
+      const results: Array<Awaited<ReturnType<QcService['evaluateSingleService']>>> = [];
 
       for (const dto of dtos) {
         const res = await this.evaluateSingleService(tx, workOrder, inspectorId, dto, defaultJobType);
@@ -600,7 +642,7 @@ export class QcService {
       const techUserIds = new Set<number>();
       for (const svc of workOrder.services || []) {
         for (const job of svc.jobs || []) {
-          for (const lab of (job as any).labours || []) {
+          for (const lab of (job as { labours?: Array<{ employee?: { user_id?: number | null } | null }> }).labours || []) {
             if (lab.employee?.user_id) techUserIds.add(lab.employee.user_id);
           }
         }
@@ -637,7 +679,7 @@ export class QcService {
   /**
    * Kích hoạt Billing Gate: Chốt nghiệm thu KCS và gửi yêu cầu lập hóa đơn (UC-41 -> BILLING_REQUESTED)
    */
-  async requestBilling(workOrderId: number, advisorId: number, notes?: string) {
+  async requestBilling(workOrderId: number, _advisorId: number, _notes?: string) {
     const result = await prisma.$transaction(async (tx) => {
       const workOrder = await tx.workOrder.findUnique({
         where: { id: workOrderId },

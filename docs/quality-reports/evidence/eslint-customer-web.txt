@@ -1,0 +1,836 @@
+﻿
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\forgot-password\page.tsx
+  27:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\login\page.tsx
+  37:5   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\login\page.tsx:37:5
+  35 |
+  36 |   useEffect(() => {
+> 37 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  38 |   }, []);
+  39 |
+  40 |   useEffect(() => {                                                                                                                                                                                                                                                                               react-hooks/set-state-in-effect
+  76:9   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\login\page.tsx:76:9
+  74 |       const params = new URLSearchParams(window.location.search);
+  75 |       if (params.get('registered') === 'true') {
+> 76 |         setSuccess('Đăng ký tài khoản thành công! Vui lòng đăng nhập.');
+     |         ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  77 |       } else if (params.get('reset') === 'true') {
+  78 |         setSuccess('Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
+  79 |       }  react-hooks/set-state-in-effect
+  94:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\register\page.tsx
+   36:5   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\register\page.tsx:36:5
+  34 |
+  35 |   useEffect(() => {
+> 36 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  37 |   }, []);
+  38 |
+  39 |   useEffect(() => {  react-hooks/set-state-in-effect
+  103:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\reset-password\page.tsx
+  37:5   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\reset-password\page.tsx:37:5
+  35 |       return;
+  36 |     }
+> 37 |     setEmail(storedEmail);
+     |     ^^^^^^^^ Avoid calling setState() directly within an effect
+  38 |     if (storedOtp) setOtp(storedOtp);
+  39 |   }, [router]);
+  40 |  react-hooks/set-state-in-effect
+  75:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\verify-otp\page.tsx
+   36:5   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\verify-otp\page.tsx:36:5
+  34 |       return;
+  35 |     }
+> 36 |     setEmail(storedEmail);
+     |     ^^^^^^^^ Avoid calling setState() directly within an effect
+  37 |     setPurpose(storedPurpose || 'register');
+  38 |   }, [router]);
+  39 |                                                              react-hooks/set-state-in-effect
+   42:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(auth)\verify-otp\page.tsx:42:7
+  40 |   useEffect(() => {
+  41 |     if (countdown <= 0) {
+> 42 |       setCanResend(true);
+     |       ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  43 |       return;
+  44 |     }
+  45 |     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);  react-hooks/set-state-in-effect
+   87:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-explicit-any
+  104:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx
+   116:7    warning  Error: Cannot access variable before it is declared
+
+`setActiveTab` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:116:7
+  114 |     const tabParam = searchParams.get('tab') as TabKey;
+  115 |     if (tabParam && VALID_TABS.includes(tabParam)) {
+> 116 |       setActiveTab(tabParam);
+      |       ^^^^^^^^^^^^ `setActiveTab` accessed before it is declared
+  117 |     }
+  118 |   }, [searchParams]);
+  119 |
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:169:21
+  167 |     window.history.replaceState(null, '', `/customer/profile?tab=${key}`);
+  168 |   }, []);
+> 169 |   const [activeTab, setActiveTab] = useState<TabKey>(
+      |                     ^^^^^^^^^^^^ `setActiveTab` is declared here
+  170 |     VALID_TABS.includes(initialTab) ? initialTab : 'overview'
+  171 |   );
+  172 |                                                                                                                                                                                                                                                                                                         react-hooks/immutability
+   159:9    warning  Error: Cannot access variable before it is declared
+
+`setVehicleToast` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:159:9
+  157 |       const msg = sessionStorage.getItem('auth_toast');
+  158 |       if (msg) {
+> 159 |         setVehicleToast({ message: msg, type: 'success' });
+      |         ^^^^^^^^^^^^^^^ `setVehicleToast` accessed before it is declared
+  160 |         sessionStorage.removeItem('auth_toast');
+  161 |       }
+  162 |     }
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:191:24
+  189 |   const [vehicleErrors, setVehicleErrors] = useState<Partial<Record<keyof VehicleFormData, string>>>({});
+  190 |   const [vehicleDeleteConfirm, setVehicleDeleteConfirm] = useState<Vehicle | null>(null);
+> 191 |   const [vehicleToast, setVehicleToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+      |                        ^^^^^^^^^^^^^^^ `setVehicleToast` is declared here
+  192 |   const [vehicleModalNotice, setVehicleModalNotice] = useState<string | null>(null);
+  193 |
+  194 |   // ----------------------------------------------------  react-hooks/immutability
+   273:7    warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:273:7
+  271 |   useEffect(() => {
+  272 |     if (data) {
+> 273 |       setForm({
+      |       ^^^^^^^ Avoid calling setState() directly within an effect
+  274 |         fullName: data.fullName || '',
+  275 |         phone: data.phone || '',
+  276 |         email: data.email || '',                                                                                                                                                                                                                                                                                 react-hooks/set-state-in-effect
+   285:7    warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:285:7
+  283 |   useEffect(() => {
+  284 |     if (updateSuccess) {
+> 285 |       setIsEditing(false);
+      |       ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  286 |       const t = setTimeout(() => dispatch(clearUpdateStatus()), 3000);
+  287 |       return () => clearTimeout(t);
+  288 |     }                                                                                                                                                                                                                                                react-hooks/set-state-in-effect
+   506:19   warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+   533:19   warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+   547:19   warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+   665:5    warning  Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `setVehicleToast`, but the source dependencies were [bookingConfig, vehicles, vehiclesLoading]. Inferred different dependency than source.
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:665:5
+  663 |
+  664 |   const openBookingModalWithIntent = useCallback(
+> 665 |     (intent?: StoredChatActionPayload | null) => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 666 |       const todayStart = new Date();
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 667 |       todayStart.setHours(0, 0, 0, 0);
+      …
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 718 |       setBookingModalOpen(true);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 719 |     },
+      | ^^^^^^ Could not preserve existing manual memoization
+  720 |     [bookingConfig, vehicles, vehiclesLoading]
+  721 |   );
+  722 |                                                                                                                            react-hooks/preserve-manual-memoization
+   734:9    warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\profile\ProfilePageClient.tsx:734:9
+  732 |       consumedBookingIntentRef.current = true;
+  733 |       if (isWarrantyFromQuery) {
+> 734 |         openBookingModalWithIntent({
+      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  735 |           isWarranty: true,
+  736 |           preselectedVehicleId: warrantyVehicleId ? Number(warrantyVehicleId) : undefined,
+  737 |         });                                                                                                                                                                 react-hooks/set-state-in-effect
+   777:19   warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+   815:19   warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+  2149:100  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(customer)\customer\vehicles\new\page.tsx
+  124:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(public)\home\HomeClient.tsx
+  515:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(public)\home\HomeClient.tsx:515:5
+  513 |
+  514 |   useEffect(() => {
+> 515 |     setMounted(true);
+      |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  516 |     if (typeof window !== 'undefined') {
+  517 |       const msg = sessionStorage.getItem('auth_toast');
+  518 |       if (msg) {                      react-hooks/set-state-in-effect
+  544:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\app\(public)\home\HomeClient.tsx:544:5
+  542 |   useEffect(() => {
+  543 |     if (serverLoaded) return;
+> 544 |     fetchCatalog();
+      |     ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  545 |   }, [fetchCatalog, serverLoaded]);
+  546 |
+  547 |   const normalizedQuery = deferredSearchQuery.trim().toLowerCase();  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\auth\CustomerAuthGuard.tsx
+  40:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\auth\CustomerAuthGuard.tsx:40:5
+  38 |
+  39 |   useEffect(() => {
+> 40 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  41 |   }, []);
+  42 |
+  43 |   useEffect(() => {  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\chat\CustomerAiChatWidget.tsx
+  48:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\chat\CustomerAiChatWidget.tsx:48:7
+  46 |   useEffect(() => {
+  47 |     if (restoredDraft !== null) {
+> 48 |       setInputValue(restoredDraft);
+     |       ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  49 |       clearRestoredDraft();
+  50 |       inputRef.current?.focus();
+  51 |     }  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\chat\PendingAssistantBubble.tsx
+  35:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\chat\PendingAssistantBubble.tsx:35:7
+  33 |
+  34 |     if (prefersReducedMotion) {
+> 35 |       setVisibleChars(statusText.length);
+     |       ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  36 |       return;
+  37 |     }
+  38 |  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\chat\useCustomerAiChat.ts
+   27:40  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  204:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\chat\useCustomerAiChat.ts:204:7
+  202 |         activeUserId
+  203 |       );
+> 204 |       setMessages(userMsgs);
+      |       ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  205 |
+  206 |       const savedOpen = window.sessionStorage.getItem(getUserOpenKey(activeUserId));
+  207 |       if (savedOpen === '1') {                              react-hooks/set-state-in-effect
+  246:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\chat\useCustomerAiChat.ts:246:7
+  244 |   useEffect(() => {
+  245 |     if (isOpen && messages.length === 0 && !welcomeLoading) {
+> 246 |       loadWelcome(activeUserId, null);
+      |       ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  247 |     }
+  248 |   }, [isOpen, messages.length, welcomeLoading, activeUserId, loadWelcome]);
+  249 |  react-hooks/set-state-in-effect
+  352:21  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\history\HistoryView.tsx
+  181:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\CustomerPaymentModal.tsx
+   58:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+   69:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\CustomerPaymentModal.tsx:69:7
+  67 |   useEffect(() => {
+  68 |     if (isOpen) {
+> 69 |       handleStartPayment();
+     |       ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  70 |     }
+  71 |   }, [isOpen, invoice.id]);
+  72 |                                                                     react-hooks/set-state-in-effect
+   71:6   warning  React Hook useEffect has a missing dependency: 'handleStartPayment'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      react-hooks/exhaustive-deps
+   88:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\CustomerPaymentModal.tsx:88:7
+  86 |     if (!isOpen) {
+  87 |       if (pollingRef.current) clearInterval(pollingRef.current);
+> 88 |       setSepayData(null);
+     |       ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  89 |       setIsPaid(false);
+  90 |       setErrorMsg(null);
+  91 |       return;  react-hooks/set-state-in-effect
+  129:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+  220:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @next/next/no-img-element
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\InvoicesView.tsx
+   10:3   warning  'setSelectedInvoice' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+   46:57  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+   72:6   warning  React Hook useEffect has a missing dependency: 'searchTerm'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       react-hooks/exhaustive-deps
+   88:9   warning  Error: Cannot access variable before it is declared
+
+`openInvoiceDetail` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\InvoicesView.tsx:88:9
+  86 |         handleOpenPayModal(target);
+  87 |       } else {
+> 88 |         openInvoiceDetail(target.id);
+     |         ^^^^^^^^^^^^^^^^^ `openInvoiceDetail` accessed before it is declared
+  89 |       }
+  90 |       return true;
+  91 |     },
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\InvoicesView.tsx:125:3
+  123 |   };
+  124 |
+> 125 |   const openInvoiceDetail = async (invId: number) => {
+      |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 126 |     setModalOpen(true);
+      | ^^^^^^^^^^^^^^^^^^^^^^^
+> 127 |     await dispatch(fetchInvoiceDetail(invId));
+      | ^^^^^^^^^^^^^^^^^^^^^^^
+> 128 |   };
+      | ^^^^^ `openInvoiceDetail` is declared here
+  129 |
+  130 |   const handleDownloadPdf = async (invId: number, invNumber?: string) => {
+  131 |     try {                                                                                                             react-hooks/immutability
+   92:5   warning  React Hook useCallback has a missing dependency: 'openInvoiceDetail'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              react-hooks/exhaustive-deps
+  101:11  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\InvoicesView.tsx:101:11
+   99 |     if (openInvParam) {
+  100 |       const invId = openInvParam === 'latest' ? null : Number(openInvParam);
+> 101 |       if (triggerInvoiceModal(Number.isFinite(invId as number) ? invId : null)) {
+      |           ^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  102 |         consumedInvoiceQueryRef.current = true;
+  103 |         params.delete('openInvoice');
+  104 |         const nextQuery = params.toString();  react-hooks/set-state-in-effect
+  137:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  150:5   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\invoices\InvoicesView.tsx:150:5
+  148 |
+  149 |   useEffect(() => {
+> 150 |     setPage(1);
+      |     ^^^^^^^ Avoid calling setState() directly within an effect
+  151 |   }, [activeTab, searchTerm]);
+  152 |
+  153 |   // Lọc phía client thêm để phản hồi mượt mà                                                                                                                                                                                                                              react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\layout\PublicHeader.tsx
+  59:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\layout\PublicHeader.tsx:59:5
+  57 |
+  58 |   useEffect(() => {
+> 59 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  60 |   }, []);
+  61 |
+  62 |   useEffect(() => {  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\notifications\NotificationDetailModal.tsx
+  32:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\notifications\NotificationDetailModal.tsx:32:5
+  30 |
+  31 |   useEffect(() => {
+> 32 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  33 |   }, []);
+  34 |
+  35 |   useEffect(() => {  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx
+   144:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx:144:7
+  142 |   useEffect(() => {
+  143 |     if (!isWarranty || !bookingVehicleId) {
+> 144 |       setWarrantyItems([]);
+      |       ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  145 |       return;
+  146 |     }
+  147 |     const controller = new AbortController();                                                                                                                                              react-hooks/set-state-in-effect
+   170:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx:170:7
+  168 |   useEffect(() => {
+  169 |     if (initialVehicleId) {
+> 170 |       setBookingVehicleId(initialVehicleId);
+      |       ^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  171 |     }
+  172 |   }, [initialVehicleId]);
+  173 |                                                                                                                                                                            react-hooks/set-state-in-effect
+   176:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx:176:7
+  174 |   useEffect(() => {
+  175 |     if (initialServiceIds && initialServiceIds.length > 0) {
+> 176 |       setSelectedServiceIds(initialServiceIds);
+      |       ^^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  177 |     }
+  178 |   }, [initialServiceIds]);
+  179 |                                                                                                                                     react-hooks/set-state-in-effect
+   182:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx:182:7
+  180 |   useEffect(() => {
+  181 |     if (typeof initialNotes === 'string' && initialNotes.trim().length > 0) {
+> 182 |       setBookingNotes(initialNotes);
+      |       ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  183 |     }
+  184 |   }, [initialNotes]);
+  185 |                                                                                                                                          react-hooks/set-state-in-effect
+   188:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx:188:7
+  186 |   useEffect(() => {
+  187 |     if (initialDate) {
+> 188 |       setBookingDate(findNextOpenBookingDate(new Date(initialDate), bookingConfig));
+      |       ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  189 |     }
+  190 |   }, [initialDate]);
+  191 |                                                                                                                                                   react-hooks/set-state-in-effect
+   190:6   warning  React Hook useEffect has a missing dependency: 'bookingConfig'. Either include it or remove the dependency array. You can also replace multiple useState variables with useReducer if 'setBookingDate' needs the current value of 'bookingConfig'                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react-hooks/exhaustive-deps
+   194:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx:194:7
+  192 |   useEffect(() => {
+  193 |     if (initialTime) {
+> 194 |       setBookingTime(initialTime);
+      |       ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  195 |     }
+  196 |   }, [initialTime]);
+  197 |                                                                                                                                                                                                     react-hooks/set-state-in-effect
+   220:6   warning  React Hook useEffect has missing dependencies: 'bookingDate' and 'bookingTime'. Either include them or remove the dependency array. You can also do a functional update 'setBookingDate(b => ...)' if you only need 'bookingDate' in the 'setBookingDate' call                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     react-hooks/exhaustive-deps
+   260:38  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerBookingModal.tsx:260:38
+  258 |   useEffect(() => {
+  259 |     if (selectableVehicles.length === 0) {
+> 260 |       if (bookingVehicleId !== null) setBookingVehicleId(null);
+      |                                      ^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  261 |     } else if (!selectableVehicles.some((v) => v.id === bookingVehicleId)) {
+  262 |       setBookingVehicleId(selectableVehicles[0].id);
+  263 |     }  react-hooks/set-state-in-effect
+   390:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+  1106:66  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+  1150:53  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\profile\CustomerOverviewTab.tsx
+  65:6  warning  React Hook useEffect has a missing dependency: 'appointments.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\shared\AddressAutocompleteInput.tsx
+   84:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\shared\AddressAutocompleteInput.tsx:84:7
+  82 |     const trimmed = value.trim();
+  83 |     if (trimmed.length < 3) {
+> 84 |       setRemoteSuggestions([]);
+     |       ^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  85 |       setLoading(false);
+  86 |       return;
+  87 |     }  react-hooks/set-state-in-effect
+  178:9  warning  Elements with the ARIA role "combobox" must have the following attributes defined: aria-controls,aria-expanded                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       jsx-a11y/role-has-required-aria-props
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\shared\LogoutButton.tsx
+  35:9  warning  Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\shared\SessionWatcher.tsx
+  25:13  warning  Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+  33:13  warning  Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+  47:21  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  51:13  warning  Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+  72:6   warning  React Hook useEffect has a missing dependency: 'user'. Either include it or remove the dependency array                                                                                                                                                             react-hooks/exhaustive-deps
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\shared\Toast.tsx
+  15:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\shared\Toast.tsx:15:7
+  13 |   useEffect(() => {
+  14 |     if (message) {
+> 15 |       setVisible(true);
+     |       ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  16 |       const timer = setTimeout(() => {
+  17 |         setVisible(false);
+  18 |         setTimeout(onClose, 300); // Wait for transition  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\system\SystemStatusProvider.tsx
+  238:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\system\SystemStatusProvider.tsx:238:10
+  236 |   useEffect(() => {
+  237 |     mountedRef.current = true;
+> 238 |     void fetchStatus();
+      |          ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  239 |
+  240 |     const handleMaintenanceEvent = (e: Event) => {
+  241 |       const detail = (e as CustomEvent<PublicMaintenanceRuntime>).detail;  react-hooks/set-state-in-effect
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\tracking\CustomerCheckInModal.tsx
+   18:20  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                 @typescript-eslint/no-explicit-any
+   72:18  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                 @typescript-eslint/no-explicit-any
+  342:23  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  403:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\tracking\CustomerQCModal.tsx
+  58:6  warning  React Hook React.useMemo has a missing dependency: 'qcReport'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\tracking\CustomerQuotationModal.tsx
+   74:7    warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\tracking\CustomerQuotationModal.tsx:74:7
+  72 |   React.useEffect(() => {
+  73 |     if (initialQuotationId) {
+> 74 |       setSelectedQuoteId(Number(initialQuotationId));
+     |       ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  75 |     } else if (quotation?.id) {
+  76 |       setSelectedQuoteId(quotation.id);
+  77 |     }  react-hooks/set-state-in-effect
+  161:19   warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-explicit-any
+  189:19   warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-explicit-any
+  395:158  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react/no-unescaped-entities
+  395:178  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react/no-unescaped-entities
+  419:43   warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react/no-unescaped-entities
+  419:94   warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react/no-unescaped-entities
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\tracking\TrackingView.tsx
+    56:40  warning  'isEmbedded' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 @typescript-eslint/no-unused-vars
+    79:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+    95:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+   115:5   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\tracking\TrackingView.tsx:115:5
+  113 |
+  114 |   useEffect(() => {
+> 115 |     loadData();
+      |     ^^^^^^^^ Avoid calling setState() directly within an effect
+  116 |   }, [loadData]);
+  117 |
+  118 |   // Tự động tải lại dữ liệu định kỳ mỗi 30 giây (chỉ khi tab đang hiển thị)                                                                                                                                                                       react-hooks/set-state-in-effect
+   159:11  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\tracking\TrackingView.tsx:159:11
+  157 |       const qIdRaw = params.get('quotationId');
+  158 |       const qId = qIdRaw ? Number(qIdRaw) : null;
+> 159 |       if (openQuotationFromAction(woId, qId)) {
+      |           ^^^^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  160 |         consumedQuotationQueryRef.current = true;
+  161 |         params.delete('openQuotation');
+  162 |         params.delete('workOrderId');  react-hooks/set-state-in-effect
+   488:39  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 react/no-unescaped-entities
+   488:52  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 react/no-unescaped-entities
+   513:41  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 react/no-unescaped-entities
+   513:54  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 react/no-unescaped-entities
+  1362:57  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+  1364:56  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\warranty\WarrantyView.tsx
+   80:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\warranty\WarrantyView.tsx:80:7
+  78 |   useEffect(() => {
+  79 |     if (!selectedVehicleId && vehicles.length > 0) {
+> 80 |       setSelectedVehicleId(initialVehicleId || vehicles[0].id);
+     |       ^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  81 |     }
+  82 |   }, [vehicles, selectedVehicleId, initialVehicleId]);
+  83 |  react-hooks/set-state-in-effect
+   98:19  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  119:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\components\warranty\WarrantyView.tsx:119:7
+  117 |   useEffect(() => {
+  118 |     if (selectedVehicleId) {
+> 119 |       loadWarrantyData(selectedVehicleId);
+      |       ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  120 |     }
+  121 |     return () => {
+  122 |       abortRef.current?.abort();                                              react-hooks/set-state-in-effect
+  158:9   warning  'validCount' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+  265:55  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\lib\api\ai-chat.api.ts
+   92:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  101:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  251:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\lib\api\payment.api.ts
+  17:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\lib\api\quotation.api.ts
+   8:9  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  15:9  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\store\slices\historySlice.ts
+  55:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  67:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\store\slices\invoiceSlice.ts
+  121:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  133:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\store\slices\profileSlice.ts
+  53:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  74:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\store\slices\trackingSlice.ts
+   56:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  164:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\frontend\apps\customer-web\src\store\slices\vehicleSlice.ts
+  194:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  194:70  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 118 problems (0 errors, 118 warnings)
+

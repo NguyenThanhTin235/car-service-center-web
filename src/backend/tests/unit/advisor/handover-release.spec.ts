@@ -56,7 +56,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
   });
 
   describe('SA-REL-UT-01: completeHandover (Financial Gate + ODO Gate + Signature)', () => {
-    it('chặn bàn giao xe khi chưa ở trạng thái FINANCIAL_CLEARED (Financial Gate)', async () => {
+    it("[AT-UT-147][UC-43] chặn bàn giao xe khi chưa ở trạng thái FINANCIAL_CLEARED (Financial Gate)", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 50,
         status: 'BILLING_REQUESTED',
@@ -75,7 +75,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
       ).rejects.toThrow('Phương tiện chưa hoàn tất quyết toán tài chính (Financial Clearance)');
     });
 
-    it('chặn bàn giao xe khi returnMileage nhỏ hơn ODO lúc tiếp nhận (check_in.mileage)', async () => {
+    it("[AT-UT-148][UC-43] chặn bàn giao xe khi returnMileage nhỏ hơn ODO lúc tiếp nhận (check_in.mileage)", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 50,
         status: 'FINANCIAL_CLEARED',
@@ -94,7 +94,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
       ).rejects.toThrow('Số ODO xuất xưởng (29500 km) không được nhỏ hơn ODO tiếp nhận (30000 km).');
     });
 
-    it('chặn bàn giao lại nếu WorkOrder đã RELEASED hoặc CLOSED', async () => {
+    it("[AT-UT-149][UC-43] chặn bàn giao lại nếu WorkOrder đã RELEASED hoặc CLOSED", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 50,
         status: 'RELEASED',
@@ -107,7 +107,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
       ).rejects.toThrow('Phiếu công việc đã ở trạng thái RELEASED, không thể thực hiện bàn giao lại.');
     });
 
-    it('bàn giao xe thành công khi FINANCIAL_CLEARED, ODO hợp lệ và lưu chữ ký khách hàng', async () => {
+    it("[AT-UT-150][UC-43] bàn giao xe thành công khi FINANCIAL_CLEARED, ODO hợp lệ và lưu chữ ký khách hàng", async () => {
       const baseWo = {
         id: 50,
         wo_number: 'WO-261116-001',
@@ -170,7 +170,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
   });
 
   describe('SA-REL-UT-02: cancelAndReleaseWorkOrder', () => {
-    it('giải phóng phụ tùng RESERVED -> RETURNED, tạo VehicleRelease và chuyển WO sang RELEASED', async () => {
+    it("[AT-UT-151][UC-43] giải phóng phụ tùng RESERVED -> RETURNED, tạo VehicleRelease và chuyển WO sang RELEASED", async () => {
       const woInPlanning = {
         id: 60,
         wo_number: 'WO-261116-002',
@@ -234,7 +234,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
       );
     });
 
-    it('chặn xuất trả xe nếu WorkOrder đã RELEASED hoặc CLOSED', async () => {
+    it("[AT-UT-152][UC-43] chặn xuất trả xe nếu WorkOrder đã RELEASED hoặc CLOSED", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 60,
         status: 'CLOSED',
@@ -248,7 +248,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
   });
 
   describe('SA-REL-UT-03: closeWorkOrder (RELEASED -> CLOSED)', () => {
-    it('đóng hồ sơ thành công khi WO ở trạng thái RELEASED, có biên bản bàn giao, không còn Job/Part treo và hóa đơn đã PAID', async () => {
+    it("[AT-UT-153][UC-43] đóng hồ sơ thành công khi WO ở trạng thái RELEASED, có biên bản bàn giao, không còn Job/Part treo và hóa đơn đã PAID", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 70,
         wo_number: 'WO-261116-003',
@@ -294,7 +294,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
       expect(prismaMock.notification.create).toHaveBeenCalledTimes(1);
     });
 
-    it('chặn đóng hồ sơ nếu WorkOrder chưa ở trạng thái RELEASED', async () => {
+    it("[AT-UT-154][UC-43] chặn đóng hồ sơ nếu WorkOrder chưa ở trạng thái RELEASED", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 70,
         status: 'FINANCIAL_CLEARED',
@@ -309,7 +309,7 @@ describe('SA Unit Tests - Handover, Cancel-Release & Close (SA-REL-UT)', () => {
       );
     });
 
-    it('chặn đóng hồ sơ nếu còn Job IN_PROGRESS hoặc phụ tùng RESERVED hoặc hóa đơn chưa PAID', async () => {
+    it("[AT-UT-155][UC-43] chặn đóng hồ sơ nếu còn Job IN_PROGRESS hoặc phụ tùng RESERVED hoặc hóa đơn chưa PAID", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 70,
         status: 'RELEASED',

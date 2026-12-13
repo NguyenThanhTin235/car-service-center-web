@@ -1860,7 +1860,7 @@ async function main() {
           await prisma.payment.create({
             data: {
               invoice_id: inv.id,
-              payment_method: randomFrom([PaymentMethod.CASH, PaymentMethod.CARD, PaymentMethod.QR_TRANSFER]),
+              payment_method: randomFrom([PaymentMethod.CASH, PaymentMethod.QR_TRANSFER]),
               amount: totalAmt,
               transaction_ref: `TXN-${String(woIndex + 1).padStart(4, '0')}-${Date.now()}`,
               status: PaymentStatus.SUCCESS,

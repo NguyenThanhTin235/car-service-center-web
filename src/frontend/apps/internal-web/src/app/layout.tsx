@@ -22,16 +22,31 @@ export const metadata: Metadata = {
 };
 
 import StoreProvider from "@/components/StoreProvider";
+import InternalSystemStatusProvider, {
+  InitialInternalSystemStatus,
+} from "@/components/admin/system-config/InternalSystemStatusProvider";
 import { WebVitalsReporter } from "@car-service-center/ui";
+import { buildSsrThemeStyle, fetchInitialSystemStatus } from "@car-service-center/lib";
 import { Toaster } from "react-hot-toast";
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const initialStatus = await fetchInitialSystemStatus<InitialInternalSystemStatus>();
+  const ssrThemeStyle = buildSsrThemeStyle(initialStatus?.appearance) as React.CSSProperties | undefined;
+
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} ${jetbrainsMono.variable} h-full antialiased`}>
+    <html
+      lang="vi"
+      style={ssrThemeStyle}
+      className={`${beVietnamPro.variable} ${jetbrainsMono.variable} h-full antialiased`}
+    >
       <body className={`${beVietnamPro.className} min-h-full flex flex-col`}>
         <StoreProvider>
           <WebVitalsReporter appName="internal-web" />
-          {children}
+          <InternalSystemStatusProvider initialStatus={initialStatus}>
+            {children}
+          </InternalSystemStatusProvider>
         </StoreProvider>
         <Toaster 
           position="bottom-right" 

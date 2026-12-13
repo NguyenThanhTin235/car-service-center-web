@@ -52,7 +52,7 @@ describe('IntakeService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-INT-UT-01: Walk-in & Appointment Intake Creation + Queue Reads', () => {
-    it('creates a WALK_IN intake record for an existing customer and vehicle and binds selected services', async () => {
+    it("[AT-UT-501][UC-21] creates a WALK_IN intake record for an existing customer and vehicle and binds selected services", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 10, full_name: 'Nguyen Van A' });
       prismaMock.vehicle.findUnique.mockResolvedValue({ id: 20, customer_id: 10, license_plate: '51G-999.88' });
       prismaMock.intakeRecord.findFirst.mockResolvedValue(null);
@@ -98,7 +98,7 @@ describe('IntakeService - Desk-Staff Unit Tests', () => {
       });
     });
 
-    it('queries paginated queue filters and retrieves intake details by id', async () => {
+    it("[AT-UT-502][UC-21] queries paginated queue filters and retrieves intake details by id", async () => {
       prismaMock.intakeRecord.count.mockResolvedValue(1);
       prismaMock.intakeRecord.findMany.mockResolvedValue([{ id: 301, status: 'QUEUED' }]);
 
@@ -130,7 +130,7 @@ describe('IntakeService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-INT-UT-02: Quick-Create Customer/Vehicle & Validation Guards', () => {
-    it('quick-creates a new customer and vehicle in the same transaction when IDs are omitted', async () => {
+    it("[AT-UT-503][UC-21] quick-creates a new customer and vehicle in the same transaction when IDs are omitted", async () => {
       prismaMock.user.findFirst.mockResolvedValue(null);
       prismaMock.user.create.mockResolvedValue({
         id: 501,
@@ -203,7 +203,7 @@ describe('IntakeService - Desk-Staff Unit Tests', () => {
       );
     });
 
-    it('rejects duplicate phone, duplicate plate, mismatched vehicle owner, and duplicate QUEUED intake', async () => {
+    it("[AT-UT-504][UC-21] rejects duplicate phone, duplicate plate, mismatched vehicle owner, and duplicate QUEUED intake", async () => {
       prismaMock.user.findFirst.mockResolvedValueOnce({ id: 88, phone: '0901112222' });
       await expect(
         service.createIntake(
@@ -265,7 +265,7 @@ describe('IntakeService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-INT-UT-03: Tow-In Constraint & Cancel Guards', () => {
-    it('requires towCompany for TOW_IN intake before opening transaction', async () => {
+    it("[AT-UT-505][UC-21] requires towCompany for TOW_IN intake before opening transaction", async () => {
       await expect(
         service.createIntake(
           {
@@ -303,7 +303,7 @@ describe('IntakeService - Desk-Staff Unit Tests', () => {
       expect(towCreated.tow_company).toBe('Cứu hộ Sài Gòn 115');
     });
 
-    it('cancels QUEUED intake and rejects cancelling CONVERTED/CANCELLED records', async () => {
+    it("[AT-UT-506][UC-21] cancels QUEUED intake and rejects cancelling CONVERTED/CANCELLED records", async () => {
       prismaMock.intakeRecord.findUnique.mockResolvedValueOnce({ id: 500, status: 'CONVERTED' });
       await expect(service.cancelIntake(500)).rejects.toThrow(
         'Chỉ có thể hủy phiếu đang ở trạng thái QUEUED. Trạng thái hiện tại: CONVERTED'

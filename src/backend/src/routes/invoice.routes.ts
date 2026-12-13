@@ -44,7 +44,7 @@ router.post('/:id/issue', authorize('DESK STAFF', 'ADMIN'), idempotencyGuard, is
 // UC-27: Hủy hóa đơn
 router.post('/:id/cancel', authorize('DESK STAFF', 'MANAGER', 'ADMIN'), cancelInvoice);
 
-// UC-28: Ghi nhận thanh toán thủ công (Tiền mặt / Thẻ ngân hàng)
+// UC-28: Ghi nhận thanh toán thủ công (Tiền mặt)
 router.post('/:id/payments', authorize('DESK STAFF', 'ADMIN'), idempotencyGuard, recordManualPayment);
 
 // UC-28: Khởi tạo phiên thanh toán SePay (Khách hàng hoặc Desk Staff/Admin)

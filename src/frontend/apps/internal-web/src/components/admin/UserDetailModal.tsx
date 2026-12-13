@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { userApi, UserData } from '@/lib/api/users';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
+import { SharedDetailModalShell } from '@car-service-center/ui';
 
 interface UserDetailModalProps {
   isOpen: boolean;
@@ -54,14 +55,16 @@ export default function UserDetailModal({
   fallbackData,
 }: UserDetailModalProps) {
   const backdropProps = useBackdropClose(onClose);
-  const [userData, setUserData] = useState<any | null>(null);
+  const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen || !userId) {
-      setUserData(null);
-      setError(null);
+      queueMicrotask(() => {
+        setUserData(null);
+        setError(null);
+      });
       return;
     }
 
@@ -74,9 +77,10 @@ export default function UserDetailModal({
         if (!controller.signal.aborted) {
           setUserData(res.data?.data || res.data);
         }
-      } catch (err: any) {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || controller.signal.aborted) return;
-        setError(err.response?.data?.message || 'Không thể tải thông tin chi tiết người dùng.');
+      } catch (err: unknown) {
+        const e = err as { name?: string; code?: string; response?: { data?: { message?: string } } };
+        if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || controller.signal.aborted) return;
+        setError(e.response?.data?.message || 'Không thể tải thông tin chi tiết người dùng.');
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -92,10 +96,10 @@ export default function UserDetailModal({
 
   const fullName = userData?.fullName || fallbackData?.title || 'Người dùng';
   const email = userData?.email || fallbackData?.subtitle || '—';
-  const isActive = userData ? Boolean(userData.isActive ?? userData.is_active ?? true) : fallbackData?.status === 'ACTIVE';
+  const isActive = userData ? Boolean(userData.isActive ?? true) : fallbackData?.status === 'ACTIVE';
   const createdAt = userData?.createdAt || fallbackData?.timestamp;
   const roles = userData?.roles || [];
-  const employee = userData?.employee;
+  const employee = userData?.employee as { position: string; skills?: Array<{ id?: number; name: string }> } | undefined;
 
   const initials = fullName
     .split(' ')
@@ -106,51 +110,33 @@ export default function UserDetailModal({
     .toUpperCase() || 'U';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Chi tiết Tài khoản Người dùng"
-      {...backdropProps}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
-    >
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-xl bg-blue-50 text-[#0050cd] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[20px]">badge</span>
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                Chi tiết Tài khoản Người dùng
-              </h2>
-              <p className="text-xs text-slate-500 font-mono tabular-nums">
-                Mã định danh IAM: USR-{String(userId || fallbackData?.id || 0).padStart(4, '0')}
-              </p>
-            </div>
-          </div>
+    <SharedDetailModalShell
+      onClose={onClose}
+      title="Chi tiết Tài khoản Người dùng"
+      codeLabel={`Mã định danh IAM: USR-${String(userId || fallbackData?.id || 0).padStart(4, '0')}`}
+      backdropProps={backdropProps}
+      error={error}
+      footer={
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-200/80 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href={`/accounts?search=${encodeURIComponent(email)}`}
+            onClick={onClose}
+            className="text-xs font-semibold text-[#0050cd] hover:underline flex items-center gap-1"
+          >
+            <span>Mở trong Quản lý Tài khoản</span>
+            <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+          </Link>
+
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
-            className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer"
-            title="Đóng"
+            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            Đóng
           </button>
         </div>
-
-        {/* Modal Body */}
-        <div className="p-6 overflow-y-auto flex flex-col gap-5">
-          {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
-              <span className="material-symbols-outlined text-rose-500 text-[18px]">error</span>
-              <span>{error}</span>
-            </div>
-          )}
+      }
+    >
 
           {/* User Hero Banner */}
           <div className="flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/40 border border-slate-200/80">
@@ -273,7 +259,7 @@ export default function UserDetailModal({
                         Kỹ năng chuyên môn:
                       </span>
                       <div className="flex flex-wrap gap-1.5">
-                        {employee.skills.map((s: any) => (
+                        {employee.skills.map((s: { id?: number; name: string }) => (
                           <span
                             key={s.id || s.name}
                             className="px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium"
@@ -298,28 +284,6 @@ export default function UserDetailModal({
               )}
             </div>
           )}
-        </div>
-
-        {/* Modal Footer */}
-        <div className="px-4 sm:px-6 py-4 border-t border-slate-200/80 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href={`/accounts?search=${encodeURIComponent(email)}`}
-            onClick={onClose}
-            className="text-xs font-semibold text-[#0050cd] hover:underline flex items-center gap-1"
-          >
-            <span>Mở trong Quản lý Tài khoản</span>
-            <span className="material-symbols-outlined text-[14px]">open_in_new</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
-          >
-            Đóng
-          </button>
-        </div>
-      </div>
-    </div>
+    </SharedDetailModalShell>
   );
 }

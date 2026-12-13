@@ -26,7 +26,7 @@ export default function ChevronPipeline({ statuses, currentStatus, compact = fal
   return (
     <div
       data-testid="wo-chevron-pipeline"
-      className={`flex items-center rounded-xl overflow-hidden select-none ${
+      className={`flex items-center w-max shrink-0 rounded-xl overflow-hidden select-none ${
         compact ? 'h-[30px] text-[11px]' : 'h-[34px] text-label-sm font-label-sm'
       }`}
     >

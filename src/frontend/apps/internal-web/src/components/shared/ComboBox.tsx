@@ -43,7 +43,9 @@ export default function ComboBox({
 
   useEffect(() => {
     if (!isTyping) {
-      setSearch(selectedOption ? selectedOption.label : '');
+      queueMicrotask(() => {
+        setSearch(selectedOption ? selectedOption.label : '');
+      });
     }
   }, [value, options, isTyping, selectedOption]);
 

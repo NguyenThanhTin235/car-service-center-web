@@ -62,24 +62,26 @@ export function PartItemModal({
 
   useEffect(() => {
     if (isOpen) {
-      if (item) {
-        setFormData({
-          partCategoryId: item.partCategoryId.toString(),
-          brandId: item.brandId?.toString() || '',
-          sellingPrice: Math.round(item.sellingPrice || 0).toString(),
-          reorderLevel: (item.reorderLevel ?? 0).toString(),
-          warrantyMonths: item.warrantyMonths != null ? item.warrantyMonths.toString() : '',
-        });
-      } else {
-        setFormData({
-          partCategoryId: '',
-          brandId: '',
-          sellingPrice: '',
-          reorderLevel: '5',
-          warrantyMonths: '',
-        });
-      }
-      dispatch(clearActionError());
+      queueMicrotask(() => {
+        if (item) {
+          setFormData({
+            partCategoryId: item.partCategoryId.toString(),
+            brandId: item.brandId?.toString() || '',
+            sellingPrice: Math.round(item.sellingPrice || 0).toString(),
+            reorderLevel: (item.reorderLevel ?? 0).toString(),
+            warrantyMonths: item.warrantyMonths != null ? item.warrantyMonths.toString() : '',
+          });
+        } else {
+          setFormData({
+            partCategoryId: '',
+            brandId: '',
+            sellingPrice: '',
+            reorderLevel: '5',
+            warrantyMonths: '',
+          });
+        }
+        dispatch(clearActionError());
+      });
     }
   }, [isOpen, item, dispatch]);
 
@@ -112,7 +114,7 @@ export function PartItemModal({
       brandId: formData.brandId ? parseInt(formData.brandId, 10) : null,
       sellingPrice: sellingPriceNum,
       reorderLevel: Math.max(0, parseInt(formData.reorderLevel || '0', 10) || 0),
-      warrantyMonths: formData.warrantyMonths ? Math.max(0, parseInt(formData.warrantyMonths, 10) || 0) : null,
+      warrantyMonths: formData.warrantyMonths ? Math.max(0, parseInt(formData.warrantyMonths, 10) || 0) : 0,
     };
 
     const resultAction = item

@@ -134,7 +134,7 @@ export default function WOTabContainer({
         {TABS.map((tab) => {
           if (!visitedTabs.has(tab.id)) return null;
           const isActive = activeTab === tab.id;
-          const TabComponent = tab.component as React.ComponentType<any>;
+          const TabComponent = tab.component as React.ComponentType<Record<string, unknown>>;
           return (
             <div key={tab.id} className={isActive ? 'block sa-tab-enter' : 'hidden'}>
               <TabComponent

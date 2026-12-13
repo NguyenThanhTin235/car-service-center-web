@@ -1,6 +1,15 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  SharedBookingCalendarGrid,
+  SharedBookingServiceCard,
+  SharedBookingTimeSlotsSection,
+  SharedBookingVehicleCard,
+  SharedCheckIcon,
+  useBookingSlots,
+} from '@car-service-center/ui';
+import api from '@/lib/axios';
 import { useAppDispatch } from '@/store';
 import { Vehicle, fetchVehicles } from '@/store/slices/vehicleSlice';
 import { Appointment, createAppointment, fetchAppointments } from '@/store/slices/appointmentSlice';
@@ -9,77 +18,69 @@ import {
   BookingScheduleConfig,
   DEFAULT_BOOKING_CONFIG,
   fetchPublicBookingConfig,
+  findFirstValidSlotForDate,
+  findNearestAvailableDateForVehicle,
   findNextOpenBookingDate,
+  formatDisplayDateVi,
+  formatLocalDateKey,
+  hasVehicleAppointmentOnDate as hasVehicleAppointmentInList,
   isDateClosedForBooking,
 } from '@/lib/api/booking-config.api';
 
-const isSlotDisabledByTime = (date: Date, slot: string, minLeadMinutes = 0): boolean => {
-  const [hh, mm] = slot.split(':').map(Number);
-  const slotDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh || 0, mm || 0, 0, 0);
-  return slotDate.getTime() < Date.now() + minLeadMinutes * 60_000;
+interface PublicBookingService {
+  id: number;
+  name: string;
+  description?: string | null;
+  category?: { id: number; name: string } | null;
+}
+
+const getServiceIcon = (name: string) => {
+  const lower = name.toLowerCase();
+  if (lower.includes('bảo dưỡng') || lower.includes('định kỳ')) return 'verified';
+  if (lower.includes('phanh') || lower.includes('thắng')) return 'directions_car';
+  if (lower.includes('dầu') || lower.includes('nhớt')) return 'oil_barrel';
+  if (lower.includes('điều hòa') || lower.includes('lạnh') || lower.includes('gas')) return 'ac_unit';
+  if (lower.includes('buồng đốt') || lower.includes('kim phun') || lower.includes('vệ sinh')) return 'cleaning_services';
+  if (lower.includes('lốp') || lower.includes('bánh')) return 'tire_repair';
+  return 'build_circle';
 };
 
-const AVAILABLE_SERVICES = [
-  {
-    id: 1,
-    title: 'Bảo dưỡng định kỳ theo số km',
-    badge: 'Phổ biến',
-    desc: 'Cấp 40.000 km: Bao gồm kiểm tra toàn diện 48 hạng mục tiêu chuẩn.',
-    icon: 'verified',
-  },
-  {
-    id: 2,
-    title: 'Kiểm tra hệ thống phanh & láng đĩa phanh',
-    badge: null,
-    desc: 'Đo độ mòn má phanh, kiểm tra dầu phanh và loại bỏ tiếng rít cọ xát.',
-    icon: 'car_repair',
-  },
-  {
-    id: 3,
-    title: 'Thay dầu máy & lọc dầu cao cấp',
-    badge: null,
-    desc: 'Dầu động cơ tổng hợp toàn phần nhập khẩu và lọc dầu chính hãng.',
-    icon: 'oil_barrel',
-  },
-  {
-    id: 4,
-    title: 'Kiểm tra hệ thống điều hòa & nạp gas',
-    badge: null,
-    desc: 'Đo áp suất gas R134a/R1234yf, vệ sinh giàn lạnh bằng nội soi công nghệ cao.',
-    icon: 'ac_unit',
-  },
-  {
-    id: 5,
-    title: 'Vệ sinh buồng đốt & kim phun điện tử',
-    badge: null,
-    desc: 'Khử muội carbon, tối ưu mức tiêu hao nhiên liệu và phục hồi công suất động cơ.',
-    icon: 'cleaning_services',
-  },
-  {
-    id: 6,
-    title: 'Đảo lốp & cân bằng động bánh xe',
-    badge: null,
-    desc: 'Chống mòn vẹt lốp không đều và khử rung lắc vô lăng khi chạy tốc độ cao.',
-    icon: 'tire_repair',
-  },
-];
+const CheckIcon = SharedCheckIcon;
 
-const CheckIcon = () => (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    aria-hidden="true"
-    className="w-3 h-3"
-  >
-    <path
-      d="M3.5 8.5L6.5 11.5L12.5 4.5"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+function resolveInitialVehicleDate(
+  initialDate: Date,
+  initialIsWarranty: boolean,
+  initialVehicleId: number | null | undefined,
+  activeVehicles: Vehicle[],
+  appointments: Appointment[]
+): { date: Date; notice: string | null } {
+  const baseOpen = findNextOpenBookingDate(new Date(initialDate), DEFAULT_BOOKING_CONFIG);
+  const hasInitialCar =
+    initialIsWarranty &&
+    Boolean(initialVehicleId) &&
+    activeVehicles.some((v) => v.id === initialVehicleId);
+  if (!hasInitialCar || !initialVehicleId) {
+    return { date: baseOpen, notice: null };
+  }
+  const baseKey = formatLocalDateKey(baseOpen);
+  const conflicted = hasVehicleAppointmentInList(appointments, initialVehicleId, baseKey);
+  const resolved =
+    findNearestAvailableDateForVehicle({
+      fromDate: baseOpen,
+      vehicleId: initialVehicleId,
+      config: DEFAULT_BOOKING_CONFIG,
+      appointments,
+    }) || baseOpen;
+  if (conflicted && formatLocalDateKey(resolved) !== baseKey) {
+    const car = activeVehicles.find((v) => v.id === initialVehicleId);
+    const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+    return {
+      date: resolved,
+      notice: `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(baseOpen)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(resolved)}.`,
+    };
+  }
+  return { date: resolved, notice: null };
+}
 
 interface CustomerBookingModalProps {
   initialDate: Date;
@@ -125,12 +126,23 @@ export default function CustomerBookingModal({
     initialServiceIds && initialServiceIds.length > 0 ? initialServiceIds : []
   );
   const [bookingNotes, setBookingNotes] = useState(initialNotes || '');
-  const [bookingDate, setBookingDate] = useState<Date>(() =>
-    findNextOpenBookingDate(new Date(initialDate), DEFAULT_BOOKING_CONFIG)
+  const [initialDateResolution] = useState(() =>
+    resolveInitialVehicleDate(
+      initialDate,
+      initialIsWarranty,
+      initialVehicleId,
+      activeVehicles,
+      appointments
+    )
   );
+  const [bookingDate, setBookingDate] = useState<Date>(initialDateResolution.date);
   const [bookingTime, setBookingTime] = useState<string>(initialTime);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [isWarranty, setIsWarranty] = useState<boolean>(initialIsWarranty);
+  const [autoAdjustedNotice, setAutoAdjustedNotice] = useState<string | null>(
+    initialDateResolution.notice
+  );
+  const [noAvailableDateForVehicle, setNoAvailableDateForVehicle] = useState(false);
   const [warrantyItems, setWarrantyItems] = useState<WarrantyItem[]>([]);
   const [warrantyLoading, setWarrantyLoading] = useState<boolean>(false);
   const [selectedWarrantyItemIds, setSelectedWarrantyItemIds] = useState<string[]>(
@@ -138,14 +150,69 @@ export default function CustomerBookingModal({
   );
   const [symptomsDescription, setSymptomsDescription] = useState<string>('');
   const [warrantyDescError, setWarrantyDescError] = useState<string>('');
+  const [services, setServices] = useState<PublicBookingService[]>([]);
+  const [servicesLoading, setServicesLoading] = useState<boolean>(true);
+  const [servicesError, setServicesError] = useState<string | null>(null);
+
+  const fetchPublicServices = useCallback(async (signal?: AbortSignal) => {
+    setServicesLoading(true);
+    setServicesError(null);
+    try {
+      const res = await api.get('/api/public/services', { signal });
+      if (signal?.aborted) return;
+      const list = Array.isArray(res.data?.data) ? (res.data.data as PublicBookingService[]) : [];
+      setServices(list);
+    } catch (err: unknown) {
+      const e = err as { name?: string; code?: string };
+      if (signal?.aborted || e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED') {
+        return;
+      }
+      setServicesError('Không thể tải danh sách dịch vụ từ hệ thống. Vui lòng thử lại.');
+      setServices([]);
+    } finally {
+      if (!signal?.aborted) {
+        setServicesLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      void fetchPublicServices(controller.signal);
+    });
+    return () => controller.abort();
+  }, [fetchPublicServices]);
+
+  const bookingConfigRef = React.useRef(bookingConfig);
+  const bookingDateRef = React.useRef(bookingDate);
+  const bookingTimeRef = React.useRef(bookingTime);
+  const bookingVehicleIdRef = React.useRef(bookingVehicleId);
+  const isWarrantyRef = React.useRef(isWarranty);
+  const appointmentsRef = React.useRef(appointments);
+  const activeVehiclesRef = React.useRef(activeVehicles);
+  const checkedFullDatesRef = React.useRef<Set<string>>(new Set());
+  useEffect(() => {
+    bookingConfigRef.current = bookingConfig;
+    bookingDateRef.current = bookingDate;
+    bookingTimeRef.current = bookingTime;
+    bookingVehicleIdRef.current = bookingVehicleId;
+    isWarrantyRef.current = isWarranty;
+    appointmentsRef.current = appointments;
+    activeVehiclesRef.current = activeVehicles;
+  }, [bookingConfig, bookingDate, bookingTime, bookingVehicleId, isWarranty, appointments, activeVehicles]);
+
+  useEffect(() => {
+    checkedFullDatesRef.current.clear();
+  }, [bookingVehicleId, isWarranty]);
 
   useEffect(() => {
     if (!isWarranty || !bookingVehicleId) {
-      setWarrantyItems([]);
+      queueMicrotask(() => setWarrantyItems([]));
       return;
     }
     const controller = new AbortController();
-    setWarrantyLoading(true);
+    queueMicrotask(() => setWarrantyLoading(true));
     warrantyApi
       .getVehicleWarrantyEligibility(bookingVehicleId, controller.signal)
       .then((res) => {
@@ -167,37 +234,54 @@ export default function CustomerBookingModal({
 
   useEffect(() => {
     if (initialVehicleId) {
-      setBookingVehicleId(initialVehicleId);
+      queueMicrotask(() => setBookingVehicleId(initialVehicleId));
     }
   }, [initialVehicleId]);
 
   useEffect(() => {
     if (initialServiceIds && initialServiceIds.length > 0) {
-      setSelectedServiceIds(initialServiceIds);
+      queueMicrotask(() => setSelectedServiceIds(initialServiceIds));
     }
   }, [initialServiceIds]);
 
   useEffect(() => {
     if (typeof initialNotes === 'string' && initialNotes.trim().length > 0) {
-      setBookingNotes(initialNotes);
+      queueMicrotask(() => setBookingNotes(initialNotes));
     }
   }, [initialNotes]);
 
   useEffect(() => {
     if (initialDate) {
-      setBookingDate(findNextOpenBookingDate(new Date(initialDate), bookingConfig));
+      queueMicrotask(() => {
+        const baseOpen = findNextOpenBookingDate(new Date(initialDate), bookingConfigRef.current);
+        if (
+          isWarrantyRef.current &&
+          initialVehicleId &&
+          activeVehiclesRef.current.some((v) => v.id === initialVehicleId)
+        ) {
+          const resolved = findNearestAvailableDateForVehicle({
+            fromDate: baseOpen,
+            vehicleId: initialVehicleId,
+            config: bookingConfigRef.current,
+            appointments: appointmentsRef.current,
+          });
+          if (resolved) {
+            setBookingDate(resolved);
+            return;
+          }
+        }
+        setBookingDate(baseOpen);
+      });
     }
-  }, [initialDate]);
+  }, [initialDate, initialVehicleId]);
 
   useEffect(() => {
     if (initialTime) {
-      setBookingTime(initialTime);
+      queueMicrotask(() => setBookingTime(initialTime));
     }
   }, [initialTime]);
 
-  const formattedBookingDate = `${bookingDate.getFullYear()}-${String(
-    bookingDate.getMonth() + 1
-  ).padStart(2, '0')}-${String(bookingDate.getDate()).padStart(2, '0')}`;
+  const formattedBookingDate = formatLocalDateKey(bookingDate);
 
   useEffect(() => {
     let active = true;
@@ -206,11 +290,73 @@ export default function CustomerBookingModal({
         if (!active) return;
         setBookingConfig(res.config);
         setSlotCounts(res.slotCounts);
-        if (isDateClosedForBooking(bookingDate, res.config).closed) {
-          setBookingDate(findNextOpenBookingDate(bookingDate, res.config));
+        const current = bookingDateRef.current;
+        const currentStr = formatLocalDateKey(current);
+        const closedCheck = isDateClosedForBooking(current, res.config);
+        const firstValidOnCurrent = findFirstValidSlotForDate(
+          current,
+          res.config,
+          res.slotCounts,
+          currentStr
+        );
+        const noRemainingSlot = res.config.timeSlots.length > 0 && !firstValidOnCurrent;
+        if (noRemainingSlot) {
+          checkedFullDatesRef.current.add(currentStr);
         }
-        if (res.config.timeSlots.length > 0 && !res.config.timeSlots.includes(bookingTime)) {
-          setBookingTime(res.config.timeSlots[0]);
+
+        const activeProtectedVid =
+          isWarrantyRef.current &&
+          bookingVehicleIdRef.current &&
+          activeVehiclesRef.current.some((v) => v.id === bookingVehicleIdRef.current)
+            ? bookingVehicleIdRef.current
+            : null;
+
+        if (closedCheck.closed || (noRemainingSlot && checkedFullDatesRef.current.size < 30)) {
+          const searchStart = noRemainingSlot
+            ? new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1)
+            : current;
+          let candidate = activeProtectedVid
+            ? findNearestAvailableDateForVehicle({
+                fromDate: searchStart,
+                vehicleId: activeProtectedVid,
+                config: res.config,
+                appointments: appointmentsRef.current,
+              })
+            : findNextOpenBookingDate(searchStart, res.config);
+          while (candidate && checkedFullDatesRef.current.has(formatLocalDateKey(candidate))) {
+            const nextStart = new Date(
+              candidate.getFullYear(),
+              candidate.getMonth(),
+              candidate.getDate() + 1
+            );
+            candidate = activeProtectedVid
+              ? findNearestAvailableDateForVehicle({
+                  fromDate: nextStart,
+                  vehicleId: activeProtectedVid,
+                  config: res.config,
+                  appointments: appointmentsRef.current,
+                })
+              : findNextOpenBookingDate(nextStart, res.config);
+            if (!candidate || formatLocalDateKey(candidate) === formatLocalDateKey(nextStart)) {
+              break;
+            }
+          }
+          if (candidate && formatLocalDateKey(candidate) !== currentStr) {
+            setBookingDate(candidate);
+            const nextSlot = findFirstValidSlotForDate(candidate, res.config);
+            if (nextSlot) setBookingTime(nextSlot);
+            return;
+          }
+        }
+
+        if (
+          res.config.timeSlots.length > 0 &&
+          firstValidOnCurrent &&
+          (!res.config.timeSlots.includes(bookingTimeRef.current) ||
+            (res.config.maxBookingsPerSlot > 0 &&
+              (res.slotCounts[bookingTimeRef.current] || 0) >= res.config.maxBookingsPerSlot))
+        ) {
+          setBookingTime(firstValidOnCurrent);
         }
       })
       .catch(() => {});
@@ -230,72 +376,92 @@ export default function CustomerBookingModal({
   }, [bookingDate]);
 
   const hasVehicleAppointmentOnDate = React.useCallback(
-    (vehicleId: number | string | null | undefined, dateStr: string) => {
-      if (!vehicleId) return false;
-      const vid = Number(vehicleId);
-      return appointments.some((apt) => {
-        if (!['REQUESTED', 'CONFIRMED', 'RESCHEDULED', 'ARRIVED'].includes(apt.status)) return false;
-        const aptVid = Number(apt.vehicle_id || apt.vehicle?.id);
-        if (aptVid !== vid) return false;
-        const aptDateStr =
-          typeof apt.scheduled_date === 'string'
-            ? apt.scheduled_date.substring(0, 10)
-            : new Date(apt.scheduled_date).toISOString().substring(0, 10);
-        return aptDateStr === dateStr;
-      });
-    },
+    (vehicleId: number | string | null | undefined, dateStr: string) =>
+      hasVehicleAppointmentInList(appointments, vehicleId, dateStr),
     [appointments]
   );
 
-  // Form 1: Ẩn luôn xe đã có lịch hẹn trong ngày được chọn
+  const isProtectedVehicleBooking = useMemo(
+    () =>
+      Boolean(
+        isWarranty &&
+          bookingVehicleId &&
+          activeVehicles.some((v) => v.id === bookingVehicleId)
+      ),
+    [bookingVehicleId, activeVehicles, isWarranty]
+  );
+
+  useEffect(() => {
+    if (!isProtectedVehicleBooking || !bookingVehicleId) {
+      queueMicrotask(() => setNoAvailableDateForVehicle(false));
+      return;
+    }
+    if (!hasVehicleAppointmentOnDate(bookingVehicleId, formattedBookingDate)) {
+      queueMicrotask(() => setNoAvailableDateForVehicle(false));
+      return;
+    }
+
+    const nearestDate = findNearestAvailableDateForVehicle({
+      fromDate: bookingDate,
+      vehicleId: bookingVehicleId,
+      config: bookingConfig,
+      appointments,
+    });
+    const car = activeVehicles.find((v) => v.id === bookingVehicleId);
+    const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+
+    queueMicrotask(() => {
+      if (nearestDate && formatLocalDateKey(nearestDate) !== formattedBookingDate) {
+        setNoAvailableDateForVehicle(false);
+        setAutoAdjustedNotice(
+          `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(bookingDate)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(nearestDate)}.`
+        );
+        setBookingDate(nearestDate);
+        const nextSlot = findFirstValidSlotForDate(nearestDate, bookingConfig);
+        if (nextSlot) setBookingTime(nextSlot);
+      } else {
+        setNoAvailableDateForVehicle(true);
+      }
+    });
+  }, [
+    isProtectedVehicleBooking,
+    bookingVehicleId,
+    formattedBookingDate,
+    bookingDate,
+    bookingConfig,
+    appointments,
+    activeVehicles,
+    hasVehicleAppointmentOnDate,
+  ]);
+
+  // Form 1: Khi đang đặt bảo hành thì giữ xe đang chọn; đặt lịch thường thì ẩn các xe đã có lịch trong ngày
   const selectableVehicles = useMemo(
     () =>
-      activeVehicles.filter((v) => !hasVehicleAppointmentOnDate(v.id, formattedBookingDate)),
-    [activeVehicles, hasVehicleAppointmentOnDate, formattedBookingDate]
+      activeVehicles.filter((v) => {
+        if (isWarranty && v.id === bookingVehicleId) {
+          return true;
+        }
+        return !hasVehicleAppointmentOnDate(v.id, formattedBookingDate);
+      }),
+    [activeVehicles, hasVehicleAppointmentOnDate, formattedBookingDate, isWarranty, bookingVehicleId]
   );
   const hiddenBookedCount = activeVehicles.length - selectableVehicles.length;
 
   useEffect(() => {
+    if (bookingStep !== 1 || isWarranty) return;
     if (selectableVehicles.length === 0) {
-      if (bookingVehicleId !== null) setBookingVehicleId(null);
+      if (bookingVehicleId !== null) queueMicrotask(() => setBookingVehicleId(null));
     } else if (!selectableVehicles.some((v) => v.id === bookingVehicleId)) {
-      setBookingVehicleId(selectableVehicles[0].id);
+      queueMicrotask(() => setBookingVehicleId(selectableVehicles[0].id));
     }
-  }, [selectableVehicles, bookingVehicleId]);
+  }, [bookingStep, isWarranty, selectableVehicles, bookingVehicleId]);
 
-  const morningSlots = useMemo(
-    () =>
-      bookingConfig.timeSlots.filter((s) => {
-        const [h] = s.split(':').map(Number);
-        return (h || 0) < 12;
-      }),
-    [bookingConfig.timeSlots]
-  );
-  const afternoonSlots = useMemo(
-    () =>
-      bookingConfig.timeSlots.filter((s) => {
-        const [h] = s.split(':').map(Number);
-        return (h || 0) >= 12;
-      }),
-    [bookingConfig.timeSlots]
-  );
-
-  const isSlotUnavailable = React.useCallback(
-    (date: Date, slot: string) => {
-      if (isSlotDisabledByTime(date, slot, bookingConfig.minLeadMinutes)) return true;
-      const dStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-        date.getDate()
-      ).padStart(2, '0')}`;
-      if (
-        bookingConfig.maxBookingsPerSlot > 0 &&
-        dStr === formattedBookingDate &&
-        (slotCounts[slot] || 0) >= bookingConfig.maxBookingsPerSlot
-      ) {
-        return true;
-      }
-      return false;
-    },
-    [bookingConfig.minLeadMinutes, bookingConfig.maxBookingsPerSlot, formattedBookingDate, slotCounts]
+  const { morningSlots, afternoonSlots, isSlotUnavailable } = useBookingSlots(
+    bookingConfig.timeSlots,
+    bookingConfig.minLeadMinutes,
+    bookingConfig.maxBookingsPerSlot,
+    formattedBookingDate,
+    slotCounts
   );
 
   const handleToggleService = (id: number) => {
@@ -387,7 +553,7 @@ export default function CustomerBookingModal({
       dispatch(fetchAppointments(customerId ? { customer_id: customerId } : {}));
       dispatch(fetchVehicles());
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       onToast({ message: typeof err === 'string' ? err : 'Không thể đặt lịch. Vui lòng thử lại.', type: 'error' });
     } finally {
       setBookingSubmitting(false);
@@ -560,11 +726,68 @@ export default function CustomerBookingModal({
                     });
                     return;
                   }
+                  const nextDStr = formatLocalDateKey(nextD);
+                  if (
+                    isProtectedVehicleBooking &&
+                    bookingVehicleId &&
+                    hasVehicleAppointmentOnDate(bookingVehicleId, nextDStr)
+                  ) {
+                    const nearestDate = findNearestAvailableDateForVehicle({
+                      fromDate: nextD,
+                      vehicleId: bookingVehicleId,
+                      config: bookingConfig,
+                      appointments,
+                    });
+                    const car = activeVehicles.find((v) => v.id === bookingVehicleId);
+                    const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+                    if (nearestDate) {
+                      setNoAvailableDateForVehicle(false);
+                      setAutoAdjustedNotice(
+                        `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(nextD)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(nearestDate)}.`
+                      );
+                      setBookingDate(nearestDate);
+                      const nextSlot = findFirstValidSlotForDate(nearestDate, bookingConfig);
+                      if (nextSlot) setBookingTime(nextSlot);
+                    } else {
+                      onToast({
+                        message: `${carLabel} đã kín lịch hẹn trong phạm vi cho phép đặt trước. Vui lòng chọn phương tiện khác hoặc quản lý lịch hẹn hiện có.`,
+                        type: 'error',
+                      });
+                    }
+                    return;
+                  }
+                  setAutoAdjustedNotice(null);
                   setBookingDate(nextD);
                 }}
                 className="h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:border-blue-600 outline-none"
               />
             </div>
+
+            {autoAdjustedNotice && (
+              <div
+                role="status"
+                className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[16px] text-blue-600 shrink-0 mt-0.5" aria-hidden="true">
+                  event_available
+                </span>
+                <span>{autoAdjustedNotice}</span>
+              </div>
+            )}
+
+            {noAvailableDateForVehicle && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[16px] text-amber-600 shrink-0 mt-0.5" aria-hidden="true">
+                  warning
+                </span>
+                <span>
+                  Phương tiện đang chọn đã có lịch hẹn vào ngày này và hiện chưa còn ngày trống khả dụng trong phạm vi đặt lịch trước. Vui lòng kiểm tra lại lịch hẹn hoặc chọn phương tiện khác.
+                </span>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               {activeVehicles.length === 0 ? (
@@ -605,47 +828,14 @@ export default function CustomerBookingModal({
                 selectableVehicles.map((v) => {
                   const isSelected = bookingVehicleId === v.id;
                   return (
-                    <div
+                    <SharedBookingVehicleCard
                       key={v.id}
-                      onClick={() => {
+                      vehicle={v}
+                      isSelected={isSelected}
+                      onSelect={() => {
                         setBookingVehicleId(v.id);
                       }}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-                        isSelected
-                          ? 'border-blue-600 bg-blue-50/20 shadow-sm'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="px-2.5 py-0.5 bg-slate-100 rounded text-xs font-mono font-bold text-slate-800">
-                            {v.licensePlate}
-                          </span>
-                          <div
-                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                              isSelected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
-                            }`}
-                          >
-                            {isSelected && <CheckIcon />}
-                          </div>
-                        </div>
-                        <h4 className="font-bold text-sm text-slate-900 leading-snug">
-                          {v.make} {v.model}
-                        </h4>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {v.color ? `Màu: ${v.color}` : 'Phương tiện'} {v.year ? `• Đời: ${v.year}` : ''}
-                        </p>
-                      </div>
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                        <span className="text-emerald-700 flex items-center gap-1 font-medium">
-                          <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                          Hoạt động
-                        </span>
-                        <span className={isSelected ? 'text-blue-600 font-bold' : 'text-slate-400'}>
-                          {isSelected ? 'Đang chọn' : 'Chọn xe'}
-                        </span>
-                      </div>
-                    </div>
+                    />
                   );
                 })
               )}
@@ -762,44 +952,43 @@ export default function CustomerBookingModal({
                   )}
                 </div>
               </div>
+            ) : servicesLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5" aria-label="Đang tải danh sách dịch vụ">
+                {[0, 1, 2, 3].map((item) => (
+                  <div key={item} className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+                ))}
+              </div>
+            ) : servicesError ? (
+              <div role="alert" className="p-4 rounded-2xl border border-rose-200 bg-rose-50 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-700">
+                <span>{servicesError}</span>
+                <button
+                  type="button"
+                  onClick={() => void fetchPublicServices()}
+                  className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 transition-colors cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : services.length === 0 ? (
+              <div className="p-6 text-center bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-xs text-slate-500">
+                Hiện chưa có dịch vụ nào đang hoạt động trong danh mục hệ thống. Quý khách vẫn có thể nhập mô tả tình trạng xe bên dưới để đặt lịch.
+              </div>
             ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {AVAILABLE_SERVICES.map((srv) => {
-                const isChecked = selectedServiceIds.includes(srv.id);
-                return (
-                  <div
-                    key={srv.id}
-                    onClick={() => handleToggleService(srv.id)}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-3 ${
-                      isChecked
-                        ? 'border-blue-600 bg-blue-50/20 shadow-xs'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 mt-0.5 rounded-lg border flex items-center justify-center shrink-0 ${
-                        isChecked ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
-                      }`}
-                    >
-                      {isChecked && <CheckIcon />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="material-symbols-outlined text-blue-600 text-[16px]">
-                          {srv.icon}
-                        </span>
-                        <h4 className="font-bold text-xs text-slate-900">{srv.title}</h4>
-                        {srv.badge && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
-                            {srv.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 leading-relaxed">{srv.desc}</p>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-h-[280px] overflow-y-auto pr-1">
+              {services.map((srv, idx) => (
+                <SharedBookingServiceCard
+                  key={srv.id}
+                  service={{
+                    id: srv.id,
+                    title: srv.name,
+                    badge: idx === 0 ? 'Phổ biến' : srv.category?.name ?? undefined,
+                    desc: srv.description || 'Kiểm tra và thực hiện theo tiêu chuẩn kỹ thuật của xưởng.',
+                    icon: getServiceIcon(srv.name || ''),
+                  }}
+                  isChecked={selectedServiceIds.includes(srv.id)}
+                  onToggle={() => handleToggleService(srv.id)}
+                />
+              ))}
             </div>
             )}
 
@@ -889,168 +1078,89 @@ export default function CustomerBookingModal({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-500 mb-2">
-                  <span>T2</span>
-                  <span>T3</span>
-                  <span>T4</span>
-                  <span>T5</span>
-                  <span>T6</span>
-                  <span>T7</span>
-                  <span className="text-red-500">CN</span>
-                </div>
-
-                <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                  {Array.from({ length: bookingCalendarMeta.firstDayOffset }, (_, idx) => (
-                    <div key={`empty-${idx}`} className="h-7" />
-                  ))}
-                  {Array.from({ length: bookingCalendarMeta.daysInMonth }, (_, i) => {
-                    const { year, month, todayStart } = bookingCalendarMeta;
-                    const dayNum = i + 1;
-                    const cellDate = new Date(year, month, dayNum);
-                    const cellDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-                    const isPastDay = cellDate < todayStart;
+                <SharedBookingCalendarGrid
+                  year={bookingCalendarMeta.year}
+                  month={bookingCalendarMeta.month}
+                  firstDayOffset={bookingCalendarMeta.firstDayOffset}
+                  daysInMonth={bookingCalendarMeta.daysInMonth}
+                  selectedDate={bookingDate}
+                  openTime={bookingConfig.openTime}
+                  closeTime={bookingConfig.closeTime}
+                  getDayState={(cellDate, cellDateStr) => {
+                    const isPastDay = cellDate < bookingCalendarMeta.todayStart;
                     const closedCheck = isDateClosedForBooking(cellDate, bookingConfig);
                     const isDuplicateDay =
                       !isPastDay && !closedCheck.closed && hasVehicleAppointmentOnDate(bookingVehicleId, cellDateStr);
-                    const isSelectedDay = bookingDate.getDate() === dayNum;
-                    const isDisabled = isPastDay || closedCheck.closed || isDuplicateDay;
-                    return (
-                      <button
-                        key={dayNum}
-                        type="button"
-                        disabled={isDisabled}
-                        title={
-                          closedCheck.closed
-                            ? closedCheck.reason
-                            : isDuplicateDay
-                              ? 'Xe này đã có lịch hẹn trong ngày này'
-                              : undefined
-                        }
-                        onClick={() => {
-                          const newD = new Date(year, month, dayNum);
-                          setBookingDate(newD);
-                          if (isSlotUnavailable(newD, bookingTime)) {
-                            const nextSlot = bookingConfig.timeSlots.find(
-                              (s) => !isSlotUnavailable(newD, s)
-                            );
-                            if (nextSlot) setBookingTime(nextSlot);
-                          }
-                        }}
-                        className={`h-7 rounded-lg font-medium font-mono tabular-nums text-xs flex items-center justify-center transition-all ${
-                          isPastDay || closedCheck.closed
-                            ? 'text-slate-300 cursor-not-allowed line-through'
-                            : isDuplicateDay
-                              ? 'bg-amber-50 text-amber-500 border border-amber-200 cursor-not-allowed'
-                              : isSelectedDay
-                                ? 'bg-blue-600 text-white font-bold shadow-sm'
-                                : 'hover:bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {dayNum}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                  <span className="flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
-                    <span>
-                      Ngày đang chọn:{' '}
-                      <strong className="text-slate-800 font-mono tabular-nums">
-                        {bookingDate.getDate()}/{bookingDate.getMonth() + 1}
-                      </strong>
-                    </span>
-                  </span>
-                  <span className="whitespace-nowrap">
-                    Giờ nhận xe ({bookingConfig.openTime} - {bookingConfig.closeTime})
-                  </span>
-                </div>
-                {hasVehicleAppointmentOnDate(bookingVehicleId, formattedBookingDate) && (
-                  <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-sm text-amber-600">warning</span>
-                    <span>Xe này đã có lịch hẹn vào ngày đang chọn. Vui lòng chọn ngày khác.</span>
-                  </div>
-                )}
+                    return {
+                      isPastOrClosed: isPastDay || closedCheck.closed,
+                      isDuplicateDay,
+                      title: closedCheck.closed
+                        ? closedCheck.reason
+                        : isDuplicateDay
+                          ? 'Xe này đã có lịch hẹn trong ngày này'
+                          : undefined,
+                    };
+                  }}
+                  onSelectDate={(newD) => {
+                    const newDStr = formatLocalDateKey(newD);
+                    if (
+                      isWarranty &&
+                      bookingVehicleId &&
+                      hasVehicleAppointmentOnDate(bookingVehicleId, newDStr)
+                    ) {
+                      const nearestDate = findNearestAvailableDateForVehicle({
+                        fromDate: newD,
+                        vehicleId: bookingVehicleId,
+                        config: bookingConfig,
+                        appointments,
+                      });
+                      const car = activeVehicles.find((v) => v.id === bookingVehicleId);
+                      const carLabel = car?.licensePlate ? `Xe ${car.licensePlate}` : 'Xe đã chọn';
+                      if (nearestDate) {
+                        setNoAvailableDateForVehicle(false);
+                        setAutoAdjustedNotice(
+                          `${carLabel} đã có lịch hẹn vào ngày ${formatDisplayDateVi(newD)}. Hệ thống đã tự động chuyển sang ngày khả dụng gần nhất: ${formatDisplayDateVi(nearestDate)}.`
+                        );
+                        setBookingDate(nearestDate);
+                        const nextSlot = findFirstValidSlotForDate(nearestDate, bookingConfig);
+                        if (nextSlot) setBookingTime(nextSlot);
+                        return;
+                      }
+                    }
+                    setAutoAdjustedNotice(null);
+                    setBookingDate(newD);
+                    if (isSlotUnavailable(newD, bookingTime)) {
+                      const nextSlot = bookingConfig.timeSlots.find((s) => !isSlotUnavailable(newD, s));
+                      if (nextSlot) setBookingTime(nextSlot);
+                    }
+                  }}
+                  warningBanner={
+                    autoAdjustedNotice ? (
+                      <div className="mt-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-medium flex items-start gap-1.5">
+                        <span className="material-symbols-outlined text-sm text-blue-600 shrink-0 mt-0.5">event_available</span>
+                        <span>{autoAdjustedNotice}</span>
+                      </div>
+                    ) : hasVehicleAppointmentOnDate(bookingVehicleId, formattedBookingDate) ? (
+                      <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-sm text-amber-600">warning</span>
+                        <span>Xe này đã có lịch hẹn vào ngày đang chọn. Vui lòng chọn ngày khác.</span>
+                      </div>
+                    ) : undefined
+                  }
+                />
               </div>
 
               {/* Right: Morning & Afternoon Slots */}
               <div className="lg:col-span-7 space-y-4">
-                <div>
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-amber-500 text-base">wb_sunny</span>
-                      Buổi sáng
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {morningSlots.filter((s) => !isSlotUnavailable(bookingDate, s)).length}/{morningSlots.length} khung giờ sẵn sàng
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {morningSlots.map((slot) => {
-                      const isSlotFull =
-                        bookingConfig.maxBookingsPerSlot > 0 &&
-                        (slotCounts[slot] || 0) >= bookingConfig.maxBookingsPerSlot;
-                      const isDisabled = isSlotUnavailable(bookingDate, slot);
-                      const isSelected = bookingTime === slot && !isDisabled;
-                      return (
-                        <button
-                          key={slot}
-                          type="button"
-                          disabled={isDisabled}
-                          onClick={() => setBookingTime(slot)}
-                          className={`py-2 rounded-xl text-xs font-semibold font-mono tabular-nums transition-all border ${
-                            isDisabled
-                              ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed line-through'
-                              : isSelected
-                                ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          {slot} {isSlotFull ? '(Đầy)' : ''}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-blue-500 text-base">wb_twilight</span>
-                      Buổi chiều
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {afternoonSlots.filter((s) => !isSlotUnavailable(bookingDate, s)).length}/{afternoonSlots.length} khung giờ sẵn sàng
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {afternoonSlots.map((slot) => {
-                      const isSlotFull =
-                        bookingConfig.maxBookingsPerSlot > 0 &&
-                        (slotCounts[slot] || 0) >= bookingConfig.maxBookingsPerSlot;
-                      const isDisabled = isSlotUnavailable(bookingDate, slot);
-                      const isSelected = bookingTime === slot && !isDisabled;
-                      return (
-                        <button
-                          key={slot}
-                          type="button"
-                          disabled={isDisabled}
-                          onClick={() => setBookingTime(slot)}
-                          className={`py-2 rounded-xl text-xs font-semibold font-mono tabular-nums transition-all border ${
-                            isDisabled
-                              ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed line-through'
-                              : isSelected
-                                ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          {slot} {isSlotFull ? '(Đầy)' : ''}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <SharedBookingTimeSlotsSection
+                  morningSlots={morningSlots}
+                  afternoonSlots={afternoonSlots}
+                  selectedSlot={bookingTime}
+                  maxBookingsPerSlot={bookingConfig.maxBookingsPerSlot}
+                  slotCounts={slotCounts}
+                  isSlotUnavailable={(slot) => isSlotUnavailable(bookingDate, slot)}
+                  onSelectSlot={setBookingTime}
+                />
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-2.5 text-xs text-slate-600">
                   <span className="material-symbols-outlined text-blue-600 text-base shrink-0 mt-0.5">
@@ -1103,7 +1213,7 @@ export default function CustomerBookingModal({
           {bookingStep > 1 ? (
             <button
               type="button"
-              onClick={() => setBookingStep((bookingStep - 1) as any)}
+              onClick={() => setBookingStep((bookingStep - 1) as 1 | 2 | 3)}
               className="px-5 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-all flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[16px]">arrow_back</span>
@@ -1147,7 +1257,7 @@ export default function CustomerBookingModal({
                     return;
                   }
                 }
-                setBookingStep((bookingStep + 1) as any);
+                setBookingStep((bookingStep + 1) as 1 | 2 | 3);
               }}
               className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5"
             >

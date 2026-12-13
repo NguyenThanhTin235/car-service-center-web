@@ -1,4 +1,9 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import {
+  clearAuthSessionStorage,
+  getStoredAuthUser,
+  persistAuthSessionUser,
+} from '@car-service-center/lib';
 
 interface User {
   id: number;
@@ -12,45 +17,19 @@ interface AuthState {
   token: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
+  permissions: string[];
+  permissionsLoaded: boolean;
 }
 
-const getInitialUser = (): User | null => {
-  if (typeof window !== 'undefined') {
-    const data = localStorage.getItem('user');
-    if (data) {
-      try {
-        return JSON.parse(data);
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-};
-
-const getInitialToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('token');
-  }
-  return null;
-};
-
-const getInitialRefreshToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('refreshToken');
-  }
-  return null;
-};
-
-const initialUser = getInitialUser();
-const initialToken = getInitialToken();
-const initialRefreshToken = getInitialRefreshToken();
+const initialUser = getStoredAuthUser<User>();
 
 const initialState: AuthState = {
   user: initialUser,
-  token: initialToken,
-  refreshToken: initialRefreshToken,
+  token: null,
+  refreshToken: null,
   isAuthenticated: !!initialUser,
+  permissions: [],
+  permissionsLoaded: false,
 };
 
 const authSlice = createSlice({
@@ -69,15 +48,17 @@ const authSlice = createSlice({
         state.refreshToken = action.payload.refreshToken;
       }
       state.isAuthenticated = true;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('user', JSON.stringify(action.payload.user));
-        if (action.payload.token) {
-          localStorage.setItem('token', action.payload.token);
-        }
-        if (action.payload.refreshToken) {
-          localStorage.setItem('refreshToken', action.payload.refreshToken);
-        }
-        document.cookie = 'csc_staff_session=1; path=/; SameSite=Lax';
+      state.permissionsLoaded = false;
+      persistAuthSessionUser(action.payload.user, 'csc_staff_session');
+    },
+    setPermissions: (
+      state,
+      action: PayloadAction<{ roles?: string[]; permissions?: string[] }>
+    ) => {
+      state.permissions = Array.isArray(action.payload.permissions) ? action.payload.permissions : [];
+      state.permissionsLoaded = Array.isArray(action.payload.permissions);
+      if (state.user && action.payload.roles && action.payload.roles.length > 0) {
+        state.user = { ...state.user, roles: action.payload.roles };
       }
     },
     updateAuthUser: (state, action: PayloadAction<Partial<User>>) => {
@@ -92,16 +73,13 @@ const authSlice = createSlice({
       state.token = null;
       state.refreshToken = null;
       state.isAuthenticated = false;
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        document.cookie = 'csc_staff_session=; path=/; Max-Age=0; SameSite=Lax';
-      }
+      state.permissions = [];
+      state.permissionsLoaded = false;
+      clearAuthSessionStorage('csc_staff_session');
     },
   },
 });
 
-export const { setCredentials, updateAuthUser, logout } = authSlice.actions;
+export const { setCredentials, setPermissions, updateAuthUser, logout } = authSlice.actions;
 
 export default authSlice.reducer;

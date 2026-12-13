@@ -33,9 +33,10 @@ export default function ProfileWorkspaceView({
     try {
       const data = await profileApi.getMyProfile();
       setProfile(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
       setError(
-        err?.response?.data?.message ||
+        e?.response?.data?.message ||
           'Không thể tải thông tin hồ sơ cá nhân. Vui lòng kiểm tra kết nối và thử lại.'
       );
     } finally {
@@ -44,7 +45,7 @@ export default function ProfileWorkspaceView({
   }, []);
 
   useEffect(() => {
-    fetchProfile();
+    void Promise.resolve().then(() => fetchProfile());
   }, [fetchProfile]);
 
   return (

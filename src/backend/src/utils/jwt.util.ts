@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 
 const getJwtSecret = (): string => {
   const secret = process.env.JWT_SECRET;
@@ -51,7 +51,7 @@ export const generateAccessToken = (payload: JwtPayload): string => {
     type: 'access',
   };
   return jwt.sign(tokenPayload, getJwtSecret(), {
-    expiresIn: ACCESS_TOKEN_EXPIRES_IN as any,
+    expiresIn: ACCESS_TOKEN_EXPIRES_IN as SignOptions['expiresIn'],
   });
 };
 
@@ -69,7 +69,7 @@ export const generateRefreshToken = (params: {
     type: 'refresh',
   };
   const token = jwt.sign(payload, getRefreshSecret(), {
-    expiresIn: REFRESH_TOKEN_EXPIRES_IN as any,
+    expiresIn: REFRESH_TOKEN_EXPIRES_IN as SignOptions['expiresIn'],
   });
   return { token, jti };
 };

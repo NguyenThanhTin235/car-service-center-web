@@ -1,5 +1,5 @@
-export const MORNING_BOOKING_SLOTS: readonly string[] = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30'];
-export const AFTERNOON_BOOKING_SLOTS: readonly string[] = ['13:30', '14:00', '14:30', '15:00', '16:00'];
+const MORNING_BOOKING_SLOTS: readonly string[] = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30'];
+const AFTERNOON_BOOKING_SLOTS: readonly string[] = ['13:30', '14:00', '14:30', '15:00', '16:00'];
 export const ALL_BOOKING_SLOTS: readonly string[] = [...MORNING_BOOKING_SLOTS, ...AFTERNOON_BOOKING_SLOTS];
 
 /**
@@ -85,49 +85,4 @@ export function parseSafeText(raw?: string | null, fallback = 'Bàn giao đầy 
   return String(raw).trim() || fallback;
 }
 
-/**
- * Format a numeric VND amount using Vietnamese locale grouping.
- */
-export function formatVnd(value?: string | number | null, suffix = ' đ'): string {
-  if (value === null || value === undefined || value === '') return `0${suffix}`;
-  const num = Number(value);
-  if (!Number.isFinite(num)) return `0${suffix}`;
-  return `${num.toLocaleString('vi-VN')}${suffix}`;
-}
-
-const FUEL_LEVEL_LABELS: Record<string, string> = {
-  EMPTY: 'Bình rỗng (E)',
-  QUARTER: '1/4 bình',
-  ONE_QUARTER: '1/4 bình',
-  HALF: '1/2 bình',
-  THREE_QUARTER: '3/4 bình',
-  THREE_QUARTERS: '3/4 bình',
-  FULL: 'Đầy bình (F)',
-};
-
-/**
- * Translate raw fuel-level enum codes into Vietnamese labels.
- */
-export function formatFuelLevel(level?: string | null, fallback = 'Theo xe'): string {
-  if (!level) return fallback;
-  const key = level.trim().toUpperCase();
-  return FUEL_LEVEL_LABELS[key] || level;
-}
-
-const VEHICLE_SIZE_LABELS: Record<string, string> = {
-  SMALL: 'Nhỏ',
-  MEDIUM: 'Trung bình',
-  LARGE: 'Lớn',
-  SUV: 'SUV / Crossover',
-  TRUCK: 'Bán tải',
-  XL: 'Cỡ lớn',
-};
-
-/**
- * Translate raw vehicle-size enum codes into Vietnamese labels.
- */
-export function formatVehicleSize(size?: string | null, fallback = 'Tiêu chuẩn'): string {
-  if (!size) return fallback;
-  const key = size.trim().toUpperCase();
-  return VEHICLE_SIZE_LABELS[key] || size;
-}
+export { formatVnd, formatFuelLevel, formatVehicleSize } from '@car-service-center/lib';

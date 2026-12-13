@@ -1,5 +1,6 @@
-import { PrismaClient, Prisma, AppointmentStatus } from '@prisma/client';
+import { AuditAction, AuditStatus, Prisma, AppointmentStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
 import { WarrantyService } from './warranty.service';
 import { bookingConfigService } from './booking-config.service';
 import { 
@@ -8,6 +9,11 @@ import {
   renderAppointmentCancelledTemplate,
   renderAppointmentConfirmedTemplate
 } from '../utils/appointment-email.templates';
+import {
+  attachWarrantyContextToRecords,
+  normalizeWarrantyItemKey,
+  parseWarrantyMetadataFromNotes,
+} from '../utils/warranty-metadata.util';
 
 import prisma from '../utils/prisma';
 
@@ -107,13 +113,19 @@ export class AppointmentService {
     ]);
 
     // Parse data to frontend friendly format
-    const data = appointments.map((apt: any) => ({
+    const mapped = appointments.map((apt) => ({
       ...apt,
       // Provide an easy string for scheduled_time (originally stored as DateTime @db.Time)
       // Node.js Prisma returns time as a Date object set to 1970-01-01
       scheduled_time_str: apt.scheduled_time.toISOString().substring(11, 16),
-      services: apt.services.map((s: any) => s.service)
+      services: apt.services.map((s) => s.service)
     }));
+
+    const data = await attachWarrantyContextToRecords(
+      prisma,
+      mapped,
+      (apt) => Boolean(apt.is_warranty)
+    );
 
     return {
       data,
@@ -149,12 +161,17 @@ export class AppointmentService {
       throw new Error('Bạn không có quyền xem lịch hẹn này');
     }
 
-    const aptAny = appointment as any;
-    return {
-      ...aptAny,
-      scheduled_time_str: aptAny.scheduled_time.toISOString().substring(11, 16),
-      services: aptAny.services.map((s: any) => s.service)
+    const formatted = {
+      ...appointment,
+      scheduled_time_str: appointment.scheduled_time.toISOString().substring(11, 16),
+      services: appointment.services.map((s) => s.service)
     };
+    const [enriched] = await attachWarrantyContextToRecords(
+      prisma,
+      [formatted],
+      (apt) => Boolean(apt.is_warranty)
+    );
+    return enriched;
   }
 
   /**
@@ -243,6 +260,8 @@ export class AppointmentService {
     const scheduledDateObj = new Date(`${rawDateStr}T00:00:00.000Z`);
 
     // UC-82: Kiểm tra lịch hẹn bảo hành
+    let normalizedWarrantyKeys: string[] = [];
+    let warrantyParentWoRef: string | null = null;
     if (data.is_warranty) {
       if (!data.warranty_item_ids || data.warranty_item_ids.length === 0) {
         throw new Error('Vui lòng chọn ít nhất một hạng mục dịch vụ hoặc phụ tùng còn bảo hành.');
@@ -257,32 +276,57 @@ export class AppointmentService {
         throw new Error('Phương tiện không có hạng mục nào còn trong thời hạn bảo hành để đặt lịch.');
       }
       if (Array.isArray(eligibility.items) && eligibility.items.length > 0) {
-        const eligibleIds = new Set(
-          eligibility.items
-            .filter((i) => i.status === 'VALID')
-            .map((i) => String(i.id))
-        );
+        const validItems = eligibility.items.filter((i) => i.status === 'VALID');
+        const eligibleIds = new Set(validItems.map((i) => String(i.id)));
         const compositeEligibleIds = new Set(
-          eligibility.items
-            .filter((i) => i.status === 'VALID')
-            .flatMap((i) => (i.type ? [`${i.type}-${i.id}`] : [`SERVICE-${i.id}`, `PART-${i.id}`]))
+          validItems.flatMap((i) => (i.type ? [`${i.type}-${i.id}`] : [`SERVICE-${i.id}`, `PART-${i.id}`]))
         );
         const hasInvalidSelection = data.warranty_item_ids.some((rawId) => {
-          const idStr = String(rawId);
-          return !eligibleIds.has(idStr) && !compositeEligibleIds.has(idStr);
+          const idStr = String(rawId).trim();
+          const upperIdStr = idStr.toUpperCase();
+          return !eligibleIds.has(idStr) && !compositeEligibleIds.has(upperIdStr);
         });
         if (hasInvalidSelection) {
           throw new Error('Một hoặc nhiều hạng mục đã chọn đã hết hạn bảo hành hoặc không thuộc phương tiện này.');
         }
+
+        const matchedItems = data.warranty_item_ids
+          .map((rawId) => {
+            const idStr = String(rawId).trim();
+            const upperIdStr = idStr.toUpperCase();
+            return validItems.find((i) => {
+              const composite = i.type ? `${i.type}-${i.id}`.toUpperCase() : '';
+              return composite === upperIdStr || String(i.id) === idStr;
+            });
+          })
+          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+        normalizedWarrantyKeys = data.warranty_item_ids.map((rawId, idx) => {
+          const matched = matchedItems[idx];
+          if (matched?.type) return `${matched.type}-${matched.id}`;
+          return normalizeWarrantyItemKey(rawId);
+        });
+
+        const itemWithWo = matchedItems.find((i) => i.woNumber || i.workOrderId);
+        if (itemWithWo) {
+          warrantyParentWoRef = itemWithWo.woNumber || String(itemWithWo.workOrderId);
+        }
+      } else {
+        normalizedWarrantyKeys = data.warranty_item_ids.map(normalizeWarrantyItemKey);
       }
     }
 
     let finalNotes = data.notes || '';
     if (data.is_warranty) {
+      const warrantyKeysToSave =
+        normalizedWarrantyKeys.length > 0
+          ? normalizedWarrantyKeys
+          : (data.warranty_item_ids || []).map(normalizeWarrantyItemKey);
       const warrantyLines = [
         `[ĐẶT LỊCH BẢO HÀNH]`,
+        warrantyParentWoRef ? `Phiếu dịch vụ gốc: #${warrantyParentWoRef}` : null,
         `Hiện tượng sự cố: ${data.symptoms_description?.trim()}`,
-        `Hạng mục bảo hành yêu cầu: ${data.warranty_item_ids?.join(', ')}`,
+        `Hạng mục bảo hành yêu cầu: ${warrantyKeysToSave.join(', ')}`,
         data.evidence_urls && data.evidence_urls.length > 0 ? `Minh chứng hiện trường: ${data.evidence_urls.join('; ')}` : null,
       ].filter(Boolean).join('\n');
       finalNotes = finalNotes ? `${finalNotes}\n\n${warrantyLines}` : warrantyLines;
@@ -347,6 +391,7 @@ export class AppointmentService {
         .notifyAndEmail({
           userId: appointment.customer_id,
           type: 'APPOINTMENT_CONFIRMED',
+          eventKey: 'BOOKING_CREATED',
           title: `Đặt lịch hẹn thành công ngày ${dateStr}`,
           message: `Lịch hẹn cho xe ${vehicle.license_plate} lúc ${timeStr} ngày ${dateStr} đã được tiếp nhận.`,
           entityType: 'APPOINTMENT',
@@ -354,6 +399,14 @@ export class AppointmentService {
           email: customerForEmail?.email || undefined,
           subject: emailSubject,
           html,
+          variables: {
+            customerName: customer.full_name,
+            licensePlate: vehicle.license_plate,
+            vehicleModel: vehicleInfo,
+            appointmentDate: dateStr,
+            appointmentTime: timeStr,
+            servicesSummary: registeredServices.join('||'),
+          },
         })
         .catch(err => console.error('Failed to send appointment created notification:', err));
 
@@ -368,6 +421,17 @@ export class AppointmentService {
           })
           .catch(err => console.error('Failed to notify staff on appointment created:', err));
       }
+
+      await auditLogService.record(tx, {
+        userId: createdById ?? data.customer_id,
+        module: 'APPOINTMENT_INTAKE',
+        action: AuditAction.CREATE,
+        entityType: 'APPOINTMENT',
+        entityId: appointment.id,
+        entityKey: vehicle.license_plate,
+        summary: `Đặt lịch hẹn #${appointment.id} cho xe ${vehicle.license_plate} (${dateStr} ${timeStr})`,
+        afterData: { id: appointment.id, vehiclePlate: vehicle.license_plate, date: dateStr, time: timeStr },
+      });
 
       return appointment;
     });
@@ -411,7 +475,7 @@ export class AppointmentService {
     const oldDateStr = new Date(appointment.scheduled_date).toLocaleDateString('vi-VN');
     const oldTimeStr = appointment.scheduled_time.toISOString().substring(11, 16);
 
-    const updateData: any = {
+    const updateData: { notes?: string | null; scheduled_date?: Date; scheduled_time?: Date } = {
       notes: data.notes !== undefined ? data.notes : undefined,
     };
 
@@ -524,6 +588,7 @@ export class AppointmentService {
         .notifyAndEmail({
           userId: updated.customer_id,
           type: 'APPOINTMENT_RESCHEDULED',
+          eventKey: 'BOOKING_CONFIRMED',
           title: `Lịch hẹn đã được dời sang ngày ${newDateStr}`,
           message: `Lịch hẹn${updated.vehicle?.license_plate ? ` xe ${updated.vehicle.license_plate}` : ''} đã được cập nhật sang ${newTimeStr} ngày ${newDateStr}.`,
           entityType: 'APPOINTMENT',
@@ -531,6 +596,13 @@ export class AppointmentService {
           email: updated.customer?.email || undefined,
           subject: `[Car Service Center] Thông báo dời lịch hẹn sang ngày ${newDateStr}`,
           html,
+          variables: {
+            customerName: updated.customer?.full_name || '',
+            licensePlate: updated.vehicle?.license_plate || '',
+            vehicleModel: updated.vehicle ? `${updated.vehicle.make} ${updated.vehicle.model}`.trim() : '',
+            appointmentDate: newDateStr,
+            appointmentTime: newTimeStr,
+          },
         })
         .catch(err => console.error('Failed to send appointment rescheduled notification:', err));
 
@@ -546,6 +618,21 @@ export class AppointmentService {
           .catch(err => console.error('Failed to notify desk staff on appointment rescheduled:', err));
       }
     }
+
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Dời lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      afterData: {
+        status: 'RESCHEDULED',
+        scheduledDate: updated.scheduled_date,
+        scheduledTime: updated.scheduled_time,
+      },
+    });
 
     return updated;
   }
@@ -578,7 +665,7 @@ export class AppointmentService {
     const dateStr = new Date(updated.scheduled_date).toLocaleDateString('vi-VN');
     const timeStr = updated.scheduled_time.toISOString().substring(11, 16);
     const vehicleModel = `${updated.vehicle.make} ${updated.vehicle.model}`.trim();
-    const services = updated.services.map((s: any) => s.service.name);
+    const services = updated.services.map((s) => s.service.name);
 
     const confirmHtml = updated.customer?.email
       ? renderAppointmentConfirmedTemplate({
@@ -596,6 +683,7 @@ export class AppointmentService {
       .notifyAndEmail({
         userId: updated.customer_id,
         type: 'APPOINTMENT_CONFIRMED',
+        eventKey: 'BOOKING_CONFIRMED',
         title: `Lịch hẹn ngày ${dateStr} đã được xác nhận`,
         message: `Lịch hẹn cho xe ${updated.vehicle.license_plate} lúc ${timeStr} ngày ${dateStr} đã được xác nhận thành công.`,
         entityType: 'APPOINTMENT',
@@ -603,8 +691,28 @@ export class AppointmentService {
         email: updated.customer?.email || undefined,
         subject: `[Car Service Center] Xác nhận lịch hẹn thành công - Ngày ${dateStr}`,
         html: confirmHtml,
+        variables: {
+          customerName: updated.customer?.full_name || '',
+          licensePlate: updated.vehicle?.license_plate || '',
+          vehicleModel,
+          appointmentDate: dateStr,
+          appointmentTime: timeStr,
+          servicesSummary: services.join('||'),
+        },
       })
       .catch(err => console.error('Failed to send appointment confirmed notification:', err));
+
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Xác nhận lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      beforeData: { status: 'REQUESTED' },
+      afterData: { status: 'CONFIRMED' },
+    });
 
     return updated;
   }
@@ -669,6 +777,7 @@ export class AppointmentService {
       .notifyAndEmail({
         userId: updated.customer_id,
         type: 'APPOINTMENT_CANCELLED',
+        eventKey: 'BOOKING_CANCELLED',
         title: `Lịch hẹn ngày ${cancelDateStr} đã bị hủy`,
         message: `Lịch hẹn${updated.vehicle?.license_plate ? ` xe ${updated.vehicle.license_plate}` : ''} lúc ${cancelTimeStr} ngày ${cancelDateStr} đã bị hủy. Lý do: ${cancelReason}`,
         entityType: 'APPOINTMENT',
@@ -676,6 +785,13 @@ export class AppointmentService {
         email: updated.customer?.email || undefined,
         subject: `[Car Service Center] Thông báo hủy lịch hẹn ngày ${cancelDateStr}`,
         html: cancelHtml,
+        variables: {
+          customerName: updated.customer?.full_name || '',
+          licensePlate: updated.vehicle?.license_plate || '',
+          vehicleModel: cancelVehicleInfo,
+          appointmentDate: cancelDateStr,
+          appointmentTime: cancelTimeStr,
+        },
       })
       .catch(err => console.error('Failed to send appointment cancelled notification:', err));
 
@@ -691,6 +807,17 @@ export class AppointmentService {
         .catch(err => console.error('Failed to notify staff on appointment cancelled:', err));
     }
 
+    await auditLogService.recordSafe({
+      module: 'APPOINTMENT_INTAKE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'APPOINTMENT',
+      entityId: updated.id,
+      entityKey: updated.vehicle?.license_plate,
+      status: AuditStatus.SUCCESS,
+      summary: `Hủy lịch hẹn #${updated.id} (${updated.vehicle?.license_plate || ''})`,
+      afterData: { status: 'CANCELLED', cancelReason },
+    });
+
     return updated;
   }
 
@@ -705,6 +832,7 @@ export class AppointmentService {
       parentWorkOrderId?: number;
       symptoms?: string;
       evidenceUrls?: string[];
+      warrantyItemIds?: Array<string | number>;
     }
   ) {
     const appointment = await prisma.appointment.findUnique({
@@ -745,9 +873,52 @@ export class AppointmentService {
 
       let intakeNotes = appointment.notes || '';
       if (isWarrantyApt) {
+        const aptMeta = parseWarrantyMetadataFromNotes(appointment.notes);
+        let resolvedParentWoRef: string | null = null;
+
+        if (arrivalData?.parentWorkOrderId) {
+          let parentWo: { wo_number?: string } | null = null;
+          if (typeof (tx as unknown as { workOrder?: typeof tx.workOrder })?.workOrder?.findUnique === 'function') {
+            parentWo = await tx.workOrder.findUnique({
+              where: { id: Number(arrivalData.parentWorkOrderId) },
+              select: { wo_number: true },
+            });
+          }
+          resolvedParentWoRef = parentWo?.wo_number || String(arrivalData.parentWorkOrderId);
+        } else if (aptMeta.parentWoRef) {
+          resolvedParentWoRef = aptMeta.parentWoRef;
+        } else if (aptMeta.warrantyItemKeys.length > 0) {
+          const [enrichedApt] = await attachWarrantyContextToRecords(
+            tx,
+            [{ notes: appointment.notes, is_warranty: true }],
+            () => true
+          );
+          resolvedParentWoRef =
+            enrichedApt?.warranty_context?.parentWoNumber ||
+            (enrichedApt?.warranty_context?.parentWorkOrderId
+              ? String(enrichedApt.warranty_context.parentWorkOrderId)
+              : null);
+        }
+
+        const effectiveWarrantyKeys =
+          arrivalData?.warrantyItemIds && arrivalData.warrantyItemIds.length > 0
+            ? arrivalData.warrantyItemIds.map(normalizeWarrantyItemKey)
+            : aptMeta.warrantyItemKeys;
+
+        const hasParentLineInNotes = Boolean(aptMeta.parentWoRef);
+        const hasItemsLineInNotes = aptMeta.warrantyItemKeys.length > 0;
+        const shouldOverrideItems =
+          Boolean(arrivalData?.warrantyItemIds && arrivalData.warrantyItemIds.length > 0) ||
+          (!hasItemsLineInNotes && effectiveWarrantyKeys.length > 0);
+
         const extraWarrantyLines = [
           `[TIẾP NHẬN BẢO HÀNH TỪ LỊCH HẸN #${appointment.id}]`,
-          arrivalData?.parentWorkOrderId ? `Phiếu dịch vụ gốc: #${arrivalData.parentWorkOrderId}` : null,
+          resolvedParentWoRef && (!hasParentLineInNotes || arrivalData?.parentWorkOrderId)
+            ? `Phiếu dịch vụ gốc: #${resolvedParentWoRef}`
+            : null,
+          shouldOverrideItems && effectiveWarrantyKeys.length > 0
+            ? `Hạng mục bảo hành yêu cầu: ${effectiveWarrantyKeys.join(', ')}`
+            : null,
           arrivalData?.symptoms ? `Hiện tượng sự cố thực tế: ${arrivalData.symptoms.trim()}` : null,
         ].filter(Boolean).join('\n');
         intakeNotes = intakeNotes ? `${intakeNotes}\n\n${extraWarrantyLines}` : extraWarrantyLines;
@@ -773,6 +944,7 @@ export class AppointmentService {
       });
 
       // Copy services từ Appointment sang IntakeRecord
+      let finalIntake = intakeRecord as typeof intakeRecord | null;
       if (updatedAppointment.services && updatedAppointment.services.length > 0) {
         await tx.intakeService.createMany({
           data: updatedAppointment.services.map((svc) => ({
@@ -782,7 +954,7 @@ export class AppointmentService {
         });
         
         // Cần fetch lại để include services cho chuẩn, hoặc mutate object
-        const finalIntakeRecord = await tx.intakeRecord.findUnique({
+        finalIntake = await tx.intakeRecord.findUnique({
           where: { id: intakeRecord.id },
           include: {
             customer: { select: { id: true, full_name: true, phone: true } },
@@ -791,10 +963,15 @@ export class AppointmentService {
             services: { include: { service: true } },
           }
         });
-        return { appointment: updatedAppointment, intakeRecord: finalIntakeRecord };
       }
 
-      return { appointment: updatedAppointment, intakeRecord };
+      const [enrichedIntake] = await attachWarrantyContextToRecords(
+        tx,
+        finalIntake ? [finalIntake] : [],
+        (rec) => rec?.intake_type === 'WARRANTY'
+      );
+
+      return { appointment: updatedAppointment, intakeRecord: enrichedIntake };
     });
 
     const plate = appointment.vehicle?.license_plate || '';

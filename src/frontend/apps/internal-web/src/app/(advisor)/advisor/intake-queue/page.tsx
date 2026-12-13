@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import IntakeQueueStats from '@/components/advisor/IntakeQueueStats';
 import IntakeQueueTable from '@/components/advisor/IntakeQueueTable';
 import { IntakeQueueItem, getIntakeQueue } from '@/lib/api/work-order.api';
@@ -12,7 +12,7 @@ export default function IntakeQueuePage() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'QUEUED' | 'CONVERTED' | 'CANCELLED'>('QUEUED');
 
-  const fetchQueue = async () => {
+  const fetchQueue = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -28,11 +28,16 @@ export default function IntakeQueuePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    fetchQueue();
-  }, []);
+    void (async () => {
+      setNowMs(Date.now());
+      await fetchQueue();
+    })();
+  }, [fetchQueue]);
 
   const {
     totalQueue,
@@ -46,12 +51,11 @@ export default function IntakeQueuePage() {
     const filtered: IntakeQueueItem[] = [];
     let totalWaitMins = 0;
     let urgent = 0;
-    const now = Date.now();
 
     for (const item of items) {
       if (item.status === 'QUEUED') {
         counts.QUEUED += 1;
-        const waitMins = Math.max(0, Math.floor((now - new Date(item.arrived_at).getTime()) / 60000));
+        const waitMins = Math.max(0, Math.floor((nowMs - new Date(item.arrived_at).getTime()) / 60000));
         totalWaitMins += waitMins;
         if (waitMins > 30) urgent += 1;
       } else if (item.status === 'CONVERTED') {
@@ -72,7 +76,7 @@ export default function IntakeQueuePage() {
       tabCounts: counts,
       filteredItems: filtered,
     };
-  }, [items, activeTab]);
+  }, [items, activeTab, nowMs]);
 
   return (
     <div className="flex flex-col gap-5 px-3 sm:px-5 lg:px-6 py-3 max-w-[1440px] mx-auto w-full">

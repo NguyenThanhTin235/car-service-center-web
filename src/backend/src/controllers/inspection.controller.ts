@@ -23,12 +23,13 @@ export class InspectionController {
         data: inspection,
         timestamp: Math.floor(Date.now() / 1000),
       });
-    } catch (error: any) {
-      const statusCode = error.message.includes('Không tìm thấy') ? 404 : 500;
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Lỗi khi lấy thông tin kiểm tra xe';
+      const statusCode = msg.includes('Không tìm thấy') ? 404 : 500;
       res.status(statusCode).json({
         success: false,
         code: statusCode,
-        message: error.message || 'Lỗi khi lấy thông tin kiểm tra xe',
+        message: msg,
         data: null,
         timestamp: Math.floor(Date.now() / 1000),
       });
@@ -83,15 +84,16 @@ export class InspectionController {
         data: finding,
         timestamp: Math.floor(Date.now() / 1000),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Lỗi khi thêm vấn đề phát hiện';
       let statusCode = 400;
-      if (error.message.includes('Không tìm thấy')) statusCode = 404;
-      else if (error.message.includes('đã kết thúc') || error.message.includes('Không thể')) statusCode = 422;
+      if (msg.includes('Không tìm thấy')) statusCode = 404;
+      else if (msg.includes('đã kết thúc') || msg.includes('Không thể')) statusCode = 422;
 
       res.status(statusCode).json({
         success: false,
         code: statusCode,
-        message: error.message || 'Lỗi khi thêm vấn đề phát hiện',
+        message: msg,
         data: null,
         timestamp: Math.floor(Date.now() / 1000),
       });
@@ -134,15 +136,16 @@ export class InspectionController {
         data: updated,
         timestamp: Math.floor(Date.now() / 1000),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Lỗi khi cập nhật vấn đề kiểm tra';
       let statusCode = 400;
-      if (error.message.includes('Không tìm thấy')) statusCode = 404;
-      else if (error.message.includes('đã kết thúc')) statusCode = 422;
+      if (msg.includes('Không tìm thấy')) statusCode = 404;
+      else if (msg.includes('đã kết thúc')) statusCode = 422;
 
       res.status(statusCode).json({
         success: false,
         code: statusCode,
-        message: error.message || 'Lỗi khi cập nhật vấn đề kiểm tra',
+        message: msg,
         data: null,
         timestamp: Math.floor(Date.now() / 1000),
       });
@@ -166,17 +169,18 @@ export class InspectionController {
         data: { id: result.id },
         timestamp: Math.floor(Date.now() / 1000),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Lỗi khi xóa vấn đề kiểm tra';
       let statusCode = 400;
-      if (error.message.includes('Không tìm thấy')) statusCode = 404;
-      else if (error.message.includes('liên kết với công việc') || error.message.includes('đã kết thúc')) {
+      if (msg.includes('Không tìm thấy')) statusCode = 404;
+      else if (msg.includes('liên kết với công việc') || msg.includes('đã kết thúc')) {
         statusCode = 422;
       }
 
       res.status(statusCode).json({
         success: false,
         code: statusCode,
-        message: error.message || 'Lỗi khi xóa vấn đề kiểm tra',
+        message: msg,
         data: null,
         timestamp: Math.floor(Date.now() / 1000),
       });

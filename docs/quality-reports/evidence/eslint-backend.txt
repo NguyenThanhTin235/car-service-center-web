@@ -1,0 +1,748 @@
+﻿
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\appointment.controller.ts
+   37:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   53:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  103:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  139:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  157:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  193:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  220:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\audit-log.controller.ts
+   46:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   89:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  119:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  140:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  203:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\auth.controller.ts
+   75:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  121:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  203:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  233:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  250:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  291:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  313:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  330:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  342:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  382:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  408:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\check-in.controller.ts
+   58:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   97:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  124:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\customer.controller.ts
+   19:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   35:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   52:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   68:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   84:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  100:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  116:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  133:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\dashboard.controller.ts
+   9:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  86:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\employee.controller.ts
+  18:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  29:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  40:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  51:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  63:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  75:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  86:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\inspection.controller.ts
+   26:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   86:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  137:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  169:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\intake.controller.ts
+   32:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   59:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  116:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  148:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\inventory.controller.ts
+   22:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   26:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   36:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   49:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   63:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   73:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   83:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   92:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  101:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  114:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  122:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  132:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  145:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  159:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  169:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  179:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  191:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  203:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  204:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  210:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  220:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  231:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  234:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  242:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  245:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  257:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  260:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  271:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  284:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  298:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  308:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  318:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\invoice.controller.ts
+   16:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   39:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   89:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  128:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  146:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  173:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  191:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  231:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  249:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  272:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  290:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  330:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  348:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  349:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  349:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  372:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  390:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  391:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  391:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  413:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\job-type.controller.ts
+  21:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  31:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  42:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  66:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\payment.controller.ts
+   12:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   52:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   92:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  110:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  133:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  162:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  185:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  203:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  204:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  204:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  235:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  272:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  294:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  295:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  295:57  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  318:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\public.controller.ts
+  103:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  138:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\qc.controller.ts
+   30:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   48:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   89:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  107:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  129:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\quotation.controller.ts
+   31:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   49:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   50:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   71:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   89:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  103:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  107:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  111:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  129:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  168:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  207:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  208:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  229:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  247:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  248:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  272:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  290:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  311:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  329:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  330:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  358:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  373:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\report.controller.ts
+  15:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  17:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  33:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  35:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  69:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\service-category.controller.ts
+  16:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  26:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  37:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  49:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\service.controller.ts
+  22:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  31:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  41:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  52:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  64:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  83:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\system-catalog.controller.ts
+   17:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   38:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   60:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   70:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   81:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   93:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  105:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\system-config.controller.ts
+   15:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   36:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   57:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   78:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   99:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  120:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  141:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  162:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\upload.controller.ts
+  54:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\user.controller.ts
+  18:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  29:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  40:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  51:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  63:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  75:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  91:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\vehicle.controller.ts
+  12:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  23:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  39:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  69:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\warranty.controller.ts
+   24:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   25:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   26:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   39:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   70:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   71:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   72:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   88:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  123:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\controllers\work-order.controller.ts
+    18:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    32:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    52:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    66:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   125:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   157:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   186:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   233:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   278:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   314:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   370:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   410:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   456:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   497:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   538:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   555:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   565:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   582:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   605:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   644:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   680:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   691:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   701:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   738:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   754:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   795:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   814:59  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   847:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   867:59  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   900:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   940:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   980:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   998:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1026:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1047:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1088:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1123:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1138:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1149:55  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1169:77  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1171:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1183:68  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1191:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1206:87  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1208:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\middlewares\auth.middleware.ts
+   55:3   warning  ES2015 module syntax is preferred over namespaces  @typescript-eslint/no-namespace
+  343:38  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  377:17  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\monitoring\aws\aws-monitoring.adapter.ts
+  235:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  337:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  415:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  485:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\monitoring\monitoring.controller.ts
+   64:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   82:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  116:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  134:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  148:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  162:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  171:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  180:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  203:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\rbac\permission.service.ts
+  43:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  44:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  46:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  49:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  63:55  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\rbac\rbac.service.ts
+  24:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\ai-chat\ai-customer-context.builder.ts
+  208:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  212:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  219:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  445:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  454:68  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  468:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  472:67  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  473:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  479:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  490:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  491:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  516:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  526:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  540:22  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  541:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  544:75  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  624:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  625:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\ai-chat\ai-customer-validator.service.ts
+  126:46  warning  Unnecessary escape character: \-  no-useless-escape
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\ai-job-planner.service.ts
+   40:50  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   77:93  warning  Unnecessary escape character: \-                                            no-useless-escape
+   86:19  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   98:60  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  256:24  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  352:44  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  418:62  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  533:35  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  558:62  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  563:36  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  572:15  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  612:9   warning  The value assigned to 'finalServices' is not used in subsequent statements  no-useless-assignment
+  613:9   warning  The value assigned to 'finalJobs' is not used in subsequent statements      no-useless-assignment
+  624:28  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  633:44  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  636:31  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  645:15  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  745:62  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\ai-part-planner.service.ts
+  148:48  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  265:20  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  266:24  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  289:64  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  294:20  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  348:11  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  354:21  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  355:18  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  357:47  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  443:33  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  499:69  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  500:57  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  619:15  warning  Unexpected any. Specify a different type                             @typescript-eslint/no-explicit-any
+  663:9   warning  The value assigned to 'parsed' is not used in subsequent statements  no-useless-assignment
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\ai-rag\rag-retriever.service.ts
+  284:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  285:64  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  286:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  290:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  291:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  293:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\appointment.service.ts
+    1:36  warning  'PrismaClient' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  116:43  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  121:38  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  127:13  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  164:35  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  168:41  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  173:13  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  479:23  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  669:47  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  882:22  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  948:24  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  972:15  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\audit-log.service.ts
+  118:27  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  221:9   warning  'toDate' is never reassigned. Use 'const' instead  prefer-const
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\auth.service.ts
+  159:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  480:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\booking-config.service.ts
+  226:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  303:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\check-in.service.ts
+  7:7  warning  'workOrderRepo' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\customer.service.ts
+   16:18  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+   32:18  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+  111:36  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+  113:50  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+  115:27  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+  118:56  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+  131:38  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+  183:20  warning  A `require()` style import is forbidden                                  @typescript-eslint/no-require-imports
+  184:20  warning  A `require()` style import is forbidden                                  @typescript-eslint/no-require-imports
+  421:15  warning  'error' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\employee.service.ts
+  23:67  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  24:55  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  84:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\inspection.service.ts
+  285:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\intake.service.ts
+    1:48  warning  'IntakeStatus' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   69:24  warning  A `require()` style import is forbidden                                         @typescript-eslint/no-require-imports
+   70:24  warning  A `require()` style import is forbidden                                         @typescript-eslint/no-require-imports
+  111:58  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  262:11  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+  279:11  warning  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\inventory.service.ts
+    53:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    70:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   247:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   251:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   273:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   325:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   564:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1116:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1156:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1264:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1266:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1287:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1343:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1359:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\invoice.service.ts
+     2:33  warning  'LineType' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+    14:36  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+    41:59  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+    80:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+    87:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   103:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   112:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   119:11  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   122:46  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   123:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   132:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   133:19  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   136:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   262:28  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   266:35  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   577:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   583:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   617:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   625:22  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   630:22  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   708:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   714:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   778:24  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   832:22  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   864:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   870:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   876:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   882:20  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  1037:49  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  1039:50  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  1149:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  1156:18  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  1201:36  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  1213:42  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  1252:36  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\job-type.service.ts
+  21:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\manager-dashboard.service.ts
+  111:10  warning  'groupCount' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\multi-dashboard.service.ts
+   30:26  warning  Unexpected any. Specify a different type                                                         @typescript-eslint/no-explicit-any
+   31:19  warning  Unexpected any. Specify a different type                                                         @typescript-eslint/no-explicit-any
+   33:27  warning  Unexpected any. Specify a different type                                                         @typescript-eslint/no-explicit-any
+   34:30  warning  Unexpected any. Specify a different type                                                         @typescript-eslint/no-explicit-any
+   35:28  warning  Unexpected any. Specify a different type                                                         @typescript-eslint/no-explicit-any
+  122:35  warning  'prevStartDate' is assigned a value but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  122:50  warning  'prevEndDate' is assigned a value but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  127:7   warning  'usersCreatedInPeriod' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  517:21  warning  Unexpected any. Specify a different type                                                         @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\notification.service.ts
+  389:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\payment.service.ts
+   11:3   warning  'SepayIpnPayload' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   37:9   warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   39:16  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   45:24  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   86:27  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  144:22  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  185:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  196:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  224:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  230:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  242:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  249:11  warning  'tendered' is never reassigned. Use 'const' instead                                prefer-const
+  251:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  321:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  380:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  386:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  414:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  433:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  496:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  504:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  510:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  516:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  523:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  598:17  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  603:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  687:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  752:14  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  759:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  814:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  846:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  853:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\qc.service.ts
+   91:9   warning  'totalServices' is never reassigned. Use 'const' instead                     prefer-const
+  200:9   warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  201:16  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  204:21  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  206:51  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  401:50  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  526:53  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  529:35  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  612:35  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  613:22  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  628:37  warning  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+  665:45  warning  'advisorId' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  665:64  warning  'notes' is defined but never used. Allowed unused args must match /^_/u      @typescript-eslint/no-unused-vars
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\quotation.service.ts
+     2:23  warning  'QuotationStatus' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   141:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   147:18  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   165:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   170:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   179:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   184:20  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   252:38  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   422:28  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   423:30  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   423:66  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   540:11  warning  The value assigned to 'currentLines' is not used in subsequent statements          no-useless-assignment
+   624:35  warning  'advisorUserId' is defined but never used. Allowed unused args must match /^_/u    @typescript-eslint/no-unused-vars
+   741:22  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   839:24  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   849:24  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   933:24  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   943:24  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+   953:37  warning  'advisorUserId' is defined but never used. Allowed unused args must match /^_/u    @typescript-eslint/no-unused-vars
+   973:30  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  1010:38  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+  1037:36  warning  Unexpected any. Specify a different type                                           @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\report.service.ts
+  375:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\service-category.service.ts
+  38:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\service.service.ts
+   50:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  165:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  259:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\system-catalog.service.ts
+  24:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\system-config.service.ts
+  620:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\warranty.service.ts
+  184:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\services\work-order.service.ts
+   102:16   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   119:11   warning  'warrantyReason' is never reassigned. Use 'const' instead                              prefer-const
+   236:9    warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   276:9    warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   299:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   316:21   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   340:57   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   341:53   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   343:50   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   366:15   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   465:14   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   479:11   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   491:14   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   503:48   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   529:21   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   530:30   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+   804:103  warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1310:13   warning  'updatedJob' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  1395:55   warning  'advisorUserId' is defined but never used. Allowed unused args must match /^_/u        @typescript-eslint/no-unused-vars
+  1436:12   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1677:18   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1689:32   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1752:9    warning  The value assigned to 'currentStep' is not used in subsequent statements               no-useless-assignment
+  1753:9    warning  The value assigned to 'progressPercent' is not used in subsequent statements           no-useless-assignment
+  1756:55   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1861:58   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1919:45   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1924:17   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1926:44   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1931:37   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1933:36   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  1994:47   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2005:49   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2034:42   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2046:65   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2047:73   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2048:73   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2049:75   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2158:37   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2162:39   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2163:18   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2221:38   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2320:14   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2427:56   warning  'userRole' is defined but never used. Allowed unused args must match /^_/u             @typescript-eslint/no-unused-vars
+  2474:41   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2475:26   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2536:20   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2594:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2605:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2624:64   warning  'userId' is defined but never used. Allowed unused args must match /^_/u               @typescript-eslint/no-unused-vars
+  2624:80   warning  'userRole' is defined but never used. Allowed unused args must match /^_/u             @typescript-eslint/no-unused-vars
+  2743:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2754:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2833:39   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2839:9    warning  The value assigned to 'newStatus' is not used in subsequent statements                 no-useless-assignment
+  2844:41   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2845:38   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2866:9    warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2867:11   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2925:9    warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2926:11   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  2950:9    warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3134:25   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3241:74   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3242:39   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3323:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3334:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3548:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3565:24   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3747:22   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3774:9    warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3796:42   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3797:41   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3801:44   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3801:72   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3806:50   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3807:32   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3867:34   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3867:86   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3872:19   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3893:18   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3925:13   warning  The value assigned to 'releaseInfo' is not used in subsequent statements               no-useless-assignment
+  3925:26   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  3939:58   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  4004:9    warning  The value assigned to 'parsedNotes' is not used in subsequent statements               no-useless-assignment
+  4004:22   warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\utils\invoice-builder.util.ts
+  37:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\utils\jwt.util.ts
+  54:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  72:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\utils\pdf-handover.util.ts
+  269:16  warning  'e' is defined but never used  @typescript-eslint/no-unused-vars
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\utils\redis.util.ts
+   61:12  warning  'err' is defined but never used  @typescript-eslint/no-unused-vars
+  150:14  warning  'err' is defined but never used  @typescript-eslint/no-unused-vars
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\utils\sepay.util.ts
+   27:60  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   54:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  124:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  176:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\TLCN\CAR SERVICE CENTER\CAR SERVICE CENTER\src\backend\src\utils\warranty-metadata.util.ts
+  125:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  126:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:79  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  190:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  231:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  232:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  298:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 610 problems (0 errors, 610 warnings)
+  0 errors and 4 warnings potentially fixable with the `--fix` option.
+

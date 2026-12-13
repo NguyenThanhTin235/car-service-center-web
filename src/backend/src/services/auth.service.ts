@@ -17,6 +17,8 @@ import {
   TOKEN_INVALID_BEFORE_KEY,
   REFRESH_FAMILY_KEY,
 } from '../constants/auth-cache.constant';
+import { auditLogService } from './audit-log.service';
+import { AuditAction, AuditStatus } from '@prisma/client';
 import { FULL_NAME_REGEX, FULL_NAME_INVALID_MSG } from '../dtos/auth.dto';
 import { notificationService } from './notification.service';
 
@@ -26,16 +28,12 @@ export {
   REFRESH_FAMILY_KEY,
 } from '../constants/auth-cache.constant';
 
-// Redis key prefix for pending registrations
 const REGISTER_KEY = (email: string) => `register:${email}`;
-// Redis key prefix for password reset
 const RESET_KEY = (email: string) => `reset:${email}`;
-// OTP TTL in seconds (5 minutes)
 const OTP_TTL = 300;
 
-// Brute-force protection for login
 export const MAX_LOGIN_ATTEMPTS = 5;
-export const LOGIN_LOCK_SECONDS = 15 * 60; // 15 phút
+export const LOGIN_LOCK_SECONDS = 15 * 60;
 const LOGIN_FAIL_KEY = (email: string) => `login_fail:${email.toLowerCase()}`;
 const LOGIN_LOCK_KEY = (email: string) => `login_lock:${email.toLowerCase()}`;
 export const LOGIN_LOCKED_MESSAGE =
@@ -84,9 +82,7 @@ interface PendingReset {
 }
 
 export class AuthService {
-  // ========================
   // UC-03 Login
-  // ========================
   async login(
     email: string,
     passwordPlain: string,
@@ -96,6 +92,12 @@ export class AuthService {
     const lockedUntilRaw = await getCache(LOGIN_LOCK_KEY(email));
     if (lockedUntilRaw) {
       const remaining = Math.ceil((Number(lockedUntilRaw) - Date.now()) / 1000);
+      await auditLogService.recordLoginFailed({
+        email,
+        portal,
+        reasonCode: 'ACCOUNT_LOCKED_TEMPORARILY',
+        summary: `Đăng nhập thất bại do tài khoản ${email} đang bị khóa tạm thời`,
+      });
       throw new LoginLockedError(remaining > 0 ? remaining : LOGIN_LOCK_SECONDS);
     }
 
@@ -110,13 +112,37 @@ export class AuthService {
 
     // Email không tồn tại cũng tính là một lần sai (chống dò tìm tài khoản)
     if (!user) {
+      await auditLogService.recordLoginFailed({
+        email,
+        portal,
+        reasonCode: 'INVALID_CREDENTIALS',
+      });
       await this.registerFailedLogin(email);
       throw new Error('Email hoặc mật khẩu không đúng');
     }
-    if (!user.is_active) throw new Error('Tài khoản đã bị vô hiệu hóa');
+    if (!user.is_active) {
+      await auditLogService.recordLoginFailed({
+        userId: user.id,
+        email: user.email,
+        actorName: user.full_name,
+        actorRole: user.roles?.[0]?.role?.name,
+        portal,
+        reasonCode: 'ACCOUNT_INACTIVE',
+        summary: `Đăng nhập thất bại: tài khoản ${user.email} đã bị vô hiệu hóa`,
+      });
+      throw new Error('Tài khoản đã bị vô hiệu hóa');
+    }
 
     const isMatch = await bcrypt.compare(passwordPlain, user.password_hash);
     if (!isMatch) {
+      await auditLogService.recordLoginFailed({
+        userId: user.id,
+        email: user.email,
+        actorName: user.full_name,
+        actorRole: user.roles?.[0]?.role?.name,
+        portal,
+        reasonCode: 'INVALID_CREDENTIALS',
+      });
       await this.registerFailedLogin(email);
       throw new Error('Email hoặc mật khẩu không đúng');
     }
@@ -124,7 +150,7 @@ export class AuthService {
     // Đăng nhập thành công → reset bộ đếm
     await deleteCache(LOGIN_FAIL_KEY(email));
 
-    const roles = user.roles.map((r: any) => r.role.name);
+    const roles = user.roles.map((r: { role: { name: string } }) => r.role.name);
     const payload: JwtPayload = {
       id: user.id,
       email: user.email,
@@ -132,7 +158,24 @@ export class AuthService {
       roles,
     };
 
-    return this.issueSessionTokens(payload, portal);
+    const session = await this.issueSessionTokens(payload, portal);
+
+    await auditLogService.recordSafe({
+      userId: user.id,
+      actorName: user.full_name,
+      actorEmail: user.email,
+      actorRole: roles[0] || (portal === 'customer' ? 'CUSTOMER' : 'STAFF'),
+      module: 'AUTH',
+      action: AuditAction.LOGIN,
+      entityType: 'AUTH_SESSION',
+      entityId: user.id,
+      entityKey: user.email,
+      status: AuditStatus.SUCCESS,
+      summary: `Đăng nhập thành công (${portal === 'customer' ? 'Customer' : 'Internal'})`,
+      afterData: { portal: portal || 'unknown', roles },
+    });
+
+    return session;
   }
 
   private async issueSessionTokens(
@@ -173,9 +216,7 @@ export class AuthService {
     await setCache(LOGIN_FAIL_KEY(email), String(attempts), LOGIN_LOCK_SECONDS);
   }
 
-  // ========================
   // Refresh Access Token (with Rotation & Reuse Detection)
-  // ========================
   async refreshSession(
     refreshToken: string,
     expectedPortal?: 'internal' | 'customer'
@@ -256,16 +297,21 @@ export class AuthService {
     return { token: nextAccessToken, refreshToken: nextRefreshToken, user: payload };
   }
 
-  // ========================
   // UC-04 Logout (Blacklist Access Token jti + Revoke Refresh Family)
-  // ========================
   async logout(params?: {
     accessToken?: string | null;
     refreshToken?: string | null;
   }): Promise<void> {
+    let logoutActor: { id: number; email?: string; fullName?: string; role?: string } | null = null;
     if (params?.accessToken) {
       try {
         const decoded = verifyAccessToken(params.accessToken);
+        logoutActor = {
+          id: decoded.id,
+          email: decoded.email,
+          fullName: (decoded as unknown as { fullName?: string }).fullName,
+          role: decoded.roles?.[0],
+        };
         if (decoded.jti) {
           const nowSec = Math.floor(Date.now() / 1000);
           const ttl = decoded.exp ? Math.max(1, decoded.exp - nowSec) : 15 * 60;
@@ -279,10 +325,29 @@ export class AuthService {
     if (params?.refreshToken) {
       try {
         const decoded = verifyRefreshToken(params.refreshToken);
+        if (!logoutActor) {
+          logoutActor = { id: decoded.id };
+        }
         await deleteCache(REFRESH_FAMILY_KEY(decoded.id, decoded.familyId));
       } catch {
         // Refresh token already expired or invalid — ignore
       }
+    }
+
+    if (logoutActor) {
+      await auditLogService.recordSafe({
+        userId: logoutActor.id,
+        actorName: logoutActor.fullName,
+        actorEmail: logoutActor.email,
+        actorRole: logoutActor.role,
+        module: 'AUTH',
+        action: AuditAction.LOGOUT,
+        entityType: 'AUTH_SESSION',
+        entityId: logoutActor.id,
+        entityKey: logoutActor.email || String(logoutActor.id),
+        status: AuditStatus.SUCCESS,
+        summary: `Đăng xuất khỏi hệ thống`,
+      });
     }
   }
 
@@ -294,9 +359,7 @@ export class AuthService {
     ]);
   }
 
-  // ========================
   // UC-02 Register — Bước 1: Gửi OTP
-  // ========================
   async sendOtpForRegister(
     fullName: string,
     phone: string,
@@ -327,9 +390,7 @@ export class AuthService {
     await sendOtpEmail(email, otp, 'register');
   }
 
-  // ========================
   // UC-02 Register — Bước 2: Xác thực OTP & Tạo tài khoản
-  // ========================
   async verifyOtpAndCreateUser(email: string, otp: string) {
     const cached = await getCache(REGISTER_KEY(email));
     if (!cached) {
@@ -380,9 +441,7 @@ export class AuthService {
     return this.issueSessionTokens(payload, 'customer');
   }
 
-  // ========================
   // UC-05 Reset Password — Bước 1: Gửi OTP
-  // ========================
   async sendOtpForReset(email: string): Promise<void> {
     const user = await prisma.user.findUnique({
       where: { email },
@@ -402,7 +461,7 @@ export class AuthService {
 
     // UC-05: Chỉ cho phép tài khoản Khách hàng tự khôi phục mật khẩu;
     // tài khoản nhân viên nội bộ do Quản trị viên đặt lại thông qua UC-57.
-    const roleNames = (user.roles ?? []).map((r: any) =>
+    const roleNames = (user.roles ?? []).map((r: { role?: { name?: string } }) =>
       String(r.role?.name || '').toUpperCase().trim()
     );
     const hasCustomerRole = roleNames.includes('CUSTOMER');
@@ -422,9 +481,7 @@ export class AuthService {
     await sendOtpEmail(email, otp, 'reset');
   }
 
-  // ========================
   // UC-05 Reset Password — Bước 1.5: Kiểm tra OTP (không tiêu hủy mã)
-  // ========================
   async verifyResetOtp(email: string, otp: string): Promise<void> {
     const cached = await getCache(RESET_KEY(email));
     if (!cached) {
@@ -438,9 +495,7 @@ export class AuthService {
     }
   }
 
-  // ========================
   // UC-05 Reset Password — Bước 2: Xác thực OTP & Đổi mật khẩu
-  // ========================
   async resetPassword(email: string, otp: string, newPassword: string): Promise<void> {
     const cached = await getCache(RESET_KEY(email));
     if (!cached) {
@@ -466,11 +521,21 @@ export class AuthService {
     await deleteCache(LOGIN_LOCK_KEY(email));
     await deleteCache(LOGIN_FAIL_KEY(email));
     await this.revokeAllUserTokens(updatedUser.id);
+
+    await auditLogService.recordSafe({
+      userId: updatedUser.id,
+      actorEmail: email,
+      module: 'AUTH',
+      action: AuditAction.PASSWORD_RESET,
+      entityType: 'USER',
+      entityId: updatedUser.id,
+      entityKey: email,
+      status: AuditStatus.SUCCESS,
+      summary: `Đặt lại mật khẩu qua OTP cho ${email}`,
+    });
   }
 
-  // ========================
   // Resend OTP (dùng chung cho register và reset)
-  // ========================
   async resendOtpRegister(email: string): Promise<void> {
     const cached = await getCache(REGISTER_KEY(email));
     if (!cached) {
@@ -499,9 +564,7 @@ export class AuthService {
     await sendOtpEmail(email, otp, 'reset');
   }
 
-  // ========================
   // UC-06: Get own profile
-  // ========================
   async getProfile(userId: number) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -558,9 +621,7 @@ export class AuthService {
     };
   }
 
-  // ========================
   // UC-06: Update own profile
-  // ========================
   async updateProfile(
     userId: number,
     input: { fullName?: string; phone?: string | null; email?: string; address?: string | null }
@@ -651,11 +712,15 @@ export class AuthService {
       .sendInApp({
         userId,
         type: 'SYSTEM_ALERT',
+        eventKey: 'AUTH_SECURITY_ALERT',
         title: 'Thông tin cá nhân đã được cập nhật',
         message:
           'Hồ sơ tài khoản của bạn vừa được cập nhật thành công. Nếu bạn không thực hiện thay đổi này, vui lòng đổi mật khẩu ngay.',
         entityType: 'USER',
         entityId: userId,
+        variables: {
+          customerName: updated.full_name,
+        },
       })
       .catch((err) => console.error('Failed to notify user on profile updated:', err));
 
@@ -681,9 +746,7 @@ export class AuthService {
     };
   }
 
-  // ========================
   // Change own password (authenticated)
-  // ========================
   async changePassword(userId: number, currentPassword: string, newPassword: string): Promise<void> {
     if (currentPassword === newPassword) {
       throw new AuthHttpError(400, 'Mật khẩu mới không được trùng với mật khẩu hiện tại.');
@@ -709,6 +772,16 @@ export class AuthService {
     });
 
     await this.revokeAllUserTokens(userId);
+
+    await auditLogService.recordSafe({
+      userId,
+      module: 'AUTH',
+      action: AuditAction.PASSWORD_CHANGE,
+      entityType: 'USER',
+      entityId: userId,
+      status: AuditStatus.SUCCESS,
+      summary: `Người dùng tự đổi mật khẩu`,
+    });
   }
 }
 

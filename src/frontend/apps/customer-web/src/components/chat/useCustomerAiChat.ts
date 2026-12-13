@@ -24,17 +24,24 @@ import {
   StoredChatMessage,
 } from './aiChatUtils';
 
-function resolveFriendlyChatError(err: any, isRetry = false): string {
-  if (err?.isTimeout || err?.code === 'STREAM_TIMEOUT') {
+function resolveFriendlyChatError(err: unknown, isRetry = false): string {
+  const e = err as {
+    isTimeout?: boolean;
+    code?: string;
+    status?: number;
+    message?: string;
+    response?: { status?: number; data?: { message?: string } };
+  };
+  if (e?.isTimeout || e?.code === 'STREAM_TIMEOUT') {
     return 'Trợ lý AI phản hồi lâu hơn bình thường do hệ thống đang bận. Anh/Chị vui lòng thử gửi lại nhé.';
   }
 
-  const status = err?.status ?? err?.response?.status;
+  const status = e?.status ?? e?.response?.status;
   const rawServerMsg =
-    typeof err?.response?.data?.message === 'string'
-      ? err.response.data.message.trim()
-      : typeof err?.message === 'string'
-        ? err.message.trim()
+    typeof e?.response?.data?.message === 'string'
+      ? e.response.data.message.trim()
+      : typeof e?.message === 'string'
+        ? e.message.trim()
         : '';
   const isRawEnglishError =
     /^(internal server error|bad gateway|service unavailable|gateway timeout|network error|request failed|too many requests|http \d{3})/i.test(
@@ -201,23 +208,25 @@ export function useCustomerAiChat() {
         window.sessionStorage,
         activeUserId
       );
-      setMessages(userMsgs);
-
-      const savedOpen = window.sessionStorage.getItem(getUserOpenKey(activeUserId));
-      if (savedOpen === '1') {
-        setIsOpenState(true);
-      }
-
-      if (promoted) {
-        loadWelcome(activeUserId, userMsgs);
-      }
+      queueMicrotask(() => {
+        setMessages(userMsgs);
+        const savedOpen = window.sessionStorage.getItem(getUserOpenKey(activeUserId));
+        if (savedOpen === '1') {
+          setIsOpenState(true);
+        }
+        if (promoted) {
+          void loadWelcome(activeUserId, userMsgs);
+        }
+      });
     } else {
       const guestMsgs = safeParseChatHistory(window.sessionStorage.getItem(GUEST_HISTORY_KEY));
-      setMessages(guestMsgs);
-      const savedOpen = window.sessionStorage.getItem(GUEST_OPEN_KEY);
-      if (savedOpen === '1') {
-        setIsOpenState(true);
-      }
+      queueMicrotask(() => {
+        setMessages(guestMsgs);
+        const savedOpen = window.sessionStorage.getItem(GUEST_OPEN_KEY);
+        if (savedOpen === '1') {
+          setIsOpenState(true);
+        }
+      });
     }
   }, [activeUserId, loadWelcome]);
 
@@ -243,7 +252,9 @@ export function useCustomerAiChat() {
   // Lazy-fetch welcome message the first time the panel is opened with empty messages
   useEffect(() => {
     if (isOpen && messages.length === 0 && !welcomeLoading) {
-      loadWelcome(activeUserId, null);
+      queueMicrotask(() => {
+        void loadWelcome(activeUserId, null);
+      });
     }
   }, [isOpen, messages.length, welcomeLoading, activeUserId, loadWelcome]);
 
@@ -349,7 +360,7 @@ export function useCustomerAiChat() {
         const updated = [...withUser, botMsg];
         setMessages(updated);
         persistMessages(activeUserId, updated);
-      } catch (err: any) {
+      } catch (err: unknown) {
         clearPendingTimers();
         if (err instanceof AiChatRequestError && err.isAborted) {
           // Remove unanswered pending user bubble and restore draft to composer

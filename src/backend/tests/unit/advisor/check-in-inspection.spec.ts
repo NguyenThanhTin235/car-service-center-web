@@ -66,7 +66,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
   });
 
   describe('SA-CHK-UT-01: CheckInService.createOrUpdateCheckIn (saveCheckIn & validation)', () => {
-    it('tạo mới check-in thành công và chuyển WorkOrder từ DRAFT sang IN_PLANNING', async () => {
+    it("[AT-UT-134][UC-30] tạo mới check-in thành công và chuyển WorkOrder từ DRAFT sang IN_PLANNING", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 10,
         status: 'DRAFT',
@@ -114,7 +114,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       });
     });
 
-    it('cập nhật check-in đã tồn tại khi WorkOrder đang ở IN_PLANNING', async () => {
+    it("[AT-UT-135][UC-30] cập nhật check-in đã tồn tại khi WorkOrder đang ở IN_PLANNING", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 10,
         status: 'IN_PLANNING',
@@ -145,7 +145,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       expect(prismaMock.workOrder.update).not.toHaveBeenCalled();
     });
 
-    it('từ chối tạo mới khi thiếu ODO (mileage) hoặc tình trạng ngoại thất', async () => {
+    it("[AT-UT-136][UC-30] từ chối tạo mới khi thiếu ODO (mileage) hoặc tình trạng ngoại thất", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 10,
         status: 'DRAFT',
@@ -164,7 +164,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       ).rejects.toThrow('Thiếu thông tin bắt buộc để tạo ghi nhận tình trạng xe.');
     });
 
-    it('báo lỗi khi không tìm thấy WorkOrder', async () => {
+    it("[AT-UT-137][UC-30] báo lỗi khi không tìm thấy WorkOrder", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -183,7 +183,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
   });
 
   describe('SA-CHK-UT-02: CheckInService.confirmCheckIn & khóa sau khi duyệt báo giá', () => {
-    it('xác nhận Check-in thành công (PENDING_CONFIRMATION -> CONFIRMED) và chuyển DRAFT -> IN_PLANNING', async () => {
+    it("[AT-UT-138][UC-30] xác nhận Check-in thành công (PENDING_CONFIRMATION -> CONFIRMED) và chuyển DRAFT -> IN_PLANNING", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 10,
         status: 'DRAFT',
@@ -209,7 +209,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       });
     });
 
-    it('chặn xác nhận lại nếu Check-in đã CONFIRMED', async () => {
+    it("[AT-UT-139][UC-30] chặn xác nhận lại nếu Check-in đã CONFIRMED", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 10,
         status: 'IN_PLANNING',
@@ -221,7 +221,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       );
     });
 
-    it('chặn cập nhật Check-in sau khi khách hàng đã duyệt báo giá (APPROVED/IN_PROGRESS/RELEASED/CLOSED)', async () => {
+    it("[AT-UT-140][UC-30] chặn cập nhật Check-in sau khi khách hàng đã duyệt báo giá (APPROVED/IN_PROGRESS/RELEASED/CLOSED)", async () => {
       for (const lockedStatus of ['APPROVED', 'IN_PROGRESS', 'BILLING_REQUESTED', 'FINANCIAL_CLEARED', 'RELEASED', 'CLOSED']) {
         prismaMock.workOrder.findUnique.mockResolvedValue({
           id: 10,
@@ -237,7 +237,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
   });
 
   describe('SA-INS-UT-01: InspectionService.addFinding & updateFinding', () => {
-    it('tạo Finding mới, tự động khởi tạo Inspection và hạng mục WoService tương ứng', async () => {
+    it("[AT-UT-141][UC-30] tạo Finding mới, tự động khởi tạo Inspection và hạng mục WoService tương ứng", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 20,
         status: 'IN_PLANNING',
@@ -287,7 +287,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       );
     });
 
-    it('chặn thêm Finding khi WorkOrder đã RELEASED, CLOSED hoặc CANCELLED', async () => {
+    it("[AT-UT-142][UC-30] chặn thêm Finding khi WorkOrder đã RELEASED, CLOSED hoặc CANCELLED", async () => {
       prismaMock.workOrder.findUnique.mockResolvedValue({
         id: 20,
         status: 'RELEASED',
@@ -303,7 +303,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       ).rejects.toThrow('Không thể chỉnh sửa kiểm tra xe.');
     });
 
-    it('cập nhật Finding và liên kết job_id thành công', async () => {
+    it("[AT-UT-143][UC-30] cập nhật Finding và liên kết job_id thành công", async () => {
       prismaMock.finding.findUnique.mockResolvedValue({
         id: 101,
         inspection: { work_order: { id: 20, status: 'IN_PLANNING' } },
@@ -333,7 +333,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
   });
 
   describe('SA-INS-UT-02: InspectionService.deleteFinding guard khi liên kết Job', () => {
-    it('từ chối xóa Finding khi đã liên kết với Job đang thực hiện (IN_PROGRESS)', async () => {
+    it("[AT-UT-144][UC-30] từ chối xóa Finding khi đã liên kết với Job đang thực hiện (IN_PROGRESS)", async () => {
       prismaMock.finding.findUnique.mockResolvedValue({
         id: 101,
         marker_type: 'DENT',
@@ -354,7 +354,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       expect(prismaMock.finding.delete).not.toHaveBeenCalled();
     });
 
-    it('từ chối xóa Finding khi Job ở trạng thái PLANNED nhưng đã phân công kỹ thuật viên (employee_id !== null)', async () => {
+    it("[AT-UT-145][UC-30] từ chối xóa Finding khi Job ở trạng thái PLANNED nhưng đã phân công kỹ thuật viên (employee_id !== null)", async () => {
       prismaMock.finding.findUnique.mockResolvedValue({
         id: 102,
         marker_type: 'SCRATCH',
@@ -380,7 +380,7 @@ describe('SA Unit Tests - Check-In & Inspection (SA-CHK-UT, SA-INS-UT)', () => {
       expect(prismaMock.finding.delete).not.toHaveBeenCalled();
     });
 
-    it('cho phép xóa Finding khi Job ở trạng thái PLANNED và chưa phân công thợ, đồng thời dọn dẹp WoService tự tạo', async () => {
+    it("[AT-UT-146][UC-30] cho phép xóa Finding khi Job ở trạng thái PLANNED và chưa phân công thợ, đồng thời dọn dẹp WoService tự tạo", async () => {
       prismaMock.finding.findUnique.mockResolvedValue({
         id: 103,
         marker_type: 'DENT',

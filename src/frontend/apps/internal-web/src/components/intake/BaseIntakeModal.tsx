@@ -9,13 +9,35 @@ import {
   validateRequired,
 } from '@/lib/utils/validators';
 
+export interface IntakeVehicle {
+  id: number | string;
+  licensePlate?: string;
+  license_plate?: string;
+  make?: string;
+  model?: string;
+  color?: string | null;
+  year?: number | null;
+  vehicleSize?: string;
+  isActive?: boolean;
+  status?: string;
+}
+
+export interface IntakeCustomer {
+  id: number | string;
+  fullName?: string;
+  phone?: string;
+  email?: string | null;
+  vehicles?: IntakeVehicle[];
+  [key: string]: unknown;
+}
+
 export interface IntakeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => void;
+  onSubmit: (data: Record<string, unknown>) => void;
   loading?: boolean;
   services?: Array<{ id: number; name: string }>;
-  customers?: any[];
+  customers?: IntakeCustomer[];
   onCustomerSearch?: (query: string) => void;
   onVehicleAdded?: (customerId: number, vehicle: QuickVehicleCreated) => void;
 }
@@ -75,17 +97,19 @@ export default function BaseIntakeModal({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [stepError, setStepError] = useState<string | null>(null);
   const [quickVehicleOpen, setQuickVehicleOpen] = useState(false);
-  const [addedVehiclesByCustomer, setAddedVehiclesByCustomer] = useState<Record<string, any[]>>({});
+  const [addedVehiclesByCustomer, setAddedVehiclesByCustomer] = useState<Record<string, IntakeVehicle[]>>({});
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
   useEffect(() => {
     if (isOpen) {
-      setStep(1);
-      setIsNewCustomer(false);
-      setServiceIds([]);
-      setFieldErrors({});
-      setStepError(null);
-      setFormData(INITIAL_FORM_DATA);
+      queueMicrotask(() => {
+        setStep(1);
+        setIsNewCustomer(false);
+        setServiceIds([]);
+        setFieldErrors({});
+        setStepError(null);
+        setFormData(INITIAL_FORM_DATA);
+      });
     }
   }, [isOpen]);
 
@@ -104,17 +128,17 @@ export default function BaseIntakeModal({
     if (!formData.customerId) return [];
     const baseVehicles = selectedCustomer?.vehicles || [];
     const localAdded = addedVehiclesByCustomer[formData.customerId] || [];
-    const merged = [...baseVehicles];
+    const merged: IntakeVehicle[] = [...baseVehicles];
     for (const v of localAdded) {
-      if (!merged.some((item: any) => Number(item.id) === Number(v.id))) {
+      if (!merged.some((item) => Number(item.id) === Number(v.id))) {
         merged.push(v);
       }
     }
-    return merged.filter((v: any) => v.isActive !== false && v.status !== 'INACTIVE');
+    return merged.filter((v) => v.isActive !== false && v.status !== 'INACTIVE');
   }, [formData.customerId, selectedCustomer, addedVehiclesByCustomer]);
 
   const selectedVehicle = useMemo(() => {
-    return availableVehicles.find((v: any) => v.id.toString() === formData.vehicleId.toString());
+    return availableVehicles.find((v) => v.id.toString() === formData.vehicleId.toString());
   }, [availableVehicles, formData.vehicleId]);
 
   const selectedServices = useMemo(() => {
@@ -195,7 +219,7 @@ export default function BaseIntakeModal({
       return;
     }
 
-    const payload: any = {
+    const payload: Record<string, unknown> = {
       intakeType: mode,
       arrivedAt: new Date().toISOString(),
       ...(isTowIn ? { towCompany: formData.towCompany } : {}),
@@ -590,7 +614,7 @@ export default function BaseIntakeModal({
                           </div>
                         ) : (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {availableVehicles.map((v: any) => {
+                            {availableVehicles.map((v) => {
                               const isSelected = formData.vehicleId === v.id.toString();
                               return (
                                 <button

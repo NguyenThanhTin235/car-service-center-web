@@ -1,24 +1,13 @@
-import { PricingType } from '@prisma/client';
+import { AuditAction, AuditStatus, Prisma, PricingType, VehicleSize } from '@prisma/client';
 import prisma from '../utils/prisma';
 import * as redisUtil from '../utils/redis.util';
+import { auditLogService } from './audit-log.service';
+import { safeInvalidateCatalogCache } from '../utils/http-response.util';
 
 const CATALOG_CACHE_TTL_SECONDS = 300;
 const isCatalogCacheEnabled = (): boolean => process.env.NODE_ENV !== 'test';
 
-const invalidateCatalogCache = () => {
-  try {
-    if (
-      Object.prototype.hasOwnProperty.call(redisUtil, 'deleteCacheByPrefix') &&
-      typeof (redisUtil as { deleteCacheByPrefix?: (p: string) => Promise<void> }).deleteCacheByPrefix === 'function'
-    ) {
-      void (redisUtil as { deleteCacheByPrefix: (p: string) => Promise<void> })
-        .deleteCacheByPrefix('catalog:')
-        .catch(() => {});
-    }
-  } catch {
-    // Ignore when mocked without deleteCacheByPrefix
-  }
-};
+const invalidateCatalogCache = () => safeInvalidateCatalogCache(redisUtil);
 
 export interface CreateServiceDto {
   categoryId: number;
@@ -46,7 +35,7 @@ export class ServiceService {
    * UC-59: Lấy danh sách danh mục dịch vụ
    */
   async getServices(search?: string, categoryId?: number, page = 1, limit = 10, all = false, isActive?: boolean) {
-    const where: any = {};
+    const where: Prisma.ServiceWhereInput = {};
     if (search) where.name = { contains: search };
     if (categoryId) where.category_id = categoryId;
     if (isActive !== undefined) where.is_active = isActive;
@@ -161,7 +150,7 @@ export class ServiceService {
         await tx.vehicleSizePrice.createMany({
           data: data.sizePrices.map((s) => ({
             service_id: template.id,
-            vehicle_size: s.vehicleSize as any,
+            vehicle_size: s.vehicleSize as VehicleSize,
             price: s.price,
           })),
           skipDuplicates: true,
@@ -172,8 +161,20 @@ export class ServiceService {
         where: { id: template.id },
         include: { category: true, size_prices: true },
       });
-    }).then((res) => {
+    }).then(async (res) => {
       invalidateCatalogCache();
+      if (res) {
+        await auditLogService.recordSafe({
+          module: 'CATALOG_SERVICE',
+          action: AuditAction.CREATE,
+          entityType: 'SERVICE',
+          entityId: res.id,
+          entityKey: res.name,
+          status: AuditStatus.SUCCESS,
+          summary: `Tạo dịch vụ "${res.name}" (${res.pricing_type})`,
+          afterData: { id: res.id, name: res.name, pricingType: res.pricing_type, fixedPrice: res.fixed_price },
+        });
+      }
       return res;
     });
   }
@@ -243,7 +244,7 @@ export class ServiceService {
           await tx.vehicleSizePrice.createMany({
             data: data.sizePrices.map((s) => ({
               service_id: id,
-              vehicle_size: s.vehicleSize as any,
+              vehicle_size: s.vehicleSize as VehicleSize,
               price: s.price,
             })),
             skipDuplicates: true,
@@ -255,8 +256,21 @@ export class ServiceService {
         where: { id },
         include: { category: true, size_prices: true },
       });
-    }).then((res) => {
+    }).then(async (res) => {
       invalidateCatalogCache();
+      if (res) {
+        await auditLogService.recordSafe({
+          module: 'CATALOG_SERVICE',
+          action: AuditAction.UPDATE,
+          entityType: 'SERVICE',
+          entityId: id,
+          entityKey: res.name,
+          status: AuditStatus.SUCCESS,
+          summary: `Cập nhật dịch vụ "${res.name}"`,
+          beforeData: { name: existing.name, pricingType: existing.pricing_type, fixedPrice: existing.fixed_price, isActive: existing.is_active },
+          afterData: { name: res.name, pricingType: res.pricing_type, fixedPrice: res.fixed_price, isActive: res.is_active },
+        });
+      }
       return res;
     });
   }
@@ -273,6 +287,17 @@ export class ServiceService {
       data: { is_active: !existing.is_active },
     });
     invalidateCatalogCache();
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'SERVICE',
+      entityId: id,
+      entityKey: existing.name,
+      status: AuditStatus.SUCCESS,
+      summary: `${!existing.is_active ? 'Kích hoạt' : 'Ngừng cung cấp'} dịch vụ "${existing.name}"`,
+      beforeData: { isActive: existing.is_active },
+      afterData: { isActive: !existing.is_active },
+    });
     return { isActive: !existing.is_active };
   }
 
@@ -347,6 +372,16 @@ export class ServiceService {
     });
 
     invalidateCatalogCache();
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.DELETE,
+      entityType: 'SERVICE',
+      entityId: id,
+      entityKey: existing.name,
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa dịch vụ "${existing.name}"`,
+      beforeData: { id, name: existing.name },
+    });
     return {
       deleted: true,
       isDeactivated: false,

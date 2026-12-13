@@ -14,6 +14,7 @@ import { fetchVehicles } from '@/store/slices/vehicleSlice';
 import { downloadHandoverPdfBlob } from '@/lib/api/work-order.api';
 import { downloadInvoicePdfBlob } from '@/lib/api/invoice.api';
 import Toast from '@/components/shared/Toast';
+import CustomerAftercareNav from '@/components/shared/CustomerAftercareNav';
 import { downloadPdfBlob, formatVnd, parseComplaintText } from '@/utils/customerHelpers';
 
 const DEFAULT_COMPLAINT_FALLBACK = 'Kiểm tra bảo dưỡng định kỳ tổng quát phương tiện';
@@ -178,8 +179,9 @@ export default function HistoryView({
         setToastMsg(`Đã tải xuống Hóa đơn #${item.invoice.invoice_number}`);
       }
       setToastType('success');
-    } catch (err: any) {
-      setToastMsg('Không thể tải PDF: ' + (err.response?.data?.message || err.message || 'Lỗi hệ thống'));
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
+      setToastMsg('Không thể tải PDF: ' + (apiErr?.response?.data?.message || apiErr?.message || 'Lỗi hệ thống'));
       setToastType('error');
     } finally {
       setDownloading(null);
@@ -199,24 +201,19 @@ export default function HistoryView({
     <div className="w-full max-w-[1440px] mx-auto space-y-6">
       {toastMsg && <Toast message={toastMsg} type={toastType} onClose={() => setToastMsg('')} />}
 
+      {!isEmbedded && <CustomerAftercareNav active="history" />}
+
       {/* ================= HEADER ================= */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-accent text-white flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">history_edu</span>
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Lịch sử bảo dưỡng
-              </h1>
-              {!isEmbedded && (
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Tra cứu toàn bộ hồ sơ kỹ thuật, biên bản bàn giao điện tử và phụ tùng đã thay thế.
-                </p>
-              )}
-            </div>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Lịch sử bảo dưỡng
+          </h1>
+          {!isEmbedded && (
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Tra cứu toàn bộ hồ sơ kỹ thuật, biên bản bàn giao điện tử và phụ tùng đã thay thế.
+            </p>
+          )}
         </div>
 
         {/* Quick action buttons */}

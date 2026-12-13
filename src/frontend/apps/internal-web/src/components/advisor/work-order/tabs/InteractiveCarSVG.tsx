@@ -27,7 +27,7 @@ interface InteractiveCarSVGProps {
   isReadOnly?: boolean;
 }
 
-export const getMarkerTypeName = (type: MarkerType): string => {
+const getMarkerTypeName = (type: MarkerType): string => {
   const meta = INSPECTION_MARKER_META[type as InspectionMarkerType];
   return meta ? meta.label.split(' / ')[0] : 'Khác';
 };
@@ -464,7 +464,7 @@ const InteractiveCarSVG = React.memo(function InteractiveCarSVG({
                   {/* Dòng 3: Ghi chú nếu có */}
                   {finding.note && (
                     <div className="text-[11px] text-slate-600 bg-slate-50 rounded p-1.5 border border-slate-100 italic line-clamp-2">
-                      "{finding.note}"
+                      &ldquo;{finding.note}&rdquo;
                     </div>
                   )}
 

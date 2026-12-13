@@ -3,11 +3,9 @@ node_modules/
 dist/
 .env
 .next/
-src/backend/node_modules/
 docs/UI/
 docs/plan/
 docs/diagrams/
 src/frontend/apps/customer-web/test-results
 src/frontend/apps/customer-web/playwright-report
 *.exe
-cloudflared.exe

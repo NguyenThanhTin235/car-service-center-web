@@ -15,8 +15,9 @@ export const getUsers = async (req: Request, res: Response) => {
       status as string
     );
     res.json({ status: 'success', ...result });
-  } catch (error: any) {
-    res.status(500).json({ status: 'error', message: error.message || 'Lỗi server' });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Lỗi server';
+    res.status(500).json({ status: 'error', message: msg });
   }
 };
 
@@ -26,9 +27,10 @@ export const getUserById = async (req: Request, res: Response) => {
     const { id } = req.params;
     const user = await userService.getUserById(Number(id));
     res.json({ status: 'success', data: user });
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 500;
-    res.status(statusCode).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 500;
+    res.status(statusCode).json({ status: 'error', message: msg });
   }
 };
 
@@ -37,8 +39,9 @@ export const createUser = async (req: Request, res: Response) => {
   try {
     const newUser = await userService.createUser(req.body);
     res.status(201).json({ status: 'success', message: 'Tạo tài khoản thành công', data: newUser });
-  } catch (error: any) {
-    res.status(400).json({ status: 'error', message: error.message || 'Lỗi khi tạo tài khoản' });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Lỗi khi tạo tài khoản';
+    res.status(400).json({ status: 'error', message: msg });
   }
 };
 
@@ -48,9 +51,10 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const updatedUser = await userService.updateUser(Number(id), req.body);
     res.json({ status: 'success', message: 'Cập nhật tài khoản thành công', data: updatedUser });
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
-    res.status(statusCode).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
+    res.status(statusCode).json({ status: 'error', message: msg });
   }
 };
 
@@ -60,9 +64,10 @@ export const deactivateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     await userService.deactivateUser(Number(id));
     res.status(204).send();
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
-    res.status(statusCode).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
+    res.status(statusCode).json({ status: 'error', message: msg });
   }
 };
 
@@ -72,9 +77,10 @@ export const reactivateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     await userService.reactivateUser(Number(id));
     res.json({ status: 'success', message: 'Khôi phục tài khoản thành công' });
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
-    res.status(statusCode).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
+    res.status(statusCode).json({ status: 'error', message: msg });
   }
 };
 
@@ -88,8 +94,9 @@ export const resetUserPassword = async (req: Request, res: Response) => {
     }
     await userService.resetPassword(Number(id), newPassword);
     res.json({ status: 'success', message: 'Đặt lại mật khẩu thành công' });
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
-    res.status(statusCode).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
+    res.status(statusCode).json({ status: 'error', message: msg });
   }
 };

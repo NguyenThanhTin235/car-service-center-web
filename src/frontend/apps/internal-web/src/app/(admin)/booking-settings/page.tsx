@@ -8,6 +8,8 @@ import {
   fetchAdminBookingConfig,
   updateAdminBookingConfig,
 } from '@/lib/api/booking-config.api';
+import UnsavedChangesBar from '@/components/admin/system-config/UnsavedChangesBar';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 
 const WEEKDAYS_UI = [
   { day: 1, label: 'Thứ 2', short: 'T2' },
@@ -26,29 +28,44 @@ function toMinutes(hhmm: string): number {
 
 export default function AdminBookingSettingsPage() {
   const [config, setConfig] = useState<BookingScheduleConfig>(DEFAULT_BOOKING_CONFIG);
+  const [savedConfig, setSavedConfig] = useState<BookingScheduleConfig>(DEFAULT_BOOKING_CONFIG);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [newSlot, setNewSlot] = useState('11:00');
   const [newClosedDate, setNewClosedDate] = useState('');
+  const [newBreakStart, setNewBreakStart] = useState('12:00');
+  const [newBreakEnd, setNewBreakEnd] = useState('13:30');
+
+  const { isDirty, pendingHref, confirmLeave, cancelLeave } = useUnsavedChangesGuard(
+    config,
+    savedConfig
+  );
 
   const loadConfig = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await fetchAdminBookingConfig();
-      setConfig(data);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || 'Không thể tải cấu hình lịch hẹn.');
+      const normalized = { ...data, breakIntervals: data.breakIntervals || [] };
+      setConfig(normalized);
+      setSavedConfig(normalized);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      setError(
+        e?.response?.data?.message || e?.message || 'Không thể tải cấu hình lịch hẹn.'
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadConfig();
+    void Promise.resolve().then(() => loadConfig());
   }, [loadConfig]);
+
+  const breakIntervals = useMemo(() => config.breakIntervals || [], [config.breakIntervals]);
 
   const morningSlots = useMemo(
     () => config.timeSlots.filter((s) => toMinutes(s) < 12 * 60),
@@ -79,8 +96,20 @@ export default function AdminBookingSettingsPage() {
       toast.error('Khung giờ phải đúng định dạng HH:mm.');
       return;
     }
-    if (toMinutes(trimmed) < toMinutes(config.openTime) || toMinutes(trimmed) > toMinutes(config.closeTime)) {
-      toast.error(`Khung giờ ${trimmed} phải nằm trong giờ mở cửa (${config.openTime} – ${config.closeTime}).`);
+    const mins = toMinutes(trimmed);
+    if (mins < toMinutes(config.openTime) || mins > toMinutes(config.closeTime)) {
+      toast.error(
+        `Khung giờ ${trimmed} phải nằm trong giờ mở cửa (${config.openTime} – ${config.closeTime}).`
+      );
+      return;
+    }
+    const hitBreak = breakIntervals.find(
+      (b) => mins >= toMinutes(b.start) && mins < toMinutes(b.end)
+    );
+    if (hitBreak) {
+      toast.error(
+        `Khung giờ ${trimmed} nằm trong thời gian nghỉ giữa ca (${hitBreak.start} – ${hitBreak.end}).`
+      );
       return;
     }
     if (config.timeSlots.includes(trimmed)) {
@@ -129,10 +158,61 @@ export default function AdminBookingSettingsPage() {
     }));
   };
 
+  const handleAddBreakInterval = () => {
+    const start = newBreakStart.trim();
+    const end = newBreakEnd.trim();
+    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(start) || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(end)) {
+      toast.error('Thời gian nghỉ giữa ca phải đúng định dạng HH:mm.');
+      return;
+    }
+    if (toMinutes(start) >= toMinutes(end)) {
+      toast.error(`Giờ bắt đầu nghỉ (${start}) phải nhỏ hơn giờ kết thúc (${end}).`);
+      return;
+    }
+    if (toMinutes(start) < toMinutes(config.openTime) || toMinutes(end) > toMinutes(config.closeTime)) {
+      toast.error(
+        `Thời gian nghỉ giữa ca (${start} – ${end}) phải nằm trong giờ hoạt động (${config.openTime} – ${config.closeTime}).`
+      );
+      return;
+    }
+    const conflictSlot = config.timeSlots.find(
+      (s) => toMinutes(s) >= toMinutes(start) && toMinutes(s) < toMinutes(end)
+    );
+    if (conflictSlot) {
+      toast.error(`Khung giờ ${conflictSlot} đang nằm trong khoảng nghỉ (${start} – ${end}). Hãy xóa khung giờ này trước.`);
+      return;
+    }
+    setConfig((prev) => ({
+      ...prev,
+      breakIntervals: [...(prev.breakIntervals || []), { start, end }].sort(
+        (a, b) => toMinutes(a.start) - toMinutes(b.start)
+      ),
+    }));
+  };
+
+  const handleRemoveBreakInterval = (idx: number) => {
+    setConfig((prev) => ({
+      ...prev,
+      breakIntervals: (prev.breakIntervals || []).filter((_, i) => i !== idx),
+    }));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (toMinutes(config.openTime) >= toMinutes(config.closeTime)) {
       toast.error('Giờ mở cửa phải nhỏ hơn giờ đóng cửa.');
+      return;
+    }
+    if (config.maxBookingsPerSlot < 0 || config.maxBookingsPerSlot > 100) {
+      toast.error('Giới hạn số xe mỗi khung giờ phải từ 0 đến 100.');
+      return;
+    }
+    if (config.minLeadMinutes < 0 || config.minLeadMinutes > 10080) {
+      toast.error('Thời gian đặt trước tối thiểu phải từ 0 đến 10.080 phút.');
+      return;
+    }
+    if (config.maxAdvanceDays < 0 || config.maxAdvanceDays > 365) {
+      toast.error('Số ngày cho phép đặt trước tối đa phải từ 0 đến 365 ngày.');
       return;
     }
     const invalidSlot = config.timeSlots.find(
@@ -140,7 +220,7 @@ export default function AdminBookingSettingsPage() {
     );
     if (invalidSlot) {
       toast.error(
-        `Khung giờ ${invalidSlot} đang nằm ngoài giờ hoạt động (${config.openTime} – ${config.closeTime}). Vui lòng xóa hoặc điều chỉnh giờ hoạt động.`
+        `Khung giờ ${invalidSlot} đang nằm ngoài giờ hoạt động (${config.openTime} – ${config.closeTime}).`
       );
       return;
     }
@@ -148,10 +228,15 @@ export default function AdminBookingSettingsPage() {
     setSaving(true);
     try {
       const updated = await updateAdminBookingConfig(config);
-      setConfig(updated);
+      const normalized = { ...updated, breakIntervals: updated.breakIntervals || [] };
+      setConfig(normalized);
+      setSavedConfig(normalized);
       toast.success('Đã lưu cấu hình vận hành lịch hẹn thành công!');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi lưu cấu hình lịch hẹn.');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(
+        e?.response?.data?.message || e?.message || 'Lỗi khi lưu cấu hình lịch hẹn.'
+      );
     } finally {
       setSaving(false);
     }
@@ -192,53 +277,22 @@ export default function AdminBookingSettingsPage() {
 
   return (
     <form onSubmit={handleSave} noValidate className="flex flex-col min-w-0 w-full space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            Cấu hình Khung giờ &amp; Ràng buộc Lịch hẹn
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Thiết lập lịch làm việc trong tuần, thêm khung giờ tiếp nhận xe và giới hạn điều phối áp dụng đồng bộ cho cả Lễ tân và Cổng khách hàng.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setConfig(DEFAULT_BOOKING_CONFIG);
-              toast.success('Đã nạp lại thông số mặc định (chưa lưu).');
-            }}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
-          >
-            Khôi phục mặc định
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-4 py-2 rounded-xl bg-[#0050cd] hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <span className="material-symbols-outlined text-[16px]">
-              {saving ? 'progress_activity' : 'save'}
-            </span>
-            <span>{saving ? 'Đang lưu...' : 'Lưu cấu hình vận hành'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Bento Grid Settings */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Khung giờ tiếp nhận (Col 7) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Khung giờ nhận lịch (Col 7) */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#0050cd] flex items-center justify-center">
                 <span className="material-symbols-outlined text-[20px]">schedule</span>
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Khung giờ tiếp nhận lịch hẹn</h2>
-                <p className="text-xs text-slate-500">Thêm hoặc gỡ các mốc giờ hiển thị trên lịch đặt hẹn</p>
+                <h2 className="text-base font-bold text-slate-900">
+                  Khung giờ nhận lịch
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Thiết lập giờ mở/đóng cửa và các mốc giờ nhận xe trong ngày
+                </p>
               </div>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold font-mono tabular-nums">
@@ -246,46 +300,50 @@ export default function AdminBookingSettingsPage() {
             </span>
           </div>
 
-          {/* Giờ mở cửa / đóng cửa */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Giờ bắt đầu nhận xe</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Giờ bắt đầu nhận xe
+              </label>
               <input
                 type="time"
                 value={config.openTime}
                 onChange={(e) => setConfig((prev) => ({ ...prev, openTime: e.target.value }))}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Giờ kết thúc nhận xe</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Giờ kết thúc nhận xe
+              </label>
               <input
                 type="time"
                 value={config.closeTime}
                 onChange={(e) => setConfig((prev) => ({ ...prev, closeTime: e.target.value }))}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
               />
             </div>
           </div>
 
-          {/* Thêm khung giờ mới */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-end gap-3">
-            <div className="flex-1 min-w-[160px]">
-              <label className="block text-xs font-bold text-slate-700 mb-1">Thêm mốc giờ hẹn mới</label>
+          {/* Thêm mốc giờ */}
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-end gap-2">
+            <div className="flex-1 min-w-[110px]">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Thêm mốc giờ
+              </label>
               <input
                 type="time"
                 value={newSlot}
                 onChange={(e) => setNewSlot(e.target.value)}
-                className="w-full h-10 px-3 bg-white rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
+                className="w-full h-9 px-2.5 bg-white rounded-lg border border-slate-200 text-xs font-mono tabular-nums"
               />
             </div>
             <button
               type="button"
               onClick={handleAddSlot}
-              className="h-10 px-4 rounded-xl bg-[#0050cd] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-lg bg-[#0050cd] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer shrink-0"
             >
-              <span className="material-symbols-outlined text-[16px]">add</span>
-              <span>Thêm khung giờ</span>
+              + Thêm
             </button>
           </div>
 
@@ -347,24 +405,84 @@ export default function AdminBookingSettingsPage() {
             )}
           </div>
 
-          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.enforceSlotWhitelist}
-              onChange={(e) =>
-                setConfig((prev) => ({ ...prev, enforceSlotWhitelist: e.target.checked }))
-              }
-              className="mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-            />
+          {/* Nghỉ giữa ca */}
+          <div className="pt-3 border-t border-slate-100 space-y-3">
             <div>
-              <span className="block text-xs font-bold text-slate-800">
-                Chỉ cho phép đặt/dời lịch đúng các khung giờ trong danh sách trên
-              </span>
-              <span className="block text-[11px] text-slate-500 mt-0.5">
-                Khi bật, hệ thống từ chối các mốc giờ lẻ (ví dụ 09:17) khi dời lịch thủ công.
-              </span>
+              <p className="text-xs font-bold text-slate-700">Khoảng thời gian nghỉ giữa ca</p>
+              <p className="text-[11px] text-slate-500">Không nhận lịch và không cho thêm khung giờ trong khoảng nghỉ này</p>
             </div>
-          </label>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="flex-1 min-w-[100px]">
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Từ giờ</label>
+                <input
+                  type="time"
+                  value={newBreakStart}
+                  onChange={(e) => setNewBreakStart(e.target.value)}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-mono tabular-nums"
+                />
+              </div>
+              <div className="flex-1 min-w-[100px]">
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Đến giờ</label>
+                <input
+                  type="time"
+                  value={newBreakEnd}
+                  onChange={(e) => setNewBreakEnd(e.target.value)}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-mono tabular-nums"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleAddBreakInterval}
+                className="h-9 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                + Thêm ca nghỉ
+              </button>
+            </div>
+            {breakIntervals.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {breakIntervals.map((b, idx) => (
+                  <span
+                    key={`${b.start}-${b.end}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-mono font-semibold"
+                  >
+                    {b.start} – {b.end}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveBreakInterval(idx)}
+                      aria-label={`Xóa giờ nghỉ ${b.start} – ${b.end}`}
+                      className="w-4 h-4 rounded-full hover:bg-amber-200 text-amber-800 flex items-center justify-center cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          </div>
+
+          <div className="hidden lg:flex flex-wrap items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setConfig(DEFAULT_BOOKING_CONFIG);
+                toast.success('Đã nạp lại thông số mặc định (chưa lưu).');
+              }}
+              className="h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
+            >
+              Khôi phục mặc định
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="h-10 px-4 rounded-xl bg-[#0050cd] hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                {saving ? 'progress_activity' : 'save'}
+              </span>
+              <span>{saving ? 'Đang lưu...' : 'Lưu cấu hình lịch hẹn'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Right: Ngày làm việc & Ràng buộc (Col 5) */}
@@ -375,7 +493,9 @@ export default function AdminBookingSettingsPage() {
                 <span className="material-symbols-outlined text-[20px]">event_available</span>
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Ngày làm việc &amp; Quyền Lễ tân</h2>
+                <h2 className="text-base font-bold text-slate-900">
+                  Ngày làm việc &amp; Quyền Lễ tân
+                </h2>
                 <p className="text-xs text-slate-500">Bật/tắt các thứ nhận lịch hẹn trong tuần</p>
               </div>
             </div>
@@ -411,82 +531,126 @@ export default function AdminBookingSettingsPage() {
               />
               <div>
                 <span className="block text-xs font-bold text-amber-950">
-                  Cho phép Lễ tân đặt lịch ngoại lệ vào ngày nghỉ trong tuần (VD: Chủ nhật)
+                  Cho phép Lễ tân đặt lịch ngoại lệ vào ngày nghỉ trong tuần
                 </span>
                 <span className="block text-[11px] text-amber-800 mt-0.5">
                   Mặc định tắt: Lễ tân bị khóa đặt/dời lịch vào Chủ nhật hoặc các thứ không bật ở trên.
                 </span>
               </div>
             </label>
-
-            {/* Ràng buộc số lượng & thời gian */}
-            <div className="space-y-3 pt-2 border-t border-slate-100">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Thời gian đặt trước tối thiểu (phút)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={config.minLeadMinutes}
-                  onChange={(e) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      minLeadMinutes: Math.max(0, Number(e.target.value) || 0),
-                    }))
-                  }
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
-                />
-                <p className="text-[11px] text-slate-500 mt-0.5">0 = cho phép đặt sát giờ hiện tại.</p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Đặt trước tối đa (ngày)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={config.maxAdvanceDays}
-                    onChange={(e) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        maxAdvanceDays: Math.max(0, Number(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
-                  />
-                  <p className="text-[11px] text-slate-500 mt-0.5">0 = không giới hạn</p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Tối đa xe / khung giờ
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={config.maxBookingsPerSlot}
-                    onChange={(e) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        maxBookingsPerSlot: Math.max(0, Number(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
-                  />
-                  <p className="text-[11px] text-slate-500 mt-0.5">0 = không giới hạn</p>
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Ngày nghỉ lễ đặc biệt */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+              <div className="w-9 h-9 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center">
+                <span className="material-symbols-outlined text-[20px]">tune</span>
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Giới hạn &amp; Ràng buộc đặt lịch
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Kiểm soát sức chứa mỗi khung giờ và quy tắc thời gian đặt lịch
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="max-bookings-per-slot"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Số xe tối đa mỗi khung giờ (0 = không giới hạn)
+              </label>
+              <input
+                id="max-bookings-per-slot"
+                type="number"
+                min={0}
+                max={100}
+                value={config.maxBookingsPerSlot}
+                onChange={(e) => {
+                  const val = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+                  setConfig((prev) => ({ ...prev, maxBookingsPerSlot: val }));
+                }}
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Khi đạt giới hạn, hệ thống tự động khóa khung giờ đó cho cả Khách hàng và Lễ tân (tối đa 100).
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="min-lead-minutes"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Đặt trước tối thiểu (phút)
+                </label>
+                <input
+                  id="min-lead-minutes"
+                  type="number"
+                  min={0}
+                  max={10080}
+                  value={config.minLeadMinutes}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(10080, Math.round(Number(e.target.value) || 0)));
+                    setConfig((prev) => ({ ...prev, minLeadMinutes: val }));
+                  }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">0 = không giới hạn</p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="max-advance-days"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Đặt trước tối đa (ngày)
+                </label>
+                <input
+                  id="max-advance-days"
+                  type="number"
+                  min={0}
+                  max={365}
+                  value={config.maxAdvanceDays}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(365, Math.round(Number(e.target.value) || 0)));
+                    setConfig((prev) => ({ ...prev, maxAdvanceDays: val }));
+                  }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-blue-600 outline-none"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">0 = không giới hạn</p>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config.enforceSlotWhitelist}
+                onChange={(e) =>
+                  setConfig((prev) => ({ ...prev, enforceSlotWhitelist: e.target.checked }))
+                }
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#0050cd] focus:ring-blue-600"
+              />
+              <div>
+                <span className="block text-xs font-bold text-slate-900">
+                  Bắt buộc chọn đúng khung giờ đã cấu hình
+                </span>
+                <span className="block text-[11px] text-slate-600 mt-0.5">
+                  Chỉ cho phép đặt lịch vào các mốc giờ nằm trong danh sách Ca sáng / Ca chiều.
+                </span>
+              </div>
+            </label>
+          </div>
+
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Ngày nghỉ lễ / Đóng cửa xưởng</h3>
-              <p className="text-xs text-slate-500">Khóa nhận lịch vào các ngày lễ hoặc bảo trì xưởng cụ thể</p>
+              <p className="text-xs text-slate-500">
+                Khóa nhận lịch vào các ngày lễ hoặc bảo trì xưởng cụ thể
+              </p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -529,6 +693,39 @@ export default function AdminBookingSettingsPage() {
           </div>
         </div>
       </div>
+
+      <div className="flex lg:hidden flex-wrap items-center justify-end gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setConfig(DEFAULT_BOOKING_CONFIG);
+            toast.success('Đã nạp lại thông số mặc định (chưa lưu).');
+          }}
+          className="h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
+        >
+          Khôi phục mặc định
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          className="h-10 px-4 rounded-xl bg-[#0050cd] hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+        >
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            {saving ? 'progress_activity' : 'save'}
+          </span>
+          <span>{saving ? 'Đang lưu...' : 'Lưu cấu hình lịch hẹn'}</span>
+        </button>
+      </div>
+
+      <UnsavedChangesBar
+        isDirty={isDirty}
+        saving={saving}
+        saveLabel="Lưu cấu hình lịch hẹn"
+        onDiscard={() => setConfig(savedConfig)}
+        pendingHref={pendingHref}
+        onConfirmLeave={confirmLeave}
+        onCancelLeave={cancelLeave}
+      />
     </form>
   );
 }

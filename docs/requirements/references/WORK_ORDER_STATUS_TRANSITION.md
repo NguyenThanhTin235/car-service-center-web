@@ -325,7 +325,7 @@ Bảng ma trận 10x10 quy định tính hợp lệ của từng bước chuyể
 
 ### TR-08: Quyết toán Tài chính Thành công (`BILLING_REQUESTED` $\to$ `FINANCIAL_CLEARED`)
 - **Tác nhân:** Hệ thống xử lý tự động (System Auto-Trigger) khi Thu ngân (Cashier/Front Desk) xác nhận thanh toán.
-- **Sự kiện kích hoạt:** Thu ngân phát hành hóa đơn (`Invoice.status = ISSUED`) và nhập xác nhận thanh toán đủ 100% tiền (Tiền mặt, Thẻ POS hoặc Chuyển khoản QR).
+- **Sự kiện kích hoạt:** Thu ngân phát hành hóa đơn (`Invoice.status = ISSUED`) và nhập xác nhận thanh toán đủ 100% tiền (Tiền mặt hoặc Chuyển khoản QR).
 - **API Endpoint:** `POST /api/invoices/:id/payments` (UC-28).
 - **Cổng kiểm soát (Financial Gate - BR-INV-04, BR-INV-05):**
   - Tổng số tiền thanh toán hợp lệ $\ge$ Tổng tiền hóa đơn (`Amount Due = 0 đ`).

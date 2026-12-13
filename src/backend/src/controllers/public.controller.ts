@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { serviceService } from '../services/service.service';
 import { bookingConfigService } from '../services/booking-config.service';
+import { systemConfigService } from '../services/system-config.service';
 import logger from '../loggers/logger';
 
 const ALLOWED_VITALS = new Set(['LCP', 'INP', 'CLS', 'FCP', 'TTFB']);
@@ -99,12 +100,49 @@ export class PublicController {
         },
         timestamp: new Date().toISOString(),
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể tải cấu hình đặt lịch hẹn.';
       res.status(500).json({
         success: false,
         code: 500,
-        message: err?.message || 'Không thể tải cấu hình đặt lịch hẹn.',
+        message: msg,
         error: { code: 'BOOKING_CONFIG_READ_ERROR' },
+        timestamp: new Date().toISOString(),
+      });
+    }
+  }
+
+  /**
+   * GET /api/public/system-status
+   * Trả về thông tin xưởng công khai, cấu hình giao diện và trạng thái bảo trì/hẹn giờ thực tế
+   */
+  async getSystemStatus(_req: Request, res: Response): Promise<void> {
+    try {
+      const [workshop, appearance, maintenance] = await Promise.all([
+        systemConfigService.getWorkshopConfig(),
+        systemConfigService.getAppearanceConfig(),
+        systemConfigService.getMaintenanceRuntime(),
+      ]);
+
+      res.status(200).json({
+        success: true,
+        code: 200,
+        message: 'Tải trạng thái hệ thống thành công',
+        data: {
+          serverNow: maintenance.serverNow,
+          workshop,
+          appearance,
+          maintenance,
+        },
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể tải trạng thái hệ thống.';
+      res.status(500).json({
+        success: false,
+        code: 500,
+        message: msg,
+        error: { code: 'SYSTEM_STATUS_READ_ERROR' },
         timestamp: new Date().toISOString(),
       });
     }

@@ -1,5 +1,10 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { clearUserChatSessions } from '@/components/chat/aiChatUtils';
+import {
+  clearAuthSessionStorage,
+  getStoredAuthUser,
+  persistAuthSessionUser,
+} from '@car-service-center/lib';
 
 interface User {
   id: number;
@@ -15,42 +20,12 @@ interface AuthState {
   isAuthenticated: boolean;
 }
 
-const getInitialUser = (): User | null => {
-  if (typeof window !== 'undefined') {
-    const data = localStorage.getItem('user');
-    if (data) {
-      try {
-        return JSON.parse(data);
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-};
-
-const getInitialToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('token');
-  }
-  return null;
-};
-
-const getInitialRefreshToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('refreshToken');
-  }
-  return null;
-};
-
-const initialUser = getInitialUser();
-const initialToken = getInitialToken();
-const initialRefreshToken = getInitialRefreshToken();
+const initialUser = getStoredAuthUser<User>();
 
 const initialState: AuthState = {
   user: initialUser,
-  token: initialToken,
-  refreshToken: initialRefreshToken,
+  token: null,
+  refreshToken: null,
   isAuthenticated: !!initialUser,
 };
 
@@ -70,27 +45,15 @@ const authSlice = createSlice({
         state.refreshToken = action.payload.refreshToken;
       }
       state.isAuthenticated = true;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('user', JSON.stringify(action.payload.user));
-        if (action.payload.token) {
-          localStorage.setItem('token', action.payload.token);
-        }
-        if (action.payload.refreshToken) {
-          localStorage.setItem('refreshToken', action.payload.refreshToken);
-        }
-        document.cookie = 'csc_cust_session=1; path=/; SameSite=Lax';
-      }
+      persistAuthSessionUser(action.payload.user, 'csc_cust_session');
     },
     logout: (state) => {
       state.user = null;
       state.token = null;
       state.refreshToken = null;
       state.isAuthenticated = false;
+      clearAuthSessionStorage('csc_cust_session');
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        document.cookie = 'csc_cust_session=; path=/; Max-Age=0; SameSite=Lax';
         try {
           clearUserChatSessions(window.sessionStorage);
         } catch {}

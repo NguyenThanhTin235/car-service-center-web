@@ -58,13 +58,14 @@ export default function TabQC({
 
   const lastSyncedUpdatedAtRef = useRef<string | undefined>(workOrder?.updated_at);
 
+  const workOrderId = workOrder?.id;
   // Tải dữ liệu QC
   const fetchQcData = useCallback(async (silent = false) => {
-    if (!workOrder?.id) return;
+    if (!workOrderId) return;
     try {
       if (!silent) setLoading(true);
       setError(null);
-      const res = await getWOQcDetails(workOrder.id);
+      const res = await getWOQcDetails(workOrderId);
       if (res.success && res.data) {
         setQcData(res.data);
         if (res.data.services.length > 0) {
@@ -72,7 +73,12 @@ export default function TabQC({
         }
 
         // Khởi tạo form evaluation từ template/latestQc (nếu chưa QC thì để null - Chờ đánh giá)
-        const initialForms: Record<number, any> = {};
+        const initialForms: Record<number, Record<number, {
+          itemName: string;
+          result: 'PASS' | 'FAIL' | null;
+          notes: string;
+          reworkDescription: string;
+        }>> = {};
         res.data.services.forEach((s) => {
           initialForms[s.id] = {};
           s.template.items.forEach((item) => {
@@ -90,18 +96,19 @@ export default function TabQC({
         });
         setEvaluationForms(initialForms);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Lỗi khi tải thông tin QC:', err);
-      const msg = err?.response?.data?.message || err?.message || 'Không thể tải dữ liệu kiểm định chất lượng';
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      const msg = e?.response?.data?.message || e?.message || 'Không thể tải dữ liệu kiểm định chất lượng';
       setError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [workOrder?.id]);
+  }, [workOrderId]);
 
   useEffect(() => {
-    fetchQcData();
+    void Promise.resolve().then(() => fetchQcData());
   }, [fetchQcData]);
 
   useEffect(() => {
@@ -161,7 +168,12 @@ export default function TabQC({
   // Đánh dấu tất cả hạng mục của service này là ĐẠT
   const handleMarkAllPass = (service: QcServiceItem) => {
     setEvaluationForms((prev) => {
-      const updatedServiceForm: Record<number, any> = {};
+      const updatedServiceForm: Record<number, {
+        itemName: string;
+        result: 'PASS' | 'FAIL' | null;
+        notes: string;
+        reworkDescription: string;
+      }> = {};
       service.template.items.forEach((item) => {
         const currentItem = prev[service.id]?.[item.id] || {};
         updatedServiceForm[item.id] = {
@@ -185,7 +197,12 @@ export default function TabQC({
     setEvaluationForms((prev) => {
       const updatedForms = { ...prev };
       qcData.services.forEach((service) => {
-        const updatedServiceForm: Record<number, any> = {};
+        const updatedServiceForm: Record<number, {
+          itemName: string;
+          result: 'PASS' | 'FAIL' | null;
+          notes: string;
+          reworkDescription: string;
+        }> = {};
         service.template.items.forEach((item) => {
           const currentItem = prev[service.id]?.[item.id] || {};
           updatedServiceForm[item.id] = {
@@ -301,8 +318,9 @@ export default function TabQC({
       } else {
         toast.error(res.message || 'Lỗi khi lưu kết quả kiểm định');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu kết quả kiểm định');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi lưu kết quả kiểm định');
     } finally {
       setActionLoading(false);
     }
@@ -347,8 +365,9 @@ export default function TabQC({
       } else {
         toast.error(res.message || 'Lỗi khi lưu kết quả kiểm định');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu kết quả kiểm định');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi lưu kết quả kiểm định');
     } finally {
       setActionLoading(false);
     }
@@ -365,8 +384,9 @@ export default function TabQC({
       } else {
         toast.error(res.message || 'Lỗi khi yêu cầu thanh toán');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi yêu cầu thanh toán');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi yêu cầu thanh toán');
     } finally {
       setActionLoading(false);
     }

@@ -28,7 +28,7 @@ export default function CompleteJobPartsModal({
   if (!modalState) return null;
 
   const activeParts = (modalState.job.parts || []).filter(
-    (p: any) =>
+    (p) =>
       p.status !== 'RETURNED' &&
       (Number(p.issued_quantity) > 0 || Number(p.planned_quantity) > 0)
   );
@@ -39,17 +39,24 @@ export default function CompleteJobPartsModal({
       usedQuantity: Number(qty),
     }));
     const partsList = modalState.job.parts || [];
-    const invalid = entries.some((entry) => {
-      const p: any = partsList.find((item: any) => item.id === entry.jobPartId);
-      const issued =
+    for (const entry of entries) {
+      const p = partsList.find((item) => item.id === entry.jobPartId);
+      const alreadyReturned = p?.status === 'USED' ? Number(p?.returned_quantity) || 0 : 0;
+      const baseIssued =
         Number(p?.issued_quantity) > 0
           ? Number(p?.issued_quantity)
           : Number(p?.planned_quantity) || 0;
-      return !Number.isFinite(entry.usedQuantity) || entry.usedQuantity < 0 || entry.usedQuantity > issued;
-    });
-    if (invalid) {
-      toast.error('Số lượng thực dùng phải từ 0 đến số lượng đã xuất');
-      return;
+      const issued = Math.max(0, Number((baseIssued - alreadyReturned).toFixed(2)));
+      if (!Number.isFinite(entry.usedQuantity) || entry.usedQuantity < 0) {
+        toast.error('Số lượng thực dùng không hợp lệ (không được nhỏ hơn 0).');
+        return;
+      }
+      if (entry.usedQuantity > issued) {
+        toast.error(
+          `Số lượng phụ tùng hoàn trả không được vượt quá số lượng đã xuất kho cho công việc này (Đã xuất: ${issued}).`
+        );
+        return;
+      }
     }
     onConfirm(modalState.job.id, entries);
   };
@@ -86,11 +93,14 @@ export default function CompleteJobPartsModal({
               Nhập số lượng phụ tùng thực tế đã sử dụng. Phần vật tư dư thừa sẽ tự động hoàn trả lại kho khả dụng.
             </p>
 
-            {activeParts.map((part: any) => {
-              const issued =
+            {activeParts.map((part) => {
+              const alreadyReturned =
+                part.status === 'USED' ? Number(part.returned_quantity) || 0 : 0;
+              const baseIssued =
                 Number(part.issued_quantity) > 0
                   ? Number(part.issued_quantity)
                   : Number(part.planned_quantity) || 0;
+              const issued = Math.max(0, Number((baseIssued - alreadyReturned).toFixed(2)));
               const used = modalState.usageMap[part.id] ?? issued;
               const returned = Math.max(0, Number((issued - used).toFixed(2)));
               const partName =

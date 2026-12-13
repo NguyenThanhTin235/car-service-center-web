@@ -10,6 +10,7 @@ interface Props {
 const STATUS_META: Record<string, { label: string; tone: StatusPillTone }> = {
   DRAFT: { label: 'Bản nháp', tone: 'neutral' },
   ISSUED: { label: 'Chờ thanh toán', tone: 'primary' },
+  PARTIALLY_PAID: { label: 'Đang thanh toán dở dang', tone: 'warning' },
   PAID: { label: 'Đã thanh toán', tone: 'success' },
   CANCELLED: { label: 'Đã hủy', tone: 'danger' },
   REFUNDED: { label: 'Đã hoàn tiền', tone: 'purple' },

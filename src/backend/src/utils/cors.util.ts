@@ -14,6 +14,11 @@ export const buildAllowedOrigins = (): string[] => {
     .map(normalizeOrigin)
     .filter(Boolean);
 
+  const devOrigins =
+    process.env.NODE_ENV !== 'production'
+      ? ['http://localhost:3001', 'http://127.0.0.1:3000', 'http://127.0.0.1:3001']
+      : [];
+
   return Array.from(
     new Set([
       ...configured,
@@ -21,9 +26,7 @@ export const buildAllowedOrigins = (): string[] => {
       ...(process.env.INTERNAL_FRONTEND_URL
         ? [normalizeOrigin(process.env.INTERNAL_FRONTEND_URL)]
         : []),
-      'http://localhost:3001',
-      'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001',
+      ...devOrigins,
     ])
   );
 };
@@ -32,8 +35,9 @@ export const isOriginAllowed = (origin?: string): boolean => {
   if (!origin) return true;
   const normalized = normalizeOrigin(origin);
   if (
-    normalized.startsWith('http://localhost:') ||
-    normalized.startsWith('http://127.0.0.1:')
+    process.env.NODE_ENV !== 'production' &&
+    (normalized.startsWith('http://localhost:') ||
+      normalized.startsWith('http://127.0.0.1:'))
   ) {
     return true;
   }

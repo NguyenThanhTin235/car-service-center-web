@@ -1,12 +1,30 @@
 import { Prisma, WorkOrderStatus } from '@prisma/client';
 import prisma from '../utils/prisma';
 
+export const INVENTORY_ITEM_SUMMARY_SELECT = {
+  id: true,
+  sku: true,
+  selling_price: true,
+  on_hand: true,
+  part_category: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      item_type: true,
+      uom: { select: { id: true, name: true } },
+    },
+  },
+  brand: { select: { id: true, name: true } },
+};
+
 const workOrderInclude = {
   customer: { select: { id: true, full_name: true, phone: true, email: true } },
   vehicle: { select: { id: true, license_plate: true, make: true, model: true, year: true, color: true, vehicle_size: true } },
   advisor: { select: { id: true, full_name: true, phone: true } },
   created_by: { select: { id: true, full_name: true } },
   closed_by: { select: { id: true, full_name: true } },
+  parent_work_order: { select: { id: true, wo_number: true } },
   intake_record: {
     select: {
       id: true,
@@ -63,24 +81,7 @@ const workOrderInclude = {
           },
           parts: {
             include: {
-              item: {
-                select: {
-                  id: true,
-                  sku: true,
-                  selling_price: true,
-                  on_hand: true,
-                  part_category: {
-                    select: {
-                      id: true,
-                      code: true,
-                      name: true,
-                      item_type: true,
-                      uom: { select: { id: true, name: true } },
-                    },
-                  },
-                  brand: { select: { id: true, name: true } },
-                },
-              },
+              item: { select: INVENTORY_ITEM_SUMMARY_SELECT },
             },
           },
         },
@@ -111,6 +112,7 @@ const workOrderListInclude = {
   customer: { select: { id: true, full_name: true, phone: true, email: true } },
   vehicle: { select: { id: true, license_plate: true, make: true, model: true, year: true, color: true, vehicle_size: true } },
   advisor: { select: { id: true, full_name: true, phone: true } },
+  parent_work_order: { select: { id: true, wo_number: true } },
   check_in: {
     select: {
       id: true,

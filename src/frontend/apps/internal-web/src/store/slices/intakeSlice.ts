@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '@/lib/axios';
 
 // Types
@@ -22,13 +22,27 @@ export interface IntakeRecord {
   id: number;
   customer_id: number;
   vehicle_id: number;
-  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT';
+  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT' | 'WARRANTY';
   status: 'QUEUED' | 'CONVERTED' | 'CANCELLED';
   arrived_at: string;
   tow_company: string | null;
   notes: string | null;
   created_by_id: number;
   created_at: string;
+  warranty_context?: {
+    isWarranty: boolean;
+    parentWorkOrderId: number | null;
+    parentWoNumber: string | null;
+    warrantyItemKeys: string[];
+    selectedItems: Array<{
+      key: string;
+      type: 'SERVICE' | 'PART';
+      id: number;
+      name: string;
+      woNumber?: string;
+    }>;
+    symptoms: string | null;
+  };
   customer: IntakeCustomer;
   vehicle: IntakeVehicle;
   created_by: { id: number; full_name: string };
@@ -83,32 +97,54 @@ export const fetchIntakeQueue = createAsyncThunk(
     try {
       const response = await api.get('/api/intake', { params });
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi tải danh sách tiếp nhận');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi tải danh sách tiếp nhận');
     }
   }
 );
 
 export const createIntakeRecord = createAsyncThunk(
   'intake/create',
-  async (data: any, { rejectWithValue }) => {
+  async (data: Record<string, unknown>, { rejectWithValue }) => {
     try {
       const response = await api.post('/api/intake', data);
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi tạo phiếu tiếp nhận');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi tạo phiếu tiếp nhận');
     }
   }
 );
 
 export const arriveAppointment = createAsyncThunk(
   'intake/arriveAppointment',
-  async (appointmentId: number, { rejectWithValue }) => {
+  async (
+    payload:
+      | number
+      | {
+          id: number;
+          parentWorkOrderId?: number;
+          symptoms?: string;
+          warrantyItemIds?: Array<string | number>;
+        },
+    { rejectWithValue }
+  ) => {
+    const appointmentId = typeof payload === 'number' ? payload : payload.id;
+    const body =
+      typeof payload === 'number'
+        ? undefined
+        : {
+            parentWorkOrderId: payload.parentWorkOrderId,
+            symptoms: payload.symptoms,
+            warrantyItemIds: payload.warrantyItemIds,
+          };
     try {
-      const response = await api.patch(`/api/appointments/${appointmentId}/arrive`);
+      const response = await api.patch(`/api/appointments/${appointmentId}/arrive`, body);
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi đánh dấu đã đến');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi đánh dấu đã đến');
     }
   }
 );
@@ -124,8 +160,9 @@ export const cancelIntakeRecord = createAsyncThunk(
         reason?.trim() ? { reason: reason.trim() } : undefined
       );
       return { id, data: response.data };
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Lỗi khi hủy phiếu tiếp nhận');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(e.response?.data?.message || 'Lỗi khi hủy phiếu tiếp nhận');
     }
   }
 );

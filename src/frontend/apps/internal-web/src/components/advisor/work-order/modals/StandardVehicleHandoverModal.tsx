@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { WorkOrder, completeVehicleHandover } from '@/lib/api/work-order.api';
 import { FUEL_LEVEL_LABELS, FUEL_LEVEL_OPTIONS } from '../work-order.constants';
 import ModalPortal from '@/components/advisor/common/ModalPortal';
@@ -36,24 +36,37 @@ export default function StandardVehicleHandoverModal({
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasSignature, setHasSignature] = useState(false);
 
+  const clearSignature = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    setHasSignature(false);
+  }, []);
+
   useEffect(() => {
     if (isOpen && workOrder) {
-      const checkIn = workOrder.check_in;
-      if (checkIn) {
-        setReturnMileage(checkIn.mileage ? Number(checkIn.mileage) : '');
-        setReturnFuel(checkIn.fuel_level || 'HALF');
-      } else {
-        setReturnMileage('');
-        setReturnFuel('HALF');
-      }
-      setCarWashCompleted(true);
-      setBelongingsReturned(true);
-      setOldPartsAction('RETURNED_TO_CUSTOMER');
-      setWarrantyTerms('Bảo hành 06 tháng hoặc 10.000 km cho các hạng mục sửa chữa và phụ tùng chính hãng thay mới.');
-      setNotes('');
-      clearSignature();
+      queueMicrotask(() => {
+        const checkIn = workOrder.check_in;
+        if (checkIn) {
+          setReturnMileage(checkIn.mileage ? Number(checkIn.mileage) : '');
+          setReturnFuel(checkIn.fuel_level || 'HALF');
+        } else {
+          setReturnMileage('');
+          setReturnFuel('HALF');
+        }
+        setCarWashCompleted(true);
+        setBelongingsReturned(true);
+        setOldPartsAction('RETURNED_TO_CUSTOMER');
+        setWarrantyTerms('Bảo hành 06 tháng hoặc 10.000 km cho các hạng mục sửa chữa và phụ tùng chính hãng thay mới.');
+        setNotes('');
+        clearSignature();
+      });
     }
-  }, [isOpen, workOrder]);
+  }, [isOpen, workOrder, clearSignature]);
 
   // Setup canvas
   useEffect(() => {
@@ -117,17 +130,6 @@ export default function StandardVehicleHandoverModal({
     setIsDrawing(false);
   };
 
-  const clearSignature = () => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    }
-    setHasSignature(false);
-  };
-
   if (!isOpen) return null;
 
   const checkIn = workOrder.check_in;
@@ -172,8 +174,9 @@ export default function StandardVehicleHandoverModal({
       } else {
         toast.error(res.message || 'Lỗi khi bàn giao xe');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Có lỗi xảy ra khi bàn giao xe');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Có lỗi xảy ra khi bàn giao xe');
     } finally {
       setLoading(false);
     }

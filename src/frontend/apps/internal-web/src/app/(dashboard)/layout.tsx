@@ -143,7 +143,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       searchPlaceholder="Tìm biển số, khách hàng..."
       onGlobalSearch={(q) => router.push(`/staff/intake?search=${encodeURIComponent(q)}`)}
     >
-      <AuthGuard>{children}</AuthGuard>
+      <AuthGuard allowedRoles={['ADMIN', 'MANAGER', 'DESK STAFF', 'DESK_STAFF']}>{children}</AuthGuard>
     </SaaSDashboardShell>
   );
 }

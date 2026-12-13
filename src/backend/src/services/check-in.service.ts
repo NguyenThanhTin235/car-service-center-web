@@ -1,10 +1,8 @@
 import { FuelLevel } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { CheckInRepository } from '../repositories/check-in.repository';
-import { WorkOrderRepository } from '../repositories/work-order.repository';
 
 const checkInRepo = new CheckInRepository();
-const workOrderRepo = new WorkOrderRepository();
 
 export class CheckInService {
   /**
@@ -23,7 +21,6 @@ export class CheckInService {
     userId: number
   ) {
     return prisma.$transaction(async (tx) => {
-      // 1. Kiểm tra Work Order tồn tại
       const workOrder = await tx.workOrder.findUnique({
         where: { id: workOrderId },
         include: { check_in: true },
@@ -40,7 +37,6 @@ export class CheckInService {
 
       let checkIn;
 
-      // 3. Tạo mới nếu chưa có, cập nhật nếu đã có
       if (workOrder.check_in) {
         checkIn = await tx.checkIn.update({
           where: { id: workOrder.check_in.id },
@@ -104,7 +100,6 @@ export class CheckInService {
         throw new Error('Tình trạng xe đã được xác nhận trước đó.');
       }
 
-      // Cập nhật trạng thái CheckIn
       const checkIn = await tx.checkIn.update({
         where: { id: workOrder.check_in.id },
         data: {

@@ -58,24 +58,26 @@ export function PartCategoryModal({
 
   useEffect(() => {
     if (isOpen) {
-      if (category) {
-        setFormData({
-          code: category.code,
-          name: category.name,
-          itemType: category.itemType,
-          uomId: category.uomId.toString(),
-          description: category.description || '',
-        });
-      } else {
-        setFormData({
-          code: '',
-          name: '',
-          itemType: 'PART',
-          uomId: uomOptions[0]?.id?.toString() || '',
-          description: '',
-        });
-      }
-      dispatch(clearActionError());
+      queueMicrotask(() => {
+        if (category) {
+          setFormData({
+            code: category.code,
+            name: category.name,
+            itemType: category.itemType,
+            uomId: category.uomId.toString(),
+            description: category.description || '',
+          });
+        } else {
+          setFormData({
+            code: '',
+            name: '',
+            itemType: 'PART',
+            uomId: uomOptions[0]?.id?.toString() || '',
+            description: '',
+          });
+        }
+        dispatch(clearActionError());
+      });
     }
   }, [isOpen, category, uomOptions, dispatch]);
 

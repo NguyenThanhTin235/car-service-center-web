@@ -281,16 +281,16 @@ export class RagRetrieverService {
     const targetSize = stripViAccents(vehicleCtx?.size || '');
 
     const scoredHistory = completedWos
-      .map((wo: any) => {
-        const findings = (wo.inspections || []).flatMap((insp: any) =>
-          (insp.findings || []).map((f: any) =>
+      .map((wo) => {
+        const findings = (wo.inspections || []).flatMap((insp) =>
+          (insp.findings || []).map((f) =>
             [f.part_name, f.description].filter(Boolean).join(' - ')
           )
         );
-        const jobs = (wo.services || []).flatMap((s: any) =>
-          (s.jobs || []).map((j: any) => `${j.name} (${j.estimated_hours || 1}h)`)
+        const jobs = (wo.services || []).flatMap((s) =>
+          (s.jobs || []).map((j) => `${j.name} (${j.estimated_hours || 1}h)`)
         );
-        const svcNames = (wo.services || []).map((s: any) => s.name).filter(Boolean);
+        const svcNames = (wo.services || []).map((s) => s.name).filter(Boolean);
 
         const histText = [wo.check_in?.complaint || '', ...findings, ...svcNames, ...jobs].join(' ');
         let score = scoreViTextMatch(queryPool, histText);

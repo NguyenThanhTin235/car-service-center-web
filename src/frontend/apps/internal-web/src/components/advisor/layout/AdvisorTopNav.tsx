@@ -14,7 +14,7 @@ export interface NavItemConfig {
   icon: string;
 }
 
-export const SA_NAV_ITEMS: NavItemConfig[] = [
+const SA_NAV_ITEMS: NavItemConfig[] = [
   { name: 'Trang chủ', shortName: 'Trang chủ', href: '/advisor', icon: 'space_dashboard' },
   { name: 'Danh sách xe đang chờ', shortName: 'Hàng chờ', href: '/advisor/intake-queue', icon: 'directions_car' },
   { name: 'Phiếu công việc', shortName: 'Phiếu CV', href: '/advisor/work-orders', icon: 'assignment' },
@@ -102,7 +102,7 @@ export default function AdvisorTopNav() {
 
       {/* 2. TOP MINIMALIST HEADER — Matches Uploaded Reference UI */}
       <header className="sticky top-0 z-30 md:ml-[76px] px-3 sm:px-5 lg:px-6 pt-4 pb-2 bg-[#f2f4f8]/90 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 relative">
+        <div className="w-full flex items-center justify-between gap-3 relative">
           {/* Left: Brand Title & Active Section */}
           <div className="flex items-center gap-3 min-w-0">
             {/* Mobile Brand Icon (<768px) */}

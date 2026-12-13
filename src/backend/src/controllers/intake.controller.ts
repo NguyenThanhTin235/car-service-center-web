@@ -29,11 +29,12 @@ export const getIntakeQueue = async (req: Request, res: Response): Promise<void>
       meta: { pagination: result.pagination },
       timestamp: Math.floor(Date.now() / 1000),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Lỗi khi lấy danh sách tiếp nhận';
     res.status(500).json({
       success: false,
       code: 500,
-      message: error.message || 'Lỗi khi lấy danh sách tiếp nhận',
+      message: msg,
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });
@@ -56,11 +57,12 @@ export const getIntakeById = async (req: Request, res: Response): Promise<void> 
       data: record,
       timestamp: Math.floor(Date.now() / 1000),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Không tìm thấy phiếu tiếp nhận';
     res.status(404).json({
       success: false,
       code: 404,
-      message: error.message || 'Không tìm thấy phiếu tiếp nhận',
+      message: msg,
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });
@@ -113,12 +115,13 @@ export const createIntake = async (req: Request, res: Response): Promise<void> =
       data: intakeRecord,
       timestamp: Math.floor(Date.now() / 1000),
     });
-  } catch (error: any) {
-    const statusCode = error.message.includes('không tồn tại') ? 404 : 400;
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Lỗi khi tiếp nhận xe';
+    const statusCode = msg.includes('không tồn tại') ? 404 : 400;
     res.status(statusCode).json({
       success: false,
       code: statusCode,
-      message: error.message || 'Lỗi khi tiếp nhận xe',
+      message: msg,
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });
@@ -145,11 +148,12 @@ export const cancelIntake = async (req: Request, res: Response): Promise<void> =
       data: result,
       timestamp: Math.floor(Date.now() / 1000),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Lỗi khi hủy phiếu tiếp nhận';
     res.status(400).json({
       success: false,
       code: 400,
-      message: error.message || 'Lỗi khi hủy phiếu tiếp nhận',
+      message: msg,
       data: null,
       timestamp: Math.floor(Date.now() / 1000),
     });

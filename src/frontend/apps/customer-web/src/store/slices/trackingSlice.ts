@@ -53,7 +53,7 @@ export interface WorkOrderFinding {
   description: string;
   severity: string;
   recommendation?: string;
-  evidenceUrls?: any;
+  evidenceUrls?: string[] | string | null;
   partName?: string;
   createdAt: string;
 }
@@ -161,8 +161,9 @@ export const fetchMyTrackingOrders = createAsyncThunk(
     try {
       const response = await api.get('/api/work-orders/my-tracking');
       return response.data.data as WorkOrderTrackingDto[];
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Không thể tải tiến độ sửa chữa');
+    } catch (error: unknown) {
+      const apiErr = error as { response?: { data?: { message?: string } } };
+      return rejectWithValue(apiErr?.response?.data?.message || 'Không thể tải tiến độ sửa chữa');
     }
   }
 );
@@ -177,7 +178,6 @@ const trackingSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch all tracking orders
       .addCase(fetchMyTrackingOrders.pending, (state) => {
         state.loading = true;
         state.error = null;

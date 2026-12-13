@@ -70,11 +70,13 @@ export default function CustomerQuotationModal({
   const [viewMode, setViewMode] = useState<'SINGLE' | 'COMBINED'>('SINGLE');
 
   React.useEffect(() => {
-    if (initialQuotationId) {
-      setSelectedQuoteId(Number(initialQuotationId));
-    } else if (quotation?.id) {
-      setSelectedQuoteId(quotation.id);
-    }
+    queueMicrotask(() => {
+      if (initialQuotationId) {
+        setSelectedQuoteId(Number(initialQuotationId));
+      } else if (quotation?.id) {
+        setSelectedQuoteId(quotation.id);
+      }
+    });
   }, [initialQuotationId, quotation?.id]);
 
   if (!isOpen) return null;
@@ -158,8 +160,9 @@ export default function CustomerQuotationModal({
       setIsConfirmApproveOpen(false);
       onActionSuccess('Quý khách đã phê duyệt báo giá thành công! Kỹ thuật viên sẽ bắt đầu thực hiện.');
       onClose();
-    } catch (err: any) {
-      setApproveError(err.response?.data?.message || 'Có lỗi xảy ra khi phê duyệt báo giá');
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      setApproveError(apiErr?.response?.data?.message || 'Có lỗi xảy ra khi phê duyệt báo giá');
     } finally {
       setLoading(false);
     }
@@ -186,8 +189,9 @@ export default function CustomerQuotationModal({
         onActionSuccess('Đã gửi yêu cầu điều chỉnh phương án báo giá đến Cố vấn dịch vụ.');
       }
       onClose();
-    } catch (err: any) {
-      setActionError(err.response?.data?.message || 'Có lỗi xảy ra khi gửi phản hồi');
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      setActionError(apiErr?.response?.data?.message || 'Có lỗi xảy ra khi gửi phản hồi');
     } finally {
       setLoading(false);
     }
@@ -392,7 +396,7 @@ export default function CustomerQuotationModal({
               <p className="pl-7 text-amber-800">
                 Bảng dưới đây liệt kê các hạng mục công việc và phụ tùng <b>mới phát sinh</b> cần quý khách xác nhận. 
                 {cumulativeSummary && cumulativeSummary.totalApprovedGrandTotal > 0 && (
-                  <span> Quý khách đã duyệt các hạng mục trước đó trị giá <b>{cumulativeSummary.totalApprovedGrandTotal.toLocaleString()} đ</b>. Nhấn tab <i>"Tổng hợp toàn bộ xe"</i> ở trên để xem đầy đủ mọi chi phí.</span>
+                  <span> Quý khách đã duyệt các hạng mục trước đó trị giá <b>{cumulativeSummary.totalApprovedGrandTotal.toLocaleString()} đ</b>. Nhấn tab <i>&ldquo;Tổng hợp toàn bộ xe&rdquo;</i> ở trên để xem đầy đủ mọi chi phí.</span>
                 )}
               </p>
             </div>
@@ -416,7 +420,7 @@ export default function CustomerQuotationModal({
                 </span>
               </div>
               <p className="pl-7 italic text-on-surface font-medium">
-                <b>Nội dung phản hồi:</b> "{parsedReject?.reason || activeQuote.rejectReason}"
+                <b>Nội dung phản hồi:</b> &ldquo;{parsedReject?.reason || activeQuote.rejectReason}&rdquo;
               </p>
               <p className="pl-7 text-[11px] opacity-80">
                 {parsedReject?.type === 'CANCEL'

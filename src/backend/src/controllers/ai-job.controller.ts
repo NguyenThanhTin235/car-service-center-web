@@ -4,38 +4,10 @@ import { AiJobPlannerService, AiDomainError } from '../services/ai-job-planner.s
 import { AiPartPlannerService } from '../services/ai-part-planner.service';
 import { getAiMetricsSnapshot } from '../utils/ai-telemetry.util';
 import { getGeminiClientHealth } from '../utils/ai-client.util';
+import { sendSuccess, sendError } from './ai-chat.controller';
 
 const aiService = new AiJobPlannerService();
 const aiPartService = new AiPartPlannerService();
-
-function sendSuccess<T>(res: Response, data: T, message: string, code = 200): void {
-  res.status(code).json({
-    success: true,
-    code,
-    message,
-    data,
-    timestamp: new Date().toISOString(),
-  });
-}
-
-function sendError(
-  res: Response,
-  code: number,
-  errorCode: string,
-  message: string,
-  details?: unknown
-): void {
-  res.status(code).json({
-    success: false,
-    code,
-    message,
-    error: {
-      code: errorCode,
-      ...(details !== undefined ? { details } : {}),
-    },
-    timestamp: new Date().toISOString(),
-  });
-}
 
 function handleControllerError(
   req: Request,

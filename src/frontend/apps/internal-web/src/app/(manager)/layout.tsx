@@ -43,7 +43,17 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
           },
         ],
       },
-      { label: 'Báo cáo vận hành', href: '/reports', icon: 'monitoring' },
+      {
+        label: 'Báo cáo vận hành',
+        icon: 'monitoring',
+        children: [
+          { label: 'Tổng quan', href: '/reports?tab=executive' },
+          { label: 'Tài chính', href: '/reports?tab=financial' },
+          { label: 'Điều hành xưởng', href: '/reports?tab=operations' },
+          { label: 'Tồn kho', href: '/reports?tab=inventory' },
+          { label: 'Chất lượng', href: '/reports?tab=quality' },
+        ],
+      },
     ],
     [lowStockCount, inventoryItemsCount, partCategoriesCount]
   );
@@ -98,7 +108,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
       searchPlaceholder="Tìm phiếu RO, mã phụ tùng..."
       onGlobalSearch={handleGlobalSearch}
     >
-      <AuthGuard>{children}</AuthGuard>
+      <AuthGuard allowedRoles={['ADMIN', 'MANAGER']}>{children}</AuthGuard>
     </SaaSDashboardShell>
   );
 }

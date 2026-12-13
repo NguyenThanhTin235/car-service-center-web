@@ -54,9 +54,7 @@ function setPortalAuthCookies(
 }
 
 export class AuthController {
-  // ========================
   // UC-03: Login
-  // ========================
   async login(req: Request, res: Response): Promise<void> {
     const { error, value } = loginSchema.validate(req.body);
     if (error) {
@@ -72,7 +70,7 @@ export class AuthController {
       setPortalAuthCookies(res, portal, token, refreshToken);
 
       res.status(200).json({ status: 'success', data: { token, refreshToken, user } });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof LoginLockedError) {
         res.setHeader('Retry-After', String(err.retryAfterSeconds));
         res.status(429).json({
@@ -83,13 +81,12 @@ export class AuthController {
         });
         return;
       }
-      res.status(401).json({ status: 'error', message: err.message || 'Xác thực thất bại' });
+      const msg = err instanceof Error ? err.message : 'Xác thực thất bại';
+      res.status(401).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // Refresh Access Token
-  // ========================
   async refresh(req: Request, res: Response): Promise<void> {
     const portal = resolvePortal(req);
     const cookieRefresh =
@@ -118,7 +115,7 @@ export class AuthController {
         status: 'success',
         data: { token, refreshToken: nextRefreshToken, user },
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (portal === 'internal') {
         res.clearCookie('staff_jwt', BASE_COOKIE_OPTIONS);
         res.clearCookie('staff_refresh_jwt', BASE_COOKIE_OPTIONS);
@@ -130,14 +127,12 @@ export class AuthController {
 
       res.status(401).json({
         status: 'error',
-        message: err.message || 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.',
+        message: err instanceof Error ? err.message : 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.',
       });
     }
   }
 
-  // ========================
   // UC-04: Logout
-  // ========================
   async logout(req: Request, res: Response): Promise<void> {
     const portal = resolvePortalFromHeaders({
       headerPortal: req.headers['x-portal'],
@@ -183,9 +178,7 @@ export class AuthController {
     res.status(200).json({ status: 'success', message: 'Đã đăng xuất thành công.' });
   }
 
-  // ========================
   // UC-02: Send OTP for Registration
-  // ========================
   async sendOtpRegister(req: Request, res: Response): Promise<void> {
     const { error, value } = sendOtpRegisterSchema.validate(req.body);
     if (error) {
@@ -200,17 +193,16 @@ export class AuthController {
         status: 'success',
         message: `Mã OTP đã được gửi về email ${email}. Vui lòng kiểm tra hộp thư.`,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       const isConflict =
-        err.message?.includes('không thể sử dụng') ||
-        err.message?.includes('đã được đăng ký');
-      res.status(isConflict ? 409 : 500).json({ status: 'error', message: err.message });
+        msg.includes('không thể sử dụng') ||
+        msg.includes('đã được đăng ký');
+      res.status(isConflict ? 409 : 500).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // UC-02: Verify OTP & Create User
-  // ========================
   async verifyOtpRegister(req: Request, res: Response): Promise<void> {
     const { error, value } = verifyOtpRegisterSchema.validate(req.body);
     if (error) {
@@ -230,14 +222,13 @@ export class AuthController {
         message: 'Đăng ký tài khoản thành công!',
         data: { token, refreshToken, user },
       });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // UC-02: Resend OTP (Register)
-  // ========================
   async resendOtpRegister(req: Request, res: Response): Promise<void> {
     const { email } = req.body;
     if (!email) {
@@ -247,14 +238,13 @@ export class AuthController {
     try {
       await authService.resendOtpRegister(email);
       res.status(200).json({ status: 'success', message: 'Mã OTP mới đã được gửi.' });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // UC-05: Forgot Password (Send OTP)
-  // ========================
   async forgotPassword(req: Request, res: Response): Promise<void> {
     const { error, value } = forgotPasswordSchema.validate(req.body);
     if (error) {
@@ -275,9 +265,7 @@ export class AuthController {
     }
   }
 
-  // ========================
   // UC-05: Verify Reset OTP (kiểm tra trước khi sang trang đặt mật khẩu)
-  // ========================
   async verifyOtpReset(req: Request, res: Response): Promise<void> {
     const { error, value } = verifyOtpResetSchema.validate(req.body);
     if (error) {
@@ -288,14 +276,13 @@ export class AuthController {
     try {
       await authService.verifyResetOtp(value.email, value.otp);
       res.status(200).json({ status: 'success', message: 'Mã OTP hợp lệ.' });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // UC-05: Reset Password
-  // ========================
   async resetPassword(req: Request, res: Response): Promise<void> {
     const { error, value } = resetPasswordSchema.validate(req.body);
     if (error) {
@@ -310,14 +297,13 @@ export class AuthController {
         status: 'success',
         message: 'Mật khẩu đã được cập nhật thành công. Vui lòng đăng nhập lại.',
       });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // UC-05: Resend OTP (Reset)
-  // ========================
   async resendOtpReset(req: Request, res: Response): Promise<void> {
     const { email } = req.body;
     if (!email) {
@@ -327,30 +313,42 @@ export class AuthController {
     try {
       await authService.resendOtpReset(email);
       res.status(200).json({ status: 'success', message: 'Mã OTP mới đã được gửi.' });
-    } catch (err: any) {
-      res.status(400).json({ status: 'error', message: err.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(400).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // UC-06: Get own profile
-  // ========================
   async getMe(req: Request, res: Response): Promise<void> {
     try {
       const data = await authService.getProfile(req.user!.id);
       res.json({ status: 'success', data });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof AuthHttpError) {
         res.status(err.statusCode).json({ status: 'error', message: err.message });
         return;
       }
-      res.status(500).json({ status: 'error', message: err.message || 'Lỗi server.' });
+      const msg = err instanceof Error ? err.message : 'Lỗi server.';
+      res.status(500).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
+  async getMyPermissions(req: Request, res: Response): Promise<void> {
+    res.json({
+      success: true,
+      code: 200,
+      message: 'Lấy danh sách quyền thành công.',
+      data: {
+        roles: req.user?.roles || [],
+        permissions: req.user?.permissions || [],
+        portalScopes: req.user?.portalScopes || [],
+      },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   // UC-06: Update own profile
-  // ========================
   async updateMe(req: Request, res: Response): Promise<void> {
     const { error, value } = updateMeSchema.validate(req.body, { stripUnknown: true });
     if (error) {
@@ -365,18 +363,17 @@ export class AuthController {
         message: 'Cập nhật hồ sơ thành công.',
         data,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof AuthHttpError) {
         res.status(err.statusCode).json({ status: 'error', message: err.message });
         return;
       }
-      res.status(500).json({ status: 'error', message: err.message || 'Lỗi server.' });
+      const msg = err instanceof Error ? err.message : 'Lỗi server.';
+      res.status(500).json({ status: 'error', message: msg });
     }
   }
 
-  // ========================
   // Change own password (authenticated)
-  // ========================
   async changePassword(req: Request, res: Response): Promise<void> {
     const { error, value } = changePasswordSchema.validate(req.body, { stripUnknown: true });
     if (error) {
@@ -391,12 +388,13 @@ export class AuthController {
         status: 'success',
         message: 'Đổi mật khẩu thành công.',
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof AuthHttpError) {
         res.status(err.statusCode).json({ status: 'error', message: err.message });
         return;
       }
-      res.status(500).json({ status: 'error', message: err.message || 'Lỗi server.' });
+      const msg = err instanceof Error ? err.message : 'Lỗi server.';
+      res.status(500).json({ status: 'error', message: msg });
     }
   }
 }

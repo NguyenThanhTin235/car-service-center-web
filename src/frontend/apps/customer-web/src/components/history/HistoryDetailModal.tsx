@@ -64,8 +64,7 @@ export default function HistoryDetailModal({
               </span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 mt-1">
-              <span className="material-symbols-outlined text-blue-600 text-[26px]">menu_book</span>
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mt-1">
               Sổ Bảo Dưỡng Điện Tử
             </h2>
             <div className="text-xs sm:text-sm text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">

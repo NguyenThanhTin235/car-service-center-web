@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { getInvoicePreview, createInvoiceDraft, InvoicePreview } from '@/lib/api/invoice.api';
 import InvoiceLinesTable from './InvoiceLinesTable';
@@ -28,26 +28,27 @@ export default function CreateInvoiceDraftModal({
   const [notes, setNotes] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (isOpen && workOrderId) {
-      loadPreview();
-    }
-  }, [isOpen, workOrderId]);
-
-  const loadPreview = async () => {
+  const loadPreview = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await getInvoicePreview(workOrderId);
       setPreview(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       setError(
-        err.response?.data?.message || err.message || 'Không thể tải bản xem trước hóa đơn.'
+        e.response?.data?.message || e.message || 'Không thể tải bản xem trước hóa đơn.'
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [workOrderId]);
+
+  useEffect(() => {
+    if (isOpen && workOrderId) {
+      void Promise.resolve().then(() => loadPreview());
+    }
+  }, [isOpen, workOrderId, loadPreview]);
 
   if (!isOpen) return null;
 
@@ -66,8 +67,9 @@ export default function CreateInvoiceDraftModal({
       if (res.data?.id) {
         router.push(`/staff/billing/${res.data.id}`);
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi tạo hóa đơn nháp');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi tạo hóa đơn nháp');
     } finally {
       setSubmitting(false);
     }
@@ -164,7 +166,7 @@ export default function CreateInvoiceDraftModal({
                   <h3 className="text-sm font-bold text-on-surface">Bảng chi tiết các hạng mục thanh toán ({preview.lines.length})</h3>
                   <span className="text-xs text-on-surface-variant">Quy chế Không Thuế (VAT 0%)</span>
                 </div>
-                <InvoiceLinesTable lines={preview.lines as any} />
+                <InvoiceLinesTable lines={preview.lines as unknown as React.ComponentProps<typeof InvoiceLinesTable>['lines']} />
               </div>
 
               {/* Cost Summary */}
@@ -207,34 +209,44 @@ export default function CreateInvoiceDraftModal({
         </div>
 
         {/* Footer actions */}
-        <div className="px-6 py-4 border-t border-outline-variant flex items-center justify-between bg-surface-container-low shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-outline-variant text-sm font-medium text-on-surface hover:bg-surface-container-high transition-colors"
-          >
-            Đóng
-          </button>
+        <div className="px-6 py-4 border-t border-outline-variant bg-surface-container-low shrink-0 space-y-2.5">
           {preview && !error && (
+            <p className="text-[11px] text-slate-600 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[15px] text-slate-500">info</span>
+              <span>
+                <strong>Bước 1/2 (Lưu nháp):</strong> Chỉ lưu nội bộ để kiểm tra lại — chưa gửi thông báo hay yêu cầu thanh toán tới khách hàng.
+              </span>
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={handleCreate}
-              disabled={submitting}
-              className="px-6 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-dark transition-colors shadow-sm flex items-center gap-2"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl border border-outline-variant text-sm font-medium text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             >
-              {submitting ? (
-                <>
-                  <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                  <span>Đang khởi tạo...</span>
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-[18px]">add_task</span>
-                  <span>Xác nhận tạo hóa đơn nháp</span>
-                </>
-              )}
+              Đóng
             </button>
-          )}
+            {preview && !error && (
+              <button
+                type="button"
+                onClick={handleCreate}
+                disabled={submitting}
+                className="px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                    <span>Đang lưu nháp...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-[18px]">edit_document</span>
+                    <span>Lưu nháp hóa đơn</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

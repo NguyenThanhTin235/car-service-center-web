@@ -121,8 +121,9 @@ export default function NewVehiclePage() {
           });
         }
       }
-    } catch (err: any) {
-      setToastMsg({ message: err.message || 'Lỗi kết nối máy chủ', type: 'error' });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Lỗi kết nối máy chủ';
+      setToastMsg({ message: msg, type: 'error' });
     }
   };
 

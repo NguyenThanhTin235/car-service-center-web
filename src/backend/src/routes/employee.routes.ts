@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
+import { requirePermissions } from '../middlewares/permission.middleware';
 import {
   getEmployees,
   getEmployeeById,
@@ -26,15 +27,15 @@ router.get('/', authorize(...READ_ROLES), getEmployees);
 router.get('/:id', authorize(...READ_ROLES), getEmployeeById);
 
 // UC-54: Thêm nhân viên
-router.post('/', authorize('ADMIN'), createEmployee);
+router.post('/', requirePermissions('hr.employee.create'), createEmployee);
 
 // UC-56: Cập nhật nhân viên
-router.put('/:id', authorize('ADMIN'), updateEmployee);
+router.put('/:id', requirePermissions('hr.employee.update'), updateEmployee);
 
 // UC-57: Vô hiệu hóa nhân viên
-router.delete('/:id', authorize('ADMIN'), deactivateEmployee);
+router.delete('/:id', requirePermissions('hr.employee.delete'), deactivateEmployee);
 
 // Khôi phục nhân viên
-router.patch('/:id/reactivate', authorize('ADMIN'), reactivateEmployee);
+router.patch('/:id/reactivate', requirePermissions('hr.employee.delete'), reactivateEmployee);
 
 export default router;

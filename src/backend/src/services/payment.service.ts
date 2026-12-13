@@ -1,16 +1,20 @@
+import * as crypto from 'crypto';
 import prisma from '../utils/prisma';
-import { PaymentMethod, PaymentStatus, AuditAction, WorkOrderStatus } from '@prisma/client';
+import { PaymentMethod, PaymentStatus, Prisma, AuditAction, WorkOrder, WorkOrderStatus } from '@prisma/client';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
+import { recordExternalCall } from '../monitoring/collectors/integration.collector';
 import { buildPaymentSuccessEmail } from '../utils/invoice-email.templates';
+import { isOriginAllowed } from '../utils/cors.util';
+import { createHttpError, INVOICE_WORK_ORDER_INCLUDE } from '../utils/http-response.util';
 import {
   initSepayOneTimePaymentFields,
   verifySepayIpnSecretKey,
   extractInvoiceNumberFromContent,
-  SepayIpnPayload,
 } from '../utils/sepay.util';
 
 export interface RecordManualPaymentInput {
-  paymentMethod: 'CASH' | 'CARD';
+  paymentMethod: 'CASH';
   amount: number;
   tenderedAmount?: number;
   transactionRef?: string;
@@ -22,30 +26,74 @@ export class PaymentService {
    */
   private generateTxnRef(invoiceNumber: string): string {
     const cleanNum = invoiceNumber.replace(/[^A-Za-z0-9]/g, '');
-    const rand = Math.floor(1000 + Math.random() * 9000);
+    const rand = crypto.randomInt(1000, 10000);
     return `PAY-${cleanNum}-${Date.now().toString().slice(-4)}${rand}`;
   }
 
+  private assertPaymentAccess(
+    customerId: number | null | undefined,
+    userId?: number,
+    userRoles?: string[],
+    message = 'Bạn không có quyền truy cập giao dịch thanh toán này.'
+  ): void {
+    const staffRoles = ['ADMIN', 'SYSTEM_ADMIN', 'MANAGER', 'SERVICE_MANAGER', 'DESK STAFF', 'FRONT_DESK', 'SA', 'ADVISOR'];
+    const isCustomerOnly =
+      Boolean(userRoles?.includes('CUSTOMER')) &&
+      !userRoles?.some((r) => staffRoles.includes(r));
+    if (isCustomerOnly && customerId !== userId) {
+      throw createHttpError(message, 403);
+    }
+  }
+
+  private validateRedirectUrl(url: string | undefined, fieldName: string): string | undefined {
+    if (!url) return undefined;
+    const trimmed = url.trim();
+    if (!trimmed) return undefined;
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+      return trimmed;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (['http:', 'https:'].includes(parsed.protocol) && isOriginAllowed(parsed.origin)) {
+        return trimmed;
+      }
+    } catch {
+      // fall through to 400 error
+    }
+    throw createHttpError(`${fieldName} không hợp lệ hoặc không thuộc domain được phép.`, 400);
+  }
+
   /**
-   * Hoàn tất quyết toán tài chính 100% trong 1 transaction duy nhất (BR-INV-05)
-   * Cập nhật Payment -> SUCCESS, Invoice -> PAID, WorkOrder -> FINANCIAL_CLEARED,
-   * Gửi thông báo cho SA (VEHICLE_READY) và Khách hàng (PAYMENT_SUCCESS), Ghi AuditLog.
+   * Hoàn tất hoặc ghi nhận thanh toán từng phần trong 1 transaction duy nhất (BR-INV-05, QĐ-FDS06, AC-28.1)
+   * - Nếu remainingDue === 0: Payment -> SUCCESS, Invoice -> PAID, WorkOrder -> FINANCIAL_CLEARED (mở khóa xuất xưởng).
+   * - Nếu remainingDue > 0: Payment -> SUCCESS, Invoice -> PARTIALLY_PAID, giữ nguyên WorkOrder (khóa xuất xưởng).
    */
   async finalizePayment(
-    tx: any,
+    tx: Prisma.TransactionClient,
     params: {
-      invoice: any;
+      invoice: {
+        id: number;
+        invoice_number: string;
+        amount_due: unknown;
+        status?: string;
+      };
       paymentId: number;
       paymentMethod: PaymentMethod;
       amount: number;
       tenderedAmount?: number | null;
       transactionRef?: string | null;
-      paymentPayload?: any;
+      paymentPayload?: Prisma.InputJsonValue | null;
       receivedById?: number | null;
     }
   ) {
     const paidAt = new Date();
     const invoice = params.invoice;
+    const currentDue = Math.round(Number(invoice.amount_due));
+    const paidNow = Math.round(Number(params.amount));
+    const remainingDue = Math.max(0, currentDue - paidNow);
+    const isFullyPaid = remainingDue === 0;
+    const nextInvoiceStatus = isFullyPaid ? 'PAID' : 'PARTIALLY_PAID';
+    const prevStatus = invoice.status || 'ISSUED';
 
     // 1. Cập nhật Payment sang SUCCESS
     const updatedPayment = await tx.payment.update({
@@ -53,21 +101,21 @@ export class PaymentService {
       data: {
         status: PaymentStatus.SUCCESS,
         paid_at: paidAt,
-        amount: params.amount,
-        tendered_amount: params.tenderedAmount ?? params.amount,
+        amount: paidNow,
+        tendered_amount: params.tenderedAmount ?? paidNow,
         transaction_ref: params.transactionRef || undefined,
         payment_payload: params.paymentPayload || undefined,
         received_by_id: params.receivedById || undefined,
       },
     });
 
-    // 2. Cập nhật Invoice sang PAID (Amount Due = 0)
+    // 2. Cập nhật Invoice sang PAID hoặc PARTIALLY_PAID
     const updatedInvoice = await tx.invoice.update({
       where: { id: invoice.id },
       data: {
-        status: 'PAID',
-        amount_due: 0,
-        paid_at: paidAt,
+        status: nextInvoiceStatus,
+        amount_due: remainingDue,
+        paid_at: isFullyPaid ? paidAt : null,
       },
       include: {
         work_order: {
@@ -80,9 +128,9 @@ export class PaymentService {
       },
     });
 
-    // 3. Kích hoạt Financial Gate: Chuyển Work Order sang FINANCIAL_CLEARED
-    let updatedWorkOrder: any = null;
-    if (updatedInvoice.work_order.status === WorkOrderStatus.BILLING_REQUESTED) {
+    // 3. Kích hoạt Financial Gate CHỈ KHI thanh toán đủ 100% (remainingDue === 0)
+    let updatedWorkOrder: WorkOrder | null = null;
+    if (isFullyPaid && updatedInvoice.work_order.status === WorkOrderStatus.BILLING_REQUESTED) {
       updatedWorkOrder = await tx.workOrder.update({
         where: { id: updatedInvoice.work_order_id },
         data: {
@@ -91,92 +139,142 @@ export class PaymentService {
       });
 
       // Audit Log cho Work Order
-      await tx.auditLog.create({
-        data: {
-          user_id: params.receivedById || updatedInvoice.work_order.advisor_id,
-          action: AuditAction.STATUS_CHANGE,
-          entity_type: 'WORK_ORDER',
-          entity_id: updatedInvoice.work_order_id,
-          before_data: { status: WorkOrderStatus.BILLING_REQUESTED },
-          after_data: { status: WorkOrderStatus.FINANCIAL_CLEARED, triggeredBy: 'PAYMENT_SUCCESS' },
-        },
+      await auditLogService.record(tx, {
+        userId: params.receivedById || updatedInvoice.work_order.advisor_id,
+        module: 'WORK_ORDER',
+        action: AuditAction.STATUS_CHANGE,
+        entityType: 'WORK_ORDER',
+        entityId: updatedInvoice.work_order_id,
+        entityKey: updatedInvoice.work_order.wo_number,
+        summary: `Work Order ${updatedInvoice.work_order.wo_number} hoàn tất quyết toán tài chính`,
+        beforeData: { status: WorkOrderStatus.BILLING_REQUESTED },
+        afterData: { status: WorkOrderStatus.FINANCIAL_CLEARED, triggeredBy: 'PAYMENT_SUCCESS' },
       });
     }
 
     // 4. Audit Log cho Invoice
-    await tx.auditLog.create({
-      data: {
-        user_id: params.receivedById || updatedInvoice.work_order.advisor_id,
-        action: AuditAction.STATUS_CHANGE,
-        entity_type: 'INVOICE',
-        entity_id: invoice.id,
-        before_data: { status: 'ISSUED', amountDue: Number(invoice.amount_due) },
-        after_data: {
-          status: 'PAID',
-          amountDue: 0,
-          paymentId: updatedPayment.id,
-          paidAt,
-        },
+    await auditLogService.record(tx, {
+      userId: params.receivedById || updatedInvoice.work_order.advisor_id,
+      module: 'BILLING_PAYMENT',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'INVOICE',
+      entityId: invoice.id,
+      entityKey: invoice.invoice_number,
+      summary: isFullyPaid
+        ? `Thanh toán hoàn tất hóa đơn ${invoice.invoice_number}`
+        : `Thanh toán từng phần hóa đơn ${invoice.invoice_number} (thu ${paidNow.toLocaleString('vi-VN')} đ, còn nợ ${remainingDue.toLocaleString('vi-VN')} đ)`,
+      beforeData: { status: prevStatus, amountDue: currentDue },
+      afterData: {
+        status: nextInvoiceStatus,
+        amountDue: remainingDue,
+        paidAmountNow: paidNow,
+        paymentId: updatedPayment.id,
+        paidAt: isFullyPaid ? paidAt : null,
       },
     });
 
-    // 5. Gửi thông báo cho Cố vấn dịch vụ (SA): Xe sẵn sàng để bàn giao
-    if (updatedInvoice.work_order.advisor_id) {
+    if (isFullyPaid) {
+      // 5. Gửi thông báo cho Cố vấn dịch vụ (SA): Xe sẵn sàng để bàn giao
+      if (updatedInvoice.work_order.advisor_id) {
+        notificationService
+          .sendInApp({
+            userId: updatedInvoice.work_order.advisor_id,
+            type: 'VEHICLE_READY',
+            eventKey: 'VEHICLE_READY_HANDOVER',
+            title: `Xe ${updatedInvoice.work_order.vehicle.license_plate} đã quyết toán tài chính 100%`,
+            message: `Hóa đơn ${updatedInvoice.invoice_number} đã được thanh toán thành công. Xe sẵn sàng để thực hiện bàn giao cho khách hàng.`,
+            entityType: 'WORK_ORDER',
+            entityId: updatedInvoice.work_order_id,
+            variables: {
+              customerName: updatedInvoice.work_order.customer?.full_name || '',
+              licensePlate: updatedInvoice.work_order.vehicle.license_plate,
+              workOrderCode: updatedInvoice.work_order.wo_number || updatedInvoice.invoice_number,
+            },
+          })
+          .catch((err: unknown) =>
+            console.warn('[Payment Advisor InApp Error]', err instanceof Error ? err.message : String(err))
+          );
+      }
+
+      // 6. Gửi thông báo In-App + Socket.IO + email xác nhận thanh toán cho Khách hàng
+      const emailData = updatedInvoice.work_order.customer?.email
+        ? buildPaymentSuccessEmail({
+            customerName: updatedInvoice.work_order.customer.full_name,
+            invoiceNumber: updatedInvoice.invoice_number,
+            licensePlate: updatedInvoice.work_order.vehicle.license_plate,
+            vehicleName: `${updatedInvoice.work_order.vehicle.make} ${updatedInvoice.work_order.vehicle.model}`,
+            totalAmount: paidNow,
+            amountDue: 0,
+            paidAt,
+            paymentMethod:
+              params.paymentMethod === 'CASH'
+                ? 'Tiền mặt'
+                : 'Chuyển khoản trực tuyến',
+          })
+        : undefined;
+
+      notificationService
+        .notifyAndEmail({
+          userId: updatedInvoice.work_order.customer_id,
+          type: 'PAYMENT_SUCCESS',
+          eventKey: 'PAYMENT_SUCCESS',
+          title: `Thanh toán thành công hóa đơn ${updatedInvoice.invoice_number}`,
+          message: `Quý khách đã thanh toán ${paidNow.toLocaleString('vi-VN')} đ. Xe của Quý khách đã sẵn sàng để nhận lại!`,
+          entityType: 'INVOICE',
+          entityId: updatedInvoice.id,
+          email: updatedInvoice.work_order.customer?.email || undefined,
+          subject: emailData?.subject,
+          html: emailData?.html,
+          variables: {
+            customerName: updatedInvoice.work_order.customer?.full_name || '',
+            licensePlate: updatedInvoice.work_order.vehicle.license_plate,
+            workOrderCode: updatedInvoice.work_order.wo_number || updatedInvoice.invoice_number,
+            totalAmount: `${paidNow.toLocaleString('vi-VN')} đ`,
+          },
+        })
+        .catch((err: unknown) =>
+          console.warn('[Payment Customer Notification Error]', err instanceof Error ? err.message : String(err))
+        );
+
+      // 7. Gửi thông báo real-time tới quầy thu ngân (DESK STAFF)
+      notificationService
+        .sendInAppToRoles(['DESK STAFF'], {
+          type: 'PAYMENT_SUCCESS',
+          title: `Thanh toán thành công hóa đơn ${updatedInvoice.invoice_number}`,
+          message: `Hóa đơn ${updatedInvoice.invoice_number} (xe ${updatedInvoice.work_order.vehicle.license_plate}) đã thanh toán ${paidNow.toLocaleString('vi-VN')} đ.`,
+          entityType: 'INVOICE',
+          entityId: updatedInvoice.id,
+        })
+        .catch((err: unknown) =>
+          console.warn('[Payment Roles InApp Error]', err instanceof Error ? err.message : String(err))
+        );
+    } else {
+      // Thanh toán từng phần: thông báo ghi nhận đợt thu & số dư còn nợ (chưa mở khóa xuất xưởng)
       notificationService
         .sendInApp({
-          userId: updatedInvoice.work_order.advisor_id,
-          type: 'VEHICLE_READY',
-          title: `Xe ${updatedInvoice.work_order.vehicle.license_plate} đã quyết toán tài chính 100%`,
-          message: `Hóa đơn ${updatedInvoice.invoice_number} đã được thanh toán thành công. Xe sẵn sàng để thực hiện bàn giao cho khách hàng.`,
-          entityType: 'WORK_ORDER',
-          entityId: updatedInvoice.work_order_id,
+          userId: updatedInvoice.work_order.customer_id,
+          type: 'PAYMENT_SUCCESS',
+          title: `Đã ghi nhận thanh toán một phần hóa đơn ${updatedInvoice.invoice_number}`,
+          message: `Quý khách đã thanh toán ${paidNow.toLocaleString('vi-VN')} đ. Số dư còn lại: ${remainingDue.toLocaleString('vi-VN')} đ.`,
+          entityType: 'INVOICE',
+          entityId: updatedInvoice.id,
         })
-        .catch((err: any) => console.warn('[Payment Advisor InApp Error]', err?.message));
+        .catch((err: unknown) =>
+          console.warn('[Partial Payment Customer InApp Error]', err instanceof Error ? err.message : String(err))
+        );
+
+      notificationService
+        .sendInAppToRoles(['DESK STAFF'], {
+          type: 'PAYMENT_SUCCESS',
+          title: `Thu tiền từng phần hóa đơn ${updatedInvoice.invoice_number}`,
+          message: `Đã thu ${paidNow.toLocaleString('vi-VN')} đ cho xe ${updatedInvoice.work_order.vehicle.license_plate}. Còn nợ ${remainingDue.toLocaleString('vi-VN')} đ.`,
+          entityType: 'INVOICE',
+          entityId: updatedInvoice.id,
+        })
+        .catch((err: unknown) =>
+          console.warn('[Partial Payment Roles InApp Error]', err instanceof Error ? err.message : String(err))
+        );
     }
-
-    // 6. Gửi thông báo In-App + Socket.IO + email xác nhận thanh toán cho Khách hàng
-    const emailData = updatedInvoice.work_order.customer?.email
-      ? buildPaymentSuccessEmail({
-          customerName: updatedInvoice.work_order.customer.full_name,
-          invoiceNumber: updatedInvoice.invoice_number,
-          licensePlate: updatedInvoice.work_order.vehicle.license_plate,
-          vehicleName: `${updatedInvoice.work_order.vehicle.make} ${updatedInvoice.work_order.vehicle.model}`,
-          totalAmount: Number(params.amount),
-          amountDue: 0,
-          paidAt,
-          paymentMethod:
-            params.paymentMethod === 'CASH'
-              ? 'Tiền mặt'
-              : params.paymentMethod === 'CARD'
-              ? 'Thẻ ngân hàng'
-              : 'Chuyển khoản trực tuyến',
-        })
-      : undefined;
-
-    notificationService
-      .notifyAndEmail({
-        userId: updatedInvoice.work_order.customer_id,
-        type: 'PAYMENT_SUCCESS',
-        title: `Thanh toán thành công hóa đơn ${updatedInvoice.invoice_number}`,
-        message: `Quý khách đã thanh toán ${Number(params.amount).toLocaleString('vi-VN')} đ. Xe của Quý khách đã sẵn sàng để nhận lại!`,
-        entityType: 'INVOICE',
-        entityId: updatedInvoice.id,
-        email: updatedInvoice.work_order.customer?.email || undefined,
-        subject: emailData?.subject,
-        html: emailData?.html,
-      })
-      .catch((err: any) => console.warn('[Payment Customer Notification Error]', err?.message));
-
-    // 7. Gửi thông báo real-time tới quầy thu ngân (DESK STAFF)
-    notificationService
-      .sendInAppToRoles(['DESK STAFF'], {
-        type: 'PAYMENT_SUCCESS',
-        title: `Thanh toán thành công hóa đơn ${updatedInvoice.invoice_number}`,
-        message: `Hóa đơn ${updatedInvoice.invoice_number} (xe ${updatedInvoice.work_order.vehicle.license_plate}) đã thanh toán ${Number(params.amount).toLocaleString('vi-VN')} đ.`,
-        entityType: 'INVOICE',
-        entityId: updatedInvoice.id,
-      })
-      .catch((err: any) => console.warn('[Payment Roles InApp Error]', err?.message));
 
     return {
       payment: updatedPayment,
@@ -186,56 +284,45 @@ export class PaymentService {
   }
 
   /**
-   * Ghi nhận thanh toán thủ công: Tiền mặt hoặc Thẻ quẹt tại quầy (UC-28 Manual Payment)
+   * Ghi nhận thanh toán thủ công: Tiền mặt tại quầy — hỗ trợ thanh toán đủ hoặc từng phần (UC-28, AC-28.1)
    */
   async recordManualPayment(invoiceId: number, userId: number, data: RecordManualPaymentInput) {
     return await prisma.$transaction(async (tx) => {
       const invoice = await tx.invoice.findUnique({
         where: { id: invoiceId },
-        include: {
-          work_order: {
-            include: {
-              customer: true,
-              vehicle: true,
-              advisor: true,
-            },
-          },
-        },
+        include: INVOICE_WORK_ORDER_INCLUDE,
       });
 
-      if (!invoice) {
-        const err: any = new Error('Không tìm thấy hóa đơn');
-        err.statusCode = 404;
-        throw err;
-      }
+      if (!invoice) throw createHttpError('Không tìm thấy hóa đơn', 404);
 
-      if (invoice.status !== 'ISSUED') {
-        const err: any = new Error(
-          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể ghi nhận thanh toán khi hóa đơn đã được Phát hành (ISSUED).`
+      if (invoice.status !== 'ISSUED' && invoice.status !== 'PARTIALLY_PAID') {
+        throw createHttpError(
+          `Hóa đơn đang ở trạng thái ${invoice.status}. Chỉ có thể ghi nhận thanh toán khi hóa đơn đã Phát hành (ISSUED) hoặc Đang thanh toán dở dang (PARTIALLY_PAID).`,
+          422
         );
-        err.statusCode = 422;
-        throw err;
       }
 
       const amountDue = Math.round(Number(invoice.amount_due));
       const payAmount = Math.round(Number(data.amount));
 
-      // Quy tắc MVP: Thanh toán đủ 100% (Full payment)
-      if (payAmount !== amountDue) {
-        const err: any = new Error(
-          `Số tiền thanh toán phải bằng đúng số tiền còn phải trả (${amountDue.toLocaleString('vi-VN')} đ).`
-        );
-        err.statusCode = 422;
-        throw err;
+      if (!Number.isFinite(payAmount) || payAmount <= 0) {
+        throw createHttpError('Số tiền thanh toán phải lớn hơn 0.', 422);
       }
 
-      let tendered = data.tenderedAmount !== undefined ? Math.round(Number(data.tenderedAmount)) : payAmount;
-      if (data.paymentMethod === 'CASH' && tendered < payAmount) {
-        const err: any = new Error(
-          `Số tiền khách đưa (${tendered.toLocaleString('vi-VN')} đ) không được nhỏ hơn số tiền thanh toán (${payAmount.toLocaleString('vi-VN')} đ).`
+      // Quy tắc QĐ-FDS06 & AC-28.1: Cho phép thanh toán từng phần (0 < payAmount <= amountDue)
+      if (payAmount > amountDue) {
+        throw createHttpError(
+          `Số tiền thanh toán không được vượt quá số tiền còn phải trả (${amountDue.toLocaleString('vi-VN')} đ).`,
+          422
         );
-        err.statusCode = 422;
-        throw err;
+      }
+
+      const tendered = data.tenderedAmount !== undefined ? Math.round(Number(data.tenderedAmount)) : payAmount;
+      if (data.paymentMethod === 'CASH' && tendered < payAmount) {
+        throw createHttpError(
+          `Số tiền khách đưa (${tendered.toLocaleString('vi-VN')} đ) không được nhỏ hơn số tiền thanh toán (${payAmount.toLocaleString('vi-VN')} đ).`,
+          422
+        );
       }
 
       const changeAmount = Math.max(0, tendered - payAmount);
@@ -255,7 +342,7 @@ export class PaymentService {
         },
       });
 
-      // Hoàn tất thanh toán tài chính
+      // Hoàn tất đợt thanh toán tài chính (tất toán hoặc từng phần)
       const result = await this.finalizePayment(tx, {
         invoice,
         paymentId: payment.id,
@@ -266,19 +353,23 @@ export class PaymentService {
         receivedById: userId,
       });
 
+      const isFullyPaid = result.invoice.status === 'PAID';
       return {
         paymentId: result.payment.id,
         invoiceId: invoice.id,
         invoiceNumber: invoice.invoice_number,
         paymentMethod: data.paymentMethod,
         amount: payAmount,
+        amountDue: Number(result.invoice.amount_due),
         tenderedAmount: tendered,
         changeAmount,
         transactionRef: txnRef,
         paidAt: result.payment.paid_at,
         invoiceStatus: result.invoice.status,
         workOrderStatus: result.workOrder ? result.workOrder.status : invoice.work_order.status,
-        message: 'Ghi nhận thanh toán thành công và đã hoàn tất tài chính.',
+        message: isFullyPaid
+          ? 'Ghi nhận thanh toán thành công và đã hoàn tất tài chính.'
+          : `Đã ghi nhận thanh toán từng phần (${payAmount.toLocaleString('vi-VN')} đ). Còn nợ ${Number(result.invoice.amount_due).toLocaleString('vi-VN')} đ.`,
       };
     });
   }
@@ -286,14 +377,14 @@ export class PaymentService {
   /**
    * Tra cứu trạng thái giao dịch thanh toán (hỗ trợ Polling và tự động kiểm tra hết hạn)
    */
-  async getPaymentStatus(paymentId: number) {
+  async getPaymentStatus(paymentId: number, userId?: number, userRoles?: string[]) {
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
       include: {
         invoice: {
           include: {
             work_order: {
-              select: { id: true, wo_number: true, status: true },
+              select: { id: true, wo_number: true, status: true, customer_id: true },
             },
           },
         },
@@ -301,10 +392,16 @@ export class PaymentService {
     });
 
     if (!payment) {
-      const err: any = new Error('Không tìm thấy giao dịch thanh toán');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Không tìm thấy giao dịch thanh toán', 404);
     }
+
+    this.assertPaymentAccess(payment.invoice.work_order.customer_id, userId, userRoles);
+
+    const workOrderSummary = {
+      id: payment.invoice.work_order.id,
+      wo_number: payment.invoice.work_order.wo_number,
+      status: payment.invoice.work_order.status,
+    };
 
     // Kiểm tra timeout nếu payment vẫn đang PENDING
     if (payment.status === PaymentStatus.PENDING && payment.expires_at) {
@@ -329,7 +426,7 @@ export class PaymentService {
             status: payment.invoice.status,
             amountDue: Number(payment.invoice.amount_due),
           },
-          workOrder: payment.invoice.work_order,
+          workOrder: workOrderSummary,
         };
       }
     }
@@ -347,30 +444,41 @@ export class PaymentService {
         status: payment.invoice.status,
         amountDue: Number(payment.invoice.amount_due),
       },
-      workOrder: payment.invoice.work_order,
+      workOrder: workOrderSummary,
     };
   }
 
   /**
    * Hủy giao dịch thanh toán đang ở trạng thái PENDING để chuyển phương thức khác (UC-28)
    */
-  async cancelPendingPayment(paymentId: number, userId: number, reason?: string) {
+  async cancelPendingPayment(paymentId: number, userId: number, reason?: string, userRoles?: string[]) {
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
+      include: {
+        invoice: {
+          include: {
+            work_order: { select: { customer_id: true } },
+          },
+        },
+      },
     });
 
     if (!payment) {
-      const err: any = new Error('Không tìm thấy giao dịch thanh toán');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Không tìm thấy giao dịch thanh toán', 404);
     }
 
+    this.assertPaymentAccess(
+      payment.invoice?.work_order?.customer_id,
+      userId,
+      userRoles,
+      'Bạn không có quyền hủy giao dịch thanh toán này.'
+    );
+
     if (payment.status !== PaymentStatus.PENDING) {
-      const err: any = new Error(
-        `Giao dịch đang ở trạng thái ${payment.status}. Chỉ có thể hủy giao dịch đang Chờ thanh toán (PENDING).`
+      throw createHttpError(
+        `Giao dịch đang ở trạng thái ${payment.status}. Chỉ có thể hủy giao dịch đang Chờ thanh toán (PENDING).`,
+        422
       );
-      err.statusCode = 422;
-      throw err;
     }
 
     const updated = await prisma.payment.update({
@@ -392,7 +500,10 @@ export class PaymentService {
   /**
    * Giả lập thanh toán QR thành công (chỉ dùng cho môi trường Test / Dev)
    */
-  async simulateQrSuccess(paymentId: number, userId: number) {
+  async simulateQrSuccess(paymentId: number, userId: number, userRoles?: string[]) {
+    if (process.env.NODE_ENV === 'production' || process.env.SEPAY_ENV === 'production') {
+      throw createHttpError('Tính năng giả lập thanh toán bị vô hiệu hóa trên môi trường production', 403);
+    }
     return await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findUnique({
         where: { id: paymentId },
@@ -408,10 +519,15 @@ export class PaymentService {
       });
 
       if (!payment) {
-        const err: any = new Error('Không tìm thấy giao dịch thanh toán');
-        err.statusCode = 404;
-        throw err;
+        throw createHttpError('Không tìm thấy giao dịch thanh toán', 404);
       }
+
+      this.assertPaymentAccess(
+        payment.invoice?.work_order?.customer_id,
+        userId,
+        userRoles,
+        'Bạn không có quyền giả lập thanh toán cho giao dịch này.'
+      );
 
       if (payment.status === PaymentStatus.SUCCESS) {
         return {
@@ -463,45 +579,30 @@ export class PaymentService {
   ) {
     const invoice = await prisma.invoice.findUnique({
       where: { id: invoiceId },
-      include: {
-        work_order: {
-          include: { customer: true, vehicle: true, advisor: true },
-        },
-      },
+      include: INVOICE_WORK_ORDER_INCLUDE,
     });
 
-    if (!invoice) {
-      const err: any = new Error('Hóa đơn không tồn tại.');
-      err.statusCode = 404;
-      throw err;
-    }
+    if (!invoice) throw createHttpError('Hóa đơn không tồn tại.', 404);
 
     // Kiểm tra quyền hạn nếu là CUSTOMER
     const isCustomer = userRoles?.includes('CUSTOMER');
     if (isCustomer && invoice.work_order.customer_id !== userId) {
-      const err: any = new Error('Bạn không có quyền thanh toán hóa đơn này.');
-      err.statusCode = 403;
-      throw err;
+      throw createHttpError('Bạn không có quyền thanh toán hóa đơn này.', 403);
     }
 
-    if (invoice.status === 'PAID') {
-      const err: any = new Error('Hóa đơn đã được thanh toán hoàn tất.');
-      err.statusCode = 400;
-      throw err;
-    }
+    if (invoice.status === 'PAID') throw createHttpError('Hóa đơn đã được thanh toán hoàn tất.', 400);
 
     if (invoice.status === 'CANCELLED') {
-      const err: any = new Error('Hóa đơn đã bị hủy, không thể thanh toán.');
-      err.statusCode = 422;
-      throw err;
+      throw createHttpError('Hóa đơn đã bị hủy, không thể thanh toán.', 422);
     }
 
     const amountDue = Math.round(Number(invoice.amount_due));
     if (amountDue <= 0) {
-      const err: any = new Error('Số tiền cần thanh toán phải lớn hơn 0.');
-      err.statusCode = 400;
-      throw err;
+      throw createHttpError('Số tiền cần thanh toán phải lớn hơn 0.', 400);
     }
+
+    const safeReturnUrl = this.validateRedirectUrl(returnUrl, 'returnUrl');
+    const safeCancelUrl = this.validateRedirectUrl(cancelUrl, 'cancelUrl');
 
     // Đánh dấu FAILED các giao dịch PENDING trước đó của hóa đơn này
     await prisma.payment.updateMany({
@@ -522,8 +623,8 @@ export class PaymentService {
       order_invoice_number: orderInvoiceNumber,
       order_amount: amountDue,
       order_description: `Thanh toan HD ${invoice.invoice_number}`,
-      success_url: returnUrl,
-      cancel_url: cancelUrl,
+      success_url: safeReturnUrl,
+      cancel_url: safeCancelUrl,
       customer_id: String(invoice.work_order.customer_id),
     });
 
@@ -573,12 +674,12 @@ export class PaymentService {
     orderInvoiceNumber: string;
     paidAmount: number;
     transactionId: string;
-    rawPayload: any;
+    rawPayload: Record<string, unknown>;
   }) {
     const { orderInvoiceNumber, paidAmount, transactionId, rawPayload } = params;
 
     // Tìm payment theo transaction_ref trước, hoặc tìm theo invoice_number
-    let payment: any = await prisma.payment.findUnique({
+    let payment = await prisma.payment.findUnique({
       where: { transaction_ref: orderInvoiceNumber },
       include: {
         invoice: {
@@ -629,7 +730,7 @@ export class PaymentService {
       if (!invoice) {
         const cleanTarget = orderInvoiceNumber.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
         const pendingInvoices = await prisma.invoice.findMany({
-          where: { status: { in: ['ISSUED', 'DRAFT'] } },
+          where: { status: 'ISSUED' },
           include: {
             work_order: {
               include: { customer: true, vehicle: true, advisor: true },
@@ -662,9 +763,7 @@ export class PaymentService {
           };
         }
 
-        const err: any = new Error(`Không tìm thấy hóa đơn tương ứng với mã: ${orderInvoiceNumber}`);
-        err.statusCode = 404;
-        throw err;
+        throw createHttpError(`Không tìm thấy hóa đơn tương ứng với mã: ${orderInvoiceNumber}`, 404);
       }
 
       if (invoice.payments && invoice.payments.length > 0) {
@@ -701,16 +800,48 @@ export class PaymentService {
       };
     }
 
+    if (
+      payment.invoice.status &&
+      payment.invoice.status !== 'ISSUED' &&
+      payment.invoice.status !== 'PARTIALLY_PAID'
+    ) {
+      throw createHttpError(`Hóa đơn ở trạng thái ${payment.invoice.status} không thể quyết toán.`, 422);
+    }
+
+    const expectedDue = Math.round(Number(payment.invoice.amount_due));
+    if (paidAmount > 0 && expectedDue > 0 && paidAmount < expectedDue) {
+      throw createHttpError(
+        `Số tiền thanh toán (${paidAmount}) nhỏ hơn số tiền cần thanh toán (${expectedDue}).`,
+        422
+      );
+    }
+
     const finalAmount = paidAmount > 0 ? paidAmount : Math.round(Number(payment.amount));
 
     return await prisma.$transaction(async (tx) => {
+      if (typeof tx.payment?.findUnique === 'function') {
+        const currentPayment = await tx.payment.findUnique({
+          where: { id: payment.id },
+          include: { invoice: true },
+        });
+        if (currentPayment?.status === PaymentStatus.SUCCESS || currentPayment?.invoice?.status === 'PAID') {
+          return {
+            success: true,
+            message: 'Hóa đơn đã được quyết toán thành công trước đó.',
+            paymentId: currentPayment.id,
+            invoiceId: currentPayment.invoice.id,
+            invoiceNumber: currentPayment.invoice.invoice_number,
+          };
+        }
+      }
+
       const result = await this.finalizePayment(tx, {
         invoice: payment.invoice,
         paymentId: payment.id,
         paymentMethod: PaymentMethod.QR_TRANSFER,
         amount: finalAmount,
         transactionRef: transactionId,
-        paymentPayload: rawPayload,
+        paymentPayload: rawPayload as Prisma.InputJsonValue,
       });
 
       return {
@@ -727,15 +858,27 @@ export class PaymentService {
    * Xử lý IPN / Webhook từ SePay (Hỗ trợ cả SePay Payment Gateway và SePay Bank Hub Webhook)
    */
   async handleSepayIpn(
-    payload: any,
+    payload: {
+      transferType?: string;
+      transferAmount?: number;
+      content?: string;
+      description?: string;
+      referenceCode?: string;
+      code?: string;
+      id?: string | number;
+      order?: { order_invoice_number?: string; order_amount?: string | number; order_status?: string };
+      transaction?: { transaction_id?: string };
+      [key: string]: unknown;
+    },
     secretKeyHeader?: string | string[],
     authHeader?: string | string[]
   ) {
+    const start = Date.now();
     if (!verifySepayIpnSecretKey(secretKeyHeader, authHeader)) {
-      const err: any = new Error('Unauthorized: Khóa xác thực X-Secret-Key hoặc API Key không hợp lệ.');
-      err.statusCode = 401;
-      throw err;
+      recordExternalCall('sepay', false, Date.now() - start, 'INVALID_IPN_SECRET');
+      throw createHttpError('Unauthorized: Khóa xác thực X-Secret-Key hoặc API Key không hợp lệ.', 401);
     }
+    recordExternalCall('sepay', true, Date.now() - start);
 
     // 1. Kiểm tra nếu là payload từ SePay Bank Hub Webhook (my.sepay.vn Webhook chuyển khoản ngân hàng)
     const isBankHub =
@@ -786,9 +929,7 @@ export class PaymentService {
 
     const orderInvoiceNumber = payload?.order?.order_invoice_number;
     if (!orderInvoiceNumber) {
-      const err: any = new Error('Dữ liệu IPN thiếu order_invoice_number.');
-      err.statusCode = 400;
-      throw err;
+      throw createHttpError('Dữ liệu IPN thiếu order_invoice_number.', 400);
     }
 
     const paidAmount = Math.round(Number(payload?.order?.order_amount || 0));
@@ -818,16 +959,12 @@ export class PaymentService {
     });
 
     if (!invoice) {
-      const err: any = new Error('Hóa đơn không tồn tại.');
-      err.statusCode = 404;
-      throw err;
+      throw createHttpError('Hóa đơn không tồn tại.', 404);
     }
 
     const isCustomer = userRoles?.includes('CUSTOMER');
     if (isCustomer && userId && invoice.work_order?.customer_id !== userId) {
-      const err: any = new Error('Bạn không có quyền xem thông tin hóa đơn này.');
-      err.statusCode = 403;
-      throw err;
+      throw createHttpError('Bạn không có quyền xem thông tin hóa đơn này.', 403);
     }
 
     const latestPayment = invoice.payments[0] || null;

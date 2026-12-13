@@ -10,7 +10,12 @@ import {
   AIPartSuggestion,
   AIPartSuggestionData,
 } from '@/lib/api/work-order.api';
-import { inventoryApi, AvailableInventoryItem } from '@/lib/api/inventory.api';
+import {
+  inventoryApi,
+  AvailableInventoryItem,
+  getInventoryItemAvailable,
+  getPartEffectiveAvailable,
+} from '@/lib/api/inventory.api';
 import ModalPortal from '@/components/advisor/common/ModalPortal';
 import toast from 'react-hot-toast';
 
@@ -34,6 +39,13 @@ function getFreshCachedPartSuggestion(key: string): AIPartSuggestionData | null 
     return null;
   }
   return entry.data;
+}
+
+function setCachedPartSuggestion(key: string, data: AIPartSuggestionData) {
+  aiPartSuggestionCache.set(key, {
+    data,
+    expiresAt: Date.now() + PART_SUGGESTION_CACHE_TTL_MS,
+  });
 }
 
 export default function AddPartModal({
@@ -108,45 +120,49 @@ export default function AddPartModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    setIsJobDropdownOpen(false);
-    setJobSearchTerm('');
-    setAiData(null);
-    setLoadingAi(false);
-    setAiExpanded(true);
+    queueMicrotask(() => {
+      setIsJobDropdownOpen(false);
+      setJobSearchTerm('');
+      setAiData(null);
+      setLoadingAi(false);
+      setAiExpanded(true);
 
-    if (editingPart) {
-      setSelectedJobId(editingPart.job_id);
-      setPlannedQuantity(Number(editingPart.planned_quantity) || 1);
-      setUnitPrice(Number(editingPart.unit_price) || 0);
+      if (editingPart) {
+        setSelectedJobId(editingPart.job_id);
+        setPlannedQuantity(Number(editingPart.planned_quantity) || 1);
+        setUnitPrice(Number(editingPart.unit_price) || 0);
 
-      if (editingPart.item) {
-        setSelectedItem({
-          id: editingPart.item.id,
-          sku: editingPart.item.sku,
-          name: editingPart.item.part_category?.name
-            ? `${editingPart.item.part_category.name}${editingPart.item.brand?.name ? ' - ' + editingPart.item.brand.name : ''}`
-            : editingPart.item.sku,
-          sellingPrice: Number(editingPart.item.selling_price) || 0,
-          onHand: editingPart.item.on_hand ?? 0,
-          isActive: true,
-          uom: editingPart.item.part_category?.uom,
-          brand: editingPart.item.brand,
-          partCategory: editingPart.item.part_category as any,
-        });
+        if (editingPart.item) {
+          setSelectedItem({
+            id: editingPart.item.id,
+            sku: editingPart.item.sku,
+            name: editingPart.item.part_category?.name
+              ? `${editingPart.item.part_category.name}${editingPart.item.brand?.name ? ' - ' + editingPart.item.brand.name : ''}`
+              : editingPart.item.sku,
+            sellingPrice: Number(editingPart.item.selling_price) || 0,
+            onHand: editingPart.item.on_hand ?? 0,
+            reserved: editingPart.item.reserved ?? 0,
+            available: editingPart.item.available,
+            isActive: true,
+            uom: editingPart.item.part_category?.uom,
+            brand: editingPart.item.brand,
+            partCategory: editingPart.item.part_category as AvailableInventoryItem['partCategory'],
+          });
+        }
+      } else {
+        const initialJobId = preselectedJobId || (availableJobs.length > 0 ? availableJobs[0].id : null);
+        setSelectedJobId(initialJobId);
+        setSelectedItem(null);
+        setSelectedParts([]);
+        setSearchTerm('');
+        setPlannedQuantity(1);
+        setUnitPrice(0);
+        if (initialJobId) {
+          const cached = getFreshCachedPartSuggestion(`${workOrder.id}:${initialJobId}`);
+          if (cached) setAiData(cached);
+        }
       }
-    } else {
-      const initialJobId = preselectedJobId || (availableJobs.length > 0 ? availableJobs[0].id : null);
-      setSelectedJobId(initialJobId);
-      setSelectedItem(null);
-      setSelectedParts([]);
-      setSearchTerm('');
-      setPlannedQuantity(1);
-      setUnitPrice(0);
-      if (initialJobId) {
-        const cached = getFreshCachedPartSuggestion(`${workOrder.id}:${initialJobId}`);
-        if (cached) setAiData(cached);
-      }
-    }
+    });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editingPart, preselectedJobId, workOrder.id]);
 
@@ -154,11 +170,13 @@ export default function AddPartModal({
   const loadInventoryItems = async (query: string) => {
     try {
       setLoadingItems(true);
-      const res = await inventoryApi.getItems({ search: query, limit: 15 });
+      const res = await inventoryApi.getItems({ search: query, limit: 15, activeOnly: true });
       if (res.success && res.data?.items) {
-        setInventoryItems(res.data.items.filter((item) => item.isActive));
+        setInventoryItems(
+          res.data.items.filter((item) => item.isActive && item.partCategory?.isActive !== false)
+        );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load inventory items:', err);
     } finally {
       setLoadingItems(false);
@@ -224,17 +242,15 @@ export default function AddPartModal({
       setAiExpanded(true);
       const res = await getAIPartSuggestions(workOrder.id, jId, refresh);
       if (res.success && res.data) {
-        aiPartSuggestionCache.set(cacheKey, {
-          data: res.data,
-          expiresAt: Date.now() + PART_SUGGESTION_CACHE_TTL_MS,
-        });
+        setCachedPartSuggestion(cacheKey, res.data);
         setAiData(res.data);
       } else {
         toast.error(res.message || 'Không thể tạo gợi ý phụ tùng từ AI');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to get AI part suggestions:', err);
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi gọi AI gợi ý phụ tùng');
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi gọi AI gợi ý phụ tùng');
     } finally {
       setLoadingAi(false);
     }
@@ -321,10 +337,20 @@ export default function AddPartModal({
     );
   }, [editingPart, plannedQuantity, unitPrice, selectedParts]);
 
+  const editAvailableInfo = useMemo(() => {
+    if (!editingPart) return null;
+    return getPartEffectiveAvailable({
+      ...editingPart,
+      planned_quantity: plannedQuantity,
+    });
+  }, [editingPart, plannedQuantity]);
+
   const isStockShortage = useMemo(() => {
+    if (editAvailableInfo) return editAvailableInfo.isShortage;
     if (!selectedItem) return false;
-    return selectedItem.onHand < plannedQuantity;
-  }, [selectedItem, plannedQuantity]);
+    const avail = getInventoryItemAvailable(selectedItem);
+    return avail <= 0 || avail < plannedQuantity;
+  }, [editAvailableInfo, selectedItem, plannedQuantity]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -348,8 +374,9 @@ export default function AddPartModal({
         toast.success('Cập nhật phụ tùng thành công');
         onSuccess();
         onClose();
-      } catch (err: any) {
-        toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu phụ tùng');
+      } catch (err: unknown) {
+        const e = err as { response?: { data?: { message?: string } }; message?: string };
+        toast.error(e.response?.data?.message || e.message || 'Lỗi khi lưu phụ tùng');
       } finally {
         setSubmitting(false);
       }
@@ -380,9 +407,10 @@ export default function AddPartModal({
             unit_price: part.unitPrice,
           });
           successCount++;
-        } catch (err: any) {
+        } catch (err: unknown) {
           failedParts.push(part);
-          lastErrorMsg = err.response?.data?.message || err.message || 'Lỗi khi thêm phụ tùng';
+          const e = err as { response?: { data?: { message?: string } }; message?: string };
+          lastErrorMsg = e.response?.data?.message || e.message || 'Lỗi khi thêm phụ tùng';
         }
       }
 
@@ -789,6 +817,8 @@ export default function AddPartModal({
                 ) : (
                   inventoryItems.map((item) => {
                     const isSelected = selectedParts.some((p) => p.item.id === item.id);
+                    const itemAvailable = getInventoryItemAvailable(item);
+                    const itemReserved = Number(item.reserved ?? 0);
                     return (
                       <div
                         key={item.id}
@@ -819,17 +849,22 @@ export default function AddPartModal({
 
                         <div className="text-right shrink-0">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
-                              item.onHand > 0
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
+                              itemAvailable > 0
                                 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
                                 : 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20'
                             }`}
                           >
                             <span className="material-symbols-outlined text-[13px]">
-                              {item.onHand > 0 ? 'inventory_2' : 'warning'}
+                              {itemAvailable > 0 ? 'inventory_2' : 'warning'}
                             </span>
-                            Tồn: {item.onHand}
+                            Khả dụng: {itemAvailable}
                           </span>
+                          {itemReserved > 0 && (
+                            <div className="text-[10px] text-on-surface-variant mt-0.5 font-mono tabular-nums">
+                              Tồn: {item.onHand} · Giữ: {itemReserved}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -850,13 +885,14 @@ export default function AddPartModal({
                 </p>
               </div>
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                  (selectedItem?.onHand ?? 0) > 0
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums ${
+                  (editAvailableInfo?.effectiveAvailable ?? getInventoryItemAvailable(selectedItem)) > 0
                     ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
                     : 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20'
                 }`}
               >
-                Tồn kho: {selectedItem?.onHand ?? 0}
+                Khả dụng: {editAvailableInfo?.effectiveAvailable ?? getInventoryItemAvailable(selectedItem)} (Tồn:{' '}
+                {selectedItem?.onHand ?? 0})
               </span>
             </div>
           )}
@@ -913,11 +949,16 @@ export default function AddPartModal({
                   <span className="material-symbols-outlined text-[20px] text-amber-600 shrink-0 mt-0.5">
                     warning
                   </span>
-                  <div className="text-body-small">
+                  <div className="text-body-small space-y-1">
                     <p className="font-semibold">Cảnh báo thiếu hụt kho:</p>
                     <p>
-                      Số lượng dự kiến vượt quá số lượng tồn thực tế (Tồn: {selectedItem.onHand}, Cần: {plannedQuantity}). Cần
-                      thông báo bộ phận kho chuẩn bị hoặc nhập thêm hàng.
+                      Phụ tùng hiện có tồn khả dụng{' '}
+                      <b>{editAvailableInfo?.effectiveAvailable ?? getInventoryItemAvailable(selectedItem)}</b> (Tồn vật lý:{' '}
+                      {selectedItem.onHand}, Đang giữ chỗ: {selectedItem.reserved ?? 0}), không đủ đáp ứng số lượng cần (
+                      <b>{plannedQuantity}</b>).
+                    </p>
+                    <p className="text-xs">
+                      Gợi ý: Liên hệ bộ phận kho tạo đơn đặt hàng từ nhà cung cấp hoặc chọn linh kiện tương đương khác cùng danh mục.
                     </p>
                   </div>
                 </div>
@@ -947,7 +988,8 @@ export default function AddPartModal({
               ) : (
                 <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1 styled-scrollbar">
                   {selectedParts.map((part) => {
-                    const shortage = part.item.onHand < part.plannedQuantity;
+                    const itemAvailable = getInventoryItemAvailable(part.item);
+                    const shortage = itemAvailable <= 0 || itemAvailable < part.plannedQuantity;
                     const lineTotal = Math.max(0, part.plannedQuantity * part.unitPrice);
                     return (
                       <div
@@ -963,13 +1005,13 @@ export default function AddPartModal({
                               {part.item.name}
                             </span>
                             <span
-                              className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                              className={`text-[11px] font-semibold px-1.5 py-0.5 rounded tabular-nums ${
                                 shortage
                                   ? 'bg-amber-500/15 text-amber-700'
                                   : 'bg-emerald-500/10 text-emerald-700'
                               }`}
                             >
-                              Tồn: {part.item.onHand}
+                              Khả dụng: {itemAvailable} (Tồn: {part.item.onHand})
                             </span>
                           </div>
                           <button
@@ -1026,10 +1068,19 @@ export default function AddPartModal({
                         </div>
 
                         {shortage && (
-                          <p className="text-[11px] text-amber-700 flex items-center gap-1">
-                            <span className="material-symbols-outlined text-[14px]">warning</span>
-                            Số lượng dự kiến ({part.plannedQuantity}) vượt tồn kho ({part.item.onHand}).
-                          </p>
+                          <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-1.5">
+                            <span className="material-symbols-outlined text-[15px] text-amber-600 shrink-0 mt-0.5">warning</span>
+                            <div>
+                              <span className="font-semibold">
+                                Cảnh báo thiếu hụt kho: Khả dụng {itemAvailable} (Tồn: {part.item.onHand}
+                                {(part.item.reserved ?? 0) > 0 ? `, Giữ chỗ: ${part.item.reserved}` : ''}), Cần:{' '}
+                                {part.plannedQuantity}.{' '}
+                              </span>
+                              <span>
+                                Vui lòng liên hệ bộ phận kho đặt hàng từ nhà cung cấp hoặc chọn linh kiện tương đương khác cùng danh mục.
+                              </span>
+                            </div>
+                          </div>
                         )}
                       </div>
                     );

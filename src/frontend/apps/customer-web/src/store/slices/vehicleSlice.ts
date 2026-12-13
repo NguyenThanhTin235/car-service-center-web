@@ -191,7 +191,8 @@ const vehicleSlice = createSlice({
       // Ngay khi đặt lịch hẹn thành công cho xe, đánh dấu xe đã phát sinh giao dịch để chuyển nút Xóa -> Vô hiệu hóa tức thì
       .addCase(createAppointment.fulfilled, (state, action) => {
         const bookedVehicleId = Number(
-          (action.payload as any)?.vehicle_id ?? (action.meta.arg as any)?.vehicle_id
+          (action.payload as { vehicle_id?: number } | undefined)?.vehicle_id ??
+            (action.meta.arg as { vehicle_id?: number } | undefined)?.vehicle_id
         );
         if (bookedVehicleId) {
           const idx = state.vehicles.findIndex((v) => v.id === bookedVehicleId);

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useCallback, useId, useRef } from 'react';
+import { useDialogA11y } from '@car-service-center/ui';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
 
 interface ConfirmModalProps {
@@ -29,60 +30,10 @@ export default function ConfirmModal({
   const titleId = useId();
   const descId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const onCancelRef = useRef(onCancel);
-  const isLoadingRef = useRef(isLoading);
   const backdropProps = useBackdropClose(onCancel, isLoading);
+  const handleClose = useCallback(() => onCancel(), [onCancel]);
 
-  useEffect(() => {
-    onCancelRef.current = onCancel;
-    isLoadingRef.current = isLoading;
-  }, [onCancel, isLoading]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const rafId = requestAnimationFrame(() => {
-      if (!dialogRef.current) return;
-      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      (focusable[0] ?? dialogRef.current).focus();
-    });
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoadingRef.current) {
-        onCancelRef.current();
-        return;
-      }
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
-      if (previousFocus && typeof previousFocus.focus === 'function') {
-        previousFocus.focus();
-      }
-    };
-  }, [isOpen]);
+  useDialogA11y({ isOpen, dialogRef, onClose: handleClose, disabled: isLoading });
 
   if (!isOpen) return null;
 

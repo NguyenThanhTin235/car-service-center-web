@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { employeeApi, EmployeeData } from '@/lib/api/employees';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
+import { SharedDetailModalShell } from '@car-service-center/ui';
 
 interface EmployeeDetailModalProps {
   isOpen: boolean;
@@ -68,19 +69,21 @@ export default function EmployeeDetailModal({
   onEdit,
 }: EmployeeDetailModalProps) {
   const backdropProps = useBackdropClose(onClose);
-  const [detailData, setDetailData] = useState<any | null>(fallbackData || null);
+  const [detailData, setDetailData] = useState<EmployeeDetailModalProps['fallbackData'] | null>(fallbackData || null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen || !employeeId) {
-      setDetailData(fallbackData || null);
-      setError(null);
+      queueMicrotask(() => {
+        setDetailData(fallbackData || null);
+        setError(null);
+      });
       return;
     }
 
     if (fallbackData) {
-      setDetailData(fallbackData);
+      queueMicrotask(() => setDetailData(fallbackData));
     }
 
     const controller = new AbortController();
@@ -93,9 +96,10 @@ export default function EmployeeDetailModal({
           const emp = res.data?.data || res.data;
           setDetailData(emp);
         }
-      } catch (err: any) {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || controller.signal.aborted) return;
-        setError(err.response?.data?.message || 'Không thể tải chi tiết nhân viên từ máy chủ.');
+      } catch (err: unknown) {
+        const e = err as { name?: string; code?: string; response?: { data?: { message?: string } } };
+        if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || controller.signal.aborted) return;
+        setError(e.response?.data?.message || 'Không thể tải chi tiết nhân viên từ máy chủ.');
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -113,10 +117,10 @@ export default function EmployeeDetailModal({
   const currentEmp = detailData || fallbackData;
   const fullName = currentEmp?.fullName || 'Nhân viên';
   const posInfo = resolvePositionInfo(currentEmp?.position, currentEmp?.user?.email);
-  const isActive = currentEmp ? (currentEmp.isActive ?? currentEmp.is_active ?? true) : true;
+  const isActive = currentEmp ? (currentEmp.isActive ?? true) : true;
   const skills = currentEmp?.skills || [];
   const user = currentEmp?.user;
-  const isUserActive = user ? Boolean(user.isActive ?? user.is_active ?? true) : true;
+  const isUserActive = user ? Boolean(user.isActive ?? true) : true;
 
   const initials = fullName
     .split(' ')
@@ -137,51 +141,41 @@ export default function EmployeeDetailModal({
     : '—';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Hồ sơ Chi tiết Nhân viên"
-      {...backdropProps}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
-    >
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-xl bg-blue-50 text-[#0866ff] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[20px]">badge</span>
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                Hồ sơ Chi tiết Nhân viên
-              </h2>
-              <p className="text-xs text-slate-500 font-mono tabular-nums">
-                Mã định danh: EMP-{String(employeeId || currentEmp?.id || 0).padStart(4, '0')}
-              </p>
-            </div>
+    <SharedDetailModalShell
+      onClose={onClose}
+      title="Hồ sơ Chi tiết Nhân viên"
+      codeLabel={`Mã định danh: EMP-${String(employeeId || currentEmp?.id || 0).padStart(4, '0')}`}
+      iconColorClass="text-[#0866ff]"
+      backdropProps={backdropProps}
+      error={error}
+      footer={
+        <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200/80 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[11px] text-slate-500">Hệ thống Quản trị Car Service Center</span>
+          <div className="flex items-center gap-2">
+            {onEdit && currentEmp && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(currentEmp);
+                }}
+                className="h-9 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0866ff] border border-blue-200/80 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">edit</span>
+                <span>Chỉnh sửa hồ sơ</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-9 px-4 rounded-xl bg-slate-200/70 hover:bg-slate-300/80 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+            >
+              Đóng
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer"
-            title="Đóng"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
         </div>
-
-        {/* Modal Body */}
-        <div className="p-6 overflow-y-auto flex flex-col gap-5">
-          {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
-              <span className="material-symbols-outlined text-rose-500 text-[18px]">error</span>
-              <span>{error}</span>
-            </div>
-          )}
+      }
+    >
 
           {/* Hero Banner */}
           <div className="flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/40 border border-slate-200/80">
@@ -351,35 +345,6 @@ export default function EmployeeDetailModal({
               </div>
             </div>
           )}
-        </div>
-
-        {/* Modal Footer */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200/80 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-[11px] text-slate-500">Hệ thống Quản trị Car Service Center</span>
-          <div className="flex items-center gap-2">
-            {onEdit && currentEmp && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onEdit(currentEmp);
-                }}
-                className="h-9 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0866ff] border border-blue-200/80 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px]">edit</span>
-                <span>Chỉnh sửa hồ sơ</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-9 px-4 rounded-xl bg-slate-200/70 hover:bg-slate-300/80 text-slate-700 text-xs font-bold transition-all cursor-pointer"
-            >
-              Đóng
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </SharedDetailModalShell>
   );
 }

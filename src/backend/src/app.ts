@@ -6,7 +6,9 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { httpLogStream } from './loggers/logger';
 import { isOriginAllowed } from './utils/cors.util';
-import { checkHealth } from './services/health.service';
+import { checkHealth, checkLiveness } from './services/health.service';
+import { httpMetricsMiddleware } from './middlewares/http-metrics.middleware';
+import monitoringRoutes from './monitoring/monitoring.routes';
 import uploadRoutes from './routes/upload.routes';
 import authRoutes from './routes/auth.routes';
 import publicRoutes from './routes/public.routes';
@@ -27,10 +29,16 @@ import invoiceRoutes from './routes/invoice.routes';
 import paymentRoutes from './routes/payment.routes';
 import dashboardRoutes from './routes/dashboard.routes';
 import reportRoutes from './routes/report.routes';
+import reportV2Routes from './routes/report-v2.routes';
 import quotationRoutes from './routes/quotation.routes';
 import warrantyRoutes from './routes/warranty.routes';
 import notificationRoutes from './routes/notification.routes';
 import aiChatRoutes from './routes/ai-chat.routes';
+import systemConfigRoutes from './routes/system-config.routes';
+import auditLogRoutes from './routes/audit-log.routes';
+import rbacRoutes from './rbac/rbac.routes';
+import { maintenanceGuard } from './middlewares/maintenance.middleware';
+import { requestContextMiddleware } from './middlewares/request-context.middleware';
 
 const app = express();
 const trustProxyHops =
@@ -48,6 +56,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Request-Id', cleanId);
   next();
 });
+app.use(requestContextMiddleware);
+app.use(httpMetricsMiddleware);
 
 // Middlewares
 app.use(cors({ 
@@ -60,9 +70,13 @@ app.use(cors({
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-portal', 'Cookie', 'Accept', 'X-Requested-With', 'Cache-Control', 'Pragma', 'x-secret-key', 'X-Secret-Key'],
-  exposedHeaders: ['Set-Cookie']
+  exposedHeaders: ['Set-Cookie', 'Content-Disposition', 'X-Report-Row-Count', 'X-Report-Truncated']
 }));
 app.use(helmet());
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 app.use(
   morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev', {
     stream: httpLogStream,
@@ -71,10 +85,43 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+app.use(maintenanceGuard);
 
 // Routes
 app.get('/', (req: Request, res: Response) => {
   res.json({ message: 'Car Service Center API is running' });
+});
+
+app.get('/health/live', (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    code: 200,
+    message: 'Service is alive',
+    data: checkLiveness(),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/health/ready', async (_req: Request, res: Response) => {
+  const { httpStatus, report } = await checkHealth();
+  const timestamp = new Date().toISOString();
+  if (httpStatus === 200) {
+    res.status(200).json({
+      success: true,
+      code: 200,
+      message: 'Service is ready',
+      data: report,
+      timestamp,
+    });
+    return;
+  }
+  res.status(503).json({
+    success: false,
+    code: 503,
+    message: 'Database connection unavailable',
+    error: { code: 'SERVICE_UNAVAILABLE', details: report },
+    timestamp,
+  });
 });
 
 app.get('/health', async (_req: Request, res: Response) => {
@@ -119,6 +166,10 @@ app.use('/api/service-categories', serviceCategoryRoutes);
 app.use('/api/job-types', jobTypeRoutes);
 app.use('/api/system-catalogs', catalogRoutes);
 app.use('/api/catalogs', catalogRoutes);
+app.use('/api/system-config', systemConfigRoutes);
+app.use('/api/audit-logs', auditLogRoutes);
+app.use('/api/monitoring', monitoringRoutes);
+app.use('/api/rbac', rbacRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api', inventoryRoutes);
 app.use('/api/invoices', invoiceRoutes);
@@ -128,6 +179,7 @@ app.use('/api/warranty', warrantyRoutes);
 
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/v2/reports', reportV2Routes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/v1/ai-chat', aiChatRoutes);
 app.use('/api/ai-chat', aiChatRoutes);

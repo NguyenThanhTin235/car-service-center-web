@@ -13,8 +13,8 @@ import { fetchAppointments } from '@/store/slices/appointmentSlice';
 import api from '@/lib/axios';
 import TablePagination from '@/components/shared/TablePagination';
 import StatusPill, { StatusPillTone } from '@/components/shared/StatusPill';
+import IntakeFlowBanner from '@/components/intake/IntakeFlowBanner';
 import toast from 'react-hot-toast';
-import { useRouter } from 'next/navigation';
 
 const WalkInIntakeModal = dynamic(() => import('@/components/intake/WalkInIntakeModal'), { ssr: false });
 const TowInIntakeModal = dynamic(() => import('@/components/intake/TowInIntakeModal'), { ssr: false });
@@ -22,6 +22,7 @@ const WarrantyIntakeModal = dynamic(() => import('@/components/intake/WarrantyIn
 const IntakeDetailModal = dynamic(() => import('@/components/intake/IntakeDetailModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/shared/ConfirmModal'), { ssr: false });
 const ReadOnlyROModal = dynamic(() => import('@/components/intake/ReadOnlyROModal'), { ssr: false });
+const WarrantyArrivalModal = dynamic(() => import('@/components/appointments/WarrantyArrivalModal'), { ssr: false });
 
 const getTypeTone = (type: string): StatusPillTone => {
   switch (type) {
@@ -55,9 +56,6 @@ const getTypeName = (type: string) => {
 
 export default function IntakePage() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
-  
-  // State from Redux
   const { records: queueRecords, loading: queueLoading, error: queueError } = useAppSelector((state) => state.intake);
   const { appointments, loading: aptLoading, error: aptError } = useAppSelector((state) => state.appointments);
 
@@ -67,7 +65,7 @@ export default function IntakePage() {
   const [isWarrantyModalOpen, setWarrantyModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'QUEUED' | 'CONVERTED' | 'CANCELLED'>('QUEUED');
   const [intakeTypeFilter, setIntakeTypeFilter] = useState<'ALL' | 'APPOINTMENT' | 'WALK_IN' | 'TOW_IN' | 'WARRANTY'>('ALL');
-  const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<typeof queueRecords[number] | null>(null);
   const [viewingROId, setViewingROId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -76,7 +74,7 @@ export default function IntakePage() {
     return new URLSearchParams(window.location.search).get('search')?.trim() || '';
   });
   const [serviceTemplates, setServiceTemplates] = useState<Array<{id: number, name: string}>>([]);
-  const [customers, setCustomers] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<Array<{ id: number; fullName: string; phone: string; [key: string]: unknown }>>([]);
   const customerSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleCustomerSearch = (query: string) => {
@@ -86,7 +84,7 @@ export default function IntakePage() {
     customerSearchTimer.current = setTimeout(async () => {
       try {
         const res = await api.get('/api/customers', { params: { search: q, limit: 50 } });
-        const fetched: any[] = res.data?.data || [];
+        const fetched: Array<{ id: number; fullName: string; phone: string; [key: string]: unknown }> = res.data?.data || [];
         if (fetched.length > 0) {
           setCustomers((prev) => {
             const byId = new Map(prev.map((c) => [c.id, c]));
@@ -112,8 +110,10 @@ export default function IntakePage() {
     reason: string;
     submitting: boolean;
   } | null>(null);
+  const [warrantyArrivalApt, setWarrantyArrivalApt] = useState<typeof appointments[number] | null>(null);
+  const [warrantyArriving, setWarrantyArriving] = useState(false);
 
-  const reloadIntakeData = () => {
+  const reloadIntakeData = React.useCallback(() => {
     dispatch(fetchIntakeQueue({}));
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -123,13 +123,11 @@ export default function IntakePage() {
       status: 'CONFIRMED',
       limit: 100
     }));
-  };
+  }, [dispatch]);
 
-  // Fetch data on mount
   useEffect(() => {
     reloadIntakeData();
 
-    // Fetch service templates
     api.get('/api/services', { params: { isActive: 'true' } })
       .then((res) => {
         const data = res.data;
@@ -141,7 +139,6 @@ export default function IntakePage() {
       })
       .catch((err) => console.error('Failed to fetch services:', err));
 
-    // Fetch customers for the comboboxes
     api.get('/api/customers', { params: { limit: 100 } })
       .then((res) => {
         if (res.data && res.data.data) {
@@ -149,24 +146,27 @@ export default function IntakePage() {
         }
       })
       .catch(console.error);
-  }, [dispatch]);
+  }, [dispatch, reloadIntakeData]);
 
-  // Handlers
-  const handleArriveAppointment = (id: number) => {
+  const handleArriveAppointment = (apt: typeof appointments[number]) => {
+    if ((apt as typeof appointments[number] & { is_warranty?: boolean })?.is_warranty) {
+      setWarrantyArrivalApt(apt);
+      return;
+    }
     setConfirmAction({
       isOpen: true,
       title: 'Xác nhận tiếp nhận',
       message: 'Bạn có chắc chắn xe đã đến xưởng và bắt đầu tiếp nhận?',
       onConfirm: async () => {
         try {
-          await dispatch(arriveAppointment(id)).unwrap();
+          await dispatch(arriveAppointment(apt.id)).unwrap();
           toast.success('Đã tiếp nhận xe thành công!');
           const n = new Date();
           const todayStr = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
           dispatch(fetchAppointments({ startDate: todayStr, endDate: todayStr, status: 'CONFIRMED' }));
           dispatch(fetchIntakeQueue({}));
-        } catch (err: any) {
-          toast.error(err || 'Có lỗi xảy ra');
+        } catch (err: unknown) {
+          toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
         } finally {
           setConfirmAction(null);
         }
@@ -174,36 +174,58 @@ export default function IntakePage() {
     });
   };
 
-  const handleWalkInSubmit = async (data: any) => {
+  const handleWarrantyArrivalConfirm = async (payload: {
+    id: number;
+    parentWorkOrderId?: number;
+    symptoms?: string;
+    warrantyItemIds?: string[];
+  }) => {
+    setWarrantyArriving(true);
+    try {
+      await dispatch(arriveAppointment(payload)).unwrap();
+      toast.success('Đã tiếp nhận xe bảo hành thành công!');
+      setWarrantyArrivalApt(null);
+      const n = new Date();
+      const todayStr = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      dispatch(fetchAppointments({ startDate: todayStr, endDate: todayStr, status: 'CONFIRMED' }));
+      dispatch(fetchIntakeQueue({}));
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
+    } finally {
+      setWarrantyArriving(false);
+    }
+  };
+
+  const handleWalkInSubmit = async (data: Parameters<typeof createIntakeRecord>[0]) => {
     try {
       await dispatch(createIntakeRecord(data)).unwrap();
       setWalkInModalOpen(false);
       toast.success('Tạo phiếu tiếp nhận khách vãng lai thành công!');
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
     }
   };
 
-  const handleTowInSubmit = async (data: any) => {
+  const handleTowInSubmit = async (data: Parameters<typeof createIntakeRecord>[0]) => {
     try {
       await dispatch(createIntakeRecord(data)).unwrap();
       setTowInModalOpen(false);
       toast.success('Tạo phiếu tiếp nhận xe cứu hộ thành công!');
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra');
     }
   };
 
-  const handleWarrantySubmit = async (data: any) => {
+  const handleWarrantySubmit = async (data: Parameters<typeof createIntakeRecord>[0]) => {
     try {
       await dispatch(createIntakeRecord(data)).unwrap();
       setWarrantyModalOpen(false);
       toast.success('Tiếp nhận xe bảo hành thành công!');
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra khi tiếp nhận xe bảo hành');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra khi tiếp nhận xe bảo hành');
     }
   };
 
@@ -219,8 +241,8 @@ export default function IntakePage() {
       toast.success('Hủy phiếu thành công');
       setCancelModal(null);
       dispatch(fetchIntakeQueue({}));
-    } catch (err: any) {
-      toast.error(err || 'Có lỗi xảy ra khi hủy phiếu');
+    } catch (err: unknown) {
+      toast.error(typeof err === 'string' ? err : 'Có lỗi xảy ra khi hủy phiếu');
       setCancelModal((prev) => (prev ? { ...prev, submitting: false } : null));
     }
   };
@@ -406,8 +428,23 @@ export default function IntakePage() {
         </div>
       )}
 
+      {/* 2.5. CHUYỂN NHANH 2 LUỒNG TIẾP NHẬN CHÍNH */}
+      <IntakeFlowBanner
+        appointmentsCount={appointments.length}
+        queuedCount={queuedCount}
+        onFocusAppointments={() => {
+          document.getElementById('intake-appointments-section')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        }}
+        onOpenWalkIn={() => setWalkInModalOpen(true)}
+        onOpenTowIn={() => setTowInModalOpen(true)}
+        onOpenWarranty={() => setWarrantyModalOpen(true)}
+      />
+
       {/* 3. LỊCH HẸN CHỜ TỚI HÔM NAY */}
-      <div className="saas-card overflow-hidden">
+      <div id="intake-appointments-section" className="saas-card overflow-hidden scroll-mt-20">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200/60 text-[#0866ff] flex items-center justify-center">
@@ -461,9 +498,19 @@ export default function IntakePage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-5">
-                      <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white font-mono text-xs font-bold tracking-wider">
-                        {apt.vehicle?.license_plate || 'Chưa có BS'}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white font-mono text-xs font-bold tracking-wider">
+                          {apt.vehicle?.license_plate || 'Chưa có BS'}
+                        </span>
+                        {apt.is_warranty && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
+                            Bảo hành
+                            {(apt.warranty_context?.parentWoNumber || apt.warranty_context?.parentWorkOrderId)
+                              ? ` • #${apt.warranty_context.parentWoNumber || apt.warranty_context.parentWorkOrderId}`
+                              : ''}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-5 font-semibold text-slate-800">
                       {apt.customer?.full_name || 'Khách vãng lai'}
@@ -473,11 +520,11 @@ export default function IntakePage() {
                     </td>
                     <td className="py-3.5 px-5 text-right">
                       <button
-                        onClick={() => handleArriveAppointment(apt.id)}
+                        onClick={() => handleArriveAppointment(apt)}
                         className="px-3.5 py-1.5 bg-blue-50 hover:bg-[#0866ff] text-[#0866ff] hover:text-white border border-blue-200/80 rounded-xl font-semibold text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                        <span>Đánh dấu đã đến</span>
+                        <span>{apt.is_warranty ? 'Tiếp nhận xe' : 'Đánh dấu đã đến'}</span>
                       </button>
                     </td>
                   </tr>
@@ -709,9 +756,24 @@ export default function IntakePage() {
                           </div>
                         </td>
                         <td className="py-3.5 px-3.5 lg:px-5">
-                          {record.services && record.services.length > 0 ? (
+                          {(record.services && record.services.length > 0) ||
+                          (record.warranty_context?.selectedItems && record.warranty_context.selectedItems.length > 0) ||
+                          record.warranty_context?.parentWoNumber ? (
                             <div className="flex flex-wrap items-center gap-1.5">
-                              {record.services.map((s) => (
+                              {record.warranty_context?.parentWoNumber && (
+                                <span className="bg-emerald-50 text-emerald-800 font-mono font-bold text-[11px] px-2 py-0.5 rounded-lg border border-emerald-200 whitespace-nowrap">
+                                  Phiếu gốc: #{record.warranty_context.parentWoNumber}
+                                </span>
+                              )}
+                              {record.warranty_context?.selectedItems?.map((it) => (
+                                <span
+                                  key={it.key}
+                                  className="bg-emerald-50/70 text-emerald-900 text-xs px-2.5 py-0.5 rounded-lg border border-emerald-200/80 whitespace-nowrap"
+                                >
+                                  [BH] {it.name}
+                                </span>
+                              ))}
+                              {record.services?.map((s) => (
                                 <span
                                   key={s.id}
                                   className="bg-blue-50/60 text-slate-700 text-xs px-2.5 py-0.5 rounded-lg border border-blue-200/60 whitespace-nowrap"
@@ -872,7 +934,9 @@ export default function IntakePage() {
           onVehicleAdded={(customerId, vehicle) => {
             setCustomers((prev) =>
               prev.map((c) =>
-                Number(c.id) === customerId ? { ...c, vehicles: [...(c.vehicles || []), vehicle] } : c
+                Number(c.id) === customerId
+                  ? { ...c, vehicles: [...(Array.isArray(c.vehicles) ? c.vehicles : []), vehicle] }
+                  : c
               )
             );
           }}
@@ -889,7 +953,9 @@ export default function IntakePage() {
           onVehicleAdded={(customerId, vehicle) => {
             setCustomers((prev) =>
               prev.map((c) =>
-                Number(c.id) === customerId ? { ...c, vehicles: [...(c.vehicles || []), vehicle] } : c
+                Number(c.id) === customerId
+                  ? { ...c, vehicles: [...(Array.isArray(c.vehicles) ? c.vehicles : []), vehicle] }
+                  : c
               )
             );
           }}
@@ -974,6 +1040,17 @@ export default function IntakePage() {
       {/* READ-ONLY WO MODAL */}
       {viewingROId && (
         <ReadOnlyROModal workOrderId={viewingROId} onClose={() => setViewingROId(null)} />
+      )}
+
+      {/* WARRANTY APPOINTMENT ARRIVAL MODAL */}
+      {warrantyArrivalApt && (
+        <WarrantyArrivalModal
+          isOpen={Boolean(warrantyArrivalApt)}
+          appointment={warrantyArrivalApt}
+          isLoading={warrantyArriving}
+          onClose={() => setWarrantyArrivalApt(null)}
+          onConfirm={handleWarrantyArrivalConfirm}
+        />
       )}
     </div>
   );

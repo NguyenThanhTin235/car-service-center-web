@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 
 export interface TableColumn<T> {
   key: string;
@@ -24,7 +24,7 @@ export interface DashboardActionTableProps<T> {
   headerExtra?: React.ReactNode;
 }
 
-export function DashboardActionTable<T extends Record<string, any>>({
+export function DashboardActionTable<T extends Record<string, unknown>>({
   title,
   subtitle,
   columns,
@@ -40,6 +40,12 @@ export function DashboardActionTable<T extends Record<string, any>>({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setPage(1);
+    });
+  }, [data]);
 
   // Filter & Sort
   const processedData = useMemo(() => {
@@ -174,7 +180,7 @@ export function DashboardActionTable<T extends Record<string, any>>({
             {currentData.length > 0 ? (
               currentData.map((row, idx) => (
                 <tr
-                  key={row.id || idx}
+                  key={String(row.id ?? idx)}
                   className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
                 >
                   {columns.map((col) => (
@@ -182,7 +188,7 @@ export function DashboardActionTable<T extends Record<string, any>>({
                       key={col.key}
                       className={`py-2.5 px-3 text-slate-700 dark:text-slate-300 ${col.cellClassName || ''}`}
                     >
-                      {col.render ? col.render(row) : row[col.key]}
+                      {col.render ? col.render(row) : (row[col.key] as React.ReactNode)}
                     </td>
                   ))}
                 </tr>

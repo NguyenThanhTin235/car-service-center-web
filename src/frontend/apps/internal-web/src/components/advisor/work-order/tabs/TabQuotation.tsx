@@ -14,6 +14,7 @@ import {
   exportOrPrintQuotationPdf,
 } from '@/lib/api/quotation.api';
 import { WorkOrder } from '@/lib/api/work-order.api';
+import { getPartEffectiveAvailable } from '@/lib/api/inventory.api';
 import { formatVND } from '@/lib/utils/formatters';
 import toast from 'react-hot-toast';
 import dynamic from 'next/dynamic';
@@ -29,13 +30,6 @@ interface TabQuotationProps {
   setActiveTab?: (tabId: string) => void;
   quotations?: Quotation[];
 }
-
-const STATUS_BADGES: Record<string, { label: string; bg: string; text: string; icon: string }> = {
-  DRAFT: { label: 'Bản nháp', bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-700 dark:text-slate-300', icon: 'edit_note' },
-  SENT: { label: 'Chờ khách duyệt', bg: 'bg-blue-50 dark:bg-blue-950/50', text: 'text-blue-700 dark:text-blue-400', icon: 'send' },
-  APPROVED: { label: 'Đã phê duyệt (Đã khóa)', bg: 'bg-emerald-50 dark:bg-emerald-950/50', text: 'text-emerald-700 dark:text-emerald-400', icon: 'check_circle' },
-  REJECTED: { label: 'Khách từ chối', bg: 'bg-rose-50 dark:bg-rose-950/50', text: 'text-rose-700 dark:text-rose-400', icon: 'cancel' },
-};
 
 export default function TabQuotation({
   workOrder,
@@ -68,14 +62,15 @@ export default function TabQuotation({
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isVehicleReturnModalOpen, setIsVehicleReturnModalOpen] = useState(false);
 
+  const workOrderId = workOrder?.id;
   const fetchQuotations = useCallback(async (silent = false) => {
-    if (!workOrder?.id) return;
+    if (!workOrderId) return;
     try {
       if (!silent) {
         setLoading(true);
       }
       setError(null);
-      const res = await getWOQuotations(workOrder.id);
+      const res = await getWOQuotations(workOrderId);
       if (res.success && res.data) {
         setQuotations(res.data);
         if (res.data.length > 0) {
@@ -89,32 +84,35 @@ export default function TabQuotation({
           setActiveQuotationId(null);
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Lỗi tải báo giá:', err);
-      const msg = err?.response?.data?.message || err?.message || 'Không thể tải danh sách báo giá';
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      const msg = e?.response?.data?.message || e?.message || 'Không thể tải danh sách báo giá';
       setError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [workOrder?.id]);
+  }, [workOrderId]);
 
   useEffect(() => {
     if (propQuotations !== undefined) {
-      setQuotations(propQuotations);
-      setLoading(false);
-      if (propQuotations.length > 0) {
-        const mainQ = propQuotations.find((q) => q.isLatestSent) || propQuotations[0];
-        setActiveQuotationId((prev) => {
-          const exists = propQuotations.some((q) => q.id === prev);
-          return exists ? prev : mainQ.id;
-        });
-      } else {
-        setActiveQuotationId(null);
-      }
+      queueMicrotask(() => {
+        setQuotations(propQuotations);
+        setLoading(false);
+        if (propQuotations.length > 0) {
+          const mainQ = propQuotations.find((q) => q.isLatestSent) || propQuotations[0];
+          setActiveQuotationId((prev) => {
+            const exists = propQuotations.some((q) => q.id === prev);
+            return exists ? prev : mainQ.id;
+          });
+        } else {
+          setActiveQuotationId(null);
+        }
+      });
       return;
     }
-    fetchQuotations();
+    void Promise.resolve().then(() => fetchQuotations());
   }, [propQuotations, fetchQuotations]);
 
   // Báo giá chính (báo giá gửi cuối cùng hoặc báo giá đầu tiên)
@@ -172,8 +170,9 @@ export default function TabQuotation({
       } else {
         toast.error(res.message || 'Lỗi khi tạo báo giá');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi tạo báo giá');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi tạo báo giá');
     } finally {
       setActionLoading(false);
     }
@@ -191,8 +190,9 @@ export default function TabQuotation({
       } else {
         toast.error(res.message || 'Lỗi khi gửi báo giá');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi gửi báo giá');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi gửi báo giá');
     } finally {
       setActionLoading(false);
     }
@@ -210,8 +210,9 @@ export default function TabQuotation({
       } else {
         toast.error(res.message || 'Lỗi khi duyệt báo giá');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi duyệt báo giá');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi duyệt báo giá');
     } finally {
       setActionLoading(false);
     }
@@ -235,8 +236,9 @@ export default function TabQuotation({
       } else {
         toast.error(res.message || 'Lỗi khi từ chối báo giá');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi từ chối báo giá');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi từ chối báo giá');
     } finally {
       setActionLoading(false);
     }
@@ -255,8 +257,9 @@ export default function TabQuotation({
       } else {
         toast.error(res.message || 'Lỗi khi hủy báo giá');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi hủy báo giá');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi hủy báo giá');
     } finally {
       setActionLoading(false);
     }
@@ -298,8 +301,9 @@ export default function TabQuotation({
       } else {
         toast.error(res.message || 'Lỗi khi cập nhật chiết khấu');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi cập nhật chiết khấu');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi cập nhật chiết khấu');
     } finally {
       setActionLoading(false);
     }
@@ -312,8 +316,9 @@ export default function TabQuotation({
       toast.loading(action === 'print' ? 'Đang khởi tạo bản in báo giá...' : 'Đang tải file PDF...', { id: 'pdf-toast' });
       await exportOrPrintQuotationPdf(activeQuotation.id, activeQuotation.quotationNumber, action);
       toast.success(action === 'print' ? 'Đã mở xem trước bản in thành công' : 'Đã tải file PDF báo giá thành công', { id: 'pdf-toast' });
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi xuất file PDF', { id: 'pdf-toast' });
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi xuất file PDF', { id: 'pdf-toast' });
     } finally {
       setIsExportingPdf(false);
     }
@@ -328,6 +333,35 @@ export default function TabQuotation({
       .replace(/Phân khúc xe:\s*SUV/gi, 'Phân khúc xe: SUV / Crossover')
       .replace(/Phân khúc xe:\s*TRUCK/gi, 'Phân khúc xe: Bán tải');
   };
+
+  const shortageParts = useMemo(() => {
+    const list: Array<{
+      name: string;
+      sku: string;
+      available: number;
+      onHand: number;
+      reserved: number;
+      planned: number;
+    }> = [];
+    for (const svc of workOrder?.services || []) {
+      for (const job of svc.jobs || []) {
+        for (const part of job.parts || []) {
+          const info = getPartEffectiveAvailable(part);
+          if (info.isShortage) {
+            list.push({
+              name: part.item?.part_category?.name || part.item?.sku || 'Phụ tùng',
+              sku: part.item?.sku || '',
+              available: info.effectiveAvailable,
+              onHand: info.onHand,
+              reserved: info.reserved,
+              planned: Number(part.planned_quantity) || 0,
+            });
+          }
+        }
+      }
+    }
+    return list;
+  }, [workOrder?.services]);
 
   if (loading) {
     return (
@@ -357,10 +391,47 @@ export default function TabQuotation({
     );
   }
 
+  const shortageWarningBanner =
+    shortageParts.length > 0 ? (
+      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="material-symbols-outlined text-[22px] text-amber-600 shrink-0 mt-0.5">warning</span>
+          <div className="text-xs sm:text-sm space-y-1">
+            <p className="font-bold">
+              Cảnh báo thiếu hụt tồn kho ({shortageParts.length} phụ tùng chưa đủ tồn khả dụng)
+            </p>
+            <p className="text-amber-800 dark:text-amber-300">
+              {shortageParts
+                .map(
+                  (p) =>
+                    `${p.name}${p.sku ? ` (${p.sku})` : ''}: Khả dụng ${p.available} / Cần ${p.planned}`
+                )
+                .join('; ')}
+              .
+            </p>
+            <p className="text-xs text-amber-800 dark:text-amber-300">
+              Gợi ý: Liên hệ bộ phận kho để đặt hàng phụ tùng từ nhà cung cấp hoặc chọn linh kiện tương đương thay thế. Bạn vẫn có thể tạo báo giá bình thường.
+            </p>
+          </div>
+        </div>
+        {setActiveTab && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('parts')}
+            className="px-3.5 py-2 rounded-xl bg-white dark:bg-amber-900/40 hover:bg-amber-100 text-amber-900 dark:text-amber-100 text-xs font-bold border border-amber-300 transition-colors shrink-0 self-start sm:self-center cursor-pointer"
+          >
+            Kiểm tra tab Phụ tùng
+          </button>
+        )}
+      </div>
+    ) : null;
+
   // Trường hợp chưa có bất kỳ Báo giá nào
   if (quotations.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-outline-variant rounded-2xl bg-surface-container-lowest">
+      <div className="space-y-4">
+        {shortageWarningBanner}
+        <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-outline-variant rounded-2xl bg-surface-container-lowest">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
           <span className="material-symbols-outlined text-[32px]">request_quote</span>
         </div>
@@ -379,6 +450,7 @@ export default function TabQuotation({
             {actionLoading ? 'Đang khởi tạo...' : 'Tạo Báo giá từ kế hoạch'}
           </button>
         )}
+        </div>
       </div>
     );
   }
@@ -514,7 +586,7 @@ export default function TabQuotation({
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-rose-800 dark:text-rose-200">
-                  <b>Lý do ghi nhận:</b> <i>"{parsedReject.reason || 'Khách hàng không làm dịch vụ, yêu cầu nhận lại xe'}"</i>
+                  <b>Lý do ghi nhận:</b> <i>&ldquo;{parsedReject.reason || 'Khách hàng không làm dịch vụ, yêu cầu nhận lại xe'}&rdquo;</i>
                 </div>
                 <div className="mt-1.5 text-xs text-rose-700 dark:text-rose-300">
                   Vui lòng kiểm tra xe, đối chiếu tài sản và thực hiện thủ tục xuất trả xe để hoàn tất hồ sơ.
@@ -558,7 +630,7 @@ export default function TabQuotation({
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-amber-800 dark:text-amber-200">
-                  <b>Ý kiến khách hàng:</b> <i>"{parsedReject?.reason || activeQuotation.rejectReason || 'Yêu cầu điều chỉnh phương án'}"</i>
+                  <b>Ý kiến khách hàng:</b> <i>&ldquo;{parsedReject?.reason || activeQuotation.rejectReason || 'Yêu cầu điều chỉnh phương án'}&rdquo;</i>
                 </div>
                 <div className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                   Bạn có thể điều chỉnh các hạng mục dịch vụ/phụ tùng trong kế hoạch và tạo phiên bản báo giá mới để gửi lại khách.
@@ -601,6 +673,9 @@ export default function TabQuotation({
           </div>
         )
       )}
+
+      {/* Cảnh báo thiếu hụt tồn kho phụ tùng (áp dụng cho cả phiếu thường và bảo hành) */}
+      {shortageWarningBanner}
 
       {/* 2. Bảng bóc tách chi tiết (Itemized Table) */}
       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
@@ -669,8 +744,15 @@ export default function TabQuotation({
                             {groupIdx + 1}.{lineIdx + 1}
                           </td>
                           <td className="py-3 px-4">
-                            <div className="font-semibold text-xs sm:text-sm text-on-surface">
-                              {normalizeVehicleSizeDescription(line.description)}
+                            <div className="font-semibold text-xs sm:text-sm text-on-surface flex flex-wrap items-center gap-1.5">
+                              <span>{normalizeVehicleSizeDescription(line.description)}</span>
+                              {!isPackage &&
+                                Number(line.snapshotUnitPrice) === 0 &&
+                                line.description.includes('Đã bao gồm') && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200/80 text-[10px] font-semibold whitespace-nowrap">
+                                    Trong gói
+                                  </span>
+                                )}
                             </div>
                             {showJobSubtext && (
                               <div className="text-[11px] text-on-surface-variant mt-0.5 flex items-center gap-1">

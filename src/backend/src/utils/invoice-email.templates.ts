@@ -60,7 +60,7 @@ export function buildInvoiceIssuedEmail(data: InvoiceEmailData): { subject: stri
     </table>
 
     <p style="margin: 0 0 20px 0; font-size: 13px; color: #64748b; line-height: 1.5;">
-      Quý khách có thể thanh toán trực tiếp tại Quầy dịch vụ (Tiền mặt, quẹt thẻ POS hoặc Chuyển khoản) hoặc thanh toán trực tuyến qua cổng Khách hàng.
+      Quý khách có thể thanh toán trực tiếp tại Quầy dịch vụ (Tiền mặt hoặc Chuyển khoản VietQR) hoặc thanh toán trực tuyến qua cổng Khách hàng.
     </p>
 
     <!-- ACTION BUTTON -->

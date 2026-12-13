@@ -9,13 +9,14 @@ import StatusPill from '@/components/shared/StatusPill';
 import toast from 'react-hot-toast';
 import { validateName, validateRequired, validatePrice } from '@/lib/utils/validators';
 import { useDebounce } from '@/hooks/useDebounce';
+import {
+  SharedAdminRowActions,
+  SharedModalActions,
+  SharedTableEmptyRow,
+  SharedTableErrorRow,
+} from '@car-service-center/ui';
 
 const PRICING_TYPE_LABELS: Record<string, string> = { FIXED: 'Giá cố định', VEHICLE_SIZE: 'Theo cỡ xe', LABOUR_PARTS: 'Công + Vật tư' };
-const PRICING_COLORS: Record<string, string> = {
-  FIXED: 'bg-blue-50 text-[#0050cd] border border-blue-200/80',
-  VEHICLE_SIZE: 'bg-amber-50 text-amber-800 border border-amber-200/80',
-  LABOUR_PARTS: 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
-};
 const VEHICLE_SIZES = ['SMALL', 'MEDIUM', 'LARGE', 'SUV', 'TRUCK'];
 const SIZE_LABELS: Record<string, string> = {
   SMALL: 'Xe nhỏ (S)',
@@ -69,9 +70,10 @@ export default function ServicesPage() {
         setTemplates(res.data.data);
         setPagination(res.data.pagination);
       }
-    } catch (e: any) {
-      if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || signal?.aborted) return;
-      setLoadError(e.response?.data?.message || 'Không thể tải danh sách dịch vụ. Vui lòng thử lại.');
+    } catch (e: unknown) {
+      const err = e as { name?: string; code?: string; response?: { data?: { message?: string } } };
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || signal?.aborted) return;
+      setLoadError(err.response?.data?.message || 'Không thể tải danh sách dịch vụ. Vui lòng thử lại.');
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -81,7 +83,7 @@ export default function ServicesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    load(1, controller.signal);
+    void Promise.resolve().then(() => load(1, controller.signal));
     return () => controller.abort();
   }, [load]);
   useEffect(() => { serviceTemplateApi.getCategories().then(r => setCategories(r.data.data)).catch(() => {}); }, []);
@@ -144,11 +146,11 @@ export default function ServicesPage() {
     setError('');
     setFieldErrors({});
     try {
-      const payload: any = {
+      const payload = {
         categoryId: parseInt(formData.categoryId),
         name: formData.name.trim(),
         description: formData.description?.trim() || undefined,
-        pricingType: formData.pricingType,
+        pricingType: formData.pricingType as 'FIXED' | 'VEHICLE_SIZE' | 'LABOUR_PARTS',
         fixedPrice: formData.pricingType === 'FIXED' && formData.fixedPrice ? parseFloat(formData.fixedPrice) : undefined,
         sizePrices: formData.pricingType === 'VEHICLE_SIZE'
           ? VEHICLE_SIZES.filter(s => formData.sizePrices[s]).map(s => ({ vehicleSize: s, price: parseFloat(formData.sizePrices[s]) }))
@@ -164,8 +166,9 @@ export default function ServicesPage() {
       }
       setShowModal(false);
       load(pagination.currentPage);
-    } catch (e: any) {
-      const errMsg = e.response?.data?.message || 'Có lỗi xảy ra';
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      const errMsg = err.response?.data?.message || 'Có lỗi xảy ra';
       setError(errMsg);
       toast.error(errMsg);
     } finally {
@@ -183,8 +186,9 @@ export default function ServicesPage() {
       await serviceTemplateApi.toggle(confirmItem.id);
       toast.success(confirmItem.isActive ? `Đã vô hiệu hóa dịch vụ "${confirmItem.name}"` : `Đã kích hoạt dịch vụ "${confirmItem.name}"`);
       load(pagination.currentPage);
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Có lỗi xảy ra');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra');
     } finally {
       setConfirmItem(null);
     }
@@ -209,8 +213,9 @@ export default function ServicesPage() {
         );
       }
       load(pagination.currentPage);
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Có lỗi xảy ra khi xóa dịch vụ');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi xóa dịch vụ');
     } finally {
       setDeleteItem(null);
     }
@@ -382,51 +387,20 @@ export default function ServicesPage() {
                   </tr>
                 ))
               ) : loadError ? (
-                <tr>
-                  <td colSpan={6} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
-                      <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
-                      <button
-                        type="button"
-                        onClick={() => load(1)}
-                        className="mt-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
-                      >
-                        Thử lại
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableErrorRow colSpan={6} message={loadError} onRetry={() => load(1)} />
               ) : templates.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5">
-                      <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">build_circle</span>
-                      <p className="text-xs font-medium text-slate-600">Không tìm thấy dịch vụ phù hợp</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        {(search || filterCat) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSearch('');
-                              setFilterCat('');
-                            }}
-                            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                          >
-                            Xóa bộ lọc
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={openCreate}
-                          className="px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 cursor-pointer"
-                        >
-                          Thêm dịch vụ mới
-                        </button>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableEmptyRow
+                  colSpan={6}
+                  icon="build_circle"
+                  message="Không tìm thấy dịch vụ phù hợp"
+                  hasFilter={Boolean(search || filterCat)}
+                  onClearFilter={() => {
+                    setSearch('');
+                    setFilterCat('');
+                  }}
+                  createLabel="Thêm dịch vụ mới"
+                  onCreate={openCreate}
+                />
               ) : (
                 templates.map((t) => (
                   <tr
@@ -482,39 +456,16 @@ export default function ServicesPage() {
                         : 'Tính sau'}
                     </td>
                     <td className="py-3.5 px-5 pr-6">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(t)}
-                          aria-label={`Chỉnh sửa ${t.name}`}
-                          className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0866ff] flex items-center justify-center transition-colors cursor-pointer"
-                          title="Chỉnh sửa"
-                        >
-                          <span className="material-symbols-outlined text-[17px]">edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggle(t)}
-                          aria-label={t.isActive ? `Vô hiệu hóa ${t.name}` : `Kích hoạt ${t.name}`}
-                          className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
-                            t.isActive
-                              ? 'bg-rose-50 hover:bg-rose-500 hover:text-white border-rose-200/80 text-rose-600'
-                              : 'bg-emerald-50 hover:bg-emerald-500 hover:text-white border-emerald-200/80 text-emerald-600'
-                          }`}
-                          title={t.isActive ? 'Vô hiệu hóa' : 'Kích hoạt'}
-                        >
-                          <ToggleActionIcon isActive={t.isActive} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(t)}
-                          aria-label={`Xóa dịch vụ ${t.name}`}
-                          className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-rose-500 hover:text-white border border-slate-200/80 hover:border-rose-500 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                          title="Xóa dịch vụ"
-                        >
-                          <span className="material-symbols-outlined text-[17px]">delete</span>
-                        </button>
-                      </div>
+                      <SharedAdminRowActions
+                        itemName={t.name}
+                        onEdit={() => openEdit(t)}
+                        onToggle={() => handleToggle(t)}
+                        isActive={t.isActive}
+                        toggleIcon={<ToggleActionIcon isActive={t.isActive} />}
+                        onDelete={() => handleDelete(t)}
+                        deleteTitle="Xóa dịch vụ"
+                        deleteAriaPrefix="Xóa dịch vụ"
+                      />
                     </td>
                   </tr>
                 ))
@@ -760,22 +711,11 @@ export default function ServicesPage() {
                 />
               </label>
 
-              <div className="flex gap-2 justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
-                >
-                  {submitting ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu lại'}
-                </button>
-              </div>
+              <SharedModalActions
+                onCancel={() => setShowModal(false)}
+                submitting={submitting}
+                submitLabel={editing ? 'Cập nhật' : 'Lưu lại'}
+              />
             </form>
       </Modal>
       <ConfirmModal

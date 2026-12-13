@@ -1,5 +1,6 @@
 'use client';
-import React, { useState, useEffect, useRef, useMemo, useDeferredValue } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { WorkOrder, saveCheckIn, addServiceToWO, removeServiceFromWO, ServiceTemplateOption } from '@/lib/api/work-order.api';
 import { getCachedServiceCatalog } from '@/lib/cache/sa-catalogs';
 import toast from 'react-hot-toast';
@@ -55,7 +56,10 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
 
     // 2. Nếu Work Order chưa có services, lấy từ phiếu tiếp nhận intake_record
     if (workOrder?.intake_record?.services && workOrder.intake_record.services.length > 0) {
-      for (const s of workOrder.intake_record.services as any[]) {
+      for (const s of workOrder.intake_record.services as Array<{
+        id: number;
+        service?: { name?: string; fixed_price?: number | string; category?: { name?: string } };
+      }>) {
         const name = (s.service?.name || s.service?.category?.name || 'Dịch vụ yêu cầu').trim();
         const key = name.toLowerCase();
         if (!seenNames.has(key)) {
@@ -89,10 +93,11 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
           for (const job of svc.jobs) {
             if (job.parts && job.parts.length > 0) {
               for (const p of job.parts) {
-                const price = (p as any).unit_price || (p as any).item?.selling_price || 0;
-                const qty = (p as any).quantity || 1;
+                const partObj = p as { unit_price?: number | string; quantity?: number | string; item?: { selling_price?: number | string } };
+                const price = Number(partObj.unit_price || partObj.item?.selling_price || 0);
+                const qty = Number(partObj.quantity || 1);
                 if (price > 0) {
-                  total += Number(price) * Number(qty);
+                  total += price * qty;
                   hasPrice = true;
                 }
               }
@@ -104,7 +109,7 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
 
     // 2. Tính từ intake_record.services nếu chưa có wo.services
     if (!hasPrice && workOrder.intake_record?.services) {
-      for (const s of workOrder.intake_record.services as any[]) {
+      for (const s of workOrder.intake_record.services as Array<{ service?: { fixed_price?: number | string } }>) {
         if (s.service?.fixed_price) {
           total += Number(s.service.fixed_price);
           hasPrice = true;
@@ -184,23 +189,7 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
   const [removingServiceId, setRemovingServiceId] = useState<number | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Load catalog when dropdown opens
-  useEffect(() => {
-    if (isAdding && catalog.length === 0) {
-      loadCatalog();
-    }
-  }, [isAdding]);
-
-  useClickOutside(
-    dropdownRef,
-    () => {
-      setIsAdding(false);
-      setSearchTerm('');
-    },
-    isAdding
-  );
-
-  const loadCatalog = async () => {
+  const loadCatalog = useCallback(async () => {
     try {
       setLoadingCatalog(true);
       const data = await getCachedServiceCatalog();
@@ -210,7 +199,23 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
     } finally {
       setLoadingCatalog(false);
     }
-  };
+  }, []);
+
+  // Load catalog when dropdown opens
+  useEffect(() => {
+    if (isAdding && catalog.length === 0) {
+      void Promise.resolve().then(() => loadCatalog());
+    }
+  }, [isAdding, catalog.length, loadCatalog]);
+
+  useClickOutside(
+    dropdownRef,
+    () => {
+      setIsAdding(false);
+      setSearchTerm('');
+    },
+    isAdding
+  );
 
   const handleAddService = async (templateId: number) => {
     if (!workOrder || submittingService) return;
@@ -222,8 +227,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
       } else {
         toast.error(res.message || 'Lỗi khi thêm dịch vụ');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi thêm dịch vụ');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi thêm dịch vụ');
     } finally {
       setSubmittingService(false);
     }
@@ -239,8 +245,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
       } else {
         toast.error(res.message || 'Lỗi khi xóa dịch vụ');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi xóa dịch vụ');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi xóa dịch vụ');
     } finally {
       setRemovingServiceId(null);
     }
@@ -265,6 +272,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
   const [exteriorCondition, setExteriorCondition] = useState<string>('');
   const [belongings, setBelongings] = useState<string>('');
   const [evidenceUrls, setEvidenceUrls] = useState<string[]>([]);
+  const [fieldErrors, setFieldErrors] = useState<{ mileage?: string; exteriorCondition?: string }>({});
+  const mileageInputRef = useRef<HTMLInputElement>(null);
+  const exteriorInputRef = useRef<HTMLTextAreaElement>(null);
   
   const [isSaving, setIsSaving] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -300,15 +310,17 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
 
   // Initialize from workOrder if check_in exists
   useEffect(() => {
-    resetCheckInFields(workOrder);
-    if (workOrder?.check_in) {
-      // If it's already confirmed or pending confirmation, show read-only view by default
-      if (workOrder.check_in.status === 'CONFIRMED' || workOrder.check_in.status === 'PENDING_CONFIRMATION') {
-        setIsEditing(false);
+    queueMicrotask(() => {
+      resetCheckInFields(workOrder);
+      if (workOrder?.check_in) {
+        // If it's already confirmed or pending confirmation, show read-only view by default
+        if (workOrder.check_in.status === 'CONFIRMED' || workOrder.check_in.status === 'PENDING_CONFIRMATION') {
+          setIsEditing(false);
+        }
+      } else if (workOrder?.intake_record?.notes) {
+        setIsEditing(true);
       }
-    } else if (workOrder?.intake_record?.notes) {
-      setIsEditing(true);
-    }
+    });
   }, [workOrder]);
 
   const handleCancelEdit = () => {
@@ -329,11 +341,11 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
   const handleSave = async () => {
     if (!workOrder) return;
     
-    // Validation
+    // Validation with friendly inline errors & scrollIntoView focus
+    const nextErrors: { mileage?: string; exteriorCondition?: string } = {};
     const mil = parseInt(mileage);
     if (isNaN(mil) || mil < 0) {
-      toast.error('Vui lòng nhập số km hợp lệ');
-      return;
+      nextErrors.mileage = 'Thiếu số ODO hợp lệ → Vui lòng nhập số km hiện tại (số nguyên ≥ 0, ví dụ: 45000).';
     }
     const finalComplaint = JSON.stringify({
       tags: customerReported,
@@ -341,9 +353,24 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
     });
 
     if (!exteriorCondition.trim()) {
-      toast.error('Vui lòng ghi nhận tình trạng xe (ngoại thất)');
+      nextErrors.exteriorCondition = 'Thiếu mô tả ngoại thất → Vui lòng ghi nhận tình trạng thân vỏ, vết xước hoặc nhập "Bình thường".';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      if (nextErrors.mileage) {
+        mileageInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        mileageInputRef.current?.focus();
+        toast.error('Vui lòng nhập số ODO (km) hợp lệ trước khi lưu.');
+      } else if (nextErrors.exteriorCondition) {
+        exteriorInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        exteriorInputRef.current?.focus();
+        toast.error('Vui lòng ghi nhận tình trạng ngoại thất trước khi lưu.');
+      }
       return;
     }
+
+    setFieldErrors({});
 
     try {
       setIsSaving(true);
@@ -363,8 +390,9 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
       } else {
         toast.error(res.message || 'Lỗi khi lưu');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi hệ thống');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi hệ thống');
     } finally {
       setIsSaving(false);
     }
@@ -397,14 +425,14 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
             <div className="flex flex-wrap gap-2 items-center">
               {workOrder?.services?.map(svc => {
                 const hasApprovedQuotation =
-                  ((workOrder as any)?.quotations as Array<{ status: string }> | undefined)?.some(
+                  ((workOrder as { quotations?: Array<{ status: string }> })?.quotations)?.some(
                     (q) => q.status === 'APPROVED'
                   ) ?? false;
                 const isServiceDeleteLocked =
                   isCustomerApproved ||
                   hasApprovedQuotation ||
                   svc.status === 'IN_PROGRESS' ||
-                  (svc.jobs?.some((j: any) => j.status === 'IN_PROGRESS') ?? false);
+                  (svc.jobs?.some((j: { status: string }) => j.status === 'IN_PROGRESS') ?? false);
 
                 return (
                 <div key={svc.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border bg-surface-container-high border-outline text-on-surface text-body-sm font-medium transition-colors hover:bg-surface-container-highest">
@@ -707,13 +735,14 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
                   <span className="text-body-sm text-on-surface-variant">Hình ảnh</span>
                   <div className="flex gap-2 flex-wrap">
                     {evidenceUrls.map((url, idx) => (
-                      <img 
-                        key={idx} 
-                        src={url} 
-                        alt="Evidence" 
-                        loading="lazy"
-                        decoding="async"
-                        className="w-16 h-16 object-cover rounded-xl border border-outline-variant cursor-pointer hover:opacity-90 transition-opacity" 
+                      <Image
+                        key={idx}
+                        unoptimized
+                        src={url}
+                        alt="Evidence"
+                        width={64}
+                        height={64}
+                        className="w-16 h-16 object-cover rounded-xl border border-outline-variant cursor-pointer hover:opacity-90 transition-opacity"
                         onClick={() => setPreviewImage(url)}
                       />
                     ))}
@@ -737,12 +766,29 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
               <div>
                 <label className="block text-body-sm text-on-surface-variant mb-1">Số ODO (km) hiện tại <span className="text-error">*</span></label>
                 <input
+                  ref={mileageInputRef}
                   type="number"
                   value={mileage}
-                  onChange={e => setMileage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f2f4f8] border border-slate-200 rounded-xl text-body-md focus:border-[#0050cd] focus:bg-white outline-none"
+                  onChange={e => {
+                    setMileage(e.target.value);
+                    if (fieldErrors.mileage) {
+                      setFieldErrors(prev => ({ ...prev, mileage: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.mileage)}
+                  className={`w-full px-3.5 py-2.5 bg-[#f2f4f8] border rounded-xl text-body-md focus:bg-white outline-none ${
+                    fieldErrors.mileage
+                      ? 'border-rose-400 focus:border-rose-500 ring-1 ring-rose-200'
+                      : 'border-slate-200 focus:border-[#0050cd]'
+                  }`}
                   placeholder="VD: 45000"
                 />
+                {fieldErrors.mileage && (
+                  <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700 flex items-start gap-1">
+                    <span className="material-symbols-outlined text-[15px] shrink-0 mt-0.5">error</span>
+                    <span>{fieldErrors.mileage}</span>
+                  </p>
+                )}
               </div>
               
               {/* Mức Nhiên Liệu */}
@@ -778,23 +824,45 @@ export default function TabCheckinInspection({ workOrder, refetchWO, isReadOnly:
               <div className="md:col-span-2">
                 <label className="block text-body-sm text-on-surface-variant mb-1">Tình trạng ngoại thất <span className="text-error">*</span></label>
                 <textarea
+                  ref={exteriorInputRef}
                   value={exteriorCondition}
-                  onChange={e => setExteriorCondition(e.target.value)}
+                  onChange={e => {
+                    setExteriorCondition(e.target.value);
+                    if (fieldErrors.exteriorCondition) {
+                      setFieldErrors(prev => ({ ...prev, exteriorCondition: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.exteriorCondition)}
                   rows={3}
-                  className="w-full px-3.5 py-2.5 bg-[#f2f4f8] border border-slate-200 rounded-xl text-body-md focus:border-[#0050cd] focus:bg-white outline-none"
+                  className={`w-full px-3.5 py-2.5 bg-[#f2f4f8] border rounded-xl text-body-md focus:bg-white outline-none ${
+                    fieldErrors.exteriorCondition
+                      ? 'border-rose-400 focus:border-rose-500 ring-1 ring-rose-200'
+                      : 'border-slate-200 focus:border-[#0050cd]'
+                  }`}
                   placeholder="Ghi nhận các vết xước, móp méo hiển nhiên..."
                 />
+                {fieldErrors.exteriorCondition && (
+                  <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700 flex items-start gap-1">
+                    <span className="material-symbols-outlined text-[15px] shrink-0 mt-0.5">error</span>
+                    <span>{fieldErrors.exteriorCondition}</span>
+                  </p>
+                )}
               </div>
               
-              {/* Hình ảnh minh chứng */}
-              <div className="md:col-span-2">
-                <label className="block text-body-sm text-on-surface-variant mb-2">Hình ảnh minh chứng</label>
-                <EvidenceUploader 
-                  images={evidenceUrls} 
-                  onChange={setEvidenceUrls} 
-                  readOnly={isReadOnly} 
-                />
-              </div>
+              {/* Hình ảnh minh chứng (collapsible trên Tablet để gọn form) */}
+              <details open={evidenceUrls.length > 0} className="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <summary className="cursor-pointer text-body-sm font-semibold text-slate-700 flex items-center justify-between select-none">
+                  <span>Hình ảnh minh chứng ({evidenceUrls.length} ảnh — tùy chọn)</span>
+                  <span className="material-symbols-outlined text-[18px] text-slate-500">expand_more</span>
+                </summary>
+                <div className="mt-3">
+                  <EvidenceUploader 
+                    images={evidenceUrls} 
+                    onChange={setEvidenceUrls} 
+                    readOnly={isReadOnly} 
+                  />
+                </div>
+              </details>
 
               {!isReadOnly && (
                 <div className="md:col-span-2 flex flex-wrap justify-end gap-3 mt-4">

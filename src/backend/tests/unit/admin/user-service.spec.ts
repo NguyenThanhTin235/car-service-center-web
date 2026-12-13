@@ -46,7 +46,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
   });
 
   describe('ADM-USR-UT-01: getUsers & getUserById', () => {
-    it('lọc theo search, status (active/true/inactive/false) và chuẩn hóa alias role', async () => {
+    it("[AT-UT-104][UC-56] lọc theo search, status (active/true/inactive/false) và chuẩn hóa alias role", async () => {
       (prisma.user.count as any).mockResolvedValue(1);
       (prisma.user.findMany as any).mockResolvedValue([
         {
@@ -108,7 +108,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
       ['true', true],
       ['inactive', false],
       ['false', false],
-    ])('hỗ trợ status="%s" -> is_active=%s', async (statusInput, expectedActive) => {
+    ])("[AT-UT-105][UC-56] hỗ trợ status=\"%s\" -> is_active=%s", async (statusInput, expectedActive) => {
       (prisma.user.count as any).mockResolvedValue(0);
       (prisma.user.findMany as any).mockResolvedValue([]);
 
@@ -123,7 +123,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
       ['DESK_STAFF', ['DESK_STAFF', 'FRONT_DESK', 'DESK STAFF']],
       ['TECH', ['TECH', 'TECHNICIAN']],
       ['KY_THUAT_VIEN', ['KY_THUAT_VIEN', 'TECHNICIAN']],
-    ])('chuẩn hóa alias role "%s" trong getUsers', async (roleInput, expectedInList) => {
+    ])("[AT-UT-106][UC-56] chuẩn hóa alias role \"%s\" trong getUsers", async (roleInput, expectedInList) => {
       (prisma.user.count as any).mockResolvedValue(0);
       (prisma.user.findMany as any).mockResolvedValue([]);
 
@@ -144,7 +144,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
       });
     });
 
-    it('getUserById trả về chi tiết kèm employee.skills và ném lỗi khi không tìm thấy', async () => {
+    it("[AT-UT-107][UC-56] getUserById trả về chi tiết kèm employee.skills và ném lỗi khi không tìm thấy", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce({
         id: 7,
         email: 'tech@carservice.vn',
@@ -171,7 +171,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
   });
 
   describe('ADM-USR-UT-02: createUser', () => {
-    it('kiểm tra trùng email, trùng SĐT, resolve alias role và hash mật khẩu bcrypt 10 rounds', async () => {
+    it("[AT-UT-108][UC-55] kiểm tra trùng email, trùng SĐT, resolve alias role và hash mật khẩu bcrypt 10 rounds", async () => {
       // 1. Trùng email
       (prisma.user.findUnique as any).mockResolvedValueOnce({ id: 1, email: 'dup@test.vn' });
       await expect(
@@ -253,7 +253,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
   });
 
   describe('ADM-USR-UT-03: updateUser', () => {
-    it('kiểm tra trùng SĐT khi thay đổi; khi đổi role xóa UserRole khác CUSTOMER và gán role mới trong $transaction', async () => {
+    it("[AT-UT-109][UC-57] kiểm tra trùng SĐT khi thay đổi; khi đổi role xóa UserRole khác CUSTOMER và gán role mới trong $transaction", async () => {
       // 1. User không tồn tại
       (prisma.user.findUnique as any).mockResolvedValueOnce(null);
       await expect(userService.updateUser(99, { fullName: 'X' })).rejects.toThrow(
@@ -315,7 +315,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
   });
 
   describe('ADM-USR-UT-04 & ADM-USR-UT-05: deactivateUser & reactivateUser', () => {
-    it('ADM-USR-UT-04: chặn vô hiệu hóa tài khoản ADMIN và chặn nếu đã inactive', async () => {
+    it("[AT-UT-110][UC-58] ADM-USR-UT-04: chặn vô hiệu hóa tài khoản ADMIN và chặn nếu đã inactive", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce({
         id: 1,
         is_active: true,
@@ -337,7 +337,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
       );
     });
 
-    it('ADM-USR-UT-05: deactivateUser set is_active=false + ghi Redis TTL 7d; reactivateUser set is_active=true + xóa Redis', async () => {
+    it("[AT-UT-111][UC-58] ADM-USR-UT-05: deactivateUser set is_active=false + ghi Redis TTL 7d; reactivateUser set is_active=true + xóa Redis", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce({
         id: 15,
         is_active: true,
@@ -368,7 +368,7 @@ describe('Unit - UserService (IAM Accounts)', () => {
   });
 
   describe('ADM-USR-UT-06: resetPassword', () => {
-    it('hash mật khẩu mới và ném lỗi khi không tìm thấy user', async () => {
+    it("[AT-UT-112][UC-57] hash mật khẩu mới và ném lỗi khi không tìm thấy user", async () => {
       (prisma.user.findUnique as any).mockResolvedValueOnce(null);
       await expect(userService.resetPassword(404, 'newpass123')).rejects.toThrow(
         'Không tìm thấy tài khoản.'

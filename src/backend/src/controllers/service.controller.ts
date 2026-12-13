@@ -19,8 +19,9 @@ export const getServices = async (req: Request, res: Response) => {
       isActiveFilter
     );
     res.json({ status: 'success', ...result });
-  } catch (error: any) {
-    res.status(500).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ status: 'error', message: msg });
   }
 };
 
@@ -28,8 +29,9 @@ export const getCategories = async (_req: Request, res: Response) => {
   try {
     const data = await svc.getCategories();
     res.json({ status: 'success', data });
-  } catch (error: any) {
-    res.status(500).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ status: 'error', message: msg });
   }
 };
 
@@ -38,8 +40,9 @@ export const createService = async (req: Request, res: Response) => {
   try {
     const data = await svc.createService(req.body);
     res.status(201).json({ status: 'success', message: 'Tạo danh mục dịch vụ thành công', data });
-  } catch (error: any) {
-    res.status(400).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    res.status(400).json({ status: 'error', message: msg });
   }
 };
 
@@ -49,9 +52,10 @@ export const updateService = async (req: Request, res: Response) => {
     const { id } = req.params;
     const data = await svc.updateService(parseInt(id as string), req.body);
     res.json({ status: 'success', message: 'Cập nhật danh mục dịch vụ thành công', data });
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
-    res.status(statusCode).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
+    res.status(statusCode).json({ status: 'error', message: msg });
   }
 };
 
@@ -61,9 +65,10 @@ export const toggleService = async (req: Request, res: Response) => {
     const { id } = req.params;
     const result = await svc.toggleService(parseInt(id as string));
     res.json({ status: 'success', message: result.isActive ? 'Kích hoạt thành công' : 'Vô hiệu hóa thành công', data: result });
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
-    res.status(statusCode).json({ status: 'error', message: error.message });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
+    res.status(statusCode).json({ status: 'error', message: msg });
   }
 };
 
@@ -80,13 +85,14 @@ export const deleteService = async (req: Request, res: Response) => {
       deleted: result.deleted,
       isDeactivated: result.isDeactivated,
     });
-  } catch (error: any) {
-    const statusCode = error.message.includes('Không tìm thấy') ? 404 : 400;
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const statusCode = msg.includes('Không tìm thấy') ? 404 : 400;
     res.status(statusCode).json({
       success: false,
       status: 'error',
-      message: error.message,
-      error: { code: 'DELETE_SERVICE_ERROR', details: error.message },
+      message: msg,
+      error: { code: 'DELETE_SERVICE_ERROR', details: msg },
     });
   }
 };

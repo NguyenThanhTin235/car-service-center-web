@@ -1,5 +1,7 @@
-import { EmployeePosition, JobStatus, WorkOrderStatus } from '@prisma/client';
+import { AuditAction, AuditStatus, EmployeePosition, JobStatus, Prisma, WorkOrderStatus } from '@prisma/client';
 import prisma from '../utils/prisma';
+import { auditLogService } from './audit-log.service';
+import { computeAuditDiff } from '../utils/audit-sanitizer.util';
 
 export type CanonicalPosition = 'MANAGER' | 'TECHNICIAN' | 'ADVISOR' | 'FRONT_DESK';
 
@@ -18,8 +20,11 @@ export interface UpdateEmployeeDto {
   skillIds?: number[];
 }
 
-function normalizePosition(pos: EmployeePosition | string, user?: any): CanonicalPosition {
-  const roles: string[] = (user?.roles || []).map((r: any) => String(r.role?.name || '').toUpperCase());
+function normalizePosition(
+  pos: EmployeePosition | string,
+  user?: { email?: string | null; roles?: Array<{ role?: { name?: string | null } | null }> } | null
+): CanonicalPosition {
+  const roles: string[] = (user?.roles || []).map((r) => String(r.role?.name || '').toUpperCase());
   const email = String(user?.email || '').toLowerCase();
   const raw = String(pos || '').toUpperCase();
 
@@ -79,7 +84,7 @@ export class EmployeeService {
     limit: number = 10,
     status?: string
   ) {
-    const conditions: any[] = [];
+    const conditions: Prisma.EmployeeWhereInput[] = [];
 
     if (position) {
       const p = position.toUpperCase();
@@ -269,6 +274,22 @@ export class EmployeeService {
         await tx.employeeSkill.createMany({ data: skillCreateData, skipDuplicates: true });
       }
 
+      await auditLogService.record(tx, {
+        module: 'USER_RBAC',
+        action: AuditAction.CREATE,
+        entityType: 'EMPLOYEE',
+        entityId: employee.id,
+        entityKey: employee.full_name,
+        summary: `Tạo hồ sơ nhân viên ${employee.full_name} (${positionEnum})`,
+        afterData: {
+          id: employee.id,
+          fullName: employee.full_name,
+          position: positionEnum,
+          userId: employee.user_id,
+          skillIds: isTech ? data.skillIds || [] : [],
+        },
+      });
+
       return tx.employee.findUnique({
         where: { id: employee.id },
         include: {
@@ -333,6 +354,34 @@ export class EmployeeService {
         }
       }
 
+      const diff = computeAuditDiff(
+        {
+          id: employee.id,
+          fullName: employee.full_name,
+          position: employee.position,
+          isActive: employee.is_active,
+          userId: employee.user_id,
+        },
+        {
+          id: updatedEmployee.id,
+          fullName: updatedEmployee.full_name,
+          position: updatedEmployee.position,
+          isActive: updatedEmployee.is_active,
+          userId: updatedEmployee.user_id,
+        }
+      );
+
+      await auditLogService.record(tx, {
+        module: 'USER_RBAC',
+        action: AuditAction.UPDATE,
+        entityType: 'EMPLOYEE',
+        entityId: updatedEmployee.id,
+        entityKey: updatedEmployee.full_name,
+        summary: `Cập nhật hồ sơ nhân viên ${updatedEmployee.full_name}`,
+        beforeData: diff.before,
+        afterData: diff.after,
+      });
+
       return tx.employee.findUnique({
         where: { id: updatedEmployee.id },
         include: {
@@ -357,6 +406,18 @@ export class EmployeeService {
     await prisma.employee.update({
       where: { id },
       data: { is_active: false },
+    });
+
+    await auditLogService.recordSafe({
+      module: 'USER_RBAC',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'EMPLOYEE',
+      entityId: id,
+      entityKey: employee.full_name,
+      status: AuditStatus.SUCCESS,
+      summary: `Ngừng hoạt động nhân viên ${employee.full_name}`,
+      beforeData: { isActive: true },
+      afterData: { isActive: false },
     });
   }
 
@@ -441,6 +502,18 @@ export class EmployeeService {
     await prisma.employee.update({
       where: { id },
       data: { is_active: true },
+    });
+
+    await auditLogService.recordSafe({
+      module: 'USER_RBAC',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'EMPLOYEE',
+      entityId: id,
+      entityKey: employee.full_name,
+      status: AuditStatus.SUCCESS,
+      summary: `Kích hoạt lại nhân viên ${employee.full_name}`,
+      beforeData: { isActive: false },
+      afterData: { isActive: true },
     });
   }
 

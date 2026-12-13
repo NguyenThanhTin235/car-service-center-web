@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import logger from '../loggers/logger';
+import { executeWithGeminiFailover, GeminiFailoverAttemptMeta } from './ai-client.util';
+import { stripJsonCodeFence } from './vi-text.util';
 
 export type AiWorkflowName = 'customer_chat' | 'customer_welcome' | 'job_planner' | 'part_planner';
 
@@ -31,6 +33,7 @@ interface WorkflowAccumulator {
   dedupHits: number;
   fallbackCount: number;
   errorCount: number;
+  timeoutCount: number;
   retryCount: number;
   guardrailInterventionCount: number;
   totalInputTokens: number;
@@ -51,6 +54,7 @@ function getOrCreateAcc(workflow: AiWorkflowName): WorkflowAccumulator {
       dedupHits: 0,
       fallbackCount: 0,
       errorCount: 0,
+      timeoutCount: 0,
       retryCount: 0,
       guardrailInterventionCount: 0,
       totalInputTokens: 0,
@@ -95,7 +99,12 @@ export function recordAiTelemetry(event: AiTelemetryEvent): void {
   if (event.cacheHit) acc.cacheHits += 1;
   if (event.dedupHit) acc.dedupHits += 1;
   if (event.isFallback) acc.fallbackCount += 1;
-  if (event.errorCode) acc.errorCount += 1;
+  if (event.errorCode) {
+    acc.errorCount += 1;
+    if (event.errorCode.toUpperCase().includes('TIMEOUT')) {
+      acc.timeoutCount += 1;
+    }
+  }
   if (event.retryCount && event.retryCount > 0) acc.retryCount += event.retryCount;
   if (event.guardrailInterventions && event.guardrailInterventions.length > 0) {
     acc.guardrailInterventionCount += event.guardrailInterventions.length;
@@ -140,6 +149,7 @@ export function getAiMetricsSnapshot() {
       dedupHits: acc.dedupHits,
       fallbackCount: acc.fallbackCount,
       errorCount: acc.errorCount,
+      timeoutCount: acc.timeoutCount,
       retryCount: acc.retryCount,
       guardrailInterventionCount: acc.guardrailInterventionCount,
       totalInputTokens: acc.totalInputTokens,
@@ -155,10 +165,62 @@ export function getAiMetricsSnapshot() {
   }
   return {
     generatedAt: new Date().toISOString(),
+    inFlightRequests: 0,
     workflows,
   };
 }
 
 export function resetAiMetricsForTest(): void {
   workflowStats.clear();
+}
+
+export async function executeGeminiJsonPrompt<T extends object>(options: {
+  systemInstruction: string;
+  userPrompt: string;
+  temperature: number;
+  timeoutMs?: number;
+  invalidJsonMessage: string;
+}): Promise<{
+  parsed: T;
+  attemptMeta?: GeminiFailoverAttemptMeta;
+  inputTokens: number;
+  outputTokens: number;
+}> {
+  let attemptMeta: GeminiFailoverAttemptMeta | undefined;
+  let inputTokens = 0;
+  let outputTokens = 0;
+
+  const llmOutput = await executeWithGeminiFailover(
+    async (ai, _, model, abortSignal) => {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: 'user', parts: [{ text: options.userPrompt }] }],
+        config: {
+          systemInstruction: { parts: [{ text: options.systemInstruction }] },
+          responseMimeType: 'application/json',
+          temperature: options.temperature,
+          ...(abortSignal ? { abortSignal } : {}),
+        },
+      });
+      return { text: response.text || '', usage: response.usageMetadata };
+    },
+    options.timeoutMs ?? 12000,
+    {
+      onAttemptMeta: (meta) => {
+        attemptMeta = meta;
+      },
+    }
+  );
+
+  const rawText = typeof llmOutput === 'string' ? llmOutput : llmOutput.text;
+  if (typeof llmOutput !== 'string' && llmOutput.usage) {
+    inputTokens = llmOutput.usage.promptTokenCount || 0;
+    outputTokens = llmOutput.usage.candidatesTokenCount || 0;
+  }
+
+  const parsedObj = JSON.parse(stripJsonCodeFence(rawText) || '{}');
+  if (!parsedObj || typeof parsedObj !== 'object' || Array.isArray(parsedObj)) {
+    throw new Error(options.invalidJsonMessage);
+  }
+  return { parsed: parsedObj as T, attemptMeta, inputTokens, outputTokens };
 }

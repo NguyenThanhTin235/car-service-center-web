@@ -34,7 +34,10 @@ import {
   BookingScheduleConfig,
   DEFAULT_BOOKING_CONFIG,
   fetchPublicBookingConfig,
+  findFirstValidSlotForDate,
+  findNearestAvailableDateForVehicle,
   findNextOpenBookingDate,
+  formatLocalDateKey,
   isDateClosedForBooking,
 } from '@/lib/api/booking-config.api';
 
@@ -109,11 +112,16 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
 
   // Active Tab State
   const initialTab = (searchParams.get('tab') as TabKey) || defaultTab || 'overview';
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    VALID_TABS.includes(initialTab) ? initialTab : 'overview'
+  );
+  const [vehicleToast, setVehicleToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
   // Sync activeTab when searchParams changes
   useEffect(() => {
     const tabParam = searchParams.get('tab') as TabKey;
     if (tabParam && VALID_TABS.includes(tabParam)) {
-      setActiveTab(tabParam);
+      queueMicrotask(() => setActiveTab(tabParam));
     }
   }, [searchParams]);
 
@@ -156,7 +164,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
     if (typeof window !== 'undefined') {
       const msg = sessionStorage.getItem('auth_toast');
       if (msg) {
-        setVehicleToast({ message: msg, type: 'success' });
+        queueMicrotask(() => setVehicleToast({ message: msg, type: 'success' }));
         sessionStorage.removeItem('auth_toast');
       }
     }
@@ -166,9 +174,6 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
     setActiveTab(key);
     window.history.replaceState(null, '', `/customer/profile?tab=${key}`);
   }, []);
-  const [activeTab, setActiveTab] = useState<TabKey>(
-    VALID_TABS.includes(initialTab) ? initialTab : 'overview'
-  );
 
   // Profile Form States
   const [isEditing, setIsEditing] = useState(false);
@@ -188,12 +193,9 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   const [vehicleForm, setVehicleForm] = useState<VehicleFormData>(EMPTY_VEHICLE_FORM);
   const [vehicleErrors, setVehicleErrors] = useState<Partial<Record<keyof VehicleFormData, string>>>({});
   const [vehicleDeleteConfirm, setVehicleDeleteConfirm] = useState<Vehicle | null>(null);
-  const [vehicleToast, setVehicleToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [vehicleModalNotice, setVehicleModalNotice] = useState<string | null>(null);
 
-  // ----------------------------------------------------
   // LARGE CALENDAR STATE (MONTHLY GRID FOR CUSTOMER)
-  // ----------------------------------------------------
   const [calendarDate, setCalendarDate] = useState<Date>(new Date());
   const [selectedAptDetail, setSelectedAptDetail] = useState<Appointment | null>(null);
   const [rescheduleApt, setRescheduleApt] = useState<Appointment | null>(null);
@@ -222,9 +224,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedAptDetail, rescheduleApt, cancelApt, vehicleModalOpen, aptActionLoading, vehicleActionLoading]);
 
-  // ----------------------------------------------------
   // 3-STEP APPOINTMENT BOOKING MODAL TRIGGER STATE
-  // ----------------------------------------------------
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [bookingDate, setBookingDate] = useState<Date>(new Date());
   const [bookingTime, setBookingTime] = useState<string>('08:00');
@@ -270,11 +270,13 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   // Sync profile form when data loads
   useEffect(() => {
     if (data) {
-      setForm({
-        fullName: data.fullName || '',
-        phone: data.phone || '',
-        email: data.email || '',
-        address: data.address || '',
+      queueMicrotask(() => {
+        setForm({
+          fullName: data.fullName || '',
+          phone: data.phone || '',
+          email: data.email || '',
+          address: data.address || '',
+        });
       });
     }
   }, [data]);
@@ -282,7 +284,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
   // Auto-dismiss profile success message
   useEffect(() => {
     if (updateSuccess) {
-      setIsEditing(false);
+      queueMicrotask(() => setIsEditing(false));
       const t = setTimeout(() => dispatch(clearUpdateStatus()), 3000);
       return () => clearTimeout(t);
     }
@@ -503,7 +505,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       setVehicleModalOpen(false);
       setVehicleModalNotice(null);
       dispatch(fetchVehicles());
-    } catch (err: any) {
+    } catch (err: unknown) {
       const errMsg = typeof err === 'string' ? err : 'Thao tác không thành công';
       if (/biển số|tồn tại/i.test(errMsg)) {
         setVehicleErrors((prev) => ({ ...prev, licensePlate: errMsg }));
@@ -530,7 +532,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       if (!res.deactivated) {
         dispatch(fetchAppointments(data?.id ? { customer_id: data.id } : {}));
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setVehicleToast({ message: typeof err === 'string' ? err : 'Không thể xóa phương tiện này', type: 'error' });
       setVehicleDeleteConfirm(null);
     }
@@ -544,7 +546,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
         type: 'success',
       });
       dispatch(fetchVehicles());
-    } catch (err: any) {
+    } catch (err: unknown) {
       setVehicleToast({
         message: typeof err === 'string' ? err : 'Không thể kích hoạt lại phương tiện này',
         type: 'error',
@@ -552,9 +554,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
     }
   };
 
-  // ----------------------------------------------------
   // LARGE CALENDAR LOGIC (Generated for Month View)
-  // ----------------------------------------------------
   const calendarDays = useMemo(() => {
     const year = calendarDate.getFullYear();
     const month = calendarDate.getMonth();
@@ -640,6 +640,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       setBookingTime(slots[0] || '08:00');
     }
 
+    setBookingPreselectedVehicleId(null);
     setBookingPreselectedServiceIds(undefined);
     setBookingPreselectedNotes(undefined);
     setBookingIsWarranty(false);
@@ -678,16 +679,38 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       const slots =
         bookingConfig.timeSlots.length > 0 ? bookingConfig.timeSlots : DEFAULT_BOOKING_CONFIG.timeSlots;
 
+      if (intent?.isWarranty && intent?.preselectedVehicleId) {
+        const nearestForVehicle = findNearestAvailableDateForVehicle({
+          fromDate: targetDate,
+          vehicleId: intent.preselectedVehicleId,
+          config: bookingConfig,
+          appointments,
+        });
+        if (nearestForVehicle) {
+          targetDate = nearestForVehicle;
+        }
+      }
+
+      const targetDateStr = formatLocalDateKey(targetDate);
+      const preferredIsOnSameDay = intent?.preferredDate === targetDateStr;
       let targetTime =
-        intent?.preferredTime && slots.includes(intent.preferredTime)
+        preferredIsOnSameDay && intent?.preferredTime && slots.includes(intent.preferredTime)
           ? intent.preferredTime
-          : slots.find((slot) => !isBookingSlotInPast(targetDate, slot)) || '';
+          : findFirstValidSlotForDate(targetDate, bookingConfig) || '';
 
       if (!targetTime) {
         const nextDay = new Date(targetDate);
         nextDay.setDate(nextDay.getDate() + 1);
-        targetDate = findNextOpenBookingDate(nextDay, bookingConfig);
-        targetTime = slots[0] || '08:00';
+        targetDate =
+          intent?.isWarranty && intent?.preselectedVehicleId
+            ? findNearestAvailableDateForVehicle({
+                fromDate: nextDay,
+                vehicleId: intent.preselectedVehicleId,
+                config: bookingConfig,
+                appointments,
+              }) || findNextOpenBookingDate(nextDay, bookingConfig)
+            : findNextOpenBookingDate(nextDay, bookingConfig);
+        targetTime = findFirstValidSlotForDate(targetDate, bookingConfig) || slots[0] || '08:00';
       }
 
       setBookingDate(targetDate);
@@ -717,7 +740,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
 
       setBookingModalOpen(true);
     },
-    [bookingConfig, vehicles, vehiclesLoading]
+    [bookingConfig, vehicles, vehiclesLoading, appointments]
   );
 
   useEffect(() => {
@@ -730,17 +753,19 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
 
     if ((shouldOpenFromQuery || isWarrantyFromQuery || pendingIntent) && !consumedBookingIntentRef.current) {
       consumedBookingIntentRef.current = true;
-      if (isWarrantyFromQuery) {
-        openBookingModalWithIntent({
-          isWarranty: true,
-          preselectedVehicleId: warrantyVehicleId ? Number(warrantyVehicleId) : undefined,
-        });
-        if (warrantyItemId) {
-          setBookingWarrantyItemIds([warrantyItemId]);
+      queueMicrotask(() => {
+        if (isWarrantyFromQuery) {
+          openBookingModalWithIntent({
+            isWarranty: true,
+            preselectedVehicleId: warrantyVehicleId ? Number(warrantyVehicleId) : undefined,
+          });
+          if (warrantyItemId) {
+            setBookingWarrantyItemIds([warrantyItemId]);
+          }
+        } else {
+          openBookingModalWithIntent(pendingIntent);
         }
-      } else {
-        openBookingModalWithIntent(pendingIntent);
-      }
+      });
       if (shouldOpenFromQuery || isWarrantyFromQuery) {
         const cleanUrl = new URL(window.location.href);
         cleanUrl.searchParams.delete('openBooking');
@@ -774,7 +799,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       setSelectedAptDetail(null);
       dispatch(fetchAppointments(data?.id ? { customer_id: data.id } : {}));
       dispatch(fetchVehicles());
-    } catch (err: any) {
+    } catch (err: unknown) {
       setVehicleToast({ message: typeof err === 'string' ? err : 'Lỗi khi hủy lịch', type: 'error' });
     } finally {
       setAptActionLoading(false);
@@ -812,7 +837,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
       setRescheduleApt(null);
       setSelectedAptDetail(null);
       dispatch(fetchAppointments(data?.id ? { customer_id: data.id } : {}));
-    } catch (err: any) {
+    } catch (err: unknown) {
       setVehicleToast({ message: typeof err === 'string' ? err : 'Lỗi khi dời lịch', type: 'error' });
     } finally {
       setAptActionLoading(false);
@@ -2146,7 +2171,7 @@ export default function ProfilePageClient({ defaultTab }: { defaultTab?: TabKey 
                 <label className="block font-bold text-slate-600 uppercase mb-1">Phân khúc kích thước</label>
                 <select
                   value={vehicleForm.vehicleSize}
-                  onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleSize: e.target.value as any })}
+                  onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleSize: e.target.value as VehicleFormData['vehicleSize'] })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
                 >
                   {VEHICLE_SIZES.map((s) => (

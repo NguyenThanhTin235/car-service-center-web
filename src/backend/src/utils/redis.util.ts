@@ -58,7 +58,7 @@ export const connectRedis = async (): Promise<void> => {
     if (redisClient.status !== 'ready' && redisClient.status !== 'connecting') {
       await redisClient.connect();
     }
-  } catch (err) {
+  } catch {
     console.warn('[Redis] Connect failed, using in-memory fallback cache.');
   }
 };
@@ -147,7 +147,7 @@ export const deleteCache = async (key: string): Promise<void> => {
   if (isRedisReady || redisClient.status === 'ready') {
     try {
       await redisClient.del(key);
-    } catch (err) {
+    } catch {
       // Ignore del error
     }
   }

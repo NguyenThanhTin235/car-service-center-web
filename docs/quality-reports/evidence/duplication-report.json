@@ -1,0 +1,140 @@
+{
+  "method": "Sliding-window exact normalized-line clone detection (window=10 non-trivial lines, excluding imports/braces/comments)",
+  "total_code_lines": 123596,
+  "total_duplicated_lines": 8378,
+  "duplication_rate_pct": 6.78,
+  "by_scope": {
+    "backend": {
+      "code_lines": 41691,
+      "dup_lines": 2536,
+      "dup_pct": 6.08
+    },
+    "customer-web": {
+      "code_lines": 18942,
+      "dup_lines": 1618,
+      "dup_pct": 8.54
+    },
+    "internal-web": {
+      "code_lines": 62182,
+      "dup_lines": 4206,
+      "dup_pct": 6.76
+    },
+    "shared": {
+      "code_lines": 222,
+      "dup_lines": 18,
+      "dup_pct": 8.11
+    },
+    "infra": {
+      "code_lines": 559,
+      "dup_lines": 0,
+      "dup_pct": 0.0
+    }
+  },
+  "top_15_files": [
+    {
+      "file": "src\\backend\\src\\services\\work-order.service.ts",
+      "scope": "backend",
+      "dup_lines": 461,
+      "code_lines": 3442,
+      "pct": 13.39
+    },
+    {
+      "file": "src\\backend\\src\\services\\system-config.service.ts",
+      "scope": "backend",
+      "dup_lines": 417,
+      "code_lines": 1003,
+      "pct": 41.58
+    },
+    {
+      "file": "src\\frontend\\apps\\internal-web\\src\\lib\\api\\system-config.api.ts",
+      "scope": "internal-web",
+      "dup_lines": 383,
+      "code_lines": 484,
+      "pct": 79.13
+    },
+    {
+      "file": "src\\frontend\\apps\\internal-web\\src\\components\\dashboard\\DashboardActionTable.tsx",
+      "scope": "internal-web",
+      "dup_lines": 198,
+      "code_lines": 223,
+      "pct": 88.79
+    },
+    {
+      "file": "src\\frontend\\apps\\internal-web\\src\\components\\advisor\\dashboard\\DashboardActionTable.tsx",
+      "scope": "internal-web",
+      "dup_lines": 198,
+      "code_lines": 219,
+      "pct": 90.41
+    },
+    {
+      "file": "src\\frontend\\apps\\customer-web\\src\\components\\profile\\CustomerBookingModal.tsx",
+      "scope": "customer-web",
+      "dup_lines": 195,
+      "code_lines": 1121,
+      "pct": 17.4
+    },
+    {
+      "file": "src\\frontend\\apps\\customer-web\\src\\components\\shared\\AddressAutocompleteInput.tsx",
+      "scope": "customer-web",
+      "dup_lines": 195,
+      "code_lines": 227,
+      "pct": 85.9
+    },
+    {
+      "file": "src\\frontend\\apps\\internal-web\\src\\components\\shared\\AddressAutocompleteInput.tsx",
+      "scope": "internal-web",
+      "dup_lines": 195,
+      "code_lines": 233,
+      "pct": 83.69
+    },
+    {
+      "file": "src\\frontend\\apps\\internal-web\\src\\components\\appointments\\CreateAppointmentModal.tsx",
+      "scope": "internal-web",
+      "dup_lines": 194,
+      "code_lines": 1240,
+      "pct": 15.65
+    },
+    {
+      "file": "src\\frontend\\apps\\internal-web\\src\\app\\(admin)\\service-categories\\page.tsx",
+      "scope": "internal-web",
+      "dup_lines": 141,
+      "code_lines": 439,
+      "pct": 32.12
+    },
+    {
+      "file": "src\\backend\\src\\controllers\\work-order.controller.ts",
+      "scope": "backend",
+      "dup_lines": 136,
+      "code_lines": 976,
+      "pct": 13.93
+    },
+    {
+      "file": "src\\backend\\src\\services\\quotation.service.ts",
+      "scope": "backend",
+      "dup_lines": 123,
+      "code_lines": 898,
+      "pct": 13.7
+    },
+    {
+      "file": "src\\frontend\\apps\\customer-web\\src\\app\\(auth)\\register\\page.tsx",
+      "scope": "customer-web",
+      "dup_lines": 121,
+      "code_lines": 218,
+      "pct": 55.5
+    },
+    {
+      "file": "src\\frontend\\apps\\internal-web\\src\\app\\(auth)\\register\\page.tsx",
+      "scope": "internal-web",
+      "dup_lines": 121,
+      "code_lines": 204,
+      "pct": 59.31
+    },
+    {
+      "file": "src\\frontend\\apps\\customer-web\\src\\app\\(auth)\\reset-password\\page.tsx",
+      "scope": "customer-web",
+      "dup_lines": 116,
+      "code_lines": 187,
+      "pct": 62.03
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "backend": {
+    "files_scanned": 187,
+    "code_lines": 41691,
+    "total_lines": 48189,
+    "errors": 0,
+    "warnings": 610,
+    "files_with_errors": 0,
+    "files_with_warnings": 67,
+    "errors_per_1k_loc": 0.0,
+    "warnings_per_1k_loc": 14.631,
+    "top_error_rules": [],
+    "top_warning_rules": [
+      [
+        "@typescript-eslint/no-explicit-any",
+        567
+      ],
+      [
+        "@typescript-eslint/no-unused-vars",
+        23
+      ],
+      [
+        "no-useless-assignment",
+        9
+      ],
+      [
+        "prefer-const",
+        4
+      ],
+      [
+        "@typescript-eslint/no-require-imports",
+        4
+      ],
+      [
+        "no-useless-escape",
+        2
+      ],
+      [
+        "@typescript-eslint/no-namespace",
+        1
+      ]
+    ]
+  },
+  "customer-web": {
+    "files_scanned": 87,
+    "code_lines": 18942,
+    "total_lines": 20543,
+    "errors": 0,
+    "warnings": 118,
+    "files_with_errors": 0,
+    "files_with_warnings": 37,
+    "errors_per_1k_loc": 0.0,
+    "warnings_per_1k_loc": 6.23,
+    "top_error_rules": [],
+    "top_warning_rules": [
+      [
+        "@typescript-eslint/no-explicit-any",
+        50
+      ],
+      [
+        "react-hooks/set-state-in-effect",
+        37
+      ],
+      [
+        "react-hooks/exhaustive-deps",
+        8
+      ],
+      [
+        "react/no-unescaped-entities",
+        8
+      ],
+      [
+        "@next/next/no-location-assign-relative-destination",
+        4
+      ],
+      [
+        "react-hooks/immutability",
+        3
+      ],
+      [
+        "@next/next/no-img-element",
+        3
+      ],
+      [
+        "@typescript-eslint/no-unused-vars",
+        3
+      ],
+      [
+        "react-hooks/preserve-manual-memoization",
+        1
+      ],
+      [
+        "jsx-a11y/role-has-required-aria-props",
+        1
+      ]
+    ]
+  },
+  "internal-web": {
+    "files_scanned": 257,
+    "code_lines": 62182,
+    "total_lines": 67398,
+    "errors": 1,
+    "warnings": 601,
+    "files_with_errors": 1,
+    "files_with_warnings": 136,
+    "errors_per_1k_loc": 0.016,
+    "warnings_per_1k_loc": 9.665,
+    "top_error_rules": [
+      [
+        "react-hooks/refs",
+        1
+      ]
+    ],
+    "top_warning_rules": [
+      [
+        "@typescript-eslint/no-explicit-any",
+        403
+      ],
+      [
+        "react-hooks/set-state-in-effect",
+        97
+      ],
+      [
+        "@typescript-eslint/no-unused-vars",
+        35
+      ],
+      [
+        "react-hooks/exhaustive-deps",
+        26
+      ],
+      [
+        "react-hooks/immutability",
+        11
+      ],
+      [
+        "react/no-unescaped-entities",
+        10
+      ],
+      [
+        "react-hooks/preserve-manual-memoization",
+        6
+      ],
+      [
+        "@next/next/no-img-element",
+        5
+      ],
+      [
+        "@next/next/no-location-assign-relative-destination",
+        4
+      ],
+      [
+        "react-hooks/purity",
+        3
+      ]
+    ]
+  },
+  "total": {
+    "files_scanned": 531,
+    "code_lines": 122815,
+    "errors": 1,
+    "warnings": 1329,
+    "errors_per_1k_loc": 0.008,
+    "warnings_per_1k_loc": 10.821
+  }
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
 import dynamic from 'next/dynamic';
 import {
   WorkOrder,
@@ -8,6 +8,7 @@ import {
   deleteJobPart,
 } from '@/lib/api/work-order.api';
 import TablePagination from '@/components/shared/TablePagination';
+import { getPartEffectiveAvailable } from '@/lib/api/inventory.api';
 import toast from 'react-hot-toast';
 
 const AddPartModal = dynamic(() => import('../modals/AddPartModal'), { ssr: false });
@@ -37,9 +38,13 @@ const getEffectivePartStatus = (part: WoJobPart) => {
     };
   }
   if (part.status === 'USED') {
+    const issuedQty = Number(part.issued_quantity) || Number(part.planned_quantity) || 0;
+    const returnedQty = Number(part.returned_quantity) || 0;
     return {
       status: 'USED',
-      issued: Number(part.issued_quantity) || Number(part.planned_quantity) || 0,
+      issued: issuedQty,
+      returned: returnedQty,
+      used: Math.max(0, Number((issuedQty - returnedQty).toFixed(2))),
       ...PART_STATUS_MAP.USED,
     };
   }
@@ -48,6 +53,8 @@ const getEffectivePartStatus = (part: WoJobPart) => {
     return {
       status: 'USED',
       issued: Number(part.planned_quantity),
+      returned: 0,
+      used: Number(part.planned_quantity),
       ...PART_STATUS_MAP.USED,
     };
   }
@@ -55,12 +62,16 @@ const getEffectivePartStatus = (part: WoJobPart) => {
     return {
       status: 'ISSUED',
       issued: Number(part.planned_quantity),
+      returned: 0,
+      used: Number(part.planned_quantity),
       ...PART_STATUS_MAP.ISSUED,
     };
   }
   return {
     status: part.status,
     issued: Number(part.issued_quantity) || 0,
+    returned: Number(part.returned_quantity) || 0,
+    used: Number(part.planned_quantity) || 0,
     ...(PART_STATUS_MAP[part.status] || PART_STATUS_MAP.PLANNED),
   };
 };
@@ -68,9 +79,10 @@ const getEffectivePartStatus = (part: WoJobPart) => {
 const ITEMS_PER_PAGE = 10;
 
 export default function TabParts({ workOrder, refetchWO, isReadOnly = false, setActiveTab }: TabPartsProps) {
+  const woServices = workOrder?.services;
   const parts = useMemo<WoJobPart[]>(() => {
-    if (!workOrder?.services) return [];
-    return workOrder.services.flatMap((s) =>
+    if (!woServices) return [];
+    return woServices.flatMap((s) =>
       (s.jobs || []).flatMap((j) =>
         (j.parts || []).map((p) => ({
           ...p,
@@ -78,7 +90,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
         }))
       )
     );
-  }, [workOrder?.services]);
+  }, [woServices]);
   const loading = false;
 
   // Pagination state (5 items per page)
@@ -95,7 +107,6 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
   const [editingPart, setEditingPart] = useState<WoJobPart | null>(null);
   const [preselectedJobId, setPreselectedJobId] = useState<number | null>(null);
 
-  // Delete confirm state
   const [deletingPartId, setDeletingPartId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,12 +117,10 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
     if (refetchWO) refetchWO();
   }, [refetchWO]);
 
-  // Handle successful save from modal
   const handleModalSuccess = () => {
     if (refetchWO) refetchWO();
   };
 
-  // Handle delete
   const handleDeletePart = async (part: WoJobPart) => {
     if (!workOrder) return;
     if (Number(part.issued_quantity) > 0) {
@@ -126,14 +135,14 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
         toast.success('Đã xóa phụ tùng khỏi công việc');
         if (refetchWO) refetchWO();
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi xóa phụ tùng');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi xóa phụ tùng');
     } finally {
       setDeletingPartId(null);
     }
   };
 
-  // Extract jobs for filter
   const allJobs = useMemo(() => {
     const list: Array<{ id: number; name: string }> = [];
     (workOrder?.services || []).forEach((service) => {
@@ -144,7 +153,6 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
     return list;
   }, [workOrder]);
 
-  // Filtered parts list
   const filteredParts = useMemo(() => {
     return parts.filter((part) => {
       const sku = part.item?.sku?.toLowerCase() || '';
@@ -157,28 +165,30 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
       const matchesJob = selectedJobFilter === 'ALL' || String(part.job_id) === selectedJobFilter;
 
       let matchesStock = true;
-      const onHand = part.item?.on_hand ?? 0;
-      const planned = Number(part.planned_quantity) || 0;
+      const { isShortage } = getPartEffectiveAvailable(part);
       if (stockFilter === 'IN_STOCK') {
-        matchesStock = onHand >= planned;
+        matchesStock = !isShortage;
       } else if (stockFilter === 'OUT_OF_STOCK') {
-        matchesStock = onHand < planned;
+        matchesStock = isShortage;
       }
 
       return matchesSearch && matchesJob && matchesStock;
     });
   }, [parts, deferredSearch, selectedJobFilter, stockFilter]);
 
-  // Reset to page 1 on filter changes
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => {
+      setCurrentPage(1);
+    });
   }, [deferredSearch, selectedJobFilter, stockFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredParts.length / ITEMS_PER_PAGE));
 
   useEffect(() => {
     if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
+      queueMicrotask(() => {
+        setCurrentPage(totalPages);
+      });
     }
   }, [totalPages, currentPage]);
 
@@ -193,11 +203,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
     const totalEstimatedCost = parts.reduce((sum, p) => {
       return sum + Number(p.planned_quantity) * Number(p.unit_price);
     }, 0);
-    const shortagesCount = parts.filter((p) => {
-      const onHand = p.item?.on_hand ?? 0;
-      const planned = Number(p.planned_quantity) || 0;
-      return onHand < planned;
-    }).length;
+    const shortagesCount = parts.filter((p) => getPartEffectiveAvailable(p).isShortage).length;
 
     return { totalItems, totalEstimatedCost, shortagesCount };
   }, [parts]);
@@ -268,6 +274,21 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
         </div>
       </div>
 
+      {/* 1b. Stock Shortage Alert Banner (applies to both Warranty & Normal WO) */}
+      {stats.shortagesCount > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-start gap-3">
+          <span className="material-symbols-outlined text-[22px] text-amber-600 shrink-0 mt-0.5">warning</span>
+          <div className="text-xs sm:text-sm space-y-1">
+            <p className="font-bold">
+              Cảnh báo thiếu hụt tồn kho ({stats.shortagesCount} phụ tùng có tồn khả dụng = 0 hoặc không đủ định mức)
+            </p>
+            <p className="text-amber-800 dark:text-amber-300">
+              Vui lòng liên hệ bộ phận kho để đặt hàng phụ tùng từ nhà cung cấp hoặc bấm chỉnh sửa/chọn linh kiện tương đương thay thế trước khi thi công.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* 2. Toolbar: Search, Filters, Add Button */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-surface-container-lowest p-3.5 border border-outline-variant rounded-2xl shadow-sm">
         <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -302,7 +323,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
           {/* Stock filter */}
           <select
             value={stockFilter}
-            onChange={(e) => setStockFilter(e.target.value as any)}
+            onChange={(e) => setStockFilter(e.target.value as 'ALL' | 'IN_STOCK' | 'OUT_OF_STOCK')}
             className="px-3 py-2 rounded-xl border border-outline-variant bg-surface text-on-surface text-body-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           >
             <option value="ALL">Tất cả trạng thái kho</option>
@@ -382,7 +403,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                   <th className="py-3 px-4 hidden xl:table-cell whitespace-nowrap">Mã</th>
                   <th className="py-3 px-2.5 lg:px-4 min-w-[170px]">Tên phụ tùng & Hãng</th>
                   <th className="py-3 px-2.5 lg:px-4 min-w-[150px]">Công việc áp dụng</th>
-                  <th className="py-3 px-2 lg:px-4 text-center whitespace-nowrap">Tồn kho</th>
+                  <th className="py-3 px-2 lg:px-4 text-center whitespace-nowrap">Khả dụng / Tồn</th>
                   <th className="py-3 px-2 text-center lg:hidden whitespace-nowrap">DK / Xuất</th>
                   <th className="py-3 px-4 text-center hidden lg:table-cell whitespace-nowrap">SL Dự kiến</th>
                   <th className="py-3 px-4 text-center hidden lg:table-cell whitespace-nowrap">SL Xuất</th>
@@ -394,13 +415,20 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
               </thead>
               <tbody className="divide-y divide-outline-variant/40">
                 {paginatedParts.map((part) => {
-                  const onHand = part.item?.on_hand ?? 0;
+                  const { onHand, reserved, effectiveAvailable, isShortage } = getPartEffectiveAvailable(part);
                   const planned = Number(part.planned_quantity) || 0;
                   const effective = getEffectivePartStatus(part);
                   const issued = effective.issued;
+                  const effWithReturns = effective as { issued: number; status: string; returned?: number; used?: number };
+                  const returnedQty = Number(effWithReturns.returned) || 0;
+                  const billedQty =
+                    effective.status === 'RETURNED'
+                      ? 0
+                      : returnedQty > 0
+                        ? Number(effWithReturns.used) || 0
+                        : planned;
                   const unitPrice = Number(part.unit_price) || 0;
-                  const total = planned * unitPrice;
-                  const isShortage = onHand < planned;
+                  const total = billedQty * unitPrice;
                   const statusInfo = effective;
 
                   return (
@@ -448,8 +476,13 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                           <span className="material-symbols-outlined text-[13px]">
                             {isShortage ? 'warning' : 'inventory_2'}
                           </span>
-                          {onHand}
+                          {effectiveAvailable}
                         </span>
+                        {reserved > 0 && (
+                          <div className="text-[10px] text-on-surface-variant mt-0.5 font-mono tabular-nums">
+                            Tồn: {onHand} · Giữ: {reserved}
+                          </div>
+                        )}
                       </td>
 
                       {/* Compact Planned / Issued Qty (<lg) */}
@@ -466,7 +499,12 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
 
                       {/* Issued Qty (lg+) */}
                       <td className="py-3 px-4 text-center font-medium text-on-surface-variant hidden lg:table-cell tabular-nums">
-                        {issued}
+                        <div>{issued}</div>
+                        {returnedQty > 0 && (
+                          <div className="text-[11px] font-semibold text-amber-700 mt-0.5">
+                            Hoàn: {returnedQty} • Dùng: {billedQty}
+                          </div>
+                        )}
                       </td>
 
                       {/* Unit Price (lg+) */}
@@ -478,7 +516,7 @@ export default function TabParts({ workOrder, refetchWO, isReadOnly = false, set
                       <td className="py-3 px-2.5 lg:px-4 text-right font-bold text-primary whitespace-nowrap tabular-nums">
                         <div>{total.toLocaleString('vi-VN')} đ</div>
                         <div className="lg:hidden text-[11px] font-normal text-on-surface-variant mt-0.5">
-                          {planned} × {unitPrice.toLocaleString('vi-VN')} đ
+                          {billedQty} × {unitPrice.toLocaleString('vi-VN')} đ
                         </div>
                       </td>
 

@@ -33,8 +33,9 @@ export default function CancelInvoiceModal({
       await onConfirm(trimmed);
       setReason('');
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Lỗi khi hủy hóa đơn');
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setError(e.message || 'Lỗi khi hủy hóa đơn');
     } finally {
       setSubmitting(false);
     }

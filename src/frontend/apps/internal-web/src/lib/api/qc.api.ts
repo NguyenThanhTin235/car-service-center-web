@@ -117,7 +117,7 @@ export async function submitQcEvaluation(
   const res = await api.post<{
     success: boolean;
     message: string;
-    data: any;
+    data: Record<string, unknown>;
   }>(`/api/work-orders/${workOrderId}/qc`, payload);
   return res.data;
 }
@@ -132,7 +132,7 @@ export async function submitBatchQcEvaluation(
   const res = await api.post<{
     success: boolean;
     message: string;
-    data: any;
+    data: Record<string, unknown>;
   }>(`/api/work-orders/${workOrderId}/qc`, payload);
   return res.data;
 }
@@ -144,7 +144,7 @@ export async function requestBilling(workOrderId: number, notes?: string) {
   const res = await api.post<{
     success: boolean;
     message: string;
-    data: any;
+    data: Record<string, unknown>;
   }>(`/api/work-orders/${workOrderId}/request-billing`, { notes });
   return res.data;
 }

@@ -1,14 +1,17 @@
 import prisma from '../utils/prisma';
 import logger from '../loggers/logger';
-import { executeWithGeminiFailover, GeminiFailoverAttemptMeta } from '../utils/ai-client.util';
+import { GeminiFailoverAttemptMeta } from '../utils/ai-client.util';
 import { getCache, setCache } from '../utils/redis.util';
-import { scoreViTextMatch, stripJsonCodeFence, stripViAccents } from '../utils/vi-text.util';
+import { scoreViTextMatch, stripViAccents } from '../utils/vi-text.util';
 import {
   createAiTraceId,
   estimateGeminiCostUsd,
+  executeGeminiJsonPrompt,
   recordAiTelemetry,
 } from '../utils/ai-telemetry.util';
 import { notificationService } from './notification.service';
+import { auditLogService } from './audit-log.service';
+import { AuditAction } from '@prisma/client';
 import { RagRetrieverService, RetrievedKnowledge } from './ai-rag/rag-retriever.service';
 import { RagPromptBuilder, WorkOrderContextInput } from './ai-rag/rag-prompt.builder';
 import {
@@ -35,7 +38,7 @@ const promptBuilder = new RagPromptBuilder();
 const validator = new RagValidatorService();
 
 const JOB_PLAN_CACHE_TTL_SECONDS = 30;
-const inFlightJobPlans = new Map<string, Promise<any>>();
+const inFlightJobPlans = new Map<string, Promise<{ is_fallback?: boolean; [key: string]: unknown }>>();
 
 const LOCKED_WO_STATUSES = new Set([
   'BILLING_REQUESTED',
@@ -72,16 +75,27 @@ export interface ApplyServiceGroupInput {
 function cleanServiceName(name: string): string {
   return stripViAccents(name)
     .replace(
-      /^(dich vu yeu cau|dich vu|hang muc|khac phuc loi|sua chua loi|khac phuc|sua chua)[\s:\-]+/gi,
+      /^(dich vu yeu cau|dich vu|hang muc|khac phuc loi|sua chua loi|khac phuc|sua chua)[\s:-]+/gi,
       ''
     )
     .trim();
 }
 
+interface TargetServiceForPlan {
+  id: number;
+  name?: string | null;
+  status: string;
+  service?: {
+    name?: string | null;
+    category?: { name?: string | null } | null;
+  } | null;
+  jobs?: Array<{ id: number; name: string }>;
+}
+
 function buildDeterministicFallbackPlan(
   contextInput: WorkOrderContextInput,
   knowledge: RetrievedKnowledge,
-  targetService?: any
+  targetService?: TargetServiceForPlan | null
 ): RawAIPlanResponse {
   const defaultJobTypeId = knowledge.jobTypes[0]?.id || 1;
   const groups: RawAIServiceGroup[] = [];
@@ -91,9 +105,9 @@ function buildDeterministicFallbackPlan(
         {
           id: targetService.id,
           name: targetService.name || targetService.service?.name || 'Hạng mục dịch vụ',
-          category: targetService.service?.category?.name,
+          category: targetService.service?.category?.name ?? undefined,
           status: targetService.status,
-          existingJobs: (targetService.jobs || []).map((j: any) => ({ id: j.id, name: j.name })),
+          existingJobs: (targetService.jobs || []).map((j) => ({ id: j.id, name: j.name })),
         },
       ]
     : (contextInput.existingServices || []).filter((s) => s.status === 'PENDING');
@@ -251,9 +265,9 @@ export class AiJobPlannerService {
       throw new AiDomainError(404, 'WORK_ORDER_NOT_FOUND', `Không tìm thấy phiếu công việc với ID: ${workOrderId}`);
     }
 
-    let targetService: any = null;
+    let targetService: (typeof workOrder.services)[number] | null = null;
     if (targetServiceId) {
-      targetService = workOrder.services.find((s) => s.id === targetServiceId);
+      targetService = workOrder.services.find((s) => s.id === targetServiceId) ?? null;
       if (!targetService) {
         throw new AiDomainError(
           404,
@@ -347,7 +361,7 @@ export class AiJobPlannerService {
       name: s.name || s.service?.name || 'Dịch vụ',
       category: s.service?.category?.name,
       status: s.status,
-      existingJobs: (s.jobs || []).map((j: any) => ({
+      existingJobs: (s.jobs || []).map((j) => ({
         id: j.id,
         name: j.name,
       })),
@@ -413,7 +427,7 @@ export class AiJobPlannerService {
             name: targetService.name || targetService.service?.name || 'Hạng mục dịch vụ',
             category: targetService.service?.category?.name,
             status: targetService.status,
-            existingJobs: (targetService.jobs || []).map((j: any) => ({
+            existingJobs: (targetService.jobs || []).map((j) => ({
               id: j.id,
               name: j.name,
             })),
@@ -458,44 +472,17 @@ export class AiJobPlannerService {
 
     const llmStart = performance.now();
     try {
-      const llmOutput = await executeWithGeminiFailover(
-        async (ai, _, model, abortSignal) => {
-          const response = await ai.models.generateContent({
-            model,
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            config: {
-              systemInstruction: { parts: [{ text: systemInstruction }] },
-              responseMimeType: 'application/json',
-              temperature: 0.1,
-              ...(abortSignal ? { abortSignal } : {}),
-            },
-          });
-
-          return {
-            text: response.text || '',
-            usage: response.usageMetadata,
-          };
-        },
-        12000,
-        {
-          onAttemptMeta: (meta) => {
-            attemptMeta = meta;
-          },
-        }
-      );
-
-      const rawText = typeof llmOutput === 'string' ? llmOutput : llmOutput.text;
-      if (typeof llmOutput !== 'string' && llmOutput.usage) {
-        inputTokens = llmOutput.usage.promptTokenCount || 0;
-        outputTokens = llmOutput.usage.candidatesTokenCount || 0;
-      }
-
-      const cleanedJson = stripJsonCodeFence(rawText);
-      const parsedObj = JSON.parse(cleanedJson || '{}');
-      if (!parsedObj || typeof parsedObj !== 'object' || Array.isArray(parsedObj)) {
-        throw new Error('AI response is not a valid JSON object');
-      }
-      parsed = parsedObj as RawAIPlanResponse;
+      const result = await executeGeminiJsonPrompt<RawAIPlanResponse>({
+        systemInstruction,
+        userPrompt,
+        temperature: 0.1,
+        timeoutMs: 12000,
+        invalidJsonMessage: 'AI response is not a valid JSON object',
+      });
+      parsed = result.parsed;
+      attemptMeta = result.attemptMeta;
+      inputTokens = result.inputTokens;
+      outputTokens = result.outputTokens;
     } catch (err) {
       logger.warn('[AiJobPlannerService] Gemini unavailable or invalid JSON, activating deterministic RAG fallback', {
         traceId,
@@ -525,10 +512,22 @@ export class AiJobPlannerService {
     const jobTypeMap = new Map(knowledge.jobTypes.map((jt) => [jt.id, jt.name]));
     const findingMap = new Map(findings.map((f) => [f.id, f]));
 
+    const _enrichedJobs = sanitizedPlan.suggested_jobs.map((job) => ({
+      ...job,
+      job_type_name: jobTypeMap.get(job.job_type_id) || 'Công việc kỹ thuật',
+      matched_findings: (job.matched_finding_ids || [])
+        .map((fid) => findingMap.get(fid))
+        .filter(Boolean),
+    }));
+    type EnrichedJobRow = (typeof _enrichedJobs)[number] & {
+      is_already_exist?: boolean;
+      existing_job_id?: number | null;
+    };
+
     const enrichedServices = sanitizedPlan.suggested_services.map((grp) => {
       let matchedServiceId = grp.service_id || null;
       let finalName = grp.service_name;
-      let matchedExistingService: any = null;
+      let matchedExistingService: (typeof existingServices)[number] | undefined;
 
       if (!matchedServiceId && existingServices.length > 0) {
         const cleanSvcName = cleanServiceName(grp.service_name);
@@ -553,12 +552,12 @@ export class AiJobPlannerService {
       }
 
       const existingJobNames = new Set(
-        (matchedExistingService?.existingJobs || []).map((j: any) => cleanJobName(j.name))
+        (matchedExistingService?.existingJobs || []).map((j) => cleanJobName(j.name))
       );
 
       const findingInfo = grp.finding_id ? findingMap.get(grp.finding_id) : null;
       const seenGroupJobNames = new Set<string>();
-      const deduplicatedGroupJobs: any[] = [];
+      const deduplicatedGroupJobs: EnrichedJobRow[] = [];
 
       for (const job of grp.jobs) {
         const normName = cleanJobName(job.name);
@@ -567,7 +566,7 @@ export class AiJobPlannerService {
 
         const isAlreadyExist = existingJobNames.has(normName);
         const existingJob = (matchedExistingService?.existingJobs || []).find(
-          (j: any) => cleanJobName(j.name) === normName
+          (j) => cleanJobName(j.name) === normName
         );
 
         deduplicatedGroupJobs.push({
@@ -599,16 +598,8 @@ export class AiJobPlannerService {
       };
     });
 
-    const enrichedJobs = sanitizedPlan.suggested_jobs.map((job) => ({
-      ...job,
-      job_type_name: jobTypeMap.get(job.job_type_id) || 'Công việc kỹ thuật',
-      matched_findings: (job.matched_finding_ids || [])
-        .map((fid) => findingMap.get(fid))
-        .filter(Boolean),
-    }));
-
-    let finalServices = enrichedServices;
-    let finalJobs = enrichedJobs;
+    let finalServices: typeof enrichedServices;
+    let finalJobs: EnrichedJobRow[];
     let finalSummary = sanitizedPlan.summary;
 
     if (targetServiceId && targetService) {
@@ -619,7 +610,7 @@ export class AiJobPlannerService {
             cleanServiceName(s.service_name) === cleanServiceName(targetService.name))
       );
 
-      const candidateJobs: any[] = [];
+      const candidateJobs: EnrichedJobRow[] = [];
       if (matchedGroup) {
         // Respect empty jobs array when AI determines existing jobs are already complete
         candidateJobs.push(...matchedGroup.jobs);
@@ -628,10 +619,10 @@ export class AiJobPlannerService {
       }
 
       const existingJobNames = new Set(
-        (targetService.jobs || []).map((j: any) => cleanJobName(j.name))
+        (targetService.jobs || []).map((j) => cleanJobName(j.name))
       );
       const seenJobNames = new Set<string>();
-      const deduplicatedJobs: any[] = [];
+      const deduplicatedJobs: EnrichedJobRow[] = [];
 
       for (const job of candidateJobs) {
         const normName = cleanJobName(job.name);
@@ -640,7 +631,7 @@ export class AiJobPlannerService {
 
         const isAlreadyExist = existingJobNames.has(normName);
         const existingJob = (targetService.jobs || []).find(
-          (j: any) => cleanJobName(j.name) === normName
+          (j) => cleanJobName(j.name) === normName
         );
 
         deduplicatedJobs.push({
@@ -740,7 +731,7 @@ export class AiJobPlannerService {
     }
 
     let serviceGroups: ApplyServiceGroupInput[] = [];
-    if ('jobs' in payload[0] && Array.isArray((payload[0] as any).jobs)) {
+    if ('jobs' in payload[0] && Array.isArray((payload[0] as ApplyServiceGroupInput).jobs)) {
       serviceGroups = payload as ApplyServiceGroupInput[];
     } else {
       const flatJobs = payload as ApplyJobItemInput[];
@@ -1063,16 +1054,17 @@ export class AiJobPlannerService {
         }
       }
 
-      await tx.auditLog.create({
-        data: {
-          user_id: advisorUserId,
-          action: 'CREATE',
-          entity_type: 'AI_JOB_PLAN_APPLY',
-          entity_id: workOrderId,
-          after_data: {
-            appliedJobsCount: totalAppliedJobs,
-            createdServicesCount: totalCreatedServices,
-          },
+      await auditLogService.record(tx, {
+        userId: advisorUserId,
+        module: 'AI_AUTOMATION',
+        action: AuditAction.CREATE,
+        entityType: 'AI_JOB_PLAN_APPLY',
+        entityId: workOrderId,
+        entityKey: workOrder.wo_number,
+        summary: `Áp dụng kế hoạch AI (${totalAppliedJobs} công việc, ${totalCreatedServices} dịch vụ) cho ${workOrder.wo_number}`,
+        afterData: {
+          appliedJobsCount: totalAppliedJobs,
+          createdServicesCount: totalCreatedServices,
         },
       });
 

@@ -114,8 +114,9 @@ export default function EvidenceUploader({ images, onChange, readOnly = false }:
         onChange([...images, ...validUrls]);
         toast.success(`Đã tải lên ${validUrls.length} ảnh`);
       }
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || 'Lỗi kết nối khi tải ảnh');
+    } catch (error: unknown) {
+      const e = error as { response?: { data?: { error?: string } } };
+      toast.error(e.response?.data?.error || 'Lỗi kết nối khi tải ảnh');
     } finally {
       setUploading(false);
       if (fileInputRef.current) {

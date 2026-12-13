@@ -1,5 +1,6 @@
-import { CatalogType } from '@prisma/client';
+import { AuditAction, AuditStatus, CatalogType } from '@prisma/client';
 import prisma from '../utils/prisma';
+import { auditLogService } from './audit-log.service';
 
 export interface CreateCatalogDto {
   catalogType: CatalogType;
@@ -20,22 +21,25 @@ export class SystemCatalogService {
    * UC-71: Lấy danh sách danh mục chung
    */
   async getCatalogs(search?: string, catalogType?: string, page = 1, limit = 10) {
-    const where: any = {};
-    if (search) where.name = { contains: search };
-    if (catalogType) where.catalog_type = catalogType as CatalogType;
+    const normalizedSearch = search?.trim() || '';
+    const normalizedType = catalogType?.trim().toUpperCase() || '';
 
-    const skip = (page - 1) * limit;
-    const [totalRecords, catalogs, groupCounts] = await Promise.all([
-      prisma.systemCatalog.count({ where }),
+    const where: {
+      name?: { contains: string };
+      catalog_type?: CatalogType;
+    } = {};
+
+    if (normalizedSearch) where.name = { contains: normalizedSearch };
+    if (normalizedType) where.catalog_type = normalizedType as CatalogType;
+
+    // Filter out internal '__*' config rows in JS because MySQL LIKE treats '_' as a single-char wildcard.
+    const [allMatching, allForCounts] = await Promise.all([
       prisma.systemCatalog.findMany({
         where,
-        skip,
-        take: limit,
         orderBy: [{ catalog_type: 'asc' }, { sort_order: 'asc' }],
       }),
-      prisma.systemCatalog.groupBy({
-        by: ['catalog_type'],
-        _count: { id: true },
+      prisma.systemCatalog.findMany({
+        select: { catalog_type: true, name: true },
       }),
     ]);
 
@@ -46,14 +50,17 @@ export class SystemCatalogService {
       TERMS: 0,
       BRAND: 0,
     };
-    for (const g of groupCounts) {
-      typeCounts[g.catalog_type] = g._count.id;
+    for (const row of allForCounts) {
+      if (!row.name.startsWith('__')) {
+        typeCounts[row.catalog_type] = (typeCounts[row.catalog_type] || 0) + 1;
+      }
     }
 
-    const visibleCatalogs = catalogs.filter((c) => !c.name.startsWith('__'));
-    const hiddenCountOnPage = catalogs.length - visibleCatalogs.length;
+    const visibleCatalogs = allMatching.filter((c) => !c.name.startsWith('__'));
+    const totalRecords = visibleCatalogs.length;
+    const skip = (page - 1) * limit;
 
-    const data = visibleCatalogs.map((c) => ({
+    const data = visibleCatalogs.slice(skip, skip + limit).map((c) => ({
       id: c.id,
       catalogType: c.catalog_type,
       name: c.name,
@@ -62,13 +69,11 @@ export class SystemCatalogService {
       sortOrder: c.sort_order,
     }));
 
-    const adjustedTotal = Math.max(0, totalRecords - hiddenCountOnPage);
-
     return {
       data,
       pagination: {
-        totalRecords: adjustedTotal,
-        totalPages: Math.ceil(adjustedTotal / limit),
+        totalRecords,
+        totalPages: Math.max(1, Math.ceil(totalRecords / limit)),
         currentPage: page,
         limit,
       },
@@ -85,7 +90,7 @@ export class SystemCatalogService {
     });
     if (existing) throw new Error('Tên danh mục đã tồn tại trong nhóm này.');
 
-    return prisma.systemCatalog.create({
+    const created = await prisma.systemCatalog.create({
       data: {
         catalog_type: data.catalogType,
         name: data.name,
@@ -93,6 +98,17 @@ export class SystemCatalogService {
         sort_order: data.sortOrder ?? 0,
       },
     });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.CREATE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: created.id,
+      entityKey: `${created.catalog_type}:${created.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `Tạo danh mục ${created.catalog_type}: "${created.name}"`,
+      afterData: { catalogType: created.catalog_type, name: created.name },
+    });
+    return created;
   }
 
   /**
@@ -109,7 +125,7 @@ export class SystemCatalogService {
       if (dup) throw new Error('Tên danh mục đã tồn tại trong nhóm này.');
     }
 
-    return prisma.systemCatalog.update({
+    const updated = await prisma.systemCatalog.update({
       where: { id },
       data: {
         name: data.name,
@@ -118,6 +134,18 @@ export class SystemCatalogService {
         sort_order: data.sortOrder,
       },
     });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.UPDATE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: updated.id,
+      entityKey: `${updated.catalog_type}:${updated.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `Cập nhật danh mục ${updated.catalog_type}: "${updated.name}"`,
+      beforeData: { name: existing.name, isActive: existing.is_active },
+      afterData: { name: updated.name, isActive: updated.is_active },
+    });
+    return updated;
   }
 
   /**
@@ -130,6 +158,17 @@ export class SystemCatalogService {
     await prisma.systemCatalog.update({
       where: { id },
       data: { is_active: !existing.is_active },
+    });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.STATUS_CHANGE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: id,
+      entityKey: `${existing.catalog_type}:${existing.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `${!existing.is_active ? 'Kích hoạt' : 'Vô hiệu hóa'} danh mục ${existing.catalog_type}: "${existing.name}"`,
+      beforeData: { isActive: existing.is_active },
+      afterData: { isActive: !existing.is_active },
     });
     return { isActive: !existing.is_active };
   }
@@ -162,6 +201,16 @@ export class SystemCatalogService {
 
     await prisma.systemCatalog.delete({
       where: { id },
+    });
+    await auditLogService.recordSafe({
+      module: 'CATALOG_SERVICE',
+      action: AuditAction.DELETE,
+      entityType: 'SYSTEM_CATALOG',
+      entityId: id,
+      entityKey: `${existing.catalog_type}:${existing.name}`.slice(0, 100),
+      status: AuditStatus.SUCCESS,
+      summary: `Xóa danh mục ${existing.catalog_type}: "${existing.name}"`,
+      beforeData: { id, catalogType: existing.catalog_type, name: existing.name },
     });
 
     return { id, name: existing.name };

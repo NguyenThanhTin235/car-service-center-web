@@ -36,7 +36,6 @@ const APT_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
 export default function StaffDashboardPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { user } = useAppSelector((state) => state.auth);
   const {
     records: intakeRecords,
     loading: intakeLoading,
@@ -56,7 +55,13 @@ export default function StaffDashboardPage() {
 
   const [activeTab, setActiveTab] = useState<QueueTab>('INTAKE');
   const [searchFilter, setSearchFilter] = useState('');
-  const [selectedIntakeRecord, setSelectedIntakeRecord] = useState<any | null>(null);
+  const [selectedIntakeRecord, setSelectedIntakeRecord] = useState<typeof intakeRecords[number] | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const loadAllOverviewData = useCallback(() => {
     const now = new Date();
@@ -162,7 +167,7 @@ export default function StaffDashboardPage() {
   const filteredBilling = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
     return billingRecords
-      .filter((b: any) => {
+      .filter((b: typeof billingRecords[number] & { licensePlate?: string; customerName?: string }) => {
         if (!q) return true;
         const plate = (b.vehicle?.licensePlate || b.licensePlate || '').toLowerCase();
         const name = (b.customer?.fullName || b.customerName || '').toLowerCase();
@@ -534,22 +539,51 @@ export default function StaffDashboardPage() {
                           </span>
                         </td>
                         <td className="py-3 px-4">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                              rec.status === 'QUEUED'
-                                ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
-                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
-                            }`}
-                          >
+                          <div className="flex flex-col items-start gap-1">
                             <span
-                              className={`w-1.5 h-1.5 rounded-full ${
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${
                                 rec.status === 'QUEUED'
-                                  ? 'bg-amber-500'
-                                  : 'bg-emerald-500'
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
+                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
                               }`}
-                            />
-                            {rec.status === 'QUEUED' ? 'Chờ cố vấn kiểm tra' : 'Đã tạo lệnh sửa chữa'}
-                          </span>
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  rec.status === 'QUEUED'
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-500'
+                                }`}
+                              />
+                              {rec.status === 'QUEUED' ? 'Chờ cố vấn kiểm tra' : 'Đã tạo lệnh sửa chữa'}
+                            </span>
+                            {rec.status === 'QUEUED' && (() => {
+                              const refTime = rec.arrived_at || rec.created_at;
+                              const ts = refTime ? new Date(refTime).getTime() : NaN;
+                              if (Number.isNaN(ts)) return null;
+                              const waitMinutes = Math.max(0, Math.floor((nowMs - ts) / 60000));
+                              if (waitMinutes <= 15) return null;
+                              const isCritical = waitMinutes > 30;
+                              return (
+                                <span
+                                  data-testid="intake-wait-warning"
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                                    isCritical
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-amber-100 text-amber-800 border-amber-300'
+                                  }`}
+                                >
+                                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                                    {isCritical ? 'warning' : 'schedule'}
+                                  </span>
+                                  <span>
+                                    {isCritical
+                                      ? `Quá hạn chờ • ${waitMinutes} phút`
+                                      : `Chờ ${waitMinutes} phút`}
+                                  </span>
+                                </span>
+                              );
+                            })()}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-right">
                           <button
@@ -680,7 +714,7 @@ export default function StaffDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredBilling.map((b: any) => (
+                {filteredBilling.map((b: typeof billingRecords[number] & { customerName?: string; licensePlate?: string; grandTotal?: number }) => (
                   <tr key={b.workOrderId || b.id} className="hover:bg-blue-50/30 transition-colors">
                     <td className="py-3 px-4 font-mono tabular-nums font-bold text-[#0050cd]">
                       {b.woNumber || b.invoiceNumber || `#${b.id}`}

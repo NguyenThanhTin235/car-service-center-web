@@ -58,7 +58,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-CUS-UT-01: Search, Status Filter & Pagination', () => {
-    it('filters active/deleted/all customers, searches across name/phone/email/plate, and returns pagination metadata', async () => {
+    it("[AT-UT-491][UC-25] filters active/deleted/all customers, searches across name/phone/email/plate, and returns pagination metadata", async () => {
       prismaMock.user.count.mockResolvedValue(1);
       prismaMock.user.findMany.mockResolvedValue([
         {
@@ -136,7 +136,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
       });
     });
 
-    it('supports deleted status filter without mutating active records', async () => {
+    it("[AT-UT-492][UC-25] supports deleted status filter without mutating active records", async () => {
       prismaMock.user.count.mockResolvedValue(0);
       prismaMock.user.findMany.mockResolvedValue([]);
 
@@ -153,7 +153,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-CUS-UT-02: Create & Update Customer with Vehicles', () => {
-    it('creates customer with fallback placeholder email when omitted and attaches vehicles', async () => {
+    it("[AT-UT-493][UC-22] creates customer with fallback placeholder email when omitted and attaches vehicles", async () => {
       prismaMock.user.findFirst.mockResolvedValue(null);
       prismaMock.user.create.mockResolvedValue({
         id: 12,
@@ -198,7 +198,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
       );
     });
 
-    it('rejects duplicate phone, email, or license plate during createCustomer', async () => {
+    it("[AT-UT-494][UC-22] rejects duplicate phone, email, or license plate during createCustomer", async () => {
       prismaMock.user.findFirst.mockResolvedValueOnce({ phone: '0912345678', email: 'a@b.com' });
       await expect(
         service.createCustomer({ fullName: 'Test', phone: '0912345678' })
@@ -223,7 +223,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
       ).rejects.toThrow('Biển số xe 51K-999.99 đã tồn tại.');
     });
 
-    it('updateCustomer updates info, removes unlinked vehicle, and blocks deleting vehicle with linked records', async () => {
+    it("[AT-UT-495][UC-24] updateCustomer updates info, removes unlinked vehicle, and blocks deleting vehicle with linked records", async () => {
       prismaMock.user.findUnique.mockResolvedValue({
         id: 20,
         phone: '0901112222',
@@ -267,7 +267,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-CUS-UT-03: Soft Delete Guardrails, Restore & Hard Delete', () => {
-    it('blocks softDeleteCustomer when active WorkOrder, unpaid Invoice, or open Appointment exists', async () => {
+    it("[AT-UT-496][UC-25] blocks softDeleteCustomer when active WorkOrder, unpaid Invoice, or open Appointment exists", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 30, is_active: true });
       prismaMock.workOrder.findFirst.mockResolvedValueOnce({ wo_number: 'WO-2026-001' });
 
@@ -289,7 +289,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
       );
     });
 
-    it('soft-deletes clean customer and restores inactive customer', async () => {
+    it("[AT-UT-497][UC-25] soft-deletes clean customer and restores inactive customer", async () => {
       prismaMock.user.findUnique.mockResolvedValueOnce({ id: 31, is_active: true });
       prismaMock.workOrder.findFirst.mockResolvedValueOnce(null);
       prismaMock.invoice.findFirst.mockResolvedValueOnce(null);
@@ -306,7 +306,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
       expect(restored.is_active).toBe(true);
     });
 
-    it('hardDeleteCustomer deletes vehicles, roles, then user, and wraps FK constraint failures', async () => {
+    it("[AT-UT-498][UC-25] hardDeleteCustomer deletes vehicles, roles, then user, and wraps FK constraint failures", async () => {
       prismaMock.user.findUnique.mockResolvedValue({ id: 40 });
       prismaMock.user.delete.mockResolvedValueOnce({ id: 40 });
 
@@ -323,7 +323,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
   });
 
   describe('STF-CUS-UT-04: getCustomerServiceHistory', () => {
-    it('returns mapped work orders and aggregated summary in a single query', async () => {
+    it("[AT-UT-499][UC-23] returns mapped work orders and aggregated summary in a single query", async () => {
       prismaMock.user.findUnique.mockResolvedValueOnce({ id: 21 });
       prismaMock.workOrder.findMany.mockResolvedValueOnce([
         {
@@ -388,7 +388,7 @@ describe('CustomerService - Desk-Staff Unit Tests', () => {
       });
     });
 
-    it('throws error when customer is not found or id is invalid', async () => {
+    it("[AT-UT-500][UC-23] throws error when customer is not found or id is invalid", async () => {
       await expect(service.getCustomerServiceHistory(NaN)).rejects.toThrow('ID khách hàng không hợp lệ');
 
       prismaMock.user.findUnique.mockResolvedValueOnce(null);

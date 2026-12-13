@@ -37,7 +37,7 @@ export default function CustomerAuthGuard({ children }: AuthGuardProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => setMounted(true));
   }, []);
 
   useEffect(() => {

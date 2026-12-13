@@ -9,6 +9,10 @@ import StatusPill from '@/components/shared/StatusPill';
 import toast from 'react-hot-toast';
 import { validateName } from '@/lib/utils/validators';
 import { useDebounce } from '@/hooks/useDebounce';
+import {
+  SharedTableEmptyRow,
+  SharedTableErrorRow,
+} from '@car-service-center/ui';
 
 interface FormData {
   name: string;
@@ -38,7 +42,6 @@ export default function JobTypesPage() {
 
   // Confirm modal
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
-  const [actionLoading, setActionLoading] = useState(false);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     if (type === 'success') {
@@ -59,9 +62,10 @@ export default function JobTypesPage() {
         setJobTypes(res.data.data);
         setPagination(res.data.pagination);
       }
-    } catch (e: any) {
-      if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || signal?.aborted) return;
-      const msg = e.response?.data?.message || 'Không thể tải danh sách loại công việc. Vui lòng thử lại.';
+    } catch (e: unknown) {
+      const err = e as { name?: string; code?: string; response?: { data?: { message?: string } } };
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || signal?.aborted) return;
+      const msg = err.response?.data?.message || 'Không thể tải danh sách loại công việc. Vui lòng thử lại.';
       setLoadError(msg);
       showToast(msg, 'error');
     } finally {
@@ -73,7 +77,7 @@ export default function JobTypesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    load(1, controller.signal);
+    void Promise.resolve().then(() => load(1, controller.signal));
     return () => controller.abort();
   }, [load]);
 
@@ -122,8 +126,9 @@ export default function JobTypesPage() {
       }
       setShowModal(false);
       load(pagination.currentPage);
-    } catch (e: any) {
-      const errMsg = e.response?.data?.message || 'Có lỗi xảy ra';
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      const errMsg = err.response?.data?.message || 'Có lỗi xảy ra';
       setFormError(errMsg);
       if (errMsg.includes('Tên loại công việc đã tồn tại')) {
         setFieldErrors({ name: errMsg });
@@ -145,7 +150,6 @@ export default function JobTypesPage() {
 
   const handleConfirm = async () => {
     if (!confirmAction) return;
-    setActionLoading(true);
     try {
       if (confirmAction.type === 'toggle') {
         const res = await jobTypeApi.toggle(confirmAction.item.id);
@@ -159,10 +163,10 @@ export default function JobTypesPage() {
         showToast('Xóa loại công việc thành công.', 'success');
       }
       load(pagination.currentPage);
-    } catch (e: any) {
-      showToast(e.response?.data?.message || 'Có lỗi xảy ra', 'error');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      showToast(err.response?.data?.message || 'Có lỗi xảy ra', 'error');
     } finally {
-      setActionLoading(false);
       setConfirmAction(null);
     }
   };
@@ -324,48 +328,17 @@ export default function JobTypesPage() {
                   </tr>
                 ))
               ) : loadError ? (
-                <tr>
-                  <td colSpan={4} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
-                      <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
-                      <button
-                        type="button"
-                        onClick={() => load(1)}
-                        className="mt-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
-                      >
-                        Thử lại
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableErrorRow colSpan={4} message={loadError} onRetry={() => load(1)} />
               ) : jobTypes.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5">
-                      <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">search_off</span>
-                      <p className="text-xs font-medium text-slate-600">Không tìm thấy loại công việc phù hợp</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        {search && (
-                          <button
-                            type="button"
-                            onClick={() => setSearch('')}
-                            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                          >
-                            Xóa bộ lọc
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={openCreate}
-                          className="px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 cursor-pointer"
-                        >
-                          Thêm loại công việc
-                        </button>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableEmptyRow
+                  colSpan={4}
+                  icon="search_off"
+                  message="Không tìm thấy loại công việc phù hợp"
+                  hasFilter={Boolean(search)}
+                  onClearFilter={() => setSearch('')}
+                  createLabel="Thêm loại công việc"
+                  onCreate={openCreate}
+                />
               ) : (
                 jobTypes.map((j) => (
                   <tr
@@ -534,7 +507,7 @@ export default function JobTypesPage() {
         isOpen={!!confirmAction}
         title={confirmProps.title}
         message={confirmProps.message}
-        confirmText={(confirmProps as any).confirmText}
+        confirmText={(confirmProps as { confirmText?: string }).confirmText}
         isDestructive={confirmProps.isDestructive}
         onConfirm={handleConfirm}
         onCancel={() => setConfirmAction(null)}

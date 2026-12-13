@@ -248,11 +248,11 @@ jobs:
 
       - name: NPM Audit (Backend)
         working-directory: src/backend
-        continue-on-error: true
         run: npm audit --audit-level=high
 
       - name: NPM Audit (Frontend)
         working-directory: src/frontend
+        # Advisory-only due to transitive exceljs -> unzipper (client-side Excel write-only export; no non-breaking fix)
         continue-on-error: true
         run: npm audit --audit-level=high
 

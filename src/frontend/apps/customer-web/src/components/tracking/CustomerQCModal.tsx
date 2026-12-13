@@ -34,10 +34,11 @@ export default function CustomerQCModal({
   vehicleModel,
   woNumber,
 }: CustomerQCModalProps) {
+  const rawItems = qcReport.items;
   // Deduplicate items defensively by item name to ensure zero duplicate rows
   const displayItems = React.useMemo(() => {
-    const map = new Map<string, typeof qcReport.items[0]>();
-    for (const item of (qcReport.items || [])) {
+    const map = new Map<string, (typeof rawItems)[number]>();
+    for (const item of (rawItems || [])) {
       const key = item.itemName.trim().toLowerCase();
       if (!map.has(key)) {
         map.set(key, { ...item });
@@ -55,7 +56,7 @@ export default function CustomerQCModal({
       }
     }
     return Array.from(map.values());
-  }, [qcReport.items]);
+  }, [rawItems]);
 
   const totalItemsCount = displayItems.length;
   const passedItemsCount = displayItems.filter((i) => i.result === 'PASS').length;

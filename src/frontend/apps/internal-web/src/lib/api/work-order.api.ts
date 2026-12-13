@@ -2,7 +2,21 @@ import api from '@/lib/axios';
 
 export interface IntakeQueueItem {
   id: number;
-  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT';
+  intake_type: 'WALK_IN' | 'TOW_IN' | 'APPOINTMENT' | 'WARRANTY';
+  warranty_context?: {
+    isWarranty: boolean;
+    parentWorkOrderId: number | null;
+    parentWoNumber: string | null;
+    warrantyItemKeys: string[];
+    selectedItems: Array<{
+      key: string;
+      type: 'SERVICE' | 'PART';
+      id: number;
+      name: string;
+      woNumber?: string;
+    }>;
+    symptoms: string | null;
+  };
   status: 'QUEUED' | 'CONVERTED' | 'CANCELLED';
   arrived_at: string;
   notes: string | null;
@@ -216,14 +230,6 @@ export async function getWorkOrderById(id: number): Promise<ApiResponse<WorkOrde
 }
 
 /**
- * Lấy thông tin CheckIn theo Work Order ID
- */
-export async function getCheckIn(workOrderId: number): Promise<ApiResponse<CheckIn>> {
-  const response = await api.get(`/api/work-orders/${workOrderId}/check-in`);
-  return response.data;
-}
-
-/**
  * Tạo mới hoặc cập nhật CheckIn
  */
 export async function saveCheckIn(workOrderId: number, data: Partial<CheckIn>): Promise<ApiResponse<CheckIn>> {
@@ -231,17 +237,7 @@ export async function saveCheckIn(workOrderId: number, data: Partial<CheckIn>): 
   return response.data;
 }
 
-/**
- * Xác nhận CheckIn (Khách hàng ký)
- */
-export async function confirmCheckIn(workOrderId: number): Promise<ApiResponse<CheckIn>> {
-  const response = await api.post(`/api/work-orders/${workOrderId}/check-in/confirm`);
-  return response.data;
-}
-
-// ==========================================
 // WO SERVICE (UC-31, UC-32)
-// ==========================================
 
 export interface WoJob {
   id: number;
@@ -276,6 +272,8 @@ export interface JobPartItem {
   sku: string;
   selling_price: number | string;
   on_hand: number;
+  reserved?: number;
+  available?: number;
   brand?: { id: number; name: string } | null;
   part_category?: {
     id: number;
@@ -373,28 +371,12 @@ export async function getServiceCatalog(params?: { search?: string; all?: boolea
   const response = await api.get('/api/services', {
     params: { all: 'true', limit: 1000, isActive: 'true', ...(params?.search ? { search: params.search } : {}) },
   });
-  const rawList: any[] = response.data?.data || response.data || [];
+  const rawList: Array<ServiceTemplateOption & { isActive?: boolean }> = response.data?.data || response.data || [];
   return rawList.filter((item) => item.isActive !== false);
 }
 
 
-/**
- * Tạo nhanh Hạng mục sửa chữa & Công việc con từ 1 vết lỗi (Finding)
- */
-export async function createServiceFromFinding(
-  workOrderId: number,
-  findingId: number
-): Promise<ApiResponse<{ service: WoService; job: WoJob }>> {
-  const response = await api.post(
-    `/api/work-orders/${workOrderId}/services/from-finding`,
-    { finding_id: findingId }
-  );
-  return response.data;
-}
-
-// ==========================================
 // UC-34: AI JOB PLANNER
-// ==========================================
 
 export interface AIJobFinding {
   id: number;
@@ -498,7 +480,7 @@ export async function applyAIJobs(
       matched_finding_ids?: number[];
       assigned_technician_id?: number | null;
     }>;
-  } | Array<any>
+  } | Array<Record<string, unknown>>
 ): Promise<ApiResponse<{ applied_jobs_count: number; created_services_count?: number }>> {
   const body = Array.isArray(payload) ? { jobs: payload } : payload;
   const response = await api.post(`/api/work-orders/${workOrderId}/apply-ai-jobs`, body);
@@ -589,17 +571,7 @@ export async function reorderJobs(
   return response.data;
 }
 
-// ==========================================
 // WO JOB PARTS / MATERIALS (UC-36)
-// ==========================================
-
-/**
- * Lấy toàn bộ danh sách phụ tùng khai báo cho Work Order
- */
-export async function getWorkOrderParts(workOrderId: number): Promise<ApiResponse<WoJobPart[]>> {
-  const response = await api.get(`/api/work-orders/${workOrderId}/parts`);
-  return response.data;
-}
 
 /**
  * Khai báo thêm phụ tùng vào một Job
@@ -638,9 +610,7 @@ export async function deleteJobPart(
   return response.data;
 }
 
-// ==========================================
 // AI PART PLANNER (AI ĐỀ XUẤT PHỤ TÙNG)
-// ==========================================
 
 export interface AIPartSuggestion {
   item_id: number;
@@ -682,37 +652,6 @@ export async function getAIPartSuggestions(
 }
 
 /**
- * Bắt đầu thi công phiếu công việc sau khi báo giá đã được phê duyệt
- */
-export async function startWorkOrder(workOrderId: number): Promise<ApiResponse<WorkOrder>> {
-  const response = await api.post(`/api/work-orders/${workOrderId}/start-work`);
-  return response.data;
-}
-
-/**
- * Bắt đầu thi công cho riêng MỘT hạng mục dịch vụ cụ thể
- */
-export async function startService(
-  workOrderId: number,
-  serviceId: number
-): Promise<ApiResponse<WoService>> {
-  const response = await api.post(`/api/work-orders/${workOrderId}/services/${serviceId}/start`);
-  return response.data;
-}
-
-/**
- * Cập nhật trạng thái hạng mục dịch vụ (WoService)
- */
-export async function updateServiceStatus(
-  workOrderId: number,
-  serviceId: number,
-  status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
-): Promise<ApiResponse<WoService>> {
-  const response = await api.patch(`/api/work-orders/${workOrderId}/services/${serviceId}/status`, { status });
-  return response.data;
-}
-
-/**
  * Cập nhật trạng thái công việc (Job)
  */
 export async function updateJobStatus(
@@ -737,10 +676,11 @@ export interface CancelAndReleasePayload {
 
 /**
  * Bàn giao xuất trả xe khi khách từ chối dịch vụ hoặc hủy lệnh
- */export async function cancelAndReleaseWorkOrder(
+ */
+export async function cancelAndReleaseWorkOrder(
   workOrderId: number,
   payload: CancelAndReleasePayload
-): Promise<ApiResponse<any>> {
+): Promise<ApiResponse<Record<string, unknown>>> {
   const response = await api.post(`/api/work-orders/${workOrderId}/cancel-release`, payload);
   return response.data;
 }
@@ -762,7 +702,7 @@ export interface CompleteHandoverPayload {
 export async function completeVehicleHandover(
   workOrderId: number,
   payload: CompleteHandoverPayload
-): Promise<ApiResponse<any>> {
+): Promise<ApiResponse<Record<string, unknown>>> {
   const response = await api.post(`/api/work-orders/${workOrderId}/handover`, payload);
   return response.data;
 }
@@ -798,7 +738,7 @@ export async function updateVehicleInfo(
     color?: string;
     vehicleSize?: string;
   }
-): Promise<ApiResponse<any>> {
+): Promise<ApiResponse<Record<string, unknown>>> {
   const response = await api.put(`/api/vehicles/${vehicleId}`, data);
   return response.data;
 }
@@ -814,7 +754,7 @@ export async function updateCustomerInfo(
     email?: string;
     address?: string;
   }
-): Promise<ApiResponse<any>> {
+): Promise<ApiResponse<Record<string, unknown>>> {
   const response = await api.put(`/api/customers/${customerId}`, data);
   return response.data;
 }

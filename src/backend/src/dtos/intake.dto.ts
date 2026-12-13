@@ -51,6 +51,13 @@ export const createIntakeSchema = Joi.object({
 
   symptoms: Joi.string().allow('', null).optional(),
 
+  warrantyItemIds: Joi.array()
+    .items(Joi.alternatives().try(Joi.number(), Joi.string()))
+    .optional()
+    .messages({
+      'array.base': 'Danh sách hạng mục bảo hành không hợp lệ',
+    }),
+
   evidenceUrls: Joi.array().items(Joi.string().allow('')).optional(),
 
   serviceIds: Joi.array().items(Joi.number().integer()).optional().messages({

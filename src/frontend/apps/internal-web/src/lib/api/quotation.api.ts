@@ -1,6 +1,6 @@
 import api from '@/lib/axios';
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   code: number;
   message: string;
@@ -56,7 +56,7 @@ export interface Quotation {
   createdAt: string;
   updatedAt: string;
   lines: QuotationLine[];
-  workOrder?: any;
+  workOrder?: Record<string, unknown>;
   isLatestSent?: boolean;
   isDraft?: boolean;
   isDuplicate?: boolean;
@@ -73,7 +73,7 @@ export interface CreateQuotationPayload {
 export interface UpdateQuotationPayload {
   discountAmount?: number;
   discountPercent?: number;
-  lines?: any[];
+  lines?: QuotationLine[];
 }
 
 /**
@@ -81,14 +81,6 @@ export interface UpdateQuotationPayload {
  */
 export async function getWOQuotations(workOrderId: number): Promise<ApiResponse<Quotation[]>> {
   const response = await api.get(`/api/quotations/work-orders/${workOrderId}`);
-  return response.data;
-}
-
-/**
- * Lấy chi tiết một Báo giá
- */
-export async function getQuotationById(id: number): Promise<ApiResponse<Quotation>> {
-  const response = await api.get(`/api/quotations/${id}`);
   return response.data;
 }
 
@@ -148,17 +140,9 @@ export async function rejectQuotation(
 /**
  * Hủy báo giá nháp (UC-40)
  */
-export async function cancelQuotation(id: number): Promise<ApiResponse<any>> {
+export async function cancelQuotation(id: number): Promise<ApiResponse<Record<string, unknown>>> {
   const response = await api.post(`/api/quotations/${id}/cancel`);
   return response.data;
-}
-
-/**
- * Lấy link tải / in trực tiếp file PDF
- */
-export function getQuotationPdfUrl(id: number): string {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-  return `${baseUrl}/api/quotations/${id}/pdf`;
 }
 
 /**

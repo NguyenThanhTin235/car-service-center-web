@@ -30,22 +30,24 @@ export default function VehicleReturnModal({
 
   useEffect(() => {
     if (isOpen && workOrder) {
-      const checkIn = workOrder.check_in;
-      if (checkIn) {
-        setReturnMileage(checkIn.mileage || '');
-        setReturnFuel(checkIn.fuel_level || 'HALF');
-      } else {
-        setReturnMileage('');
-        setReturnFuel('HALF');
-      }
+      queueMicrotask(() => {
+        const checkIn = workOrder.check_in;
+        if (checkIn) {
+          setReturnMileage(checkIn.mileage || '');
+          setReturnFuel(checkIn.fuel_level || 'HALF');
+        } else {
+          setReturnMileage('');
+          setReturnFuel('HALF');
+        }
 
-      setIsFreeDiagnostic(true);
-      setDiagnosticFee(150000);
+        setIsFreeDiagnostic(true);
+        setDiagnosticFee(150000);
 
-      const defaultNote = initialReason
-        ? `Khách hàng từ chối làm dịch vụ (${initialReason}). Bàn giao xe theo hiện trạng ban đầu, tài sản và đồ đạc đầy đủ.`
-        : 'Khách hàng không làm dịch vụ, nhận lại phương tiện theo hiện trạng ban đầu. Tài sản và đồ đạc trên xe đã bàn giao đầy đủ.';
-      setReleaseNotes(defaultNote);
+        const defaultNote = initialReason
+          ? `Khách hàng từ chối làm dịch vụ (${initialReason}). Bàn giao xe theo hiện trạng ban đầu, tài sản và đồ đạc đầy đủ.`
+          : 'Khách hàng không làm dịch vụ, nhận lại phương tiện theo hiện trạng ban đầu. Tài sản và đồ đạc trên xe đã bàn giao đầy đủ.';
+        setReleaseNotes(defaultNote);
+      });
     }
   }, [isOpen, workOrder, initialReason]);
 
@@ -80,8 +82,9 @@ export default function VehicleReturnModal({
       } else {
         toast.error(res.message || 'Lỗi khi xuất trả xe');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Có lỗi xảy ra khi xuất trả xe');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Có lỗi xảy ra khi xuất trả xe');
     } finally {
       setLoading(false);
     }

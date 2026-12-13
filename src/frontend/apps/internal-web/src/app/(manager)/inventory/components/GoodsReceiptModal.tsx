@@ -78,6 +78,11 @@ export function GoodsReceiptModal({
   });
   const [creatingSupplier, setCreatingSupplier] = useState(false);
 
+  const lowStockCatalog = useMemo(
+    () => catalogItems.filter((item) => item.onHand <= item.reorderLevel),
+    [catalogItems]
+  );
+
   useEffect(() => {
     if (isOpen) {
       if (suppliers.length === 0) {
@@ -86,31 +91,40 @@ export function GoodsReceiptModal({
       if (!allItems || allItems.length === 0) {
         dispatch(fetchAllInventoryItems());
       }
-      setFormData({
-        supplierId: '',
-        receiptType: 'PURCHASE',
-        referenceNo: '',
-        receivedDate: new Date().toISOString().split('T')[0],
-        taxRate: '8',
-        notes: '',
+      queueMicrotask(() => {
+        setFormData({
+          supplierId: '',
+          receiptType: 'PURCHASE',
+          referenceNo: '',
+          receivedDate: new Date().toISOString().split('T')[0],
+          taxRate: '8',
+          notes: '',
+        });
+        setSkuSearch('');
+        setShowQuickSupplier(false);
+
+        if (preselectedLowStock) {
+          setTimeout(() => {
+            if (lowStockCatalog.length > 0) {
+              setLines(
+                lowStockCatalog.map((item) => ({
+                  itemId: item.id.toString(),
+                  quantity: Math.max(1, item.reorderLevel * 2 - item.onHand).toString(),
+                  unitCost: Math.round(item.averageCost || 0).toString(),
+                  discountRate: '0',
+                  updateSellingPrice: '',
+                }))
+              );
+            }
+          }, 150);
+        } else {
+          setLines([
+            { itemId: '', quantity: '1', unitCost: '0', discountRate: '0', updateSellingPrice: '' },
+          ]);
+        }
       });
-      setSkuSearch('');
-      setShowQuickSupplier(false);
-
-      if (preselectedLowStock) {
-        setTimeout(() => handleAutoFillLowStock(), 150);
-      } else {
-        setLines([
-          { itemId: '', quantity: '1', unitCost: '0', discountRate: '0', updateSellingPrice: '' },
-        ]);
-      }
     }
-  }, [isOpen, dispatch, preselectedLowStock]);
-
-  const lowStockCatalog = useMemo(
-    () => catalogItems.filter((item) => item.onHand <= item.reorderLevel),
-    [catalogItems]
-  );
+  }, [isOpen, dispatch, preselectedLowStock, suppliers.length, allItems, lowStockCatalog]);
 
   const quickSearchMatchedItems = useMemo(() => {
     const q = skuSearch.trim().toLowerCase();
@@ -221,9 +235,9 @@ export function GoodsReceiptModal({
     const res = await dispatch(createSupplier(quickSupplier));
     setCreatingSupplier(false);
     if (res.meta.requestStatus === 'fulfilled') {
-      const created = (res.payload as any)?.data;
-      if (created?.id) {
-        setFormData((prev) => ({ ...prev, supplierId: created.id.toString() }));
+      const createdId = (res.payload as { data?: { id?: number } })?.data?.id;
+      if (createdId) {
+        setFormData((prev) => ({ ...prev, supplierId: createdId.toString() }));
       }
       setQuickSupplier({ name: '', taxCode: '', contactPerson: '', phone: '' });
       setShowQuickSupplier(false);
@@ -289,8 +303,12 @@ export function GoodsReceiptModal({
     for (let i = 0; i < validLines.length; i++) {
       const qty = parseFloat(validLines[i].quantity);
       const cost = parseFloat(validLines[i].unitCost);
-      if (!validLines[i].itemId || qty <= 0 || !Number.isInteger(qty) || cost < 0) {
+      if (!validLines[i].itemId || qty <= 0 || !Number.isInteger(qty) || Number.isNaN(cost) || cost < 0) {
         toast.error(`Dòng ${i + 1} không hợp lệ: Số lượng phải là số nguyên dương và đơn giá ≥ 0`);
+        return;
+      }
+      if (formData.receiptType === 'PURCHASE' && cost <= 0) {
+        toast.error('Đơn giá nhập hàng từ nhà cung cấp phải lớn hơn 0 đồng.');
         return;
       }
     }
@@ -379,12 +397,14 @@ export function GoodsReceiptModal({
                     className="w-full h-9 pl-9 pr-3 text-xs font-semibold text-slate-800 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white focus:bg-white focus:border-[#0866ff] outline-none transition-colors"
                   >
                     <option value="">-- Chọn Nhà cung cấp phân phối phụ tùng --</option>
-                    {suppliers.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code ? `[${s.code}] ` : ''}
-                        {s.name} {s.taxCode ? `(MST: ${s.taxCode})` : ''}
-                      </option>
-                    ))}
+                    {suppliers
+                      .filter((s) => s.isActive)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.code ? `[${s.code}] ` : ''}
+                          {s.name} {s.taxCode ? `(MST: ${s.taxCode})` : ''}
+                        </option>
+                      ))}
                   </select>
                 </div>
 
@@ -837,29 +857,6 @@ export function GoodsReceiptModal({
                                 <strong className="text-emerald-700">{newOnHand}</strong>{' '}
                                 {selectedItem.uom?.name}
                               </div>
-                              {isNegativeMargin && (
-                                <div className="pt-0.5 flex items-center gap-1.5">
-                                  <span className="text-[10px] font-bold text-rose-600 flex items-center gap-0.5">
-                                    <span className="material-symbols-outlined text-[13px]">
-                                      warning
-                                    </span>
-                                    Giá vốn ≥ Giá bán!
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleLineChange(
-                                        index,
-                                        'updateSellingPrice',
-                                        (Math.ceil((newAvgCost * 1.25) / 1000) * 1000).toString()
-                                      )
-                                    }
-                                    className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold hover:bg-rose-700 cursor-pointer"
-                                  >
-                                    Nâng giá (+25%)
-                                  </button>
-                                </div>
-                              )}
                             </div>
                           ) : (
                             <span className="text-slate-400 italic">Chọn phụ tùng để tính</span>

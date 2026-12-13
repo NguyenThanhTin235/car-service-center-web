@@ -12,7 +12,7 @@ export default function Toast({ message, type = 'success', duration = 3000, onCl
 
   useEffect(() => {
     if (message) {
-      setVisible(true);
+      queueMicrotask(() => setVisible(true));
       const timer = setTimeout(() => {
         setVisible(false);
         setTimeout(onClose, 300); // Wait for transition

@@ -83,7 +83,9 @@ export default function VehicleInspectionPanel({
   refetchWO,
 }: VehicleInspectionPanelProps) {
   const [selectedTool, setSelectedTool] = useState<MarkerType | null>(null);
-  const [inspection, setInspection] = useState<any>(() => workOrder?.inspections?.[0] || null);
+  const [inspection, setInspection] = useState<{ id?: number; findings?: InspectionFinding[]; [key: string]: unknown } | null>(
+    () => (workOrder?.inspections?.[0] as unknown as { id?: number; findings?: InspectionFinding[]; [key: string]: unknown }) || null
+  );
   const [findings, setFindings] = useState<InspectionFinding[]>(
     () => (workOrder?.inspections?.[0]?.findings as unknown as InspectionFinding[]) || []
   );
@@ -119,7 +121,7 @@ export default function VehicleInspectionPanel({
 
   // Modal tạo / xem chi tiết công việc liên kết với vết lỗi
   const [isJobModalOpen, setIsJobModalOpen] = useState(false);
-  const [selectedJobForModal, setSelectedJobForModal] = useState<any | null>(null);
+  const [selectedJobForModal, setSelectedJobForModal] = useState<{ id: number; name: string; [key: string]: unknown } | null>(null);
 
   // Không cho phép xóa job nếu báo giá đã được phê duyệt hoặc WO đã chuyển sang thi công
   const isApprovedOrBeyond = [
@@ -144,40 +146,41 @@ export default function VehicleInspectionPanel({
 
   // Clean up timers on unmount
   useEffect(() => {
+    const timers = debounceTimers.current;
     return () => {
-      Object.values(debounceTimers.current).forEach(clearTimeout);
+      Object.values(timers).forEach(clearTimeout);
     };
   }, []);
+
+  const loadInspection = useCallback(async () => {
+    try {
+      setError(null);
+      const res = await getInspection(workOrder.id);
+      if (res.success && res.data) {
+        setInspection(res.data as unknown as { id?: number; findings?: InspectionFinding[]; [key: string]: unknown });
+        setFindings(res.data.findings || []);
+      }
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e.response?.data?.message || 'Không thể tải thông tin kiểm tra xe.');
+    } finally {
+      setLoading(false);
+    }
+  }, [workOrder.id]);
 
   // Sync from workOrder.inspections[0] when present; only fetch if missing
   useEffect(() => {
     if (!workOrder?.id) return;
     const embedded = workOrder.inspections?.[0];
     if (embedded) {
-      setInspection(embedded as any);
-      setFindings((embedded.findings || []) as InspectionFinding[]);
+      queueMicrotask(() => {
+        setInspection(embedded as unknown as { id?: number; findings?: InspectionFinding[]; [key: string]: unknown });
+        setFindings((embedded.findings || []) as InspectionFinding[]);
+      });
       return;
     }
-    loadInspection();
-  }, [workOrder?.id, workOrder?.inspections]);
-
-  const loadInspection = async () => {
-    try {
-      setError(null);
-      if (findings.length === 0) {
-        setLoading(true);
-      }
-      const res = await getInspection(workOrder.id);
-      if (res.success && res.data) {
-        setInspection(res.data);
-        setFindings(res.data.findings || []);
-      }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Không thể tải thông tin kiểm tra xe.');
-    } finally {
-      setLoading(false);
-    }
-  };
+    void Promise.resolve().then(() => loadInspection());
+  }, [workOrder?.id, workOrder?.inspections, loadInspection]);
 
   const handleAddFinding = useCallback(async (findingData: Omit<SvgFinding, 'id'>) => {
     if (isReadOnly) return;
@@ -203,8 +206,9 @@ export default function VehicleInspectionPanel({
         setHighlightedFindingId(res.data.id);
         if (refetchWO) refetchWO();
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi lưu đánh dấu kiểm tra xe');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi lưu đánh dấu kiểm tra xe');
     }
   }, [isReadOnly, workOrder.id, refetchWO]);
 
@@ -224,7 +228,7 @@ export default function VehicleInspectionPanel({
     // Kiểm tra ràng buộc phía Client: Chỉ chặn xóa khi việc đã được phân công hoặc đang thực hiện
     const targetFinding = findings.find((f) => f.id === id);
     const assignedJob = targetFinding?.job_findings?.find(
-      (jf) => jf.job && (jf.job.status !== 'PLANNED' || (jf.job as any).technician_id)
+      (jf) => jf.job && (jf.job.status !== 'PLANNED' || Boolean((jf.job as { technician_id?: number | null }).technician_id))
     );
     if (assignedJob) {
       const jobName = assignedJob.job?.name || `Công việc #${assignedJob.job_id}`;
@@ -243,8 +247,9 @@ export default function VehicleInspectionPanel({
         toast.success('Đã xóa đánh dấu thành công');
         if (refetchWO) refetchWO();
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi xóa đánh dấu kiểm tra xe');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi xóa đánh dấu kiểm tra xe');
     }
   };
 
@@ -270,8 +275,9 @@ export default function VehicleInspectionPanel({
       } else {
         toast.error(res.message || 'Lỗi khi xóa công việc');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi xóa công việc');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(e.response?.data?.message || e.message || 'Lỗi khi xóa công việc');
     } finally {
       setIsDeletingJob(false);
     }
@@ -291,7 +297,7 @@ export default function VehicleInspectionPanel({
     debounceTimers.current[id] = setTimeout(async () => {
       try {
         await updateFinding(workOrder.id, id, { description: note });
-      } catch (err: any) {
+      } catch {
         toast.error('Không thể tự động lưu ghi chú');
       }
     }, 600);
@@ -307,7 +313,7 @@ export default function VehicleInspectionPanel({
     }
   }, [isReadOnly]);
 
-  const handleOpenJobModal = useCallback((finding: InspectionFinding, job: any | null) => {
+  const handleOpenJobModal = useCallback((finding: InspectionFinding, job: { id: number; name: string; [key: string]: unknown } | null) => {
     setSelectedFindingForJobModal(finding);
     setSelectedJobForModal(job);
     setIsJobModalOpen(true);
@@ -350,8 +356,9 @@ export default function VehicleInspectionPanel({
       } else {
         toast.error('Không thể lưu ảnh cho điểm đánh dấu này', { id: toastId });
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi tải ảnh lên', { id: toastId });
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Lỗi khi tải ảnh lên', { id: toastId });
     } finally {
       setUploadingFindingId(null);
       targetFindingIdRef.current = null;
@@ -375,6 +382,7 @@ export default function VehicleInspectionPanel({
   ];
 
   // Map backend findings sang SVG finding format
+  const workOrderServices = workOrder?.services;
   const svgFindings: SvgFinding[] = useMemo(() => findings.map((f) => {
     const jobNames: string[] = [];
     f.job_findings?.forEach((jf) => {
@@ -382,9 +390,9 @@ export default function VehicleInspectionPanel({
         jobNames.push(jf.job.name);
       }
     });
-    workOrder?.services?.forEach((srv) => {
+    workOrderServices?.forEach((srv) => {
       srv.jobs?.forEach((job) => {
-        if (job.findings?.some((item: any) => item.finding_id === f.id || item.finding?.id === f.id)) {
+        if (job.findings?.some((item: { finding_id?: number; finding?: { id?: number } }) => item.finding_id === f.id || item.finding?.id === f.id)) {
           if (!jobNames.includes(job.name)) jobNames.push(job.name);
         }
       });
@@ -402,7 +410,7 @@ export default function VehicleInspectionPanel({
       jobName: jobNames.join(', ') || undefined,
       jobNames: jobNames.length > 0 ? jobNames : undefined,
     };
-  }), [findings, workOrder?.services]);
+  }), [findings, workOrderServices]);
 
   // Tổng số ảnh đã chụp
   const totalPhotos = findings.reduce(
@@ -416,8 +424,9 @@ export default function VehicleInspectionPanel({
     if (workOrder?.advisor?.id && workOrder?.advisor?.full_name) {
       map.set(workOrder.advisor.id, workOrder.advisor.full_name);
     }
-    if (inspection?.created_by?.id && inspection?.created_by?.full_name) {
-      map.set(inspection.created_by.id, inspection.created_by.full_name);
+    const createdBy = inspection?.created_by as { id?: number; full_name?: string } | undefined;
+    if (createdBy?.id && createdBy?.full_name) {
+      map.set(createdBy.id, createdBy.full_name);
     }
     findings.forEach((f) => {
       if (f.created_by?.id && f.created_by?.full_name) {
@@ -432,8 +441,10 @@ export default function VehicleInspectionPanel({
   // Tính toán thời gian cập nhật/sửa chữa lần cuối
   const lastModifiedTime = React.useMemo(() => {
     const dates: number[] = [];
-    if (inspection?.updated_at) dates.push(new Date(inspection.updated_at).getTime());
-    if (inspection?.created_at) dates.push(new Date(inspection.created_at).getTime());
+    const updatedAt = inspection?.updated_at;
+    const createdAt = inspection?.created_at;
+    if (typeof updatedAt === 'string' || typeof updatedAt === 'number') dates.push(new Date(updatedAt).getTime());
+    if (typeof createdAt === 'string' || typeof createdAt === 'number') dates.push(new Date(createdAt).getTime());
     if (workOrder?.updated_at) dates.push(new Date(workOrder.updated_at).getTime());
     if (workOrder?.created_at) dates.push(new Date(workOrder.created_at).getTime());
 
@@ -478,7 +489,7 @@ export default function VehicleInspectionPanel({
           ) : (
             <div className="flex items-center gap-2" title={inspectors.map((i) => i.name).join(', ')}>
               <div className="flex -space-x-1.5">
-                {inspectors.slice(0, 3).map((insp, idx) => (
+                {inspectors.slice(0, 3).map((insp) => (
                   <span
                     key={insp.id}
                     className="w-5 h-5 bg-[#0c2340] text-white rounded-full flex items-center justify-center font-bold text-xs ring-2 ring-white shadow-xs"

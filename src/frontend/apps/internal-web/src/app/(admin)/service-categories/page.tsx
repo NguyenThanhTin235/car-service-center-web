@@ -9,6 +9,12 @@ import StatusPill from '@/components/shared/StatusPill';
 import toast from 'react-hot-toast';
 import { validateName } from '@/lib/utils/validators';
 import { useDebounce } from '@/hooks/useDebounce';
+import {
+  SharedAdminRowActions,
+  SharedModalActions,
+  SharedTableEmptyRow,
+  SharedTableErrorRow,
+} from '@car-service-center/ui';
 
 interface FormData {
   name: string;
@@ -42,19 +48,20 @@ export default function ServiceCategoriesPage() {
         setCategories(res.data.data); 
         setPagination(res.data.pagination);
       }
-    } catch (e: any) { 
-      if (e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED' || signal?.aborted) return;
-      setLoadError(e.response?.data?.message || 'Không thể tải nhóm dịch vụ. Vui lòng thử lại.'); 
-    } finally { 
+    } catch (e: unknown) {
+      const err = e as { name?: string; code?: string; response?: { data?: { message?: string } } };
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || signal?.aborted) return;
+      setLoadError(err.response?.data?.message || 'Không thể tải nhóm dịch vụ. Vui lòng thử lại.');
+    } finally {
       if (!signal?.aborted) {
-        setLoading(false); 
+        setLoading(false);
       }
     }
   }, [debouncedSearch]);
 
   useEffect(() => {
     const controller = new AbortController();
-    load(1, controller.signal);
+    void Promise.resolve().then(() => load(1, controller.signal));
     return () => controller.abort();
   }, [load]);
 
@@ -99,8 +106,9 @@ export default function ServiceCategoriesPage() {
       }
       setShowModal(false);
       load(pagination.currentPage);
-    } catch (e: any) {
-      const errMsg = e.response?.data?.message || 'Có lỗi xảy ra';
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      const errMsg = err.response?.data?.message || 'Có lỗi xảy ra';
       setError(errMsg);
       toast.error(errMsg);
     } finally {
@@ -129,8 +137,9 @@ export default function ServiceCategoriesPage() {
         toast.success('Xóa nhóm dịch vụ thành công.');
       }
       load(pagination.currentPage);
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Có lỗi xảy ra');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra');
     } finally {
       setItemToDelete(null);
     }
@@ -260,48 +269,17 @@ export default function ServiceCategoriesPage() {
                   </tr>
                 ))
               ) : loadError ? (
-                <tr>
-                  <td colSpan={5} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5 max-w-md">
-                      <span className="material-symbols-outlined text-3xl text-rose-500" aria-hidden="true">error</span>
-                      <p className="text-xs font-semibold text-slate-800">{loadError}</p>
-                      <button
-                        type="button"
-                        onClick={() => load(1)}
-                        className="mt-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
-                      >
-                        Thử lại
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableErrorRow colSpan={5} message={loadError} onRetry={() => load(1)} />
               ) : categories.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 px-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-2.5">
-                      <span className="material-symbols-outlined text-3xl text-slate-400" aria-hidden="true">folder_off</span>
-                      <p className="text-xs font-medium text-slate-600">Không tìm thấy nhóm dịch vụ phù hợp</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        {search && (
-                          <button
-                            type="button"
-                            onClick={() => setSearch('')}
-                            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                          >
-                            Xóa bộ lọc
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={openCreate}
-                          className="px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 cursor-pointer"
-                        >
-                          Thêm nhóm dịch vụ
-                        </button>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
+                <SharedTableEmptyRow
+                  colSpan={5}
+                  icon="folder_off"
+                  message="Không tìm thấy nhóm dịch vụ phù hợp"
+                  hasFilter={Boolean(search)}
+                  onClearFilter={() => setSearch('')}
+                  createLabel="Thêm nhóm dịch vụ"
+                  onCreate={openCreate}
+                />
               ) : (
                 categories.map((c) => (
                   <tr
@@ -333,26 +311,11 @@ export default function ServiceCategoriesPage() {
                       />
                     </td>
                     <td className="py-3.5 px-5 pr-6">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(c)}
-                          aria-label={`Chỉnh sửa ${c.name}`}
-                          className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-[#0050cd] flex items-center justify-center transition-colors cursor-pointer"
-                          title="Chỉnh sửa"
-                        >
-                          <span className="material-symbols-outlined text-[17px]">edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(c)}
-                          aria-label={`Xóa hoặc vô hiệu hóa ${c.name}`}
-                          className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white border border-rose-200/80 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                          title="Xóa / Vô hiệu hóa"
-                        >
-                          <span className="material-symbols-outlined text-[17px]">delete</span>
-                        </button>
-                      </div>
+                      <SharedAdminRowActions
+                        itemName={c.name}
+                        onEdit={() => openEdit(c)}
+                        onDelete={() => handleDelete(c)}
+                      />
                     </td>
                   </tr>
                 ))
@@ -427,22 +390,11 @@ export default function ServiceCategoriesPage() {
                 <span className="text-xs text-slate-800 font-semibold">Hoạt động</span>
               </label>
 
-              <div className="flex gap-2 justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#0866ff] to-[#0050cd] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
-                >
-                  {submitting ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu lại'}
-                </button>
-              </div>
+              <SharedModalActions
+                onCancel={() => setShowModal(false)}
+                submitting={submitting}
+                submitLabel={editing ? 'Cập nhật' : 'Lưu lại'}
+              />
             </form>
       </Modal>
       <ConfirmModal

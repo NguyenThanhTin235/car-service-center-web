@@ -81,10 +81,19 @@ export class RegistryAuthStack extends cdk.Stack {
     this.githubDeployRole.addToPolicy(
       new iam.PolicyStatement({
         actions: ['ssm:SendCommand'],
-        resources: [
-          `arn:aws:ssm:${this.region}::document/AWS-RunShellScript`,
-          `arn:aws:ec2:${this.region}:${this.account}:instance/*`,
-        ],
+        resources: [`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`],
+      }),
+    );
+
+    this.githubDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['ssm:SendCommand'],
+        resources: [`arn:aws:ec2:${this.region}:${this.account}:instance/*`],
+        conditions: {
+          StringEquals: {
+            'aws:ResourceTag/Project': 'car-service',
+          },
+        },
       }),
     );
 
@@ -131,6 +140,39 @@ export class RegistryAuthStack extends cdk.Stack {
           `arn:aws:ssm:${this.region}:${this.account}:parameter/car-service`,
           `arn:aws:ssm:${this.region}:${this.account}:parameter/car-service/*`,
         ],
+      }),
+    );
+
+    // Least-Privilege Read-Only Monitoring Permissions for Admin System Monitoring
+    this.ec2Role.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['cloudwatch:GetMetricData'],
+        resources: ['*'],
+      }),
+    );
+
+    this.ec2Role.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['cloudwatch:DescribeAlarms', 'cloudwatch:DescribeAlarmHistory'],
+        resources: [`arn:aws:cloudwatch:${this.region}:${this.account}:alarm:*`],
+      }),
+    );
+
+    this.ec2Role.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['logs:DescribeLogGroups', 'logs:DescribeLogStreams', 'logs:FilterLogEvents'],
+        resources: [
+          `arn:aws:logs:${this.region}:${this.account}:log-group:/car-service/staging/app:*`,
+          `arn:aws:logs:${this.region}:${this.account}:log-group:/car-service/prod/app:*`,
+          `arn:aws:logs:${this.region}:${this.account}:log-group:/car-service/nginx:*`,
+        ],
+      }),
+    );
+
+    this.ec2Role.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['budgets:ViewBudget'],
+        resources: [`arn:aws:budgets::${this.account}:budget/MonthlyCostBudget*`],
       }),
     );
 

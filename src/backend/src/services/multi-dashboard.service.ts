@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { getCache, setCache } from '../utils/redis.util';
 import { WorkOrderStatus, JobStatus, InvoiceStatus } from '@prisma/client';
+import { managerDashboardService } from './manager-dashboard.service';
 
 const MULTI_DASHBOARD_CACHE_TTL = 20;
 
@@ -15,6 +16,7 @@ export interface DashboardKPIMetric {
   format?: 'currency' | 'number' | 'percent';
   trendInverted?: boolean;
   unit?: string;
+  meta?: Record<string, unknown>;
 }
 
 export interface DashboardResponseData {
@@ -25,8 +27,13 @@ export interface DashboardResponseData {
     endDate: string;
   };
   kpis: DashboardKPIMetric[];
-  charts: Record<string, any>;
-  actionableList: any[];
+  charts: Record<string, unknown>;
+  actionableList: unknown[];
+  financialSummary?: Record<string, unknown>;
+  alerts?: Record<string, unknown>;
+  workforce?: Record<string, unknown>;
+  quality?: Record<string, unknown>;
+  operationalMetrics?: Record<string, unknown>;
 }
 
 export class MultiDashboardService {
@@ -83,17 +90,40 @@ export class MultiDashboardService {
   }
 
   /**
+   * Chuẩn hóa dữ liệu biểu đồ 8 giai đoạn quy trình xưởng (gộp RELEASED + CLOSED vào cột Hoàn tất)
+   */
+  private buildStagePipeline(statusCountMap: Record<string, number>) {
+    const stageOrder: WorkOrderStatus[] = [
+      WorkOrderStatus.DRAFT,
+      WorkOrderStatus.IN_PLANNING,
+      WorkOrderStatus.PENDING_APPROVAL,
+      WorkOrderStatus.APPROVED,
+      WorkOrderStatus.IN_PROGRESS,
+      WorkOrderStatus.BILLING_REQUESTED,
+      WorkOrderStatus.FINANCIAL_CLEARED,
+      WorkOrderStatus.CLOSED,
+    ];
+
+    return stageOrder.map((status) => ({
+      status,
+      count:
+        status === WorkOrderStatus.CLOSED
+          ? (statusCountMap[WorkOrderStatus.CLOSED] || 0) + (statusCountMap[WorkOrderStatus.RELEASED] || 0)
+          : statusCountMap[status] || 0,
+    }));
+  }
+
+  /**
    * 1. Dashboard Quản Trị Viên (Admin)
    */
   async getAdminDashboard(periodKey: DashboardPeriodKey = '7days', start?: string, end?: string): Promise<DashboardResponseData> {
     const cacheKey = `multi_dash:admin:${periodKey}:${start || ''}:${end || ''}`;
     return this.withDashboardCache(cacheKey, async () => {
-      const { startDate, endDate, prevStartDate, prevEndDate } = this.resolvePeriodDates(periodKey, start, end);
+      const { startDate, endDate } = this.resolvePeriodDates(periodKey, start, end);
 
     const [
       totalUsers,
       activeUsers,
-      usersCreatedInPeriod,
       totalEmployees,
       totalVehicles,
       totalServices,
@@ -105,7 +135,6 @@ export class MultiDashboardService {
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { is_active: true } }),
-      prisma.user.count({ where: { created_at: { gte: startDate, lte: endDate } } }),
       prisma.employee.count({ where: { is_active: true } }),
       prisma.vehicle.count(),
       prisma.service.count(),
@@ -114,7 +143,7 @@ export class MultiDashboardService {
       prisma.userRole.groupBy({ by: ['role_id'], _count: { user_id: true } }),
       prisma.role.findMany({ select: { id: true, name: true } }),
       prisma.user.findMany({
-        take: 5,
+        take: 200,
         orderBy: { created_at: 'desc' },
         select: { id: true, full_name: true, email: true, is_active: true, created_at: true },
       }),
@@ -205,131 +234,16 @@ export class MultiDashboardService {
 
   /**
    * 2. Dashboard Giám Đốc Dịch Vụ (Manager)
+   * Dedicated implementation keeps manager-specific data isolated from other portals.
    */
-  async getManagerDashboard(periodKey: DashboardPeriodKey = '7days', start?: string, end?: string): Promise<DashboardResponseData> {
-    const cacheKey = `multi_dash:manager:${periodKey}:${start || ''}:${end || ''}`;
-    return this.withDashboardCache(cacheKey, async () => {
-      const { startDate, endDate, prevStartDate, prevEndDate } = this.resolvePeriodDates(periodKey, start, end);
-
-    const now = new Date();
-    const overdueThreshold = new Date(now.getTime() - 8 * 60 * 60 * 1000);
-    const activeWoStatuses = [
-      WorkOrderStatus.IN_PLANNING,
-      WorkOrderStatus.PENDING_APPROVAL,
-      WorkOrderStatus.APPROVED,
-      WorkOrderStatus.IN_PROGRESS,
-      WorkOrderStatus.BILLING_REQUESTED,
-      WorkOrderStatus.FINANCIAL_CLEARED,
-    ];
-
-    const [
-      currRevenueAgg,
-      prevRevenueAgg,
-      activeWorkOrders,
-      overdueJobs,
-      invoices,
-      statusGroups,
-      actionableWos,
-    ] = await Promise.all([
-      prisma.invoice.aggregate({
-        _sum: { total_amount: true },
-        where: { status: InvoiceStatus.PAID, issued_at: { gte: startDate, lte: endDate } },
-      }),
-      prisma.invoice.aggregate({
-        _sum: { total_amount: true },
-        where: { status: InvoiceStatus.PAID, issued_at: { gte: prevStartDate, lte: prevEndDate } },
-      }),
-      prisma.workOrder.count({ where: { status: { in: activeWoStatuses } } }),
-      prisma.job.count({
-        where: {
-          status: { in: [JobStatus.PLANNED, JobStatus.IN_PROGRESS] },
-          started_at: { not: null, lt: overdueThreshold },
-        },
-      }),
-      prisma.invoice.findMany({
-        where: { status: InvoiceStatus.PAID, issued_at: { gte: startDate, lte: endDate } },
-        select: { issued_at: true, total_amount: true },
-        orderBy: { issued_at: 'asc' },
-      }),
-      prisma.workOrder.groupBy({
-        by: ['status'],
-        where: { status: { in: activeWoStatuses } },
-        _count: { id: true },
-      }),
-      prisma.workOrder.findMany({
-        where: { status: { in: activeWoStatuses } },
-        take: 10,
-        orderBy: { updated_at: 'desc' },
-        include: {
-          customer: { select: { full_name: true } },
-          vehicle: { select: { license_plate: true, make: true, model: true } },
-          advisor: { select: { full_name: true } },
-        },
-      }),
-    ]);
-
-    const totalRevenue = Number(currRevenueAgg._sum.total_amount || 0);
-    const prevRevenue = Number(prevRevenueAgg._sum.total_amount || 0);
-
-    // Gom nhóm trend doanh thu theo ngày
-    const trendMap: Record<string, { label: string; value: number; count: number }> = {};
-    for (const inv of invoices) {
-      if (!inv.issued_at) continue;
-      const key = inv.issued_at.toISOString().slice(5, 10); // MM-DD
-      if (!trendMap[key]) trendMap[key] = { label: key, value: 0, count: 0 };
-      trendMap[key].value += Number(inv.total_amount);
-      trendMap[key].count += 1;
-    }
-
-    const distribution = statusGroups.map((sg) => ({
-      category: sg.status,
-      count: sg._count.id,
-    }));
-
-    return {
-      portal: 'manager',
-      period: { key: periodKey, startDate: startDate.toISOString(), endDate: endDate.toISOString() },
-      kpis: [
-        {
-          key: 'totalRevenue',
-          label: 'Doanh thu quyết toán',
-          value: totalRevenue,
-          prevValue: prevRevenue,
-          format: 'currency',
-        },
-        {
-          key: 'activeWorkOrders',
-          label: 'Lệnh xe đang xử lý',
-          value: activeWorkOrders,
-          format: 'number',
-          unit: 'lệnh',
-        },
-        {
-          key: 'overdueJobs',
-          label: 'Công việc quá hạn SLA',
-          value: overdueJobs,
-          format: 'number',
-          trendInverted: true,
-          unit: 'vi phạm',
-        },
-      ],
-      charts: {
-        trend: Object.values(trendMap),
-        distribution,
-      },
-      actionableList: actionableWos.map((wo) => ({
-        id: wo.id,
-        woNumber: wo.wo_number,
-        customerName: wo.customer.full_name,
-        vehiclePlate: wo.vehicle.license_plate,
-        advisorName: wo.advisor.full_name,
-        status: wo.status,
-        updatedAt: wo.updated_at,
-      })),
-    };
-    });
+  async getManagerDashboard(
+    periodKey: DashboardPeriodKey = '7days',
+    start?: string,
+    end?: string,
+    includeCompleted = false
+  ): Promise<DashboardResponseData> {
+    return managerDashboardService.getManagerDashboard(periodKey, start, end, includeCompleted);
   }
-
   /**
    * 3. Dashboard Cố Vấn Dịch Vụ (Service Advisor) - Cá nhân hóa tuyệt đối theo userId
    */
@@ -403,15 +317,21 @@ export class MultiDashboardService {
       prisma.workOrder.count({
         where: {
           ...saWhere,
-          status: WorkOrderStatus.CLOSED,
-          closed_at: { gte: startDate, lte: endDate },
+          status: { in: [WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED] },
+          OR: [
+            { closed_at: { gte: startDate, lte: endDate } },
+            { closed_at: null, updated_at: { gte: startDate, lte: endDate } },
+          ],
         },
       }),
       prisma.workOrder.count({
         where: {
           ...saWhere,
-          status: WorkOrderStatus.CLOSED,
-          closed_at: { gte: prevStartDate, lte: prevEndDate },
+          status: { in: [WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED] },
+          OR: [
+            { closed_at: { gte: prevStartDate, lte: prevEndDate } },
+            { closed_at: null, updated_at: { gte: prevStartDate, lte: prevEndDate } },
+          ],
         },
       }),
       prisma.workOrder.groupBy({
@@ -439,9 +359,8 @@ export class MultiDashboardService {
       prisma.workOrder.findMany({
         where: {
           ...saWhere,
-          status: { in: [...activeWoStatuses, WorkOrderStatus.CLOSED] },
+          status: { in: [...activeWoStatuses, WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED] },
         },
-        take: 50,
         orderBy: { updated_at: 'desc' },
         include: {
           customer: { select: { full_name: true, phone: true } },
@@ -474,21 +393,7 @@ export class MultiDashboardService {
 
     const activeWosCount = activeWoStatuses.reduce((sum, st) => sum + (statusCountMap[st] || 0), 0);
 
-    const stageOrder: WorkOrderStatus[] = [
-      WorkOrderStatus.DRAFT,
-      WorkOrderStatus.IN_PLANNING,
-      WorkOrderStatus.PENDING_APPROVAL,
-      WorkOrderStatus.APPROVED,
-      WorkOrderStatus.IN_PROGRESS,
-      WorkOrderStatus.BILLING_REQUESTED,
-      WorkOrderStatus.FINANCIAL_CLEARED,
-      WorkOrderStatus.CLOSED,
-    ];
-
-    const stagePipeline = stageOrder.map((status) => ({
-      status,
-      count: statusCountMap[status] || 0,
-    }));
+    const stagePipeline = this.buildStagePipeline(statusCountMap);
 
     const distribution = activeWoStatuses
       .map((status) => ({
@@ -607,9 +512,8 @@ export class MultiDashboardService {
       select: { id: true },
     });
 
-    const jobWhere: any = {
-      ...(scope === 'my' && employee ? { job_labours: { some: { employee_id: employee.id } } } : {}),
-    };
+    const jobWhere =
+      scope === 'my' && employee ? { job_labours: { some: { employee_id: employee.id } } } : {};
 
     const [
       appointmentsToday,
@@ -640,9 +544,11 @@ export class MultiDashboardService {
       prisma.job.findMany({
         where: {
           ...jobWhere,
-          status: { in: [JobStatus.PLANNED, JobStatus.IN_PROGRESS] },
+          OR: [
+            { status: { in: [JobStatus.PLANNED, JobStatus.IN_PROGRESS] } },
+            { status: JobStatus.COMPLETED, completed_at: { gte: startDate, lte: endDate } },
+          ],
         },
-        take: 10,
         orderBy: { updated_at: 'desc' },
         include: {
           wo_service: {

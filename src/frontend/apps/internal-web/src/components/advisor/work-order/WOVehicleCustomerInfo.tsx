@@ -128,7 +128,7 @@ export default function WOVehicleCustomerInfo({ isReadOnly = false, vehicle, cus
         </div>
       )}
 
-      {/* Edit Modal Placeholder */}
+      {/* Edit Modal */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200 p-4">
           <div className="bg-surface-container-lowest rounded-2xl w-full max-w-4xl shadow-xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh]">

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { fetchAppointments, confirmAppointment, setSelectedAppointment, arriveAppointment } from '@/store/slices/appointmentSlice';
+import { fetchAppointments, confirmAppointment, setSelectedAppointment, arriveAppointment, Appointment as AppointmentData } from '@/store/slices/appointmentSlice';
 import WeeklyCalendarGrid from '@/components/appointments/WeeklyCalendarGrid';
 import toast from 'react-hot-toast';
 import {
@@ -39,6 +39,10 @@ const CancelConfirmDialog = dynamic(
 );
 const ActionConfirmDialog = dynamic(
   () => import('@/components/appointments/ActionConfirmDialog'),
+  { ssr: false }
+);
+const WarrantyArrivalModal = dynamic(
+  () => import('@/components/appointments/WarrantyArrivalModal'),
   { ssr: false }
 );
 
@@ -128,6 +132,8 @@ export default function AppointmentsPage() {
   });
   
   const [isConfirming, setIsConfirming] = useState(false);
+  const [warrantyArrivalApt, setWarrantyArrivalApt] = useState<AppointmentData | null>(null);
+  const [warrantyArriving, setWarrantyArriving] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [bookingConfig, setBookingConfig] = useState<BookingScheduleConfig>(DEFAULT_BOOKING_CONFIG);
 
@@ -198,7 +204,7 @@ export default function AppointmentsPage() {
     return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
   };
 
-  const handleAppointmentClick = (apt: any) => {
+  const handleAppointmentClick = (apt: AppointmentData) => {
     dispatch(setSelectedAppointment(apt));
   };
 
@@ -206,7 +212,7 @@ export default function AppointmentsPage() {
     dispatch(setSelectedAppointment(null));
   };
 
-  const handleConfirmAppointment = (apt: any) => {
+  const handleConfirmAppointment = (apt: AppointmentData) => {
     setConfirmAction({
       isOpen: true,
       title: 'Xác nhận lịch hẹn',
@@ -216,15 +222,19 @@ export default function AppointmentsPage() {
     });
   };
 
-  const handleRescheduleClick = (apt: any) => {
+  const handleRescheduleClick = () => {
     setShowRescheduleModal(true);
   };
 
-  const handleCancelClick = (apt: any) => {
+  const handleCancelClick = () => {
     setShowCancelModal(true);
   };
 
-  const handleArriveClick = (apt: any) => {
+  const handleArriveClick = (apt: AppointmentData) => {
+    if ((apt as AppointmentData & { is_warranty?: boolean })?.is_warranty) {
+      setWarrantyArrivalApt(apt);
+      return;
+    }
     setConfirmAction({
       isOpen: true,
       title: 'Bắt đầu tiếp nhận xe',
@@ -232,6 +242,26 @@ export default function AppointmentsPage() {
       actionType: 'ARRIVE',
       appointmentId: apt.id
     });
+  };
+
+  const handleWarrantyArrivalConfirm = async (payload: {
+    id: number;
+    parentWorkOrderId?: number;
+    symptoms?: string;
+    warrantyItemIds?: string[];
+  }) => {
+    setWarrantyArriving(true);
+    try {
+      await dispatch(arriveAppointment(payload)).unwrap();
+      toast.success(`Tiếp nhận xe bảo hành thành công! Xe đã vào hàng đợi tiếp nhận.`);
+      setWarrantyArrivalApt(null);
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      const errMsg = typeof err === 'string' ? err : (e?.message || 'Thao tác không thành công');
+      toast.error(errMsg);
+    } finally {
+      setWarrantyArriving(false);
+    }
   };
 
   const executeConfirmAction = async () => {
@@ -247,9 +277,10 @@ export default function AppointmentsPage() {
         toast.success(`Tiếp nhận xe thành công! Xe đã vào hàng đợi tiếp nhận.`);
       }
       setConfirmAction(prev => ({ ...prev, isOpen: false }));
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Lỗi khi xác nhận:', err);
-      const errMsg = typeof err === 'string' ? err : (err?.message || 'Thao tác không thành công');
+      const e = err as { message?: string };
+      const errMsg = typeof err === 'string' ? err : (e?.message || 'Thao tác không thành công');
       toast.error(errMsg);
     } finally {
       setIsConfirming(false);
@@ -259,7 +290,7 @@ export default function AppointmentsPage() {
   const appointmentsToDisplay = useMemo(() => {
     return appointments.filter(a => {
       if (statusFilter === 'ALL') return true;
-      if (statusFilter === 'WARRANTY') return (a as any).is_warranty === true;
+      if (statusFilter === 'WARRANTY') return (a as AppointmentData & { is_warranty?: boolean }).is_warranty === true;
       if (statusFilter === 'CONFIRMED') return a.status === 'CONFIRMED' || a.status === 'RESCHEDULED';
       return a.status === statusFilter;
     });
@@ -281,7 +312,7 @@ export default function AppointmentsPage() {
       .replace(/"/g, '&quot;');
 
   const getSortedAppointmentsForExport = () => {
-    return [...appointmentsToDisplay].sort((a: any, b: any) => {
+    return [...appointmentsToDisplay].sort((a, b) => {
       const dateA = typeof a.scheduled_date === 'string' ? a.scheduled_date.substring(0, 10) : new Date(a.scheduled_date).toISOString().substring(0, 10);
       const dateB = typeof b.scheduled_date === 'string' ? b.scheduled_date.substring(0, 10) : new Date(b.scheduled_date).toISOString().substring(0, 10);
       if (dateA !== dateB) return dateA.localeCompare(dateB);
@@ -297,7 +328,7 @@ export default function AppointmentsPage() {
     }
 
     const sorted = getSortedAppointmentsForExport();
-    const tableRows = sorted.map((apt: any, idx: number) => {
+    const tableRows = sorted.map((apt, idx: number) => {
       const rawDate = typeof apt.scheduled_date === 'string' ? apt.scheduled_date.substring(0, 10) : new Date(apt.scheduled_date).toISOString().substring(0, 10);
       const [y, m, d] = rawDate.split('-');
       const dateStr = `${d}/${m}/${y}`;
@@ -409,7 +440,7 @@ export default function AppointmentsPage() {
     }
 
     try {
-      const excelData = sorted.map((apt: any, idx: number) => {
+      const excelData = sorted.map((apt, idx: number) => {
         const rawDate = typeof apt.scheduled_date === 'string' ? apt.scheduled_date.substring(0, 10) : new Date(apt.scheduled_date).toISOString().substring(0, 10);
         const [y, m, d] = rawDate.split('-');
         const dateStr = `${d}/${m}/${y}`;
@@ -436,30 +467,15 @@ export default function AppointmentsPage() {
         [],
       ];
 
-      const XLSX = await import('xlsx');
-      const worksheet = XLSX.utils.aoa_to_sheet(reportHeader);
-      XLSX.utils.sheet_add_json(worksheet, excelData, { origin: 'A7' });
-
-      worksheet['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
-      ];
-
-      worksheet['!cols'] = [
-        { wch: 6 },  // STT
-        { wch: 13 }, // Ngày hẹn
-        { wch: 10 }, // Giờ hẹn
-        { wch: 24 }, // Khách hàng
-        { wch: 15 }, // SĐT
-        { wch: 15 }, // Biển số
-        { wch: 22 }, // Dòng xe
-        { wch: 16 }, // Trạng thái
-        { wch: 30 }, // Ghi chú
-      ];
-
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Lịch hẹn');
-      XLSX.writeFile(workbook, `LichHen_${formatDateStr(startOfWeek).replace(/\//g, '-')}.xlsx`);
+      const { exportReportToExcel } = await import('@/utils/exportToXlsx');
+      await exportReportToExcel({
+        sheetName: 'Lịch hẹn',
+        fileName: `LichHen_${formatDateStr(startOfWeek).replace(/\//g, '-')}.xlsx`,
+        reportHeader,
+        rows: excelData,
+        mergeHeaderToColIndex: 8,
+        colWidths: [6, 13, 10, 24, 15, 15, 22, 16, 30],
+      });
       toast.success('Đã xuất danh sách lịch hẹn thành công!');
     } catch (error) {
       console.error('Lỗi xuất Excel lịch hẹn:', error);
@@ -615,7 +631,7 @@ export default function AppointmentsPage() {
                 className="w-full sm:w-auto h-9 px-3 bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-700 focus:border-[#0866ff] focus:outline-none cursor-pointer"
               >
                 <option value="ALL">Tất cả trạng thái</option>
-                <option value="WARRANTY">🛡️ Lịch hẹn bảo hành (0đ)</option>
+                <option value="WARRANTY">Lịch hẹn bảo hành (0đ)</option>
                 <option value="REQUESTED">Chờ xác nhận</option>
                 <option value="CONFIRMED">Đã xác nhận</option>
                 <option value="ARRIVED">Đã tiếp nhận</option>
@@ -794,6 +810,16 @@ export default function AppointmentsPage() {
           isLoading={isConfirming}
           onClose={() => setConfirmAction((prev) => ({ ...prev, isOpen: false }))}
           onConfirm={executeConfirmAction}
+        />
+      )}
+
+      {warrantyArrivalApt && (
+        <WarrantyArrivalModal
+          isOpen={Boolean(warrantyArrivalApt)}
+          appointment={warrantyArrivalApt}
+          isLoading={warrantyArriving}
+          onClose={() => setWarrantyArrivalApt(null)}
+          onConfirm={handleWarrantyArrivalConfirm}
         />
       )}
     </div>

@@ -1,3 +1,5 @@
+import bcrypt from 'bcrypt';
+import crypto from 'node:crypto';
 import { Prisma, VehicleSize } from '@prisma/client';
 import prisma from '../utils/prisma';
 
@@ -13,7 +15,7 @@ export interface CreateCustomerDto {
     model: string;
     year?: number;
     color?: string;
-    vehicleSize: any; // Using string/enum
+    vehicleSize: VehicleSize | string; // Using string/enum
   }>;
 }
 
@@ -29,7 +31,7 @@ export interface UpdateCustomerDto {
     model: string;
     year?: number;
     color?: string;
-    vehicleSize: any;
+    vehicleSize: VehicleSize | string;
   }>;
 }
 
@@ -108,14 +110,14 @@ export class CustomerService {
 
     const completedStatuses = new Set(['FINANCIAL_CLEARED', 'RELEASED', 'CLOSED']);
 
-    const data = customers.map((c: any) => {
+    const data = customers.map((c) => {
       const workOrders = Array.isArray(c.work_orders) ? c.work_orders : [];
-      const totalVisits = workOrders.filter((wo: any) => completedStatuses.has(wo.status)).length;
+      const totalVisits = workOrders.filter((wo) => completedStatuses.has(wo.status)).length;
       const totalSpent = workOrders.reduce(
-        (sum: number, wo: any) =>
+        (sum: number, wo) =>
           sum +
           (Array.isArray(wo.invoices)
-            ? wo.invoices.reduce((invSum: number, inv: any) => invSum + Number(inv.total_amount), 0)
+            ? wo.invoices.reduce((invSum: number, inv) => invSum + Number(inv.total_amount), 0)
             : 0),
         0
       );
@@ -128,11 +130,12 @@ export class CustomerService {
         email: c.email,
         address: c.address,
         isActive: c.is_active,
-        vehicles: c.vehicles.map((v: any) => ({
+        vehicles: c.vehicles.map((v) => ({
           id: v.id,
           licensePlate: v.license_plate,
           make: v.make,
           model: v.model,
+          year: v.year,
           color: v.color,
           vehicleSize: v.vehicle_size,
         })),
@@ -179,9 +182,9 @@ export class CustomerService {
       }
     }
 
-    // Default password for customer
-    const bcrypt = require('bcrypt');
-    const hashedPassword = await bcrypt.hash(data.phone || '123456', 10);
+    // Cryptographically random placeholder password for walk-in customer (must use OTP/reset-password to activate online login)
+    // Replaced inline require with top-level imports
+    const hashedPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
 
     const newUser = await prisma.$transaction(async (tx) => {
       // Create user with CUSTOMER role
@@ -224,7 +227,7 @@ export class CustomerService {
               model: v.model,
               year: v.year,
               color: v.color,
-              vehicle_size: v.vehicleSize || 'MEDIUM',
+              vehicle_size: (v.vehicleSize as VehicleSize) || 'MEDIUM',
             },
           });
         }
@@ -320,7 +323,7 @@ export class CustomerService {
                 model: v.model,
                 year: v.year,
                 color: v.color,
-                vehicle_size: v.vehicleSize || 'MEDIUM',
+                vehicle_size: (v.vehicleSize as VehicleSize) || 'MEDIUM',
               },
             });
           }
@@ -417,7 +420,7 @@ export class CustomerService {
 
       // Xóa user
       return await tx.user.delete({ where: { id } });
-    }).catch((error) => {
+    }).catch((_error) => {
       throw new Error('Không thể xóa vĩnh viễn khách hàng vì có dữ liệu liên quan (hóa đơn, lịch hẹn...).');
     });
   }
