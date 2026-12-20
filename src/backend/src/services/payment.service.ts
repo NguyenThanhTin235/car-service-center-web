@@ -575,7 +575,8 @@ export class PaymentService {
     userId: number,
     userRoles?: string[],
     returnUrl?: string,
-    cancelUrl?: string
+    cancelUrl?: string,
+    requestedAmount?: number
   ) {
     const invoice = await prisma.invoice.findUnique({
       where: { id: invoiceId },
@@ -601,6 +602,21 @@ export class PaymentService {
       throw createHttpError('Số tiền cần thanh toán phải lớn hơn 0.', 400);
     }
 
+    let payAmount = amountDue;
+    if (requestedAmount !== undefined && requestedAmount !== null) {
+      const parsed = Math.round(Number(requestedAmount));
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        throw createHttpError('Số tiền thanh toán phải là số dương hợp lệ.', 400);
+      }
+      if (parsed > amountDue) {
+        throw createHttpError(
+          `Số tiền thanh toán (${parsed.toLocaleString('vi-VN')} đ) không được vượt quá số nợ còn lại (${amountDue.toLocaleString('vi-VN')} đ).`,
+          400
+        );
+      }
+      payAmount = parsed;
+    }
+
     const safeReturnUrl = this.validateRedirectUrl(returnUrl, 'returnUrl');
     const safeCancelUrl = this.validateRedirectUrl(cancelUrl, 'cancelUrl');
 
@@ -621,7 +637,7 @@ export class PaymentService {
 
     const { checkoutUrl, fields } = initSepayOneTimePaymentFields({
       order_invoice_number: orderInvoiceNumber,
-      order_amount: amountDue,
+      order_amount: payAmount,
       order_description: `Thanh toan HD ${invoice.invoice_number}`,
       success_url: safeReturnUrl,
       cancel_url: safeCancelUrl,
@@ -631,7 +647,7 @@ export class PaymentService {
     const payment = await prisma.payment.create({
       data: {
         invoice_id: invoice.id,
-        amount: amountDue,
+        amount: payAmount,
         payment_method: PaymentMethod.QR_TRANSFER,
         status: PaymentStatus.PENDING,
         transaction_ref: orderInvoiceNumber,
@@ -645,13 +661,14 @@ export class PaymentService {
     const bankAccountNo = process.env.SEPAY_BANK_ACCOUNT_NO || '0379888888';
     const bankAccountName = process.env.SEPAY_BANK_ACCOUNT_NAME || 'CAR SERVICE CENTER';
     const transferContent = invoice.invoice_number;
-    const qrCodeUrl = `https://qr.sepay.vn/img?acc=${encodeURIComponent(bankAccountNo)}&bank=${encodeURIComponent(bankCode)}&amount=${amountDue}&des=${encodeURIComponent(transferContent)}&template=compact`;
+    const qrCodeUrl = `https://qr.sepay.vn/img?acc=${encodeURIComponent(bankAccountNo)}&bank=${encodeURIComponent(bankCode)}&amount=${payAmount}&des=${encodeURIComponent(transferContent)}&template=compact`;
 
     return {
       paymentId: payment.id,
       invoiceId: invoice.id,
       invoiceNumber: invoice.invoice_number,
-      amount: amountDue,
+      amount: payAmount,
+      amountDue,
       checkoutUrl,
       fields,
       expiresAt: payment.expires_at,
@@ -661,7 +678,7 @@ export class PaymentService {
         accountNumber: bankAccountNo,
         accountName: bankAccountName,
         transferContent,
-        amount: amountDue,
+        amount: payAmount,
         qrCodeUrl,
       },
     };
@@ -730,7 +747,7 @@ export class PaymentService {
       if (!invoice) {
         const cleanTarget = orderInvoiceNumber.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
         const pendingInvoices = await prisma.invoice.findMany({
-          where: { status: 'ISSUED' },
+          where: { status: { in: ['ISSUED', 'PARTIALLY_PAID'] } },
           include: {
             work_order: {
               include: { customer: true, vehicle: true, advisor: true },
@@ -809,9 +826,12 @@ export class PaymentService {
     }
 
     const expectedDue = Math.round(Number(payment.invoice.amount_due));
-    if (paidAmount > 0 && expectedDue > 0 && paidAmount < expectedDue) {
+    const paymentAmount = Math.round(Number(payment.amount));
+    const expectedAmount =
+      paymentAmount > 0 && expectedDue > 0 ? Math.min(paymentAmount, expectedDue) : expectedDue;
+    if (paidAmount > 0 && expectedAmount > 0 && paidAmount < expectedAmount) {
       throw createHttpError(
-        `Số tiền thanh toán (${paidAmount}) nhỏ hơn số tiền cần thanh toán (${expectedDue}).`,
+        `Số tiền thanh toán (${paidAmount}) nhỏ hơn số tiền cần thanh toán (${expectedAmount}).`,
         422
       );
     }

@@ -62,20 +62,27 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
     await dispatch(fetchInvoiceDetail(invId));
   }, [dispatch]);
 
-  const handlePaymentSuccess = () => {
-    const paidSnapshot = paymentTarget
-      ? {
-          id: paymentTarget.id,
-          invoiceNumber: paymentTarget.invoiceNumber,
-          amountDue: paymentTarget.amountDue,
-          licensePlate: paymentTarget.licensePlate,
-        }
-      : null;
-    if (paidSnapshot) {
-      setRecentlyPaidInvoice(paidSnapshot);
+  const handlePaymentSuccess = (result?: { isFull: boolean; paidAmount: number; remainingDue: number }) => {
+    const isFullPayment = result ? result.isFull : true;
+    const paidSnapshot =
+      isFullPayment && paymentTarget
+        ? {
+            id: paymentTarget.id,
+            invoiceNumber: paymentTarget.invoiceNumber,
+            amountDue: result ? result.paidAmount : paymentTarget.amountDue,
+            licensePlate: paymentTarget.licensePlate,
+          }
+        : null;
+    setRecentlyPaidInvoice(paidSnapshot);
+    if (isFullPayment) {
+      setToastType('success');
+      setToastMsg('Thanh toán hóa đơn trực tuyến thành công!');
+    } else if (result) {
+      setToastType('info');
+      setToastMsg(
+        `Đã thanh toán đợt này ${result.paidAmount.toLocaleString('vi-VN')} đ. Số dư còn nợ: ${result.remainingDue.toLocaleString('vi-VN')} đ.`
+      );
     }
-    setToastType('success');
-    setToastMsg('Thanh toán hóa đơn trực tuyến thành công!');
     dispatch(fetchMyInvoices({ status: activeTab, search: searchTerm }));
     if (selectedInvoice) {
       dispatch(fetchInvoiceDetail(selectedInvoice.id));
@@ -516,16 +523,19 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         {!isPaid && (
                           <button onClick={() => handleOpenPayModal(inv)} className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1 px-3 py-2 bg-primary text-white hover:bg-primary/90 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer" type="button">
-                            <span className="material-symbols-outlined text-[16px]">credit_card</span>Thanh toán
+                            <span className="material-symbols-outlined text-[16px]">credit_card</span>
+                            {inv.status === 'PARTIALLY_PAID' ? 'Thanh toán tiếp' : 'Thanh toán'}
                           </button>
                         )}
                         <button onClick={() => openInvoiceDetail(inv.id)} className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1 px-3 py-2 bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-highest text-on-surface text-xs font-semibold rounded-xl transition-colors cursor-pointer" type="button">
                           <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>Chi tiết
                         </button>
-                        <button onClick={() => handleDownloadPdf(inv.id, inv.invoiceNumber)} disabled={downloadingPdfId === inv.id} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 px-3 py-2 bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-highest text-on-surface text-xs font-semibold rounded-xl transition-colors cursor-pointer" type="button" title={isPaid ? 'Tải biên lai PDF' : 'Tải hóa đơn PDF'}>
-                          {downloadingPdfId === inv.id ? <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" /> : <span className="material-symbols-outlined text-[16px] text-primary">download</span>}
-                          PDF
-                        </button>
+                        {isPaid && (
+                          <button onClick={() => handleDownloadPdf(inv.id, inv.invoiceNumber)} disabled={downloadingPdfId === inv.id} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 px-3 py-2 bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-highest text-on-surface text-xs font-semibold rounded-xl transition-colors cursor-pointer" type="button" title="Tải biên lai PDF">
+                            {downloadingPdfId === inv.id ? <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" /> : <span className="material-symbols-outlined text-[16px] text-primary">download</span>}
+                            PDF
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -642,6 +652,11 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>
                             Đã thanh toán
                           </span>
+                        ) : inv.status === 'PARTIALLY_PAID' ? (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5"></span>
+                            Đang thanh toán dở dang
+                          </span>
                         ) : (
                           <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-100 text-error border border-red-200 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-error mr-1.5 animate-pulse"></span>
@@ -654,17 +669,20 @@ export default function InvoicesView({ isEmbedded = false }: { isEmbedded?: bool
                       <td className="py-3.5 px-4 align-middle text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1.5">
                           {!isPaid && (
-                            <button onClick={() => handleOpenPayModal(inv)} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1.5 bg-primary text-white hover:bg-primary/90 text-xs font-semibold rounded-lg shadow-2xs transition-colors whitespace-nowrap cursor-pointer active:scale-95" type="button" title="Thanh toán trực tuyến từ xa">
-                              <span className="material-symbols-outlined text-[15px]">credit_card</span>Thanh toán
+                            <button onClick={() => handleOpenPayModal(inv)} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1.5 bg-primary text-white hover:bg-primary/90 text-xs font-semibold rounded-lg shadow-2xs transition-colors whitespace-nowrap cursor-pointer active:scale-95" type="button" title={inv.status === 'PARTIALLY_PAID' ? 'Thanh toán phần còn lại' : 'Thanh toán trực tuyến từ xa'}>
+                              <span className="material-symbols-outlined text-[15px]">credit_card</span>
+                              {inv.status === 'PARTIALLY_PAID' ? 'Thanh toán tiếp' : 'Thanh toán'}
                             </button>
                           )}
                           <button onClick={() => openInvoiceDetail(inv.id)} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1.5 bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-highest text-on-surface text-xs font-semibold rounded-lg shadow-2xs transition-colors whitespace-nowrap cursor-pointer" type="button">
                             <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>Chi tiết
                           </button>
-                          <button onClick={() => handleDownloadPdf(inv.id, inv.invoiceNumber)} disabled={downloadingPdfId === inv.id} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1.5 bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-highest text-on-surface text-xs font-semibold rounded-lg shadow-2xs transition-colors whitespace-nowrap cursor-pointer" type="button" title={isPaid ? "Tải biên lai PDF" : "Tải hóa đơn PDF"}>
-                            {downloadingPdfId === inv.id ? <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" /> : <span className="material-symbols-outlined text-[16px] text-primary">download</span>}
-                            PDF
-                          </button>
+                          {isPaid && (
+                            <button onClick={() => handleDownloadPdf(inv.id, inv.invoiceNumber)} disabled={downloadingPdfId === inv.id} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1.5 bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-highest text-on-surface text-xs font-semibold rounded-lg shadow-2xs transition-colors whitespace-nowrap cursor-pointer" type="button" title="Tải biên lai PDF">
+                              {downloadingPdfId === inv.id ? <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" /> : <span className="material-symbols-outlined text-[16px] text-primary">download</span>}
+                              PDF
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
