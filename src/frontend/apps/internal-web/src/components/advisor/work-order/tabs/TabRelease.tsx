@@ -96,20 +96,18 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
         <div className="space-y-4">
           <div className="p-6 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/25 border border-emerald-300 dark:border-emerald-800 space-y-5 shadow-xs">
             {/* Header hàng 1: Tiêu đề + Trạng thái tiếng Việt + Nút tải PDF */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-200 dark:border-emerald-900/60">
-              <div className="flex items-center gap-3.5">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-emerald-200 dark:border-emerald-900/60">
+              <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
                   <span className="material-symbols-outlined text-[28px]">verified</span>
                 </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="text-lg font-bold text-emerald-950 dark:text-emerald-100">
-                      Phương tiện đã hoàn tất bàn giao & xuất xưởng
-                    </h3>
-                    <span className="text-xs px-3 py-0.5 rounded-full font-extrabold uppercase tracking-wide bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 shadow-2xs">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base sm:text-lg font-bold text-emerald-950 dark:text-emerald-100 leading-snug">
+                    <span>Phương tiện đã hoàn tất bàn giao &amp; xuất xưởng</span>
+                    <span className="inline-flex items-center align-middle ml-2 text-[11px] px-2.5 py-0.5 rounded-full font-extrabold uppercase tracking-wide whitespace-nowrap bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 shadow-2xs">
                       {WO_STATUS_META[workOrder.status]?.label || workOrder.status}
                     </span>
-                  </div>
+                  </h3>
                   <p className="text-xs text-emerald-800 dark:text-emerald-300/90 mt-0.5">
                     Hồ sơ phiếu công việc #{workOrder.wo_number} đã hoàn tất toàn bộ chu trình tiếp nhận, kỹ thuật và bàn giao.
                   </p>
@@ -117,7 +115,7 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
               </div>
 
               {/* Action Buttons: Tải PDF & Đóng hồ sơ */}
-              <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start xl:self-auto">
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
@@ -180,12 +178,12 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
             {releaseInfo && (
               <div className="space-y-4">
                 {/* 1. Bộ 3 thẻ Thông tin chung (Thời gian, Cố vấn, Trạng thái) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="p-3.5 rounded-xl bg-white dark:bg-surface-container-low border border-emerald-200/80 dark:border-emerald-900/60 flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 flex items-center justify-center shrink-0">
                       <span className="material-symbols-outlined text-[20px]">schedule</span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-[11px] text-on-surface-variant block font-medium">Thời gian xuất xưởng</span>
                       <span className="font-mono font-bold text-on-surface text-xs sm:text-sm">
                         {releaseInfo.released_at ? new Date(releaseInfo.released_at).toLocaleString('vi-VN') : '—'}
@@ -197,7 +195,7 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
                     <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 flex items-center justify-center shrink-0">
                       <span className="material-symbols-outlined text-[20px]">person_check</span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-[11px] text-on-surface-variant block font-medium">Cố vấn phụ trách giao xe</span>
                       <span className="font-bold text-on-surface text-xs sm:text-sm">
                         {releaseInfo.released_by?.full_name || workOrder.advisor?.full_name || 'Cố vấn dịch vụ'}
@@ -209,11 +207,11 @@ export default function TabRelease({ workOrder, refetchWO, isReadOnly = false }:
                     <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 flex items-center justify-center shrink-0">
                       <span className="material-symbols-outlined text-[20px]">verified_user</span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-[11px] text-on-surface-variant block font-medium">Xác nhận của khách hàng</span>
-                      <span className="font-bold text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                        Đã ký nhận phương tiện
+                      <span className="font-bold text-emerald-700 dark:text-emerald-300 text-xs lg:text-sm inline-flex items-center gap-1 leading-snug">
+                        <span className="material-symbols-outlined text-[16px] shrink-0">check_circle</span>
+                        <span>Đã ký nhận phương tiện</span>
                       </span>
                     </div>
                   </div>

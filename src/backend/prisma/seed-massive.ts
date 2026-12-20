@@ -1727,28 +1727,48 @@ async function main() {
 
       // ---- QC RECORDS (IN_PROGRESS and beyond) ----
       if (([WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.BILLING_REQUESTED, WorkOrderStatus.FINANCIAL_CLEARED, WorkOrderStatus.CLOSED, WorkOrderStatus.RELEASED] as WorkOrderStatus[]).includes(woStatus)) {
-        for (const { wos } of woServices) {
+        for (const { wos, stIdx } of woServices) {
           const qcResult = woStatus === WorkOrderStatus.IN_PROGRESS ? randomFrom([QcResult.PASS, QcResult.FAIL]) : QcResult.PASS;
+          const qcTplIdx = inspTemplates.findIndex(
+            (tpl) => tpl.service_id === services[stIdx].id && tpl.template_type === InspectionTemplateType.QC
+          );
+          const qcTpl = qcTplIdx >= 0 ? inspTemplates[qcTplIdx] : null;
+          const qcTplItems = qcTplIdx >= 0 ? inspTemplateItems[qcTplIdx] : [];
           const qcr = await prisma.qcRecord.create({
             data: {
               wo_service_id: wos.id,
+              template_id: qcTpl?.id ?? null,
               overall_result: qcResult,
               notes: qcResult === QcResult.FAIL ? 'Cần kiểm tra và sửa lại' : 'Đạt yêu cầu chất lượng',
               inspector_id: qc.id,
             }
           });
 
-          // QcItems
-          const qcItemNames = ['Kiểm tra chức năng', 'Kiểm tra ngoại quan', 'Kiểm tra an toàn', 'Kiểm tra rò rỉ'];
-          for (const qcItemName of qcItemNames.slice(0, randomBetween(2, 4))) {
-            await prisma.qcItem.create({
-              data: {
-                qc_record_id: qcr.id,
-                item_name: qcItemName,
-                result: qcResult === QcResult.FAIL && qcItemName === 'Kiểm tra chức năng' ? QcResult.FAIL : QcResult.PASS,
-                notes: null,
-              }
-            });
+          if (qcTplItems.length > 0) {
+            for (const [idx, tplItem] of qcTplItems.entries()) {
+              await prisma.qcItem.create({
+                data: {
+                  qc_record_id: qcr.id,
+                  template_item_id: tplItem.id,
+                  item_name: tplItem.name,
+                  result: qcResult === QcResult.FAIL && idx === 0 ? QcResult.FAIL : QcResult.PASS,
+                  notes: null,
+                }
+              });
+            }
+          } else {
+            // Fallback for services without an active QC template
+            const qcItemNames = ['Kiểm tra chức năng', 'Kiểm tra ngoại quan', 'Kiểm tra an toàn', 'Kiểm tra rò rỉ'];
+            for (const qcItemName of qcItemNames.slice(0, randomBetween(2, 4))) {
+              await prisma.qcItem.create({
+                data: {
+                  qc_record_id: qcr.id,
+                  item_name: qcItemName,
+                  result: qcResult === QcResult.FAIL && qcItemName === 'Kiểm tra chức năng' ? QcResult.FAIL : QcResult.PASS,
+                  notes: null,
+                }
+              });
+            }
           }
         }
       }
