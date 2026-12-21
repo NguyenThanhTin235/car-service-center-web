@@ -37,6 +37,19 @@ SSM_PREFIX="/car-service/${ENV_NAME}/"
 
 mkdir -p "${STATE_DIR}"
 
+# Serialize concurrent deployments for the same environment on this host
+if command -v flock >/dev/null 2>&1; then
+  LOCK_FILE="${STATE_DIR}/.deploy.lock"
+  exec 9>"${LOCK_FILE}"
+  if ! flock -n 9; then
+    echo "==> [${ENV_NAME}] Another deployment is in progress; waiting up to 300s for lock (${LOCK_FILE})..."
+    if ! flock -w 300 9; then
+      echo "ERROR: [${ENV_NAME}] Timed out waiting for deployment lock (${LOCK_FILE})" >&2
+      exit 1
+    fi
+  fi
+fi
+
 echo "==> [${ENV_NAME}] Fetching SSM parameters from ${SSM_PREFIX} (${AWS_REGION})..."
 ENV_TMP="${ENV_FILE}.tmp"
 rm -f "${ENV_TMP}"

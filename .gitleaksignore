@@ -6,3 +6,5 @@ d73e057780804275e692bbe9ca089d06378136ab:src/backend/tests/unit/auth/profile-con
 # False positives on dummy GEMINI_API_KEYS strings in ai-system-hardening.spec.ts (commit a26ff51c)
 a26ff51c602431930633e5f8bae1537c9d594b91:src/backend/tests/unit/ai/ai-system-hardening.spec.ts:generic-api-key:432
 a26ff51c602431930633e5f8bae1537c9d594b91:src/backend/tests/unit/ai/ai-system-hardening.spec.ts:generic-api-key:471
+# False positive on dummy SEPAY_SECRET_KEY ('prod_secret_123') in billing-pricing-sepay.spec.ts (commit 8c01aefc)
+8c01aefccbda25d40c6f2d54e44b595eb5ea4dcd:src/backend/tests/unit/staff/billing-pricing-sepay.spec.ts:generic-api-key:273
