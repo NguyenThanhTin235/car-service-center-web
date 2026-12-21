@@ -21,7 +21,14 @@ interface CustomerPaymentModalProps {
     licensePlate?: string;
     vehicleName?: string;
   };
-  onSuccess: () => void;
+  onSuccess: (result?: { isFull: boolean; paidAmount: number; remainingDue: number }) => void;
+}
+
+function parseVndAmount(raw: string): number {
+  const digits = raw.replace(/[^\d]/g, '');
+  if (!digits) return Number.NaN;
+  const parsed = Number(digits);
+  return Number.isFinite(parsed) ? Math.round(parsed) : Number.NaN;
 }
 
 export default function CustomerPaymentModal({
@@ -33,12 +40,25 @@ export default function CustomerPaymentModal({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sepayData, setSepayData] = useState<SepayPaymentResponse | null>(null);
-  const [isPaid, setIsPaid] = useState(false);
+  const [paidState, setPaidState] = useState<{
+    isFull: boolean;
+    paidAmount: number;
+    remainingDue: number;
+  } | null>(null);
   const [simulating, setSimulating] = useState(false);
+  const [payAmountInput, setPayAmountInput] = useState<string>(() => String(Math.round(invoice.amountDue)));
 
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
-
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const amountDue = Math.max(0, Math.round(Number(invoice.amountDue) || 0));
+  const parsedPayAmount = parseVndAmount(payAmountInput);
+  const isPayAmountInvalid =
+    Number.isNaN(parsedPayAmount) || parsedPayAmount <= 0 || parsedPayAmount > amountDue;
+  const effectivePayAmount = isPayAmountInvalid ? 0 : Math.min(amountDue, parsedPayAmount);
+  const remainingAfterSelection = Math.max(0, amountDue - effectivePayAmount);
+  const activePayAmount = sepayData ? sepayData.amount : effectivePayAmount;
+  const activeRemainingAfter = Math.max(0, amountDue - activePayAmount);
 
   const copyToClipboard = (text: string, fieldName: string) => {
     navigator.clipboard.writeText(text);
@@ -46,8 +66,15 @@ export default function CustomerPaymentModal({
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  // Khởi tạo phiên thanh toán SePay
+  // Khởi tạo phiên thanh toán SePay với số tiền đã chọn (thanh toán đủ hoặc một phần)
   const handleStartPayment = useCallback(async () => {
+    if (isPayAmountInvalid) {
+      setErrorMsg(
+        `Số tiền thanh toán phải lớn hơn 0 và không vượt quá số nợ còn lại (${formatVnd(amountDue)}).`
+      );
+      return;
+    }
+
     try {
       setLoading(true);
       setErrorMsg(null);
@@ -55,7 +82,7 @@ export default function CustomerPaymentModal({
       const returnUrl = `${window.location.origin}/customer/invoices?status=success`;
       const cancelUrl = `${window.location.origin}/customer/invoices?status=cancel`;
 
-      const res = await createSepayPayment(invoice.id, returnUrl, cancelUrl);
+      const res = await createSepayPayment(invoice.id, returnUrl, cancelUrl, effectivePayAmount);
       setSepayData(res);
     } catch (err: unknown) {
       console.error('Failed to create SePay session:', err);
@@ -64,16 +91,19 @@ export default function CustomerPaymentModal({
     } finally {
       setLoading(false);
     }
-  }, [invoice.id]);
+  }, [invoice.id, amountDue, effectivePayAmount, isPayAmountInvalid]);
 
-  // Tự động khởi tạo phiên thanh toán khi mở modal
+  // Reset state khi mở/đóng modal
   useEffect(() => {
     if (isOpen) {
       queueMicrotask(() => {
-        void handleStartPayment();
+        setPayAmountInput(String(Math.round(invoice.amountDue)));
+        setSepayData(null);
+        setPaidState(null);
+        setErrorMsg(null);
       });
     }
-  }, [isOpen, handleStartPayment]);
+  }, [isOpen, invoice.id, invoice.amountDue]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -86,27 +116,37 @@ export default function CustomerPaymentModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Polling kiểm tra trạng thái thanh toán khi phiên SePay được tạo
+  // Polling kiểm tra trạng thái thanh toán khi đã tạo mã QR SePay
   useEffect(() => {
-    if (!isOpen) {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-      queueMicrotask(() => {
-        setSepayData(null);
-        setIsPaid(false);
-        setErrorMsg(null);
-      });
+    if (!isOpen || !sepayData || paidState) {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
       return;
     }
 
-    // Bắt đầu polling kiểm tra trạng thái hóa đơn
     const checkStatus = async () => {
       try {
         const statusRes = await getInvoicePaymentStatus(invoice.id);
-        if (statusRes.isPaid) {
-          setIsPaid(true);
+        const sessionSucceeded =
+          statusRes.payment?.id === sepayData.paymentId && statusRes.payment?.status === 'SUCCESS';
+        const balanceReduced = Math.round(Number(statusRes.amountDue)) < amountDue;
+
+        if (statusRes.isPaid || sessionSucceeded || balanceReduced) {
+          const nextRemaining = Math.max(0, Math.round(Number(statusRes.amountDue)));
+          setPaidState({
+            isFull: statusRes.isPaid || nextRemaining === 0,
+            paidAmount: sepayData.amount,
+            remainingDue: nextRemaining,
+          });
           if (pollingRef.current) clearInterval(pollingRef.current);
           setTimeout(() => {
-            onSuccess();
+            onSuccess({
+              isFull: statusRes.isPaid || nextRemaining === 0,
+              paidAmount: sepayData.amount,
+              remainingDue: nextRemaining,
+            });
             onClose();
           }, 2000);
         }
@@ -120,7 +160,7 @@ export default function CustomerPaymentModal({
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
     };
-  }, [isOpen, invoice.id, onSuccess, onClose]);
+  }, [isOpen, sepayData, paidState, invoice.id, amountDue, onSuccess, onClose]);
 
   // Giả lập thanh toán thành công (dành cho môi trường Test / Sandbox)
   const handleSimulateSuccess = async () => {
@@ -128,9 +168,18 @@ export default function CustomerPaymentModal({
     try {
       setSimulating(true);
       await simulateQrSuccess(sepayData.paymentId);
-      setIsPaid(true);
+      const nextRemaining = Math.max(0, amountDue - sepayData.amount);
+      setPaidState({
+        isFull: nextRemaining === 0,
+        paidAmount: sepayData.amount,
+        remainingDue: nextRemaining,
+      });
       setTimeout(() => {
-        onSuccess();
+        onSuccess({
+          isFull: nextRemaining === 0,
+          paidAmount: sepayData.amount,
+          remainingDue: nextRemaining,
+        });
         onClose();
       }, 1500);
     } catch (err: unknown) {
@@ -153,7 +202,9 @@ export default function CustomerPaymentModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
       <div
-        className="bg-surface-container-lowest border border-surface-container-highest rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-150"
+        className={`bg-surface-container-lowest border border-surface-container-highest rounded-3xl shadow-2xl w-full ${
+          sepayData ? 'max-w-3xl' : 'max-w-lg'
+        } max-h-[90dvh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 transition-all`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -190,27 +241,53 @@ export default function CustomerPaymentModal({
                 <span className="material-symbols-outlined text-[18px] text-red-600 shrink-0" aria-hidden="true">error</span>
                 <span>{errorMsg}</span>
               </div>
-              {!sepayData && !loading && (
+              {!sepayData && !loading && !isPayAmountInvalid && (
                 <button
                   type="button"
                   onClick={handleStartPayment}
                   className="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors shrink-0 cursor-pointer"
                 >
-                  Thử tạo lại mã QR
+                  Thử lại
                 </button>
               )}
             </div>
           )}
 
-          {/* Trạng thái đã thanh toán thành công */}
-          {isPaid ? (
-            <div className="p-8 m-6 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-2 animate-in zoom-in-95">
-              <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-xs">
+          {/* Trạng thái đã thanh toán thành công (đủ hoặc từng phần) */}
+          {paidState ? (
+            <div
+              className={`p-8 m-6 border rounded-2xl text-center space-y-2 animate-in zoom-in-95 ${
+                paidState.isFull
+                  ? 'bg-emerald-50 border-emerald-200'
+                  : 'bg-amber-50 border-amber-300'
+              }`}
+            >
+              <div
+                className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto shadow-xs ${
+                  paidState.isFull
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}
+              >
                 <span className="material-symbols-outlined text-[28px]">check_circle</span>
               </div>
-              <h4 className="text-base font-bold text-emerald-900">Thanh toán thành công!</h4>
-              <p className="text-xs text-emerald-700 leading-relaxed">
-                Hóa đơn đã được quyết toán. Quý khách có thể nhận xe tại quầy dịch vụ.
+              <h4
+                className={`text-base font-bold ${
+                  paidState.isFull ? 'text-emerald-900' : 'text-amber-900'
+                }`}
+              >
+                {paidState.isFull
+                  ? 'Thanh toán thành công!'
+                  : `Đã thanh toán đợt này ${formatVnd(paidState.paidAmount)}!`}
+              </h4>
+              <p
+                className={`text-xs leading-relaxed ${
+                  paidState.isFull ? 'text-emerald-700' : 'text-amber-800'
+                }`}
+              >
+                {paidState.isFull
+                  ? 'Hóa đơn đã được quyết toán. Quý khách có thể nhận xe tại quầy dịch vụ.'
+                  : `Số dư còn nợ sau đợt này: ${formatVnd(paidState.remainingDue)}. Quý khách có thể thanh toán phần còn lại bất kỳ lúc nào.`}
               </p>
             </div>
           ) : loading ? (
@@ -246,14 +323,24 @@ export default function CustomerPaymentModal({
 
               {/* CỘT PHẢI (Thông tin số tiền, chi tiết chuyển khoản & nút thao tác) */}
               <div className="md:col-span-7 flex flex-col justify-between space-y-3.5 text-left">
-                {/* Thông tin số tiền */}
-                <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-between">
-                  <span className="text-[11px] uppercase font-bold text-outline tracking-wider">
-                    Số tiền cần thanh toán:
-                  </span>
-                  <span className="text-2xl font-black text-primary font-mono">
-                    {formatVnd(invoice.amountDue)}
-                  </span>
+                {/* Thông tin số tiền đợt này */}
+                <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/20 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] uppercase font-bold text-outline tracking-wider">
+                      {activeRemainingAfter > 0 ? 'Thanh toán đợt này:' : 'Số tiền cần thanh toán:'}
+                    </span>
+                    <span className="text-2xl font-black text-primary font-mono tabular-nums">
+                      {formatVnd(activePayAmount)}
+                    </span>
+                  </div>
+                  {activeRemainingAfter > 0 && (
+                    <div className="flex items-center justify-between text-xs text-amber-800 pt-1.5 border-t border-primary/10">
+                      <span className="font-medium">Số dư còn nợ sau đợt này:</span>
+                      <span className="font-mono font-bold tabular-nums">
+                        {formatVnd(activeRemainingAfter)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Thông tin chuyển khoản chi tiết */}
@@ -335,39 +422,161 @@ export default function CustomerPaymentModal({
               </div>
             </div>
           ) : (
-            <div className="p-6 text-left space-y-2">
-              <div className="flex items-center gap-2 text-slate-800 font-bold text-sm">
-                <span className="material-symbols-outlined text-[20px] text-primary">verified_user</span>
-                <span>Thanh toán an toàn qua SePay</span>
+            /* Bước 1: Chọn số tiền thanh toán (đủ hoặc từng phần) giống role Staff */
+            <div className="p-4 sm:p-6 space-y-4 text-left">
+              <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+                  Số nợ còn lại:
+                </span>
+                <span className="text-xl font-extrabold text-primary font-mono tabular-nums">
+                  {formatVnd(amountDue)}
+                </span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Hỗ trợ quét mã QR SePay trên mọi ứng dụng ngân hàng. Tiền vào tài khoản tự động xác nhận tức thì.
-              </p>
+
+              <div>
+                <label
+                  htmlFor="customer-payment-amount"
+                  className="block text-sm font-medium text-on-surface mb-1.5"
+                >
+                  Số tiền thanh toán đợt này <span className="text-error">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    id="customer-payment-amount"
+                    type="text"
+                    inputMode="numeric"
+                    data-testid="customer-payment-amount-input"
+                    value={payAmountInput}
+                    onChange={(e) => {
+                      setPayAmountInput(e.target.value);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    aria-invalid={isPayAmountInvalid}
+                    className={`w-full px-3.5 py-2.5 pr-14 rounded-xl border bg-surface-container-lowest outline-none text-base font-bold font-mono tabular-nums transition-colors ${
+                      isPayAmountInvalid
+                        ? 'border-rose-500 bg-rose-50/40 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20'
+                        : 'border-surface-container-highest focus:border-primary focus:ring-2 focus:ring-primary/20'
+                    }`}
+                  />
+                  <span className="absolute right-3.5 top-3 text-xs text-on-surface-variant font-medium">
+                    VNĐ
+                  </span>
+                </div>
+
+                {/* Quick presets */}
+                <div className="flex flex-wrap gap-2 mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setPayAmountInput(String(amountDue))}
+                    className="px-2.5 py-1.5 text-xs rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors cursor-pointer"
+                  >
+                    Thanh toán đủ
+                  </button>
+                  {amountDue >= 2000 && (
+                    <button
+                      type="button"
+                      onClick={() => setPayAmountInput(String(Math.round(amountDue / 2)))}
+                      className="px-2.5 py-1.5 text-xs rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors cursor-pointer"
+                    >
+                      50% ({formatVnd(Math.round(amountDue / 2))})
+                    </button>
+                  )}
+                  {amountDue > 1000000 && (
+                    <button
+                      type="button"
+                      onClick={() => setPayAmountInput('1000000')}
+                      className="px-2.5 py-1.5 text-xs rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors cursor-pointer"
+                    >
+                      1.000.000 đ
+                    </button>
+                  )}
+                </div>
+
+                {isPayAmountInvalid && (
+                  <div
+                    role="alert"
+                    className="mt-2.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-rose-600 shrink-0" aria-hidden="true">
+                      error
+                    </span>
+                    <span>
+                      Số tiền thanh toán phải lớn hơn 0 và không vượt quá số nợ còn lại ({formatVnd(amountDue)}).
+                    </span>
+                  </div>
+                )}
+
+                {!isPayAmountInvalid && remainingAfterSelection > 0 && (
+                  <div
+                    data-testid="customer-partial-payment-summary"
+                    className="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between font-semibold">
+                      <span>Thanh toán đợt này:</span>
+                      <span className="font-mono tabular-nums">{formatVnd(effectivePayAmount)}</span>
+                    </div>
+                    <div className="flex items-center justify-between font-bold text-amber-800">
+                      <span>Số dư còn nợ sau đợt này:</span>
+                      <span className="font-mono tabular-nums">{formatVnd(remainingAfterSelection)}</span>
+                    </div>
+                    <p className="text-[11px] text-amber-800 pt-1 border-t border-amber-200/80">
+                      Hóa đơn sẽ chuyển sang <strong>Đang thanh toán dở dang</strong> và <strong>chưa mở khóa bàn giao xe</strong>.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-start gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <span className="material-symbols-outlined text-[18px] text-primary shrink-0">verified_user</span>
+                <span>
+                  Hỗ trợ quét mã QR SePay trên mọi ứng dụng ngân hàng. Quý khách có thể thanh toán toàn bộ hoặc chia làm nhiều đợt.
+                </span>
+              </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-surface-container-highest flex items-center justify-between bg-surface-container-lowest">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-on-surface-variant hover:text-on-surface rounded-xl hover:bg-surface-container transition cursor-pointer"
-          >
-            Đóng
-          </button>
+        <div className="p-4 border-t border-surface-container-highest flex items-center justify-between gap-2 bg-surface-container-lowest">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-bold text-on-surface-variant hover:text-on-surface rounded-xl hover:bg-surface-container transition cursor-pointer"
+            >
+              Đóng
+            </button>
+            {!paidState && sepayData && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSepayData(null);
+                  setErrorMsg(null);
+                }}
+                className="px-3.5 py-2 text-xs font-semibold text-primary border border-primary/30 rounded-xl hover:bg-primary/5 transition cursor-pointer"
+              >
+                Đổi số tiền
+              </button>
+            )}
+          </div>
 
-          {!isPaid && !sepayData && (
+          {!paidState && !sepayData && (
             <button
               type="button"
               onClick={handleStartPayment}
-              disabled={loading}
-              className="px-5 py-2.5 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary/90 transition shadow-sm cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
+              disabled={loading || isPayAmountInvalid}
+              className="px-5 py-2.5 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary/90 transition shadow-sm cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[18px]">
-                {loading ? 'progress_activity' : 'credit_card'}
+                {loading ? 'progress_activity' : 'qr_code_2'}
               </span>
-              <span>{loading ? 'Đang tạo phiên...' : 'Thanh toán ngay qua SePay'}</span>
+              <span>
+                {loading
+                  ? 'Đang tạo mã QR...'
+                  : remainingAfterSelection > 0 && !isPayAmountInvalid
+                    ? `Tạo mã QR (${formatVnd(effectivePayAmount)})`
+                    : 'Tạo mã QR thanh toán'}
+              </span>
             </button>
           )}
         </div>

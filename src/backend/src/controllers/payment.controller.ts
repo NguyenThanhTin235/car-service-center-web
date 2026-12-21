@@ -125,8 +125,8 @@ export const createSepayPayment = async (req: Request, res: Response): Promise<v
       return;
     }
 
-    const { returnUrl, cancelUrl } = req.body || {};
-    const data = await paymentService.createSepayPayment(invoiceId, userId, userRoles, returnUrl, cancelUrl);
+    const { returnUrl, cancelUrl, amount } = req.body || {};
+    const data = await paymentService.createSepayPayment(invoiceId, userId, userRoles, returnUrl, cancelUrl, amount);
     sendApiSuccess(res, data, 'Khởi tạo phiên thanh toán SePay thành công', 201);
   } catch (error: unknown) {
     const { statusCode, message } = getHttpError(error, 'Lỗi khi tạo phiên thanh toán SePay');

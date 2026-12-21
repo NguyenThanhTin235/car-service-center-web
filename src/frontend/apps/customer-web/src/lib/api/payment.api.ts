@@ -13,6 +13,7 @@ export interface SepayPaymentResponse {
   invoiceId: number;
   invoiceNumber: string;
   amount: number;
+  amountDue?: number;
   checkoutUrl: string;
   fields: Record<string, string | number | boolean | null | undefined>;
   expiresAt?: string;
@@ -51,11 +52,13 @@ export interface InvoicePaymentStatusResponse {
 export async function createSepayPayment(
   invoiceId: number,
   returnUrl?: string,
-  cancelUrl?: string
+  cancelUrl?: string,
+  amount?: number
 ): Promise<SepayPaymentResponse> {
   const res = await api.post(`/api/invoices/${invoiceId}/payments/sepay`, {
     returnUrl,
     cancelUrl,
+    ...(amount !== undefined ? { amount } : {}),
   });
   return res.data.data;
 }

@@ -51,7 +51,7 @@ export default function InvoiceDetailModal({
           </div>
 
           <div className="flex items-center gap-2">
-            {selectedInvoice && (
+            {selectedInvoice && selectedInvoice.status === 'PAID' && (
               <button
                 type="button"
                 onClick={() => onDownloadPdf(selectedInvoice.id, selectedInvoice.invoiceNumber)}
@@ -113,14 +113,21 @@ export default function InvoiceDetailModal({
               <div className={`p-3 rounded-xl border flex items-center justify-between text-xs ${
                 selectedInvoice.status === 'PAID'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-red-50 border-red-200 text-red-900'
+                  : selectedInvoice.status === 'PARTIALLY_PAID'
+                    ? 'bg-amber-50 border-amber-300 text-amber-900'
+                    : 'bg-red-50 border-red-200 text-red-900'
               }`}>
                 <div className="flex items-center space-x-2">
                   <span className="material-symbols-outlined text-[18px]">
                     {selectedInvoice.status === 'PAID' ? 'verified' : 'pending'}
                   </span>
                   <span className="font-semibold">
-                    Trạng thái: {selectedInvoice.status === 'PAID' ? 'Đã thanh toán hoàn tất' : 'Chưa thanh toán'}
+                    Trạng thái:{' '}
+                    {selectedInvoice.status === 'PAID'
+                      ? 'Đã thanh toán hoàn tất'
+                      : selectedInvoice.status === 'PARTIALLY_PAID'
+                        ? 'Đang thanh toán dở dang'
+                        : 'Chưa thanh toán'}
                   </span>
                 </div>
                 {selectedInvoice.issuedAt && (

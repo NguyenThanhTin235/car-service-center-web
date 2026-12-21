@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { WorkOrder } from '@/lib/api/work-order.api';
+import { buildInitialQcEvaluationForms, type QcEvaluationFormMap } from '@/utils/qcEvaluation';
 import {
   QcDetailsResponse,
   QcServiceItem,
@@ -41,20 +42,7 @@ export default function TabQC({
   const isReadOnly = propIsReadOnly || !isQcActive || qcData?.stats?.isBillingRequested;
 
   // Lưu trạng thái đánh giá form tạm cho từng service: serviceId -> Record<itemId, { result: 'PASS' | 'FAIL' | null, notes: string, reworkDescription?: string }>
-  const [evaluationForms, setEvaluationForms] = useState<
-    Record<
-      number,
-      Record<
-        number,
-        {
-          itemName: string;
-          result: 'PASS' | 'FAIL' | null;
-          notes: string;
-          reworkDescription: string;
-        }
-      >
-    >
-  >({});
+  const [evaluationForms, setEvaluationForms] = useState<QcEvaluationFormMap>({});
 
   const lastSyncedUpdatedAtRef = useRef<string | undefined>(workOrder?.updated_at);
 
@@ -72,29 +60,8 @@ export default function TabQC({
           setSelectedServiceId((prev) => (prev ? prev : res.data.services[0].id));
         }
 
-        // Khởi tạo form evaluation từ template/latestQc (nếu chưa QC thì để null - Chờ đánh giá)
-        const initialForms: Record<number, Record<number, {
-          itemName: string;
-          result: 'PASS' | 'FAIL' | null;
-          notes: string;
-          reworkDescription: string;
-        }>> = {};
-        res.data.services.forEach((s) => {
-          initialForms[s.id] = {};
-          s.template.items.forEach((item) => {
-            const existingItem = s.latestQc?.items.find((i) => i.itemName === item.name);
-            const cleanStr = (val?: string | null) => (val ? val.split(/\s*\(Sửa lại:/i)[0].trim() : '');
-            const savedNote = cleanStr(existingItem?.notes);
-            const savedReworkDesc = cleanStr(existingItem?.reworkDescription);
-            initialForms[s.id][item.id] = {
-              itemName: item.name,
-              result: existingItem ? (existingItem.result as 'PASS' | 'FAIL') : null,
-              notes: savedNote,
-              reworkDescription: savedReworkDesc,
-            };
-          });
-        });
-        setEvaluationForms(initialForms);
+        // Khôi phục kết quả KCS; QC PASS cũ vẫn đánh dấu đạt kể cả khi tên tiêu chí đã thay đổi.
+        setEvaluationForms(buildInitialQcEvaluationForms(res.data.services));
       }
     } catch (err: unknown) {
       console.error('Lỗi khi tải thông tin QC:', err);

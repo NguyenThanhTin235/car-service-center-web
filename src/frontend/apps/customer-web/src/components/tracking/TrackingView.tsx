@@ -907,9 +907,15 @@ export default function TrackingView(props: { isEmbedded?: boolean }) {
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                       activeOrder.invoice.status === 'PAID'
                         ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : 'bg-red-100 text-error border-red-300'
+                        : activeOrder.invoice.status === 'PARTIALLY_PAID'
+                          ? 'bg-amber-100 text-amber-800 border-amber-300'
+                          : 'bg-red-100 text-error border-red-300'
                     }`}>
-                      {activeOrder.invoice.status === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                      {activeOrder.invoice.status === 'PAID'
+                        ? 'Đã thanh toán'
+                        : activeOrder.invoice.status === 'PARTIALLY_PAID'
+                          ? 'Đang thanh toán dở dang'
+                          : 'Chưa thanh toán'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -929,21 +935,7 @@ export default function TrackingView(props: { isEmbedded?: boolean }) {
                           className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary/90 transition-all shadow-2xs cursor-pointer active:scale-95"
                         >
                           <span className="material-symbols-outlined text-[16px]">credit_card</span>
-                          Thanh toán
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadPdf(activeOrder.invoice!.id, activeOrder.invoice?.invoiceNumber)}
-                          disabled={downloadingPdfId === activeOrder.invoice?.id}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-medium transition-all cursor-pointer"
-                          title="Tải hóa đơn PDF"
-                        >
-                          {downloadingPdfId === activeOrder.invoice?.id ? (
-                            <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <span className="material-symbols-outlined text-[16px] text-primary">download</span>
-                          )}
-                          PDF
+                          {activeOrder.invoice.status === 'PARTIALLY_PAID' ? 'Thanh toán tiếp' : 'Thanh toán'}
                         </button>
                       </div>
                     ) : (
@@ -1306,9 +1298,16 @@ export default function TrackingView(props: { isEmbedded?: boolean }) {
                 licensePlate: activeOrder.vehicle.licensePlate,
                 vehicleName: `${activeOrder.vehicle.make} ${activeOrder.vehicle.model}`,
               }}
-              onSuccess={() => {
-                setToastType('success');
-                setToastMsg('Thanh toán thành công! Trạng thái xe đã chuyển sang Sẵn sàng bàn giao.');
+              onSuccess={(result) => {
+                if (result && !result.isFull) {
+                  setToastType('info');
+                  setToastMsg(
+                    `Đã thanh toán đợt này ${result.paidAmount.toLocaleString('vi-VN')} đ. Số dư còn nợ: ${result.remainingDue.toLocaleString('vi-VN')} đ.`
+                  );
+                } else {
+                  setToastType('success');
+                  setToastMsg('Thanh toán thành công! Trạng thái xe đã chuyển sang Sẵn sàng bàn giao.');
+                }
                 loadData(false);
                 setTimeout(() => {
                   setIsPaymentModalOpen(false);

@@ -1204,6 +1204,13 @@ export class InvoiceService {
   async generateInvoicePdf(id: number, userId: number, userRole: string): Promise<Buffer> {
     const invoice = await this.getInvoiceById(id, userId, userRole);
 
+    if (userRole === 'CUSTOMER' && invoice.status !== 'PAID') {
+      throw createHttpError(
+        'Hóa đơn chỉ có thể xem bản PDF và tải xuống sau khi đã thanh toán hoàn tất (tất toán 100%).',
+        403
+      );
+    }
+
     const pdfData = {
       invoiceNumber: invoice.invoiceNumber,
       status: invoice.status,

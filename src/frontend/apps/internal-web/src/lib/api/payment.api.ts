@@ -71,6 +71,7 @@ export interface SepayPaymentResponse {
   invoiceId: number;
   invoiceNumber: string;
   amount: number;
+  amountDue?: number;
   checkoutUrl: string;
   fields: Record<string, string | number | boolean>;
   expiresAt?: string;
@@ -88,12 +89,12 @@ export interface SepayPaymentResponse {
 /**
  * Khởi tạo phiên thanh toán SePay (VietQR / Napas) cho hóa đơn
  */
-export async function createSepayPayment(invoiceId: number) {
+export async function createSepayPayment(invoiceId: number, amount?: number) {
   const res = await api.post<{
     success: boolean;
     data: SepayPaymentResponse;
     message: string;
-  }>(`/api/invoices/${invoiceId}/payments/sepay`);
+  }>(`/api/invoices/${invoiceId}/payments/sepay`, amount !== undefined ? { amount } : undefined);
   return res.data.data;
 }
 
@@ -109,6 +110,14 @@ export async function getInvoicePaymentStatus(invoiceId: number) {
       status: string;
       amountDue: number;
       isPaid: boolean;
+      payment?: {
+        id: number;
+        status: string;
+        amount: number;
+        paymentMethod: string;
+        transactionRef?: string;
+        paidAt?: string;
+      } | null;
     };
   }>(`/api/invoices/${invoiceId}/payments/status`);
   return res.data.data;
